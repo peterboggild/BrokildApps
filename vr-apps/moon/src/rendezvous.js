@@ -14,24 +14,25 @@
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)
  *      ?float=z (floating on the tunnel's axis at cabin z, for pictures) */
 import * as THREE from 'three';
-import { state as ascentState } from './ascent.js?v=41';
+import { state as ascentState } from './ascent.js?v=42';
 import { loadMoon } from './moon.js?v=4';
 import { makeSky } from './extras.js?v=5';
-import { makeLunarFlight, GETL, MU_M } from './lunar-space.js?v=41';
-import { makeCabin } from './cabin.js?v=41';
-import { makeLMCabin, LMC } from './lm-cabin.js?v=41';
-import { LM } from './lm-model.js?v=41';
+import { makeLunarFlight, GETL, MU_M } from './lunar-space.js?v=42';
+import { makeCabin } from './cabin.js?v=42';
+import { makeLMCabin, LMC } from './lm-cabin.js?v=42';
+import { LM } from './lm-model.js?v=42';
 const AS_Y = LM.AS_Y;
-import { makeLaunchSound } from './launch-sound.js?v=41';
-import { makeRadio, combineRadios } from './radio.js?v=41';
-import { makeClock } from './clock.js?v=41';
-import { makeChatter } from './chatter.js?v=41';
-import { handOnCrew } from './crew-life.js?v=41';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
-import { createHand, makeControllers } from './hands.js?v=41';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
+import { makeLaunchSound } from './launch-sound.js?v=42';
+import { makeRadio, combineRadios } from './radio.js?v=42';
+import { makeClock } from './clock.js?v=42';
+import { makeChatter } from './chatter.js?v=42';
+import { handOnCrew } from './crew-life.js?v=42';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=42';
+import { createHand, makeControllers } from './hands.js?v=42';
+import { makeCoach } from './coach.js?v=42';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=42';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=42';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=42';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -124,10 +125,11 @@ function phase(t) {
 /* ---------------------------------------------------------------- the wrist panel (X) and messages */
 const ctl = makeControllers(renderer, head);
 const common = applyCommon(renderer, sound);
-const wrist = makeWrist(['ff', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand']);
+const wrist = makeWrist(['ff', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand', 'help']);
 wrist.attach(ctl, renderer);
 const toast = makeToast(); head.add(toast.mesh);
 const card = makeCard(); head.add(card.mesh);                 /* the chapter's title, and at its end the way on */
+const coach = makeCoach(); head.add(coach.mesh);               /* find this button: when you seem stuck (a setting) */
 const badge = makeWarpBadge(); head.add(badge.mesh);          /* the small clock while time runs fast */
 function info() {
   if (!w) return null;
@@ -435,7 +437,7 @@ function render() {
     cabin.group.visible = c && inside && !inLM;
     tunnel.visible = c && inside && S.t >= OPEN;
     lmc.group.visible = c && inside && S.mode !== 'cm';
-    wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; sign.visible = c && SIGN.k > 0.01;
+    wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; coach.pass(c); sign.visible = c && SIGN.k > 0.01;
     sky.visible = s; moon.far.visible = m; moon.near.visible = m; near.visible = n;
   };
   show(false, true, false, false); setPlanes(1e5, 3e6); renderer.render(scene, camera);
@@ -460,7 +462,7 @@ function frame(now) {
   ctl.update();
   if (xr) readControllers(now);
   /* the clock: free until the tunnel is open, then real time, and the chapter waits for you to go up */
-  if (S.running && !S.still && !S.ended) {
+  if (S.running && !S.still && !coach.holds && !S.ended) {
     if (S.t >= OPEN) S.warp = 1;
     S.t = clock.advance(S, dt);
     if (S.mode === 'cm' && S.seatedAt >= 0 && S.t > S.seatedAt + 26) { S.ended = true; wrist.show(true); card.show({ title: 'End of chapter 8', sub: 'Docked, and home in America', a: 'Continue: chapter 9, Leaving the Moon', b: 'Take a break' }); saveProgress('leaving.html', null, 0, true); }
@@ -533,6 +535,9 @@ function frame(now) {
   if (!xr) { head.position.set(0, (S.mode === 'lm' || S.mode === 'leaving') && !OUT.on ? 1.62 : 0, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 8. A (N on this screen) goes on to chapter 9, leaving the Moon.' : S.mode === 'lm' && S.t >= OPEN ? 'Up through the tunnel to America: F on this screen (arrow keys to float yourself).' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + phase(S.t) + (S.warp > 1 ? '  ×' + S.warp : '');
+  if (S.t >= OPEN && (S.mode === 'lm' || (S.mode === 'crawl' && !S.auto)) && !OUT.on) coach.need('tunnel-up', 'X', 'Press X to float up the tunnel by itself (or take hold and pull)', { stuck: 30 });
+  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  coach.update(dt, camera, renderer.xr.getSession());
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);
@@ -623,5 +628,5 @@ if (Q.has('shot')) document.body.classList.add('invr');
   if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok && $('vr')) { $('vr').disabled = false; $('vr').textContent = 'Enter VR'; } });
 })().catch(e => { console.error(e); if ($('err')) $('err').textContent = 'Could not start: ' + e.message; });
 
-window.__rdv = { S, OUT, START, DOCK, OPEN, ctl, wrist, toast, clock, get chat() { return chat; }, settings, info, renderer, camera, rig, head, cabin, lmc, vehicle, hands, SEAT, body, afterFrame: null, setTime, star, lmUp, clipUp,
+window.__rdv = { get coach() { return coach; }, S, OUT, START, DOCK, OPEN, ctl, wrist, toast, clock, get chat() { return chat; }, settings, info, renderer, camera, rig, head, cabin, lmc, vehicle, hands, SEAT, body, afterFrame: null, setTime, star, lmUp, clipUp,
   get zH() { return zH; }, get radio() { return radio; }, get L() { return L; }, get w() { return w; }, get range() { return RANGE; }, beginCrawl, goUp, standInLM, tunnel, readOptions, csmRel, FADE };

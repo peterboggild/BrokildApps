@@ -9,25 +9,26 @@
 import * as THREE from 'three';
 import { loadMoon } from './moon.js?v=4';
 import { makeSky, makeRocks, makeRail } from './extras.js?v=5';
-import { makeLMModel } from './vehicle.js?v=41';
-import { PAD_DROP } from './descent-space.js?v=41';
-import { makeLMShadow } from './lm-shadow.js?v=41';
+import { makeLMModel } from './vehicle.js?v=42';
+import { PAD_DROP } from './descent-space.js?v=42';
+import { makeLMShadow } from './lm-shadow.js?v=42';
 import { makePrints } from './prints.js?v=4';
 import { makeSuitSound } from './sound.js?v=3';
 import { makeGround } from './ground.js?v=3';
-import { makeControllers, createHand } from './hands.js?v=41';
-import { makeWrist, makeToast, makeCard } from './wrist.js?v=41';
-import { makeLMCabin, LMC } from './lm-cabin.js?v=41';
-import { makeEVASuit, suitEnvironment, makeHelmetView } from './eva-suit.js?v=41';
-import { makeLMP, makeFigureShadow, makeDust } from './lmp.js?v=41';
-import { makeSurfaceOps } from './surface-ops.js?v=41';
-import { makeConsole } from './finale.js?v=41';
-import { makeMoonRadio } from './moon-radio.js?v=41';
-import { LM } from './lm-model.js?v=41';
-import { makeEgress } from './egress.js?v=41';
-import { settleLM } from './lm-model.js?v=41';
-import { settings, applyCommon } from './settings.js?v=41';
-import { continueLink, autoEnter, saveProgress, loadProgress } from './progress.js?v=41';
+import { makeControllers, createHand } from './hands.js?v=42';
+import { makeCoach } from './coach.js?v=42';
+import { makeWrist, makeToast, makeCard } from './wrist.js?v=42';
+import { makeLMCabin, LMC } from './lm-cabin.js?v=42';
+import { makeEVASuit, suitEnvironment, makeHelmetView } from './eva-suit.js?v=42';
+import { makeLMP, makeFigureShadow, makeDust } from './lmp.js?v=42';
+import { makeSurfaceOps } from './surface-ops.js?v=42';
+import { makeConsole } from './finale.js?v=42';
+import { makeMoonRadio } from './moon-radio.js?v=42';
+import { LM } from './lm-model.js?v=42';
+import { makeEgress } from './egress.js?v=42';
+import { settleLM } from './lm-model.js?v=42';
+import { settings, applyCommon } from './settings.js?v=42';
+import { continueLink, autoEnter, saveProgress, loadProgress } from './progress.js?v=42';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -166,7 +167,7 @@ function ghostArms() {
 }
 const helm = makeHelmetView(); helm.group.visible = false; let helmYaw = null;
 let me = null, handFill = null, lmp = null, meShadow = null, meGhost = null, meBase = null;
-let lmModel = null, lmHemi = null, lmc = null, egress = null, toast = null, card = null;
+let lmModel = null, lmHemi = null, lmc = null, egress = null, toast = null, card = null, coach = null;
 const hullMats = new Set();                 /* the LM's outside materials (drawn to depth only in the cabin's pass) */
 /* the surface suit's gloves: grey woven steel cloth, the wrist rings anodised blue (left) and red (right) */
 const hands = { left: createHand('left', { color: 0x8f9296, cuff: 0x3f5f9a }), right: createHand('right', { color: 0x8f9296, cuff: 0xb3202a }) }, EH = { left: { grip: false, pos: null }, right: { grip: false, pos: null } };
@@ -573,7 +574,7 @@ function render() {
     prints.group.visible = nearOn && close; ground.group.visible = nearOn && close;
     arcLine.visible = TP.aiming && cabinOn && close; marker.visible = TP.aiming && TP.valid && cabinOn && close;
     rail.visible = cabinOn && S.view !== 'surface'; if (hud) hud.pass(cabinOn);
-    toast.mesh.visible = cabinOn && toast.k > 0.01; hands.left.visible = hands.right.visible = cabinOn; card.mesh.visible = cabinOn && card.k > 0.01;
+    toast.mesh.visible = cabinOn && toast.k > 0.01; hands.left.visible = hands.right.visible = cabinOn; card.mesh.visible = cabinOn && card.k > 0.01; if (coach) coach.pass(cabinOn);
     lmc.group.visible = false; handFill.visible = false; helm.group.visible = cabinOn && close && helm.k > 0;
     if (me) { me.visible = nearOn && close && !egress.active; meShadow.mesh.visible = me.visible; }
     if (lmp) { lmp.fig.visible = nearOn && close && lmp.on; lmp.extras.visible = lmp.fig.visible; }
@@ -782,6 +783,20 @@ function frame(t) {
   }
   if (xr) { head.position.set(0, 0, 0); head.rotation.set(0, 0, 0); }
   else { head.position.set(0, 1.65, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
+  /* find this button: the moments on the Moon (the clock is not stopped here: nothing waits on it) */
+  if (coach && CH6 && S.view === 'surface') {
+    const H = { hold: false };
+    if (egress.active && egress.E.stage === 'cabin') coach.need('egress', 'X', 'Press X to climb out by itself (or take hold and pull)', { stuck: 40, ...H });
+    if (ops && !egress.active) {
+      const st = ops.st.step;
+      if (ops.driving && Math.abs(ops.R.v) < 0.3) coach.need('rover-off', 'X', 'Press X to step off the rover', { stuck: 60, ...H });
+      if (!ops.driving && st === 'rover') coach.need('rover-on', 'grip', 'Beside the rover, squeeze a grip or a trigger to climb on', { stuck: 60, ...H });
+      if (st === 'flag-plant' && !ops.st.holding) coach.need('flag', 'grip', 'Hand on the flag pole, squeeze a grip, then push it down', { stuck: 40, ...H });
+      if (st === 'load' && !ops.F.bag && !ops.driving) coach.need('bag', 'grip', 'At the back of the rover, squeeze a grip to take the sample bag', { stuck: 60, ...H });
+      if (finaleOn && ops.F.end) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, ...H });
+    }
+    coach.update(dt, camera, renderer.xr.getSession());
+  }
   if (hud) hud.draw(t, info(), camera);
   stepBlink(dt);
   scene.updateMatrixWorld(true);
@@ -873,9 +888,10 @@ async function start() {
     lm.add(lmShadow.mesh); }
   sky = makeSky(moon);
   rail = makeRail(); rig.add(rail);
-  hud = makeWrist(['walk', 'text', 'voices', 'hz', 'fov', 'hand']);
+  hud = makeWrist(['walk', 'text', 'voices', 'hz', 'fov', 'hand', 'help']);
   toast = makeToast(); head.add(toast.mesh);
   card = makeCard(); head.add(card.mesh);
+  coach = makeCoach(); head.add(coach.mesh);          /* find this button: when you seem stuck (a setting) */
   ground = makeGround(moon, BASE);
   prints = makePrints(moon);
   prints.trail(-5.2, 0.3, 5.6, 13.2);              /* (the ladder is on the front leg, which faces west) */                   /* your own way here from the ladder */
@@ -918,7 +934,7 @@ document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click'
 start().catch(e => { console.error(e); if ($('err')) { $('err').textContent = 'Could not start: ' + e.message; } });
 
 /* test hooks */
-window.__moon = { S, setView, afterFrame: null, filmPass: () => filmPass(lastShow), filmRT, lift: a => liftModel(a), get shadows() { return { split: lmSplit, asc: !!shAsc && shAsc.mesh.visible, desc: !!shDesc && shDesc.mesh.visible, whole: !!lmShadow && lmShadow.mesh.visible }; }, get lmShadow() { return lmShadow; }, get ghost() { return meGhost; }, get egress() { return egress; }, get lmc() { return lmc; }, get lmp() { return lmp; }, get refl() { return reflCount; }, radio: mradio, atLadder, get ops() { return ops; }, get finale() { return finaleOn; }, con, get lmDescent() { return lmDescent; }, get lmModel() { return lmModel; }, clipAsc, clipDesc, clearOf(x, z) { const p = clearOf(x, z); return [p.x, p.z]; }, helm, get me() { return me; }, get lm() { return lmModel; }, hands, EH, get toast() { return toast; }, get moon() { return moon; }, renderer, camera, rig,
+window.__moon = { get coach() { return coach; }, S, setView, afterFrame: null, filmPass: () => filmPass(lastShow), filmRT, lift: a => liftModel(a), get shadows() { return { split: lmSplit, asc: !!shAsc && shAsc.mesh.visible, desc: !!shDesc && shDesc.mesh.visible, whole: !!lmShadow && lmShadow.mesh.visible }; }, get lmShadow() { return lmShadow; }, get ghost() { return meGhost; }, get egress() { return egress; }, get lmc() { return lmc; }, get lmp() { return lmp; }, get refl() { return reflCount; }, radio: mradio, atLadder, get ops() { return ops; }, get finale() { return finaleOn; }, con, get lmDescent() { return lmDescent; }, get lmModel() { return lmModel; }, clipAsc, clipDesc, clearOf(x, z) { const p = clearOf(x, z); return [p.x, p.z]; }, helm, get me() { return me; }, get lm() { return lmModel; }, hands, EH, get toast() { return toast; }, get moon() { return moon; }, renderer, camera, rig,
   setSun(deg) { S.sunOffset = deg; moon.setSunOffset(deg); },
   look(yaw, pitch) { S.yaw = yaw; S.pitch = pitch; },
   stand(x, z, headingDeg) { S.pos.set(x, 0, z); if (headingDeg !== undefined) S.heading = headingDeg * Math.PI / 180; },

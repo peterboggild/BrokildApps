@@ -280,6 +280,17 @@ head pitched down) and a small card fades in over it, listing what its buttons d
 chapter's own button list (`info().keys`: A, B, R... on the right card, X, Y, L... on the left, grips and triggers on
 both).
 
+**Find this button** (`src/coach.js`; owner, 29 November: for when you are stuck or new to VR): a card in front of
+you with the two controllers drawn on it and the button you need lit and pulsing, with a line saying what it does
+("Press X to step off the rover"). Press that button and it says "Found it" and goes; the press does its work too.
+While it is up the chapter's clock waits (not on the Moon, where nothing waits on the clock). A setting, **Button
+help**: *off*; *when I seem stuck* (the default: a moment shows its card after its own while: half a minute at a
+tunnel, a minute parked on the rover, 25 s at a chapter's end...); *show each new button once* (each moment the
+first time it comes, at once; remembered in the browser, `moon-coach-learnt`). The moments: boarding (1), the tunnel
+(4 and 8), taking the stick (5, only with "show each new button once": flying it is optional), climbing out, the rover
+on and off, the flag, the sample bag (6), the suit switches, the hatch and the cassette (10), and every chapter's end.
+Each chapter names its moments every frame (`coach.need(id, button, text, { stuck, hold })`).
+
 **The panel over your left hand** (`src/wrist.js`) is hidden until you press **Y**: the status (the chapter, where
 you are in it and what comes next with its time, the figures that matter there: heights, distances, speed, fuel;
 the mission clock and the time warp; the buttons; the frame rate in small type). Again: **the settings**

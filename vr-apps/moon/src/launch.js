@@ -12,20 +12,21 @@
  * URL: ?board (start at the access arm)  ?t=-210 (start time, s from liftoff)  ?yaw= &pitch= (flat preview)
  *      ?still (clock stopped)  ?shot  ?scale= (VR resolution)  ?shake=0..1 */
 import * as THREE from 'three';
-import { state, EVENTS, phase, SUN } from './ascent.js?v=41';
-import { makeOutside } from './earth.js?v=41';
-import { makeCabin } from './cabin.js?v=41';
-import { makeLaunchSound, makeHaptics, intensity } from './launch-sound.js?v=41';
-import { makeRadio, combineRadios } from './radio.js?v=41';
-import { makeClock } from './clock.js?v=41';
-import { makeChatter } from './chatter.js?v=41';
-import { handOnCrew } from './crew-life.js?v=41';
-import { makePad, ARM, WR } from './pad.js?v=41';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
-import { createHand, makeControllers } from './hands.js?v=41';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
+import { state, EVENTS, phase, SUN } from './ascent.js?v=42';
+import { makeOutside } from './earth.js?v=42';
+import { makeCabin } from './cabin.js?v=42';
+import { makeLaunchSound, makeHaptics, intensity } from './launch-sound.js?v=42';
+import { makeRadio, combineRadios } from './radio.js?v=42';
+import { makeClock } from './clock.js?v=42';
+import { makeChatter } from './chatter.js?v=42';
+import { handOnCrew } from './crew-life.js?v=42';
+import { makePad, ARM, WR } from './pad.js?v=42';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=42';
+import { createHand, makeControllers } from './hands.js?v=42';
+import { makeCoach } from './coach.js?v=42';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=42';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=42';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=42';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -87,10 +88,11 @@ let chat = null, radio = null;
 /* ---------------------------------------------------------------- the wrist panel (X) and messages */
 const ctl = makeControllers(renderer, head);
 const common = applyCommon(renderer, sound);
-const wrist = makeWrist(['ff', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand']);
+const wrist = makeWrist(['ff', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand', 'help']);
 wrist.attach(ctl, renderer);
 const toast = makeToast(); head.add(toast.mesh);
 const card = makeCard(); head.add(card.mesh);                 /* the chapter's title, and at its end the way on */
+const coach = makeCoach(); head.add(coach.mesh);               /* find this button: when you seem stuck (a setting) */
 const badge = makeWarpBadge(); head.add(badge.mesh);          /* the small clock while time runs fast */
 const LEVENTS = [[EVENTS.liftoff, 'liftoff'], [EVENTS.maxQ, 'max Q'], [EVENTS.sicCutoff, 'first staging'], [EVENTS.towerJett, 'tower jettison'],
   [EVENTS.siiCutoff, 'second staging'], [EVENTS.seco, 'orbit insertion'], [END, 'end of the chapter']];
@@ -251,7 +253,7 @@ function render() {
   outside.dome.position.setFromMatrixPosition(camera.matrixWorld);
   renderer.info.reset();
   renderer.clear(true, true, true);
-  const show = (c, f, n) => { cabin.group.visible = c && !NOCABIN && !OUT.on; wrist.pass((c || S.mode !== 'seated')); toast.mesh.visible = (c || S.mode !== 'seated') && toast.k > 0.01; badge.mesh.visible = (c || S.mode !== 'seated') && badge.on; card.mesh.visible = (c || S.mode !== 'seated') && card.k > 0.01; outside.far.visible = f; outside.near.visible = n; sign.visible = c && SIGN.k > 0.01; };
+  const show = (c, f, n) => { cabin.group.visible = c && !NOCABIN && !OUT.on; wrist.pass((c || S.mode !== 'seated')); toast.mesh.visible = (c || S.mode !== 'seated') && toast.k > 0.01; badge.mesh.visible = (c || S.mode !== 'seated') && badge.on; card.mesh.visible = (c || S.mode !== 'seated') && card.k > 0.01; coach.pass((c || S.mode !== 'seated')); outside.far.visible = f; outside.near.visible = n; sign.visible = c && SIGN.k > 0.01; };
   if (S.mode !== 'seated') {
     /* boarding: the sky, then the pad, the arm, the White Room and the spacecraft (its cabin seen through the
      * open hatch) together, in one depth range */
@@ -392,7 +394,7 @@ function frame(now) {
   FADE.k += (FADE.target - FADE.k) * Math.min(1, dt * 4);
   if (S.mode === 'seating' && FADE.k > 0.97) seatAfterBoarding();
   if (S.resumeAt && performance.now() > S.resumeAt) { S.resumeAt = 0; S.running = true; S.started = true; }
-  if (S.running && !S.still) {
+  if (S.running && !S.still && !coach.holds) {
     S.t = Math.min(END, clock.advance(S, dt));
     if (S.t >= END && !S.endShown) { S.endShown = true; wrist.show(true); card.show({ title: 'End of chapter 1', sub: 'Launch', a: 'Continue: chapter 2, To the Moon', b: 'Take a break' }); saveProgress('orbit.html', null, 0, true); }      /* the way on is on the wrist */
   }
@@ -438,6 +440,9 @@ function frame(now) {
   else if (!xr) { head.position.set(0, S.mode === 'seated' ? 0 : 1.65, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : ''; }
   if ($('clock')) $('clock').textContent = (S.t < 0 ? 'T−' : 'T+') + fmt(Math.abs(S.t)) + '  ' + (S.running ? phase(S.t) : 'holding') + (S.warp > 1 ? '  ×' + S.warp : '');
+  if (S.mode === 'boarding') coach.need('board', 'X', 'Press X to climb in at the hatch (or walk in)', { stuck: 60 });
+  if (S.t >= END) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  coach.update(dt, camera, renderer.xr.getSession());
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);
@@ -509,6 +514,6 @@ if (Q.has('shot')) document.body.classList.add('invr');
   if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok && $('vr')) { $('vr').disabled = false; $('vr').textContent = 'Enter VR'; } });
 })().catch(e => { console.error(e); if ($('err')) $('err').textContent = 'Could not start: ' + e.message; });
 
-window.__launch = { S, W, OUT, OPT, ctl, wrist, toast, clock, get chat() { return chat; }, settings, info, renderer, camera, rig, head, cabin, outside, padScene, vehicle, hands, afterFrame: null, setTime, SEAT, boardNow, beginBoarding, get radio() { return radio; },
+window.__launch = { get coach() { return coach; }, S, W, OUT, OPT, ctl, wrist, toast, clock, get chat() { return chat; }, settings, info, renderer, camera, rig, head, cabin, outside, padScene, vehicle, hands, afterFrame: null, setTime, SEAT, boardNow, beginBoarding, get radio() { return radio; },
   walkTo(x, z) { W.x = x; W.z = z; },
   look(yaw, pitch) { S.yaw = yaw; S.pitch = pitch; } };

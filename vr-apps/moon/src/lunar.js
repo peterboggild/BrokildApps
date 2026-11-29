@@ -14,22 +14,23 @@
  *
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)  ?cheat */
 import * as THREE from 'three';
-import { state as ascentState } from './ascent.js?v=41';
+import { state as ascentState } from './ascent.js?v=42';
 import { loadMoon } from './moon.js?v=4';
 import { makeSky } from './extras.js?v=5';
-import { makeLunarFlight, GETL } from './lunar-space.js?v=41';
-import { makeCabin } from './cabin.js?v=41';
-import { makeLaunchSound } from './launch-sound.js?v=41';
-import { makeRadio, combineRadios } from './radio.js?v=41';
-import { makeClock } from './clock.js?v=41';
-import { makeChatter } from './chatter.js?v=41';
-import { handOnCrew } from './crew-life.js?v=41';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
-import { createHand, makeControllers } from './hands.js?v=41';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
-import { makeFloaters } from './floaters.js?v=41';
+import { makeLunarFlight, GETL } from './lunar-space.js?v=42';
+import { makeCabin } from './cabin.js?v=42';
+import { makeLaunchSound } from './launch-sound.js?v=42';
+import { makeRadio, combineRadios } from './radio.js?v=42';
+import { makeClock } from './clock.js?v=42';
+import { makeChatter } from './chatter.js?v=42';
+import { handOnCrew } from './crew-life.js?v=42';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=42';
+import { createHand, makeControllers } from './hands.js?v=42';
+import { makeCoach } from './coach.js?v=42';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=42';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=42';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=42';
+import { makeFloaters } from './floaters.js?v=42';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -98,10 +99,11 @@ function phase(t) {
   return 'descent orbit';
 }
 /* ---------------------------------------------------------------- the wrist panel (X) and messages */
-const wrist = makeWrist(['ff', 'turn', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand']);
+const wrist = makeWrist(['ff', 'turn', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand', 'help']);
 wrist.attach(ctl, renderer);
 const toast = makeToast(); head.add(toast.mesh);
 const card = makeCard(); head.add(card.mesh);                 /* the chapter's title, and at its end the way on */
+const coach = makeCoach(); head.add(coach.mesh);               /* find this button: when you seem stuck (a setting) */
 const badge = makeWarpBadge(); head.add(badge.mesh);          /* the small clock while time runs fast */
 function info() {
   if (!L || !w) return null;
@@ -280,7 +282,7 @@ function render() {
   moon.setDetail(_cam, false);
   renderer.info.reset();
   renderer.clear(true, true, true);
-  const show = (c, s, m, n) => { cabin.group.visible = c && !OUT.on; wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; sign.visible = c && SIGN.k > 0.01;
+  const show = (c, s, m, n) => { cabin.group.visible = c && !OUT.on; wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; coach.pass(c); sign.visible = c && SIGN.k > 0.01;
     sky.visible = s; moon.far.visible = m; moon.near.visible = m; near.visible = n; };
   /* the Sun and the Earth (drawn 2,000 km out, at their true sizes), then the Moon over them, the spacecraft, the cabin */
   show(false, true, false, false); setPlanes(1e5, 3e6); renderer.render(scene, camera);
@@ -305,7 +307,7 @@ function frame(now) {
   ctl.update();
   if (xr) readControllers(now);
   /* the clock: warp stops at a held stretch, where it runs at real time or x10, and says so */
-  if (S.running && !S.still && !S.ended) {
+  if (S.running && !S.still && !coach.holds && !S.ended) {
     S.t = Math.min(END, clock.advance(S, dt));
     if (S.t >= END) { S.ended = true; S.running = false; wrist.show(true); card.show({ title: 'End of chapter 3', sub: 'Lunar orbit', a: 'Continue: chapter 4, Into the LM', b: 'Take a break' }); saveProgress('lm.html', null, 0, true); }
   }
@@ -356,6 +358,8 @@ function frame(now) {
   if (!xr) { head.position.set(0, 0, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 3. A (N on this screen) goes on to chapter 4, into the LM.' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + phase(S.t) + (w.hidden ? '  · behind the Moon' : '') + (S.warp > 1 ? '  ×' + S.warp : '');
+  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  coach.update(dt, camera, renderer.xr.getSession());
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);
@@ -418,5 +422,5 @@ if (Q.has('shot')) document.body.classList.add('invr');
   if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok && $('vr')) { $('vr').disabled = false; $('vr').textContent = 'Enter VR'; } });
 })().catch(e => { console.error(e); if ($('err')) $('err').textContent = 'Could not start: ' + e.message; });
 
-window.__lunar = { S, OUT, END, HOLD: HOLD_ALL, ctl, wrist, toast, clock, get chat() { return chat; }, floaters, settings, info, renderer, camera, rig, head, cabin, vehicle, hands, SEAT, afterFrame: null, setTime,
+window.__lunar = { get coach() { return coach; }, S, OUT, END, HOLD: HOLD_ALL, ctl, wrist, toast, clock, get chat() { return chat; }, floaters, settings, info, renderer, camera, rig, head, cabin, vehicle, hands, SEAT, afterFrame: null, setTime,
   get radio() { return radio; }, get L() { return L; }, get moon() { return moon; }, get sky() { return sky; }, att, attWant };

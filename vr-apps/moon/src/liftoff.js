@@ -15,21 +15,22 @@ import * as THREE from 'three';
 import { loadMoon } from './moon.js?v=4';
 import { makeSky, makeRocks } from './extras.js?v=5';
 import { makeGround } from './ground.js?v=4';
-import { GETL, HEADING } from './lunar-space.js?v=41';
-import { makeAscent, GETA } from './liftoff-space.js?v=41';
-import { makeLMCabin, LMC } from './lm-cabin.js?v=41';
-import { settleLM, LM } from './lm-model.js?v=41';
-import { makeLMShadow } from './lm-shadow.js?v=41';
-import { makeLaunchSound } from './launch-sound.js?v=41';
-import { makeRadio, combineRadios } from './radio.js?v=41';
-import { makeClock } from './clock.js?v=41';
-import { makeChatter } from './chatter.js?v=41';
-import { handOnCrew } from './crew-life.js?v=41';
-import { makeVehicle, makeLMModel } from './vehicle.js?v=41';
-import { createHand, makeControllers } from './hands.js?v=41';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtSpeed } from './wrist.js?v=41';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
+import { GETL, HEADING } from './lunar-space.js?v=42';
+import { makeAscent, GETA } from './liftoff-space.js?v=42';
+import { makeLMCabin, LMC } from './lm-cabin.js?v=42';
+import { settleLM, LM } from './lm-model.js?v=42';
+import { makeLMShadow } from './lm-shadow.js?v=42';
+import { makeLaunchSound } from './launch-sound.js?v=42';
+import { makeRadio, combineRadios } from './radio.js?v=42';
+import { makeClock } from './clock.js?v=42';
+import { makeChatter } from './chatter.js?v=42';
+import { handOnCrew } from './crew-life.js?v=42';
+import { makeVehicle, makeLMModel } from './vehicle.js?v=42';
+import { createHand, makeControllers } from './hands.js?v=42';
+import { makeCoach } from './coach.js?v=42';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtSpeed } from './wrist.js?v=42';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=42';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=42';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -139,10 +140,11 @@ let cur = null, padH = 0;
 /* the wrist panel (X), the messages */
 const ctl = makeControllers(renderer, head);
 const common = applyCommon(renderer, sound);
-const wrist = makeWrist(['ff', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand']);
+const wrist = makeWrist(['ff', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand', 'help']);
 wrist.attach(ctl, renderer);
 const toast = makeToast(); head.add(toast.mesh);
 const card = makeCard(); head.add(card.mesh);                 /* the chapter's title, and at its end the way on */
+const coach = makeCoach(); head.add(coach.mesh);               /* find this button: when you seem stuck (a setting) */
 const badge = makeWarpBadge(); head.add(badge.mesh);          /* the small clock while time runs fast */
 function info() {
   if (!cur) return null;
@@ -343,7 +345,7 @@ function render() {
   renderer.info.reset();
   renderer.clear(true, true, true);
   const show = (c, s, mf, mn, n) => {
-    lmc.group.visible = c && !OUT.on; wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01;
+    lmc.group.visible = c && !OUT.on; wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; coach.pass(c);
     sky.visible = s; moon.far.visible = mf; moon.near.visible = mn;
     ground.group.visible = n && low && padH < 2000; rocks.group.visible = n && low && padH < 1200;
     nearG.visible = n; vehicle.lm.visible = OUT.on;          /* (from inside, your own ascent stage is the cabin about you) */
@@ -379,7 +381,7 @@ function frame(now) {
   if (xr) readControllers(now);
   /* the clock */
   const was = S.t;
-  if (S.running && !S.still && !S.ended) S.t = Math.min(clock.advance(S, dt), END);
+  if (S.running && !S.still && !coach.holds && !S.ended) S.t = Math.min(clock.advance(S, dt), END);
   step();
   padH = D.height(cur) - H0;
   /* what happens: ignition, the pitch-over, the cut-off, the end */
@@ -425,6 +427,8 @@ function frame(now) {
   if (!xr) { head.position.set(0, OUT.on ? 0 : 1.62, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 7. A (N on this screen) goes on to chapter 8, the rendezvous.' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + prog(S.t) + '  ' + (padH >= 2000 ? (padH / 1000).toFixed(1) + ' km' : Math.max(0, padH).toFixed(0) + ' m') + (S.warp > 1 ? '  ×' + S.warp : '');
+  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  coach.update(dt, camera, renderer.xr.getSession());
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);
@@ -490,5 +494,5 @@ if (Q.has('shot')) document.body.classList.add('invr');
   if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok && $('vr')) { $('vr').disabled = false; $('vr').textContent = 'Enter VR'; } });
 })().catch(e => { console.error(e); if ($('err')) $('err').textContent = 'Could not start: ' + e.message; });
 
-window.__liftoff = { S, OUT, GETA, nearG, lmShadow, lmUp, lmDown, clipUp, clipDown, ctl, wrist, toast, clock, get chat() { return chat; }, settings, info, renderer, camera, rig, head, lmc, vehicle, hands, SEAT, afterFrame: null, restart,
+window.__liftoff = { get coach() { return coach; }, S, OUT, GETA, nearG, lmShadow, lmUp, lmDown, clipUp, clipDown, ctl, wrist, toast, clock, get chat() { return chat; }, settings, info, renderer, camera, rig, head, lmc, vehicle, hands, SEAT, afterFrame: null, restart,
   get END() { return END; }, get D() { return D; }, get cur() { return cur; }, get padH() { return padH; }, get radio() { return radio; }, get moon() { return moon; } };

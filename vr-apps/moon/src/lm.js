@@ -15,22 +15,23 @@
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)  ?lm (start standing in the LM)
  *      ?float=z (floating on the tunnel's axis at cabin z, for pictures) */
 import * as THREE from 'three';
-import { state as ascentState } from './ascent.js?v=41';
+import { state as ascentState } from './ascent.js?v=42';
 import { loadMoon } from './moon.js?v=4';
 import { makeSky } from './extras.js?v=5';
-import { makeLunarFlight, GETL } from './lunar-space.js?v=41';
-import { makeCabin } from './cabin.js?v=41';
-import { makeLMCabin, LMC } from './lm-cabin.js?v=41';
-import { makeLaunchSound } from './launch-sound.js?v=41';
-import { makeRadio, combineRadios } from './radio.js?v=41';
-import { makeClock } from './clock.js?v=41';
-import { makeChatter } from './chatter.js?v=41';
-import { handOnCrew } from './crew-life.js?v=41';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
-import { createHand, makeControllers } from './hands.js?v=41';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
+import { makeLunarFlight, GETL } from './lunar-space.js?v=42';
+import { makeCabin } from './cabin.js?v=42';
+import { makeLMCabin, LMC } from './lm-cabin.js?v=42';
+import { makeLaunchSound } from './launch-sound.js?v=42';
+import { makeRadio, combineRadios } from './radio.js?v=42';
+import { makeClock } from './clock.js?v=42';
+import { makeChatter } from './chatter.js?v=42';
+import { handOnCrew } from './crew-life.js?v=42';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=42';
+import { createHand, makeControllers } from './hands.js?v=42';
+import { makeCoach } from './coach.js?v=42';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=42';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=42';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=42';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -104,10 +105,11 @@ function phase(t) {
 /* ---------------------------------------------------------------- the wrist panel (X) and messages */
 const ctl = makeControllers(renderer, head);
 const common = applyCommon(renderer, sound);
-const wrist = makeWrist(['ff', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand']);
+const wrist = makeWrist(['ff', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand', 'help']);
 wrist.attach(ctl, renderer);
 const toast = makeToast(); head.add(toast.mesh);
 const card = makeCard(); head.add(card.mesh);                 /* the chapter's title, and at its end the way on */
+const coach = makeCoach(); head.add(coach.mesh);               /* find this button: when you seem stuck (a setting) */
 const badge = makeWarpBadge(); head.add(badge.mesh);          /* the small clock while time runs fast */
 function info() {
   if (!w) return null;
@@ -398,7 +400,7 @@ function render() {
     cabin.group.visible = c && inside && S.mode !== 'lm';
     tunnel.visible = c && inside && !S.hatchShut;
     lmc.group.visible = c && inside;
-    wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; sign.visible = c && SIGN.k > 0.01;
+    wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; coach.pass(c); sign.visible = c && SIGN.k > 0.01;
     sky.visible = s; moon.far.visible = m; moon.near.visible = m; near.visible = n;
   };
   show(false, true, false, false); setPlanes(1e5, 3e6); renderer.render(scene, camera);
@@ -424,7 +426,7 @@ function frame(now) {
   if (xr) readControllers(now);
   /* the clock; it holds ten minutes before undocking until you are in the LM (in every fast-forward setting) */
   S.held = false;
-  if (S.running && !S.still && !S.ended) {
+  if (S.running && !S.still && !coach.holds && !S.ended) {
     let nt = clock.advance(S, dt);
     if (S.mode !== 'lm' && nt > UNDOCK - 600) { if (S.warp > 1) toast.say('The clock waits until you are in the LM', 3, true); nt = Math.max(S.t, UNDOCK - 600); S.warp = 1; S.held = true; }
     S.t = Math.min(END, nt);
@@ -497,6 +499,9 @@ function frame(now) {
   if (!xr) { head.position.set(0, S.mode === 'lm' && !OUT.on ? 1.62 : 0, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 4. X (N on this screen) goes on to chapter 5, the descent.' : S.held ? 'Go through to the LM first: grip and pull yourself along, or A (F on this screen) to float through.' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + phase(S.t) + (S.warp > 1 ? '  ×' + S.warp : '');
+  if (S.mode === 'cm' || (S.mode === 'crawl' && !S.auto)) coach.need('tunnel', 'X', 'Press X to float through the tunnel by itself (or take hold and pull)', { stuck: 30 });
+  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  coach.update(dt, camera, renderer.xr.getSession());
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);
@@ -590,5 +595,5 @@ if (Q.has('shot')) document.body.classList.add('invr');
   if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok && $('vr')) { $('vr').disabled = false; $('vr').textContent = 'Enter VR'; } });
 })().catch(e => { console.error(e); if ($('err')) $('err').textContent = 'Could not start: ' + e.message; });
 
-window.__lm = { S, OUT, END, UNDOCK, SEP, ctl, wrist, toast, clock, get chat() { return chat; }, settings, info, renderer, camera, rig, head, cabin, lmc, vehicle, hands, SEAT, body, afterFrame: null, setTime,
+window.__lm = { get coach() { return coach; }, S, OUT, END, UNDOCK, SEP, ctl, wrist, toast, clock, get chat() { return chat; }, settings, info, renderer, camera, rig, head, cabin, lmc, vehicle, hands, SEAT, body, afterFrame: null, setTime,
   get zH() { return zH; }, get radio() { return radio; }, get L() { return L; }, beginCrawl, enterLM, tunnel, readOptions };
