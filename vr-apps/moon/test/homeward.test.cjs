@@ -69,13 +69,13 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   ok('suiting up: the SUIT switches within reach light up, a fingertip flips the lit one, the clock waits', suit.n >= 2 && suit.names.every(x => x === 'SUIT') && suit.reach < 0.95 && suit.lamp && suit.bare && suit.flipped === 1 && suit.lever && suit.waited === 0 && /SUIT/.test(suit.said) && /suiting/.test(suit.now), JSON.stringify(suit));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'homeward-suit.png') });
   await p.evaluate(() => { __dev.controllers.right.position.set(0.25, 1.1, -0.35); });
-  await tapA();                                                                    /* A: the rest of them */
+  await tapA();                                                                    /* X: the rest of them */
   await p.waitForFunction(() => __home.EVA.state === 'wait' && /hatch/.test(__home.toast.text || ''), null, { timeout: 600000 });
   const helm = await p.evaluate(() => ({ on: __home.cabin.crewmen.every(m => !m.userData.bubble || m.userData.bubble.visible), flipped: __home.proc.flipped, lamp: __home.cabin.controls.lampOn, cue: !!__home.S.cues.suited }));
   ok('the helmets are on before the hatch is opened', helm.on && helm.flipped >= 2 && !helm.lamp && helm.cue, JSON.stringify(helm));
   await frames(6);
   const wait = await p.evaluate(() => ({ t: __home.S.t - __home.EVA_T, cue: !!__home.S.cues.hatch, said: __home.toast.text, now: __home.info().now }));
-  ok('the hatch is open, the clock waits, and you are told the way', Math.abs(wait.t) < 0.5 && wait.cue && /A/.test(wait.said) && /hatch/.test(wait.now), JSON.stringify(wait));
+  ok('the hatch is open, the clock waits, and you are told the way', Math.abs(wait.t) < 0.5 && wait.cue && /X/.test(wait.said) && /hatch/.test(wait.now), JSON.stringify(wait));
   /* out */
   /* the way out is a fade to black, and nothing may end it before it is done (at the headset's frame rate another
    * line did, and the owner never left his couch; the emulator's few frames a second stepped over the fault) */
