@@ -41,10 +41,10 @@
  *   ops.button('a')                       A pressed; true if it was for the rover
  *   ops.driving, ops.seat                 seated on the rover (the page then places the rig from ops.eye and ops.yaw) */
 import * as THREE from 'three';
-import { makeFlag } from './flag.js?v=39';
-import { makeRover, ROVER } from './rover.js?v=39';
-import { makeSamples } from './samples.js?v=39';
-import { makeRecorder } from './finale.js?v=39';
+import { makeFlag } from './flag.js?v=41';
+import { makeRover, ROVER } from './rover.js?v=41';
+import { makeSamples } from './samples.js?v=41';
+import { makeRecorder } from './finale.js?v=41';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const G = 1.62;
@@ -293,6 +293,18 @@ export function makeSurfaceOps(o) {
     get busy() { return !!st.holding || smp.rocks.some(q => q.state === 'held'); },
     /* the things you cannot jump about close to: [x, z] of the rover, the flag, him */
     get things() { const a = [[R.x, R.z]]; if (flag.visible) a.push([flag.position.x, flag.position.z]); if (o.lmp && o.lmp.on) a.push([o.lmp.S.pos.x, o.lmp.S.pos.z]); return a; },
+    /* what is left before the cabin, for the "Not now" at the ladder ([] once the bag is in your hand) */
+    todo() {
+      const order = ['wait', 'flag-carry', 'flag-plant', 'flag-up', 'rover', 'free', 'samples', 'film-go', 'film-pose', 'film-count', 'film-rec', 'load'];
+      const i = order.indexOf(st.step), out = [];
+      if (i < 0) return out;
+      if (i <= 3) out.push('the flag');
+      if (i <= 5) out.push('a drive on the rover');
+      if (i <= 6) out.push(i === 6 ? 'the samples (' + smp.kg.toFixed(0) + ' of ' + smp.target + ' kg)' : '100 kg of samples');
+      if (i <= 10) out.push('the film');
+      if (!F.bag) out.push('the sample bag from the rover');
+      return out;
+    },
     /* the ladder is yours (he is not on his way up it) */
     get ladderFree() { return !(o.lmp && o.lmp.boarding); },
     rate: 1,
@@ -308,7 +320,7 @@ export function makeSurfaceOps(o) {
       if (st.step === 'samples') rows.push(['Samples', smp.kg.toFixed(0) + ' of ' + smp.target + ' kg']);
       if (tg) rows.push([tg.name, way(tg)]);
       if (st.step === 'film-go') rows.push(['The rover', 'park it 20-30 m from the LM']);
-      if (st.step === 'film-pose') rows.push(['The camera', F.canGo ? 'A when you are ready' : 'stand by your crewmate']);
+      if (st.step === 'film-pose') rows.push(['The camera', F.canGo ? 'rolling in a moment' : 'stand by your crewmate']);
       if (st.step === 'film-count' || st.step === 'film-rec') rows.push(['The camera', st.step === 'film-rec' ? 'recording: ' + Math.max(0, Math.ceil(REC - st.t)) + ' s left' : 'stand by']);
       if (st.step === 'load') rows.push(['Sample bag', !F.bag ? 'at the back of the rover' : o.lmp && o.lmp.boarding ? 'with you: he goes up first' : 'with you: up the ladder']);
       return rows;
@@ -356,7 +368,7 @@ export function makeSurfaceOps(o) {
       R.driving = true; R.v = 0; if (st.step === 'rover') st.step = 'free';
       if (o.lmp && o.lmp.on) o.lmp.ride(true);
       say('drive'); if (o.radio) o.radio.setNext('next-drive');
-      if (!st.said.howto) { st.said.howto = true; o.toast.say('The left stick drives: forward, back, and steers. A, standing still, to step off', 8, true); }
+      if (!st.said.howto) { st.said.howto = true; o.toast.say('The left stick drives: forward, back, and steers. X, standing still, to step off', 8, true); }
     },
     button(name) {
       /* ready for the camera */
@@ -430,12 +442,13 @@ export function makeSurfaceOps(o) {
         } else if (!R.driving && !st.said.far) { st.said.far = true; o.toast.say(d >= 48 ? 'Park the rover nearer the Lunar Module (20 to 30 m), then step off' : 'Park the rover further from the Lunar Module (20 to 30 m), then step off', 6); }
         else if (R.driving) st.said.far = false;
       } else if (st.step === 'film-pose') {
-        /* nothing is kept until you say so: A, or a word on the radio (X held and let go) */
+        /* standing by him: after his call and a moment to turn to the camera, the count starts by itself (owner,
+         * 29 November: no talking button, the radio runs by itself; on the screen G or the old A still starts it) */
         F.canGo = L.arrived && !!ctx.head && Math.hypot(ctx.head.x - F.me[0], ctx.head.z - F.me[1]) < 2.4;
         const tx = !!(o.radio && o.radio.transmitting);
         if (F.canGo) {
-          say('film-ready'); F.promptT -= dt;
-          if (F.promptT <= 0) { F.promptT = 10; o.toast.say('Ready for the camera? Press A (or hold X and say so)', 9, true); }
+          say('film-ready'); F.promptT += dt;
+          if (F.promptT > 5) F.go = true;
           if (F.tx && !tx) F.go = true;
           if (F.go) { st.step = 'film-count'; st.t = 0; F.n = 4; }
         } else F.promptT = 0;

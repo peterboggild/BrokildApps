@@ -57,18 +57,35 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   /* the warp stops a minute before high gate */
   const wp = await p.evaluate(async () => { const O = __descent; O.restart(O.GETD.hg - 90); O.S.running = true; O.S.warp = 10; await new Promise(r => setTimeout(r, 4000)); return { warp: O.S.warp, before: O.GETD.hg - O.S.t }; });
   ok('time runs faster only until a minute before high gate', wp.warp === 1 && wp.before < 62, JSON.stringify(wp));
-  /* by hand: A takes over below 150 m; a gentle descent lands */
+  /* by hand: a grip on the attitude controller takes over below 150 m; a gentle descent lands */
   const hand = await p.evaluate(async () => {
     /* low already (the software renderer runs this at a few frames a second, so the flight is slow here) */
     const O = __descent; O.restart(O.GETD.over + 18); O.S.running = true;
     await new Promise(r => setTimeout(r, 600));
-    __dev.controllers.right.updateButtonValue('a-button', 1); await new Promise(r => setTimeout(r, 200)); __dev.controllers.right.updateButtonValue('a-button', 0);
-    await new Promise(r => setTimeout(r, 300));
-    const mode = O.S.mode; O.S.rod = -2.4;
+    /* the right hand on the attitude controller, a grip: it is yours; tilt the hand forward and the LM tilts forward */
+    const V = O.camera.position.constructor, c = __dev.controllers.right, fr = () => new Promise(r => { O.afterFrame = r; });
+    const put = (dz = 0) => { O.lmc.group.updateMatrixWorld(true); const w = O.lmc.aca.localToWorld(new V(0, 0.07, dz)); const l = O.head.worldToLocal(w); c.position.set(l.x, l.y, l.z); };
+    put(); await fr(); await fr(); put(); await fr();
+    c.updateButtonValue('squeeze', 1); await fr(); await fr(); await fr();
+    const mode = O.S.mode;
+    put(0.04); await fr(); await fr(); await fr();
+    const tilt = O.S.tilt[0], stick = O.lmc.aca.rotation.x;
+    c.updateButtonValue('squeeze', 0); await fr(); await fr();
+    const level = O.S.tilt[0];
+    /* B: down faster, A: slower */
+    const r0 = O.S.rod;
+    __dev.controllers.right.updateButtonValue('b-button', 1); await fr(); await fr(); __dev.controllers.right.updateButtonValue('b-button', 0); await fr(); await fr();
+    const r1 = O.S.rod;
+    __dev.controllers.right.updateButtonValue('a-button', 1); await fr(); await fr(); __dev.controllers.right.updateButtonValue('a-button', 0); await fr(); await fr();
+    const r2 = O.S.rod;
+    window.__p66 = { tilt, stick, level, rod: [r0, r1, r2] };
+    O.S.rod = -2.4;
     const t0 = performance.now(); while (O.S.landed < 0 && performance.now() - t0 < 120000) await new Promise(r => setTimeout(r, 200));
-    return { mode, landed: O.S.landed > 0, contact: O.S.contactV, restarts: O.S.restarts };
+    return { mode, landed: O.S.landed > 0, contact: O.S.contactV, restarts: O.S.restarts, p66: window.__p66 };
   });
-  ok('A takes over (P66 by hand)', hand.mode === 'hand', hand.mode);
+  ok('a grip on the attitude controller takes over (P66 by hand)', hand.mode === 'hand', hand.mode);
+  const q = hand.p66 || {};
+  ok('the hand on the stick tilts the LM, letting go levels it; B and A: faster, slower down', q.tilt > 0.15 && q.stick > 0.05 && Math.abs(q.level) < 0.01 && q.rod && q.rod[1] < q.rod[0] && q.rod[2] > q.rod[1], JSON.stringify(q));
   ok('a gentle contact by hand lands', hand.landed && hand.restarts === 0, JSON.stringify(hand.contact && hand.contact.map(v => +v.toFixed(2))));
   /* too hard: back to high gate */
   const hard = await p.evaluate(async () => {
@@ -90,13 +107,13 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   ok('on the ground: both eyes drawn', e5.every(v => v > 4 && v < 250), e5.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'descent-landed.png') });
   /* the outside view */
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => __descent.OUT.on, null, { timeout: 30000 });
   await frames(15);
   const eo = await eyes();
   ok('outside view: both eyes drawn', eo.every(v => v > 4 && v < 250), eo.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'descent-outside.png') });
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   /* the end */
   const end = await p.evaluate(async () => { const O = __descent; O.S.landed = O.S.t - 41; await new Promise(r => setTimeout(r, 1500)); return O.S.ended; });
   ok('the chapter ends after the landing', end);

@@ -253,14 +253,43 @@ Test aids: `descent.html?t=`, `?still`, `?shot`, `?out&od=&oa=&oe=`; keys T (tak
 `tools/shot-descent.cjs`; `test/descent.test.cjs` (emulated Quest 3: the guided flight, the pitch-over, a gentle and
 a hard landing by hand, the autopilot's landing). Hooks on `window.__descent`.
 
-## The panel, the settings, fast forward
+## The buttons, the panel, the settings, fast forward
 
-**The panel over your left hand** (`src/wrist.js`) is hidden until you press **the left stick**: the status (the chapter, where
+**The buttons are the same in every chapter** (the owner's wish of 29 November: "sticks only for moving and
+positioning, A and B only for speed, triggers only for grabbing and releasing, X in and out"):
+
+| Control | What it does |
+|---|---|
+| Left stick | moving: walk, drive the rover, float along the tunnel and the rail; in the outside view: round it, nearer or further |
+| Right stick | turning (on the Moon, 30° steps), looking about in the outside view; **its press: sit (stand) right again** |
+| A / B | slower (hold A: real time at once) / faster. In the descent flown by hand: the rate of descent, 1 ft/s slower / faster |
+| Grips, triggers | take hold and let go: floating things, the tunnel, the rail, the ladder, the flag, rocks, the rover's seat, the attitude controller in the descent. On the Moon the right trigger also aims a jump, only when 10 m clear of everything |
+| **X** | in and out, and go on: the outside view and back in; through the tunnel by itself (chapters 4 and 8); out of the hatch by itself (chapters 6 and 10, and "do it for me" with the suit switches); board at the hatch (chapter 1); off the rover; **at a chapter's end on into the next one** |
+| **Y** | the panel: the status, then the settings, then the chapters, then away |
+
+The cheat window (the big window in the wall to the left) is gone from the headset (it broke the realism); on the
+flat screen `C` still opens it. **The radio on the Moon runs by itself**: there is no talking button any more, and
+the film starts by itself a few seconds after you stand by your crewmate (on the screen `A`, through
+`ops.button('a')`, still starts it at once). **P66** in the descent: take hold of the attitude controller by your right
+hand (a grip or the trigger with the hand on it) below about 150 m; tilt the hand that holds it 5 cm and the LM tilts
+fully (20°), let go and it stands level; A and B are the rate of descent switch. Once taken it is yours to land (on
+the screen `T` still gives it back).
+
+**The key cards** (`makeKeyCard` in `src/wrist.js`): look down at a controller (it near the middle of your view, the
+head pitched down) and a small card fades in over it, listing what its buttons do just now; it is made from the
+chapter's own button list (`info().keys`: A, B, R... on the right card, X, Y, L... on the left, grips and triggers on
+both).
+
+**The panel over your left hand** (`src/wrist.js`) is hidden until you press **Y**: the status (the chapter, where
 you are in it and what comes next with its time, the figures that matter there: heights, distances, speed, fuel;
 the mission clock and the time warp; the buttons; the frame rate in small type). Again: **the settings**
-(`src/settings.js`; left stick up and down to choose, left and right to change), a third time puts it away. At a
-chapter's end it opens by itself with the way on (A); in the descent it opens when you take over by hand (its
-figures are what you fly by). The settings are kept in the browser and follow you from chapter to chapter: fast
+(`src/settings.js`; left stick up and down to choose, left and right to change). Again: **the chapters**: the
+briefing and the twelve chapters, each with the points it can start from (read once from each page's own start
+list, so they are kept in one place), and last "Leave VR (take a break)". Left stick up and down chooses the
+chapter, left and right the point in it, **X goes there** (the page `?start=<value>`, which `startFromURL` in
+`progress.js` selects instead of offering Continue; on the Quest the page enters VR by itself). A fourth press puts
+it away. At a chapter's end it opens by itself with the way on (X); in the descent it opens when you take over by
+hand (its figures are what you fly by). The settings are kept in the browser and follow you from chapter to chapter: fast
 forward, turning comfort (the fastest the spacecraft turns as you see it: 0.75, 1.5 or 3°/s), frame rate (72, 90,
 120 Hz), foveation, the radio's volume and the engines', your own body, the hand angle. And **messages on screen**,
 **off unless you turn them on**: hints and the radio's words in text (`makeToast` in `wrist.js`). A few are shown
@@ -278,13 +307,13 @@ WebXR session cannot change it while running (the start page).
   and flying the descent yourself.
 
 **From chapter to chapter**: when a chapter starts, a card shows its number and title; at its end the card offers
-**A: continue** into the next chapter and **B: take a break**. Continuing changes the page while still in VR, and on
+**X: continue** into the next chapter; a break is the last row of the panel's chapters page (Y). Continuing changes the page while still in VR, and on
 the Quest the next page enters VR by itself (`autoEnter`, the browser's 'sessiongranted' event); elsewhere its start
 page shows.
 
 **Continue** (`src/progress.js`): each chapter keeps where you are (page and mission time, every few seconds) in
 the browser, and at its end the start of the next chapter. After a crash or a break, the chapter's start list offers
-"Continue where you were" (chosen already), and the front page a Continue link. At a chapter's end the way on (A) is
+"Continue where you were" (chosen already), and the front page a Continue link. At a chapter's end the way on (X) is
 also said in front of you, not only on the panel.
 
 **Things floating** in the Command Module (`src/floaters.js`): the checklist card (with its cord in chapter 2) and

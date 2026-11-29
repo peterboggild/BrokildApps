@@ -20,12 +20,20 @@ export function saveProgress(page, t, now = performance.now(), force = false) {
 }
 /* the chapter's start list: "Continue from GET h:mm" first and chosen, when the save is for this page */
 export function offerContinue(page, select) {
+  if (startFromURL(select)) return null;              /* the chapters menu chose the point: no Continue */
   const p = loadProgress();
   if (!select || !p || p.page !== page || typeof p.t !== 'number') return null;
   const o = document.createElement('option');
   o.value = String(p.t); o.textContent = 'Continue where you were: GET ' + fmt(p.t);
   select.insertBefore(o, select.firstChild); select.value = o.value;
   return p;
+}
+/* ?start=<value> (the chapters page of the wrist panel): that point of the start list, chosen. True if it was there */
+export function startFromURL(select) {
+  const v = new URLSearchParams(location.search).get('start');
+  if (!select || v === null) return false;
+  if (![...select.options].some(o => o.value === v)) return false;
+  select.value = v; return true;
 }
 /* the front page: a Continue link above the chapters */
 export function continueLink(before) {

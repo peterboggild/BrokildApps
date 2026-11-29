@@ -90,13 +90,13 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   const e2 = await eyes();
   ok('in orbit: both eyes drawn', e2.every(v => v > 1 && v < 250), e2.map(v => v.toFixed(0)).join(' / '));
   /* outside (Y): the ascent stage alone */
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => __liftoff.OUT.on, null, { timeout: 60000 });
   await frames(6);
   const eo = await eyes(), outv = await p.evaluate(() => ({ up: __liftoff.lmUp.visible, cabin: __liftoff.lmc.group.visible }));
   ok('outside view: the ascent stage, both eyes drawn', eo.every(v => v > 0.5 && v < 250) && outv.up, eo.map(v => v.toFixed(1)).join(' / ') + ' ' + JSON.stringify(outv));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'liftoff-outside.png') });
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => !__liftoff.OUT.on, null, { timeout: 60000 });
   /* the end */
   await p.evaluate(() => { const o = __liftoff; o.S.t = o.END - 3; o.S.running = true; });

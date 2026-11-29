@@ -78,7 +78,7 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   });
   ok('pulling moves you along the way out, and only along it', pull.s1 - pull.s0 > 0.12 && Math.abs(pull.s2 - pull.s1) < 0.03, JSON.stringify(pull));
   /* A: by itself, all the way down */
-  await p.evaluate(async () => { __dev.controllers.right.updateButtonValue('a-button', 1); await new Promise(r => setTimeout(r, 300)); __dev.controllers.right.updateButtonValue('a-button', 0); });
+  await p.evaluate(async () => { __dev.controllers.left.updateButtonValue('x-button', 1); await new Promise(r => setTimeout(r, 300)); __dev.controllers.left.updateButtonValue('x-button', 0); });
   const seen = {}; let shot = false;
   for (let k = 0; k < 2400; k++) {
     const st = await p.evaluate(() => ({ stage: __moon.egress.E.stage, s: __moon.egress.E.s, auto: __moon.egress.E.auto }));
@@ -142,14 +142,24 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
     return { at: at.map(v => +v.toFixed(1)), sunny, shade: shade.map(v => +v.toFixed(2)), col: +col.toFixed(2) };
   });
   ok("your gloves: lit in the Sun, dimmed in the LM's shadow", !!dim.at && dim.sunny.every(v => v > 0.9) && dim.shade.every(v => v < 0.3) && dim.col < 0.55, JSON.stringify(dim));
-  /* the radio: X held and let go, and someone answers */
+  /* the radio runs by itself: no talking button (X held does not transmit), and Houston and he talk */
   await p.waitForFunction(() => __moon.radio.ready, null, { timeout: 120000 });
   await p.evaluate(() => { __dev.controllers.left.updateButtonValue('x-button', 1); });
-  await p.waitForFunction(() => __moon.radio.transmitting, null, { timeout: 60000 });
   await frames(6);
+  const txX = await p.evaluate(() => !!__moon.radio.transmitting);
   await p.evaluate(() => { __dev.controllers.left.updateButtonValue('x-button', 0); });
-  await p.waitForFunction(() => __moon.radio.acks >= 1, null, { timeout: 180000 });
-  ok('the radio: your transmission is answered', true, await p.evaluate(() => __moon.radio.last.who + ': ' + __moon.radio.last.text));
+  await p.waitForFunction(() => __moon.radio.played >= 1, null, { timeout: 180000 });
+  ok('the radio runs by itself: X does not transmit, the voices come', !txX, await p.evaluate(() => __moon.radio.last ? __moon.radio.last.who + ': ' + __moon.radio.last.text : ''));
+  /* back to the ladder before the work is done: not now, and what is left */
+  const notNow = await p.evaluate(async () => {
+    const o = __moon, c = __dev.controllers.right, frame = () => new Promise(r => { o.afterFrame = r; }), v = o.lm.localToWorld(new o.rig.position.constructor(0, 0, 5.5)), was = o.S.pos.clone();
+    o.S.pos.set(v.x, 0, v.z); await frame(); await frame(); await frame();
+    c.updateButtonValue('squeeze', 1); await frame(); await frame(); await frame(); c.updateButtonValue('squeeze', 0); await frame();
+    const r = { said: o.toast.text, up: o.egress.active, left: o.ops.todo() };
+    o.S.pos.copy(was); await frame(); await frame();
+    return r;
+  });
+  ok('the ladder before the work is done: "Not now", and what is left', /^Not now/.test(notNow.said) && !notNow.up && notNow.left.length >= 3, JSON.stringify(notNow));
   /* the flag: he fetches it and holds it; a grip on the pole and a push down plants it */
   await p.evaluate(() => { __moon.ops.st.wait = 100; __moon.lmp.S.rate = 4; });
   await p.waitForFunction(() => __moon.ops.st.step === 'flag-plant', null, { timeout: 600000 });
@@ -183,7 +193,7 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
     c.left.updateAxes('thumbstick', 0, 0);
     const d = +Math.hypot(R.x - x0, R.z - z0).toFixed(1), mate = o.lmp.S.phase, eyeUp = +(o.camera.position.clone().setFromMatrixPosition(o.camera.matrixWorld).y - R.y).toFixed(2);
     for (let k = 0; k < 80 && Math.abs(R.v) > 0.25; k++) await frame();
-    c.right.updateButtonValue('a-button', 1); await frame(); await frame(); c.right.updateButtonValue('a-button', 0); await frame(); await frame();
+    c.left.updateButtonValue('x-button', 1); await frame(); await frame(); c.left.updateButtonValue('x-button', 0); await frame(); await frame();
     for (let k = 0; k < 4; k++) await frame();
     /* the boulders at station 1: there from the start, and solid */
     const b = o.ops.solids[0], q = o.clearOf(b[0], b[1]);
@@ -238,7 +248,7 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   await p.evaluate(() => { __dev.controllers.left.position.set(-0.25, 1.0, -0.3); __dev.controllers.right.position.set(0.25, 1.0, -0.3); });
   const kept = await p.evaluate(() => { const r = __moon.ops.rec, a = r.sample(r.length / 2, new Float32Array(48), { yaw: [3, 23, 41], quat: [5, 10], hold: [42, 44] });
     return { n: r.frames.length, len: +r.length.toFixed(1), q: +Math.hypot(a[5], a[6], a[7], a[8]).toFixed(3), legs: +a[15].toFixed(2), him: +a[27].toFixed(2) }; });
-  ok('the film: nothing is kept until you say so (A); then the count, and twelve seconds of you both', idle.step === 'film-pose' && idle.n === 0 && idle.a && kept.n > 20 && kept.len > 10 && Math.abs(kept.q - 1) < 0.01, JSON.stringify(idle) + ' ' + JSON.stringify(kept));
+  ok('the film: nothing is kept until it rolls (by itself, or A on the screen); then the count, and twelve seconds of you both', idle.step === 'film-pose' && idle.n === 0 && idle.a && kept.n > 20 && kept.len > 10 && Math.abs(kept.q - 1) < 0.01, JSON.stringify(idle) + ' ' + JSON.stringify(kept));
   /* the sample bag from the back of the rover */
   const bagged = await p.evaluate(async () => {
     const o = __moon, R = o.ops.R, c = __dev.controllers.right, frame = () => new Promise(r => { o.afterFrame = r; });
@@ -267,18 +277,18 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   await p.evaluate(() => { __dev.controllers.right.updateButtonValue('squeeze', 0); });
   ok('by the footpad a grip takes you onto the pad at the ladder', near && await p.evaluate(() => __moon.egress.active));
   await frames(3);
-  await p.evaluate(async () => { __dev.controllers.right.updateButtonValue('a-button', 1); await new Promise(r => setTimeout(r, 400)); __dev.controllers.right.updateButtonValue('a-button', 0); });
+  await p.evaluate(async () => { __dev.controllers.left.updateButtonValue('x-button', 1); await new Promise(r => setTimeout(r, 400)); __dev.controllers.left.updateButtonValue('x-button', 0); });
   const up = {};
   for (let k = 0; k < 2400; k++) {
     let st = await p.evaluate(() => ({ stage: __moon.egress.E.stage, auto: __moon.egress.E.auto }));
     up[st.stage] = true;
     if (st.stage === 'cabin') break;
-    if (st.stage === 'pad' && !st.auto) await p.evaluate(async () => { __dev.controllers.right.updateButtonValue('a-button', 1); await new Promise(r => setTimeout(r, 400)); __dev.controllers.right.updateButtonValue('a-button', 0); });
+    if (st.stage === 'pad' && !st.auto) await p.evaluate(async () => { __dev.controllers.left.updateButtonValue('x-button', 1); await new Promise(r => setTimeout(r, 400)); __dev.controllers.left.updateButtonValue('x-button', 0); });
     await p.waitForTimeout(250);
   }
   await frames(4);
   const e9 = await eye();
-  ok('A climbs: the jump for the last rung, the ladder, the porch, and you stand in the cabin again', up.hop && up.path && up.in && up.cabin && e9[2] < 1.2 && e9[1] > 3.6 && e9[1] < 4.3, Object.keys(up).join(' ') + ' ' + JSON.stringify(e9));
+  ok('X climbs: the jump for the last rung, the ladder, the porch, and you stand in the cabin again', up.hop && up.path && up.in && up.cabin && e9[2] < 1.2 && e9[1] > 3.6 && e9[1] < 4.3, Object.keys(up).join(' ') + ' ' + JSON.stringify(e9));
   /* aboard with the samples: he is in, the hatch shuts, the count, the lift-off; at 50 m the finale */
   await p.waitForFunction(() => __moon.ops.st.step === 'aboard', null, { timeout: 120000 });
   ok('aboard with the samples: he is in the cabin too', await p.evaluate(() => __moon.lmc.lmp.visible && !__moon.lmp.on));

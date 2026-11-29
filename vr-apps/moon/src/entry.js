@@ -13,23 +13,23 @@
  *
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)  ?cheat */
 import * as THREE from 'three';
-import { state as ascentState, SUN, RE } from './ascent.js?v=39';
-import { NORMAL, W_EARTH, R_MOON } from './space.js?v=39';
-import { where as coastWhere, GETH } from './home-space.js?v=39';
-import { makeEntry, GETE } from './entry-space.js?v=39';
-import { makeOutside } from './earth.js?v=39';
-import { makeCabin } from './cabin.js?v=39';
-import { makeLaunchSound } from './launch-sound.js?v=39';
-import { makeRadio, combineRadios } from './radio.js?v=39';
-import { makeClock } from './clock.js?v=39';
-import { makeChatter } from './chatter.js?v=39';
-import { handOnCrew } from './crew-life.js?v=39';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=39';
-import { createHand, makeControllers } from './hands.js?v=39';
-import { makeWrist, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=39';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=39';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=39';
-import { makeFloaters } from './floaters.js?v=39';
+import { state as ascentState, SUN, RE } from './ascent.js?v=41';
+import { NORMAL, W_EARTH, R_MOON } from './space.js?v=41';
+import { where as coastWhere, GETH } from './home-space.js?v=41';
+import { makeEntry, GETE } from './entry-space.js?v=41';
+import { makeOutside } from './earth.js?v=41';
+import { makeCabin } from './cabin.js?v=41';
+import { makeLaunchSound } from './launch-sound.js?v=41';
+import { makeRadio, combineRadios } from './radio.js?v=41';
+import { makeClock } from './clock.js?v=41';
+import { makeChatter } from './chatter.js?v=41';
+import { handOnCrew } from './crew-life.js?v=41';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
+import { createHand, makeControllers } from './hands.js?v=41';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
+import { makeFloaters } from './floaters.js?v=41';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -93,7 +93,7 @@ const common = applyCommon(renderer, sound);
 
 /* ---------------------------------------------------------------- the wrist panel (X) and messages */
 const wrist = makeWrist(['ff', 'turn', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand']);
-ctl.grips.left.add(wrist.mesh);
+wrist.attach(ctl, renderer);
 const toast = makeToast(); head.add(toast.mesh);
 const card = makeCard(); head.add(card.mesh);                 /* the chapter's title, and at its end the way on */
 const badge = makeWarpBadge(); head.add(badge.mesh);          /* the small clock while time runs fast */
@@ -104,8 +104,8 @@ function info() {
   return { chapter: CH12 ? 'Chapter 12 \u00b7 The splashdown' : 'Chapter 11 \u00b7 The entry', now: phase(S.t), next: S.ended ? null : nextOf(EVENTS, S.t), after: CH12 ? 'home' : 'the parachutes', get: S.t, warp: S.warp,
     rows: [['Height', w.alt > 2000 ? fmtDist(w.alt) : Math.max(0, w.alt).toFixed(0) + ' m'], ['Speed', fmtSpeed(w.speed)], ['Load', w.g.toFixed(1) + ' g'],
       CH12 ? ['Coming down', Math.max(0, -w.climb).toFixed(0) + ' m/s'] : ['Heat shield', hot > 150 ? hot.toLocaleString('en-GB') + ' \u00b0C' : 'cold'], ['Cabin', S.temp.toFixed(0) + ' \u00b0C'], ['Radio', blackout(S.t) ? 'lost in the fire (blackout)' : 'in touch with Houston']],
-    alert: S.ended ? (CH12 ? 'The end. Apollo 17 is home.  A: back to the chapters' : 'End of chapter 11.  A: on to chapter 12') : null,
-    keys: [['A', 'slower (hold: real time)'], ['B', 'faster'], ['X', 'cheat window'], ['Y', 'outside view'], ['L stick', 'press: panel, settings'], ['R stick', 'press: re-seat']], fps: S.fps };
+    alert: S.ended ? (CH12 ? 'The end. Apollo 17 is home.  X: back to the chapters' : 'End of chapter 11.  X: on to chapter 12') : null,
+    keys: stdKeys(S.ended ? '' + (CH12 ? 'back to the start page' : 'on to chapter 12') + '' : OUT.on ? 'back inside' : 'outside view'), fps: S.fps };
 }
 const blackout = t => t > GETE.blackout && t < GETE.blackoutEnd;
 const fmt = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = Math.floor(s % 60); return h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
@@ -151,25 +151,22 @@ function nextChapter(href) { location.href = href; }
 function takeBreak() { const s = renderer.xr.getSession(); if (s) s.end(); card.hide(); }
 const STICK = { x: 0, y: 0, ry: 0 };
 const pad = { prev: {}, aDown: -1 };
-/* B (right): one step faster; A (right): one step slower, held: real time at once; X (left): the cheat window;
- * Y (left): outside (both stay till pressed again); left stick press: the panel, then the settings; right stick
- * press: re-seat */
+/* The buttons as in every chapter (wrist.js): A slower (held: real time), B faster, X in and out and on at the
+ * end, Y the panel (status, settings, chapters), right stick press: sit right again; grips and triggers take hold */
 function readControllers(now) {
   const s = renderer.xr.getSession(); if (!s) return;
   for (const src of s.inputSources) {
     const gp = src.gamepad; if (!gp) continue;
     const k = src.handedness, a = gp.buttons[4]?.pressed, b = gp.buttons[5]?.pressed, st = gp.buttons[3]?.pressed;
     if (k === 'right') {
-      if (a && !pad.prev.ra) { pad.aDown = now; if (S.ended) nextChapter(NEXT); }
+      if (a && !pad.prev.ra) pad.aDown = now;
       if (a && pad.aDown >= 0 && now - pad.aDown > 600) { realTime(); pad.aDown = -1; }
       if (!a && pad.prev.ra && pad.aDown >= 0) { if (!S.ended) clock.slower(S); pad.aDown = -1; }
-      if (b && !pad.prev.rb && S.ended) takeBreak();
       if (b && !pad.prev.rb && !S.ended) cycleWarp();
       if (st && !pad.prev.rs) SEAT.pending = 1;
     } else if (k === 'left') {
-      if (a && !pad.prev.la) cabin.setCheat(!cabin.cheat);       /* X: the cheat window, Y: outside (both stay) */
-      if (b && !pad.prev.lb) OUT.want = !OUT.want;
-      if (st && !pad.prev.ls) wrist.press();
+      if (a && !pad.prev.la && !wrist.x()) { if (S.ended) nextChapter(NEXT); else OUT.want = !OUT.want; }   /* X: on, at the end; else out and back in */
+      if (b && !pad.prev.lb) wrist.press();                                     /* Y: the panel */
     }
     pad.prev[k[0] + 'a'] = a; pad.prev[k[0] + 'b'] = b; pad.prev[k[0] + 's'] = st;
     const ax = gp.axes.length >= 4 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0];
@@ -419,7 +416,7 @@ function render() {
   outside.dome.position.setFromMatrixPosition(camera.matrixWorld);
   renderer.info.reset();
   renderer.clear(true, true, true);
-  const show = (c, f, n) => { cabin.group.visible = c && !OUT.on; wrist.mesh.visible = c && wrist.on; toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; outside.far.visible = f; outside.near.visible = n; sign.visible = c && SIGN.k > 0.01; };
+  const show = (c, f, n) => { cabin.group.visible = c && !OUT.on; wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; outside.far.visible = f; outside.near.visible = n; sign.visible = c && SIGN.k > 0.01; };
   const nearest = Math.min(w.alt, w.dMoon - R_MOON), farthest = Math.max(w.alt + 2 * RE, w.dMoon + R_MOON);
   show(false, true, false); setPlanes(Math.max(20, Math.min(nearest * 0.2, OUT.on ? 2000 : 1e9)), Math.max(6e7, farthest * 1.5)); renderer.render(scene, camera);
   renderer.clearDepth();
@@ -554,7 +551,7 @@ function frame(now) {
   if (!xr) { head.position.set(0, 0, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? (CH12 ? 'The end. Apollo 17 is home. A (N on this screen): back to the chapters.' : 'End of chapter 11. A (N on this screen) goes on to chapter 12, the splashdown.') : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + phase(S.t) + (S.warp > 1 ? '  ×' + S.warp : '');
-  wrist.draw(now, info());
+  wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);
   if (S.running && !S.ended) saveProgress(PAGE, S.t, now);
@@ -584,7 +581,7 @@ async function enterVR() {
   common.all();
   card.show(CH12 ? { title: 'Chapter 12', sub: 'The splashdown' } : { title: 'Chapter 11', sub: 'The entry' }, 6);
   session.addEventListener('selectstart', () => sound.init());          /* sound needs a press when VR was entered by itself */
-  setTimeout(() => toast.say('Press the left stick for the status and the settings', 6, true), 7500);
+  setTimeout(() => toast.say('Y: the status, the settings and the chapters', 6, true), 7500);
   S.yaw = 0; S.pitch = 0; head.position.set(0, 0, 0); head.rotation.set(0, 0, 0);
   SEAT.pending = 1; SEAT.done = false;
   document.body.classList.add('invr');

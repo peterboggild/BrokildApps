@@ -13,23 +13,23 @@
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)  ?cheat  ?eva=s (outside, s metres
  *      along the rail, for pictures) */
 import * as THREE from 'three';
-import { state as ascentState, SUN, RE } from './ascent.js?v=39';
-import { NORMAL, W_EARTH, R_MOON } from './space.js?v=39';
-import { where, GETH } from './home-space.js?v=39';
-import { makeOutside } from './earth.js?v=39';
-import { makeCabin } from './cabin.js?v=39';
-import { makeLaunchSound } from './launch-sound.js?v=39';
-import { makeRadio, combineRadios } from './radio.js?v=39';
-import { makeClock } from './clock.js?v=39';
-import { makeChatter } from './chatter.js?v=39';
-import { handOnCrew } from './crew-life.js?v=39';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=39';
-import { createHand, makeControllers } from './hands.js?v=39';
-import { makeWrist, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=39';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=39';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=39';
-import { makeFloaters } from './floaters.js?v=39';
-import { makeProcedure } from './procedure.js?v=39';
+import { state as ascentState, SUN, RE } from './ascent.js?v=41';
+import { NORMAL, W_EARTH, R_MOON } from './space.js?v=41';
+import { where, GETH } from './home-space.js?v=41';
+import { makeOutside } from './earth.js?v=41';
+import { makeCabin } from './cabin.js?v=41';
+import { makeLaunchSound } from './launch-sound.js?v=41';
+import { makeRadio, combineRadios } from './radio.js?v=41';
+import { makeClock } from './clock.js?v=41';
+import { makeChatter } from './chatter.js?v=41';
+import { handOnCrew } from './crew-life.js?v=41';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
+import { createHand, makeControllers } from './hands.js?v=41';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
+import { makeFloaters } from './floaters.js?v=41';
+import { makeProcedure } from './procedure.js?v=41';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -85,7 +85,7 @@ const common = applyCommon(renderer, sound);
 
 /* ---------------------------------------------------------------- the wrist panel (X) and messages */
 const wrist = makeWrist(['ff', 'turn', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand']);
-ctl.grips.left.add(wrist.mesh);
+wrist.attach(ctl, renderer);
 const toast = makeToast(); head.add(toast.mesh);
 const card = makeCard(); head.add(card.mesh);                 /* the chapter's title, and at its end the way on */
 const badge = makeWarpBadge(); head.add(badge.mesh);          /* the small clock while time runs fast */
@@ -94,9 +94,9 @@ function info() {
   const out = EVA.state === 'out';
   return { chapter: 'Chapter 10 \u00b7 The coast home', now: phase(S.t), next: S.ended ? null : EVA.state === 'suit' ? ['flip the lit SUIT switches (the clock waits)', NaN] : EVA.state === 'wait' ? ['go out of the hatch (the clock waits)', NaN] : out ? [EVA.has ? 'back to the hatch with the cassette' : 'along the rail to the instrument bay', NaN] : nextOf(EVENTS, S.t), after: 're-entry', get: S.t, warp: S.warp,
     rows: [['To the Earth', fmtDist(w.alt)], ['From the Moon', fmtDist(w.dMoon)], ['Speed', fmtSpeed(w.speed)], ['Fast forward', settings.text('ff')]],
-    alert: S.ended ? 'End of chapter 10.  A: on to chapter 11' : null,
-    keys: EVA.state === 'suit' ? [['fingertip', 'flip the lit switch'], ['A', 'do it for me'], ['L stick', 'press: panel, settings']] : out || EVA.state === 'wait' ? [['grip', 'pull yourself along the rail'], ['L stick', 'forward and back along it'], ['A', 'go by itself'], ['grip', 'at the bay: take the cassette'], ['L stick', 'press: panel, settings']]
-      : [['A', 'slower (hold: real time)'], ['B', 'faster'], ['X', 'cheat window'], ['Y', 'outside view'], ['L stick', 'press: panel, settings'], ['grip', 'take things'], ['R stick', 'press: re-seat']], fps: S.fps };
+    alert: S.ended ? 'End of chapter 10.  X: on to chapter 11' : null,
+    keys: EVA.state === 'suit' ? [['fingertip', 'flip the lit switch'], ['X', 'do it for me'], ['Y', 'panel: settings, chapters']] : out || EVA.state === 'wait' ? [['grip, trigger', 'take hold: the rail, the cassette'], ['L stick', 'forward and back along the rail'], ['X', EVA.state === 'wait' ? 'out of the hatch' : 'go by itself'], ['Y', 'panel: settings, chapters']]
+      : stdKeys(S.ended ? 'on to chapter 11' : OUT.on ? 'back inside' : 'outside view', [['grip', 'take things']]), fps: S.fps };
 }
 const fmt = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = Math.floor(s % 60); return h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
 const km = m => m > 1e6 ? (m / 1e6).toFixed(m > 1e8 ? 0 : 1) + 'k km' : (m / 1000).toFixed(0) + ' km';
@@ -141,10 +141,8 @@ function nextChapter(href) { location.href = href; }
 function takeBreak() { const s = renderer.xr.getSession(); if (s) s.end(); card.hide(); }
 const STICK = { x: 0, y: 0, ry: 0 };
 const pad = { prev: {}, grip: {}, aDown: -1 };
-/* In the couch: B (right) one step faster; A one step slower, held: real time at once; X (left) the cheat window;
- * Y outside (both stay till pressed again). When the hatch is open and outside: a grip takes hold (pull yourself
- * along the rail; at the bay it takes the cassette), the left stick goes along the rail, A goes by itself. Left
- * stick press: the panel, then the settings; right stick press: re-seat */
+/* The buttons as in every chapter (wrist.js): A slower (held: real time), B faster, X in and out and on at the
+ * end, Y the panel (status, settings, chapters), right stick press: sit right again; grips and triggers take hold */
 function readControllers(now) {
   const s = renderer.xr.getSession(); if (!s) return;
   const walk = EVA.state === 'wait' || EVA.state === 'out' || EVA.state === 'suit';
@@ -155,16 +153,15 @@ function readControllers(now) {
     if (g && !pad.grip[k] && EVA.state === 'out') evaTake(k);
     pad.grip[k] = g;
     if (k === 'right') {
-      if (a && !pad.prev.ra) { if (S.ended) nextChapter(NEXT); else if (walk) evaGo(); else pad.aDown = now; }
+      if (a && !pad.prev.ra && !walk) pad.aDown = now;
       if (a && pad.aDown >= 0 && now - pad.aDown > 600) { realTime(); pad.aDown = -1; }
       if (!a && pad.prev.ra && pad.aDown >= 0) { if (!S.ended) clock.slower(S); pad.aDown = -1; }
-      if (b && !pad.prev.rb && S.ended) takeBreak();
       if (b && !pad.prev.rb && !S.ended) cycleWarp();
       if (st && !pad.prev.rs) SEAT.pending = 1;
     } else if (k === 'left') {
-      if (a && !pad.prev.la && !walk) cabin.setCheat(!cabin.cheat);       /* X: the cheat window, Y: outside (both stay) */
-      if (b && !pad.prev.lb && !walk) OUT.want = !OUT.want;
-      if (st && !pad.prev.ls) wrist.press();
+      /* X: suit up for me, out of the hatch, along by itself; else outside and back in, and on at the end. Y: the panel */
+      if (a && !pad.prev.la && !wrist.x()) { if (S.ended) nextChapter(NEXT); else if (walk) evaGo(); else OUT.want = !OUT.want; }
+      if (b && !pad.prev.lb) wrist.press();
     }
     pad.prev[k[0] + 'a'] = a; pad.prev[k[0] + 'b'] = b; pad.prev[k[0] + 's'] = st;
     const ax = gp.axes.length >= 4 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0];
@@ -274,21 +271,21 @@ function placeEVA() {
 }
 function updateEVA(dt, xr) {
   /* The time has come; the clock waits for you. First you suit up: the SUIT switches on your panel light one after
-   * another, and you flip them (A does it). Then the helmets are on, the cabin is let down, and the hatch opened
+   * another, and you flip them (X does it). Then the helmets are on, the cabin is let down, and the hatch opened
    * (it stood open over bare heads: owner's headset test). */
   if (EVA.state === 'in' && S.t >= EVA_T && S.t < EVA_T + 30 && S.running) {
     EVA.state = 'suit'; EVA.hintT = 0; if (OUT.want) OUT.want = false; cue('suit');
     proc.start('SUIT', 4, () => { cabin.setHelmets(true); EVA.suitT = 4; cue('suited'); sound.thump(0.25, 1.6, 300); });
-    toast.say('Suit up: touch the lit SUIT switches on your panel, one after another (A does it for you)', 9, true);
+    toast.say('Suit up: touch the lit SUIT switches on your panel, one after another (X does it for you)', 9, true);
   }
   if (EVA.state === 'suit') {
-    if (proc.active) { EVA.hintT += dt; if (EVA.hintT > 16) { EVA.hintT = 0; toast.say('The lit switch on the panel before you: touch it with a fingertip. Or press A', 8, true); } }
+    if (proc.active) { EVA.hintT += dt; if (EVA.hintT > 16) { EVA.hintT = 0; toast.say('The lit switch on the panel before you: touch it with a fingertip. Or press X', 8, true); } }
     else { EVA.suitT -= dt; if (EVA.suitT <= 0) { EVA.state = 'wait'; EVA.hintT = 0; cue('hatch'); sound.thump(0.3, 0.3, 500); } }
   }
   if (EVA.state === 'wait') {
     EVA.hintT += dt;
     if (xr && STICK.y < -0.4) evaGo();
-    if (EVA.hintT > 5) { EVA.hintT = -15; EVA.hints = (EVA.hints || 0) + 1; toast.say('The walk outside: A, a grip or the left stick forward takes you out of the hatch', 8, true);
+    if (EVA.hintT > 5) { EVA.hintT = -15; EVA.hints = (EVA.hints || 0) + 1; toast.say('The walk outside: X, a grip or the left stick forward takes you out of the hatch', 8, true);
       if (EVA.hints >= 2) card.show({ title: 'Out of the hatch, to the instrument bay', sub: 'A  \u00b7  or a grip  \u00b7  or the left stick forward' }, 12); }
   }
   if (EVA.state === 'leaving' && FADE.k > 0.92) { EVA.state = 'out'; EVA.s = 0; EVA.v = 0; FADE.target = 0; cabin.setCheat(false); cue('out'); if (xr) seat(); }
@@ -310,7 +307,7 @@ function updateEVA(dt, xr) {
     EVA.s += EVA.v * dt;
   }
   EVA.s = Math.max(0, Math.min(RAIL_LEN, EVA.s));
-  if (EVA.s > RAIL_LEN - 0.6) { cue('bay'); if (!EVA.has && !EVA.auto) { EVA.hintT += dt; if (EVA.hintT > 4) { EVA.hintT = -12; toast.say('The cassette: a grip by it takes it (A does it for you)', 7, true); } } }
+  if (EVA.s > RAIL_LEN - 0.6) { cue('bay'); if (!EVA.has && !EVA.auto) { EVA.hintT += dt; if (EVA.hintT > 4) { EVA.hintT = -12; toast.say('The cassette: a grip by it takes it (X does it for you)', 7, true); } } }
   /* back at the hatch with the film: in. Without it: you are told */
   if (EVA.s < 0.04 && EVA.k > 0.5) { if (EVA.has) { EVA.state = 'entering'; FADE.target = 1; } else if (!EVA.told) { EVA.told = true; toast.say('The film cassette is still in the bay: down the rail to the Service Module', 7, true); } }
   if (EVA.s > 0.5) { EVA.k = 1; EVA.told = false; }
@@ -384,7 +381,7 @@ function render() {
   renderer.info.reset();
   renderer.clear(true, true, true);
   const out1 = EVA.state === 'out';
-  const show = (c, f, n) => { cabin.group.visible = c && !OUT.on && !out1; for (const h of ['left', 'right']) hands[h].visible = hands[h].visible && (!out1 || n || c); wrist.mesh.visible = c && wrist.on; toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; outside.far.visible = f; outside.near.visible = n; sign.visible = c && SIGN.k > 0.01; };
+  const show = (c, f, n) => { cabin.group.visible = c && !OUT.on && !out1; for (const h of ['left', 'right']) hands[h].visible = hands[h].visible && (!out1 || n || c); wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; outside.far.visible = f; outside.near.visible = n; sign.visible = c && SIGN.k > 0.01; };
   const nearest = Math.min(w.alt, w.dMoon - R_MOON), farthest = Math.max(w.alt + 2 * RE, w.dMoon + R_MOON);
   show(false, true, false); setPlanes(Math.max(20, Math.min(nearest * 0.2, OUT.on || out1 ? 2000 : 1e9)), Math.max(6e7, farthest * 1.5)); renderer.render(scene, camera);
   renderer.clearDepth();
@@ -460,7 +457,7 @@ function frame(now) {
   if (!xr) { head.position.set(0, 0, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 10. A (N on this screen) goes on to chapter 11, the entry.' : EVA.state === 'suit' ? 'Suit up: F flips the lit SUIT switches for you.' : EVA.state === 'wait' ? 'The hatch is open: F to go out. Outside: arrow keys along the rail, F by itself, G takes the cassette.' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + phase(S.t) + (S.warp > 1 ? '  ×' + S.warp : '');
-  wrist.draw(now, info());
+  wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);
   if (S.running && !S.ended) saveProgress('homeward.html', EVA.state === 'in' || EVA.state === 'done' ? S.t : EVA_T - 30, now);
@@ -490,7 +487,7 @@ async function enterVR() {
   common.all();
   card.show({ title: 'Chapter 10', sub: 'The coast home' }, 6);
   session.addEventListener('selectstart', () => sound.init());          /* sound needs a press when VR was entered by itself */
-  setTimeout(() => toast.say('Press the left stick for the status and the settings', 6, true), 7500);
+  setTimeout(() => toast.say('Y: the status, the settings and the chapters', 6, true), 7500);
   S.yaw = 0; S.pitch = 0; head.position.set(0, 0, 0); head.rotation.set(0, 0, 0);
   SEAT.pending = 1; SEAT.done = false;
   document.body.classList.add('invr');

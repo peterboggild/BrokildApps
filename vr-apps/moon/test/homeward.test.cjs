@@ -35,7 +35,7 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
     for (const x0 of [0, 100]) { let sum = 0; for (let y = 0; y < 100; y++) for (let x = x0; x < x0 + 100; x++) sum += d[(y * 200 + x) * 4 + 1]; out.push(sum / 10000); }
     res(out);
   }; }));
-  const tapA = () => p.evaluate(async () => { __dev.controllers.right.updateButtonValue('a-button', 1); await new Promise(r => setTimeout(r, 350)); __dev.controllers.right.updateButtonValue('a-button', 0); });
+  const tapA = () => p.evaluate(async () => { __dev.controllers.left.updateButtonValue('x-button', 1); await new Promise(r => setTimeout(r, 350)); __dev.controllers.left.updateButtonValue('x-button', 0); });
   /* where your eye is in the ship's own frame, and how you face its axis */
   const where = () => p.evaluate(() => new Promise(r => { __home.afterFrame = () => { const o = __home, V = o.rig.position.constructor, inv = o.vehicle.group.quaternion.clone().invert();
     const e = new V().setFromMatrixPosition(o.camera.matrixWorld).applyQuaternion(inv), f = new V(0, 0, -1).applyQuaternion(o.rig.quaternion).applyQuaternion(inv), u = new V(0, 1, 0).applyQuaternion(o.rig.quaternion).applyQuaternion(inv);

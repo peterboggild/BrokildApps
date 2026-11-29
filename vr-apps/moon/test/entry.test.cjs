@@ -84,12 +84,12 @@ async function chapter11(b) {
   ok('at the peak: both eyes drawn', e2.every(v => v > 4 && v < 250), e2.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'entry-peak.png') });
   /* outside (Y): the fireball */
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => __entry.OUT.on, null, { timeout: 60000 }); await frames(p, 5);
   const eo = await eyes(p);
   ok('outside view: the fire round the capsule, both eyes drawn', eo.every(v => v > 4 && v < 255), eo.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'entry-fireball.png') });
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => !__entry.OUT.on, null, { timeout: 60000 });
   /* it eases; the radio comes back; the cabin has warmed */
   await go(p, fl.bo[1] - 6); await p.waitForFunction(() => __entry.S.cues.aos, null, { timeout: 600000 });
@@ -134,12 +134,12 @@ async function chapter12(b) {
   const e1 = await eyes(p);
   ok('under the mains, in daylight: both eyes drawn, the sky bright', e1.every(v => v > 30 && v < 250), e1.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'splash-mains.png') });
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => __entry.OUT.on, null, { timeout: 60000 }); await frames(p, 5);
   const eo = await eyes(p);
   ok('outside view under the parachutes: both eyes drawn', eo.every(v => v > 30 && v < 250), eo.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'splash-outside.png') });
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => !__entry.OUT.on, null, { timeout: 60000 });
   /* the long ride down may be run faster; real time again for the sea */
   await go(p, G.main + 60); await p.evaluate(() => __entry.clock.faster(__entry.S)); const w0 = await p.evaluate(() => __entry.S.warp);

@@ -25,12 +25,12 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
     const d = g.getImageData(0, 0, 200, 100).data, out = []; for (const x0 of [0, 100]) { let s = 0; for (let y = 0; y < 100; y++) for (let x = x0; x < x0 + 100; x++) s += d[(y * 200 + x) * 4 + 2]; out.push(s / 10000); } res(out); }; }));
   ok('both eyes drawn', eyes.every(v => v > 4), eyes.map(v => v.toFixed(0)).join(' / '));
   const s0 = await p.evaluate(() => __brief.S.slide);
-  await p.evaluate(() => { const c = __dev.controllers.right; c.updateButtonValue('trigger', 1); });
+  await p.evaluate(() => { const c = __dev.controllers.right; c.updateButtonValue('b-button', 1); });
   await frames(3);
-  await p.evaluate(() => { const c = __dev.controllers.right; c.updateButtonValue('trigger', 0); });
+  await p.evaluate(() => { const c = __dev.controllers.right; c.updateButtonValue('b-button', 0); });
   await frames(2);
   const s1 = await p.evaluate(() => __brief.S.slide);
-  ok('the trigger moves to the next board', s1 === s0 + 1, `${s0} -> ${s1}`);
+  ok('B moves to the next board', s1 === s0 + 1, `${s0} -> ${s1}`);
   ok('no errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(fails ? `${fails} FAILED` : 'all passed');

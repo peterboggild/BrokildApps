@@ -14,24 +14,24 @@
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)
  *      ?float=z (floating on the tunnel's axis at cabin z, for pictures) */
 import * as THREE from 'three';
-import { state as ascentState } from './ascent.js?v=39';
+import { state as ascentState } from './ascent.js?v=41';
 import { loadMoon } from './moon.js?v=4';
 import { makeSky } from './extras.js?v=5';
-import { makeLunarFlight, GETL, MU_M } from './lunar-space.js?v=39';
-import { makeCabin } from './cabin.js?v=39';
-import { makeLMCabin, LMC } from './lm-cabin.js?v=39';
-import { LM } from './lm-model.js?v=39';
+import { makeLunarFlight, GETL, MU_M } from './lunar-space.js?v=41';
+import { makeCabin } from './cabin.js?v=41';
+import { makeLMCabin, LMC } from './lm-cabin.js?v=41';
+import { LM } from './lm-model.js?v=41';
 const AS_Y = LM.AS_Y;
-import { makeLaunchSound } from './launch-sound.js?v=39';
-import { makeRadio, combineRadios } from './radio.js?v=39';
-import { makeClock } from './clock.js?v=39';
-import { makeChatter } from './chatter.js?v=39';
-import { handOnCrew } from './crew-life.js?v=39';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=39';
-import { createHand, makeControllers } from './hands.js?v=39';
-import { makeWrist, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=39';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=39';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=39';
+import { makeLaunchSound } from './launch-sound.js?v=41';
+import { makeRadio, combineRadios } from './radio.js?v=41';
+import { makeClock } from './clock.js?v=41';
+import { makeChatter } from './chatter.js?v=41';
+import { handOnCrew } from './crew-life.js?v=41';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
+import { createHand, makeControllers } from './hands.js?v=41';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -125,7 +125,7 @@ function phase(t) {
 const ctl = makeControllers(renderer, head);
 const common = applyCommon(renderer, sound);
 const wrist = makeWrist(['ff', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand']);
-ctl.grips.left.add(wrist.mesh);
+wrist.attach(ctl, renderer);
 const toast = makeToast(); head.add(toast.mesh);
 const card = makeCard(); head.add(card.mesh);                 /* the chapter's title, and at its end the way on */
 const badge = makeWarpBadge(); head.add(badge.mesh);          /* the small clock while time runs fast */
@@ -135,10 +135,10 @@ function info() {
   return { chapter: 'Chapter 8 \u00b7 The rendezvous', now: phase(S.t), next: S.ended ? null : S.t >= OPEN ? (S.mode === 'cm' ? null : ['go up to America (the clock waits)', NaN]) : nextOf(ev, S.t),
     after: 'leaving the Moon', get: S.t, warp: S.warp,
     rows: [['America', S.t >= DOCK ? 'docked' : fmtDist(RANGE) + ' ahead'], ['Above the Moon', fmtDist(w.alt)], ['Speed', fmtSpeed(w.speed)], ['Radio', w.hidden ? 'behind the Moon (LOS)' : 'in touch with Houston'], ['Fast forward', settings.text('ff')]],
-    alert: S.ended ? 'End of chapter 8.  A: on to chapter 9' : null,
-    keys: S.mode === 'lm' && S.t < OPEN ? [['A', 'slower (hold: real time)'], ['B', 'faster'], ['Y', 'outside view'], ['L stick', 'press: panel, settings'], ['R stick', 'press: re-seat']]
-      : S.mode === 'cm' ? [['L stick', 'press: panel, settings'], ['R stick', 'press: re-seat']]
-      : [['grip', 'pull yourself along'], ['L stick', 'forward: float along'], ['A', 'float through by itself'], ['L stick', 'press: panel, settings']], fps: S.fps };
+    alert: S.ended ? 'End of chapter 8.  X: on to chapter 9' : null,
+    keys: S.mode === 'lm' && S.t < OPEN ? stdKeys(OUT.on ? 'back inside' : 'outside view')
+      : S.mode === 'cm' ? [['X', S.ended ? 'on to chapter 9' : '-'], ['Y', 'panel: settings, chapters'], ['R stick', 'press: sit right again']]
+      : [['grip, trigger', 'take hold: pull yourself along'], ['L stick', 'forward: float along'], ['X', 'float up by itself'], ['Y', 'panel: settings, chapters']], fps: S.fps };
 }
 let RANGE = 0;
 
@@ -175,9 +175,8 @@ function nextChapter(href) { location.href = href; }
 function takeBreak() { const s = renderer.xr.getSession(); if (s) s.end(); card.hide(); }
 const STICK = { x: 0, y: 0, ry: 0 };
 const pad = { prev: {}, grip: {}, aDown: -1 };
-/* Before the tunnel is open: A slower (held: real time), B faster, Y outside. Once it is open: a grip, the left
- * stick forward or A sets you off up the tunnel; in it, grip and pull, the stick, or A to float by itself. Left
- * stick press: the panel, then the settings. Right stick press: re-seat */
+/* The buttons as in every chapter (wrist.js): A slower (held: real time), B faster, X in and out and on at the
+ * end, Y the panel (status, settings, chapters), right stick press: sit right again; grips and triggers take hold */
 function readControllers(now) {
   const s = renderer.xr.getSession(); if (!s) return;
   for (const src of s.inputSources) {
@@ -186,19 +185,19 @@ function readControllers(now) {
     pad.grip[k] = !!gp.buttons[1]?.pressed;
     if (pad.grip[k] && S.mode === 'lm' && S.t >= OPEN && !OUT.on) beginCrawl();              /* taking hold: up you go */
     if (k === 'right') {
-      if (a && !pad.prev.ra) {
-        if (S.ended) nextChapter(NEXT);
-        else if (S.t >= OPEN && S.mode !== 'cm') goUp();
-        else pad.aDown = now;
-      }
+      if (a && !pad.prev.ra && !(S.t >= OPEN && S.mode !== 'cm')) pad.aDown = now;
       if (a && pad.aDown >= 0 && now - pad.aDown > 600) { realTime(); pad.aDown = -1; }
-      if (!a && pad.prev.ra && pad.aDown >= 0) { clock.slower(S); pad.aDown = -1; }
-      if (b && !pad.prev.rb && S.ended) takeBreak();
+      if (!a && pad.prev.ra && pad.aDown >= 0) { if (!S.ended) clock.slower(S); pad.aDown = -1; }
       if (b && !pad.prev.rb && S.mode === 'lm' && !S.ended) cycleWarp();
       if (st && !pad.prev.rs) SEAT.pending = 1;
     } else if (k === 'left') {
-      if (b && !pad.prev.lb && S.mode === 'lm') OUT.want = !OUT.want;       /* Y: outside (stays till pressed again) */
-      if (st && !pad.prev.ls) wrist.press();
+      /* X: up the tunnel once it is open, before that outside and back in, at the end on; Y: the panel */
+      if (a && !pad.prev.la && !wrist.x()) {
+        if (S.ended) nextChapter(NEXT);
+        else if (S.t >= OPEN && S.mode !== 'cm') { if (OUT.on || OUT.want) OUT.want = false; else goUp(); }
+        else if (S.mode === 'lm') OUT.want = !OUT.want;
+      }
+      if (b && !pad.prev.lb) wrist.press();
     }
     pad.prev[k[0] + 'a'] = a; pad.prev[k[0] + 'b'] = b; pad.prev[k[0] + 's'] = st;
     const ax = gp.axes.length >= 4 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0];
@@ -436,7 +435,7 @@ function render() {
     cabin.group.visible = c && inside && !inLM;
     tunnel.visible = c && inside && S.t >= OPEN;
     lmc.group.visible = c && inside && S.mode !== 'cm';
-    wrist.mesh.visible = c && wrist.on; toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; sign.visible = c && SIGN.k > 0.01;
+    wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01; sign.visible = c && SIGN.k > 0.01;
     sky.visible = s; moon.far.visible = m; moon.near.visible = m; near.visible = n;
   };
   show(false, true, false, false); setPlanes(1e5, 3e6); renderer.render(scene, camera);
@@ -473,8 +472,8 @@ function frame(now) {
     if (xr && STICK.y < -0.4) beginCrawl();
     if (S.hintT > 6) {
       S.hintT = -14; S.hints = (S.hints || 0) + 1;
-      toast.say('To America: up through the tunnel. Left stick forward, or grip and pull, or A', 8, true);
-      if (S.hints >= 2) card.show({ title: 'To America: up through the tunnel overhead', sub: 'Left stick forward  \u00b7  or grip and pull  \u00b7  or A' }, 12);
+      toast.say('To America: up through the tunnel. Left stick forward, or grip and pull, or X', 8, true);
+      if (S.hints >= 2) card.show({ title: 'To America: up through the tunnel overhead', sub: 'Left stick forward  \u00b7  or grip and pull  \u00b7  or X' }, 12);
     }
   }
   /* through black: into the tunnel's foot; and at its end into your couch */
@@ -534,7 +533,7 @@ function frame(now) {
   if (!xr) { head.position.set(0, (S.mode === 'lm' || S.mode === 'leaving') && !OUT.on ? 1.62 : 0, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 8. A (N on this screen) goes on to chapter 9, leaving the Moon.' : S.mode === 'lm' && S.t >= OPEN ? 'Up through the tunnel to America: F on this screen (arrow keys to float yourself).' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + phase(S.t) + (S.warp > 1 ? '  ×' + S.warp : '');
-  wrist.draw(now, info());
+  wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);
   if (S.running && !S.ended) saveProgress('rendezvous.html', Math.min(S.t, OPEN + 1), now);
@@ -565,7 +564,7 @@ async function enterVR() {
   common.all();
   card.show({ title: 'Chapter 8', sub: 'The rendezvous' }, 6);
   session.addEventListener('selectstart', () => sound.init());          /* sound needs a press when VR was entered by itself */
-  setTimeout(() => toast.say('Press the left stick for the status and the settings', 6, true), 7500);
+  setTimeout(() => toast.say('Y: the status, the settings and the chapters', 6, true), 7500);
   S.yaw = 0; S.pitch = 0; head.position.set(0, 0, 0); head.rotation.set(0, 0, 0);
   SEAT.pending = 1; SEAT.done = false;
   document.body.classList.add('invr');

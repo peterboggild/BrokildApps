@@ -3,7 +3,13 @@
 For the Claude Code session that picks this up. Read `MOON-HANDOVER.md`, `vr-apps/CLAUDE.md` and the root
 `CLAUDE.md` first (Danish replies, branch + PR, **merge only on his explicit yes**, honest about headset testing).
 This file holds the owner's new requests of 29 November, what a cloud session found in the code, and a proposed
-plan. **No code has been changed yet.** The branch `moon-splash-controls` holds only this file.
+plan.
+
+**State (29 November, later):** the owner answered the open questions: the radio on the Moon runs by itself; P66 by
+taking hold of the attitude controller; a "Not now" sign at the ladder; two pull requests. **Part 1 (§2 to §4: the
+buttons, the key cards, the Y panel with the chapters, the Moon) is built** on the branch
+`claude/sweet-goldberg-44o6nf` (section 12.26 of `MOON-DESIGN.md`, the README's "The buttons" section). Part 2 (§5,
+the finale) is not started.
 
 ## 1. What the owner asked for (his words, lightly trimmed)
 

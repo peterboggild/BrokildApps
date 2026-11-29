@@ -40,10 +40,10 @@ const CHAIN = [
     await p.evaluate(([h, code]) => { const H = window[h]; new Function('H', code)(H); }, [hook, toEnd]);
     await p.waitForFunction(h => window[h].S.ended || (h === '__launch' && window[h].S.t >= 800), hook, { timeout: 60000 }).catch(() => {});
     await p.evaluate(() => new Promise(r => setTimeout(r, 600)));
-    await p.evaluate(() => { __dev.controllers.right.updateButtonValue('a-button', 1); });
+    await p.evaluate(() => { __dev.controllers.left.updateButtonValue('x-button', 1); });
     let went = false;
     try { await p.waitForURL(u => u.toString().includes(next), { timeout: 30000 }); went = true; } catch (e) { /* stays */ }
-    ok(`${page}: A at the end opens ${next}`, went && errs.length === 0, went ? '' : 'still on ' + p.url() + (errs.length ? ' | ' + errs[0] : ''));
+    ok(`${page}: X at the end opens ${next}`, went && errs.length === 0, went ? '' : 'still on ' + p.url() + (errs.length ? ' | ' + errs[0] : ''));
     await p.close();
   }
   await b.close();

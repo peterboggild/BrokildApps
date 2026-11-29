@@ -9,25 +9,25 @@
 import * as THREE from 'three';
 import { loadMoon } from './moon.js?v=4';
 import { makeSky, makeRocks, makeRail } from './extras.js?v=5';
-import { makeLMModel } from './vehicle.js?v=39';
-import { PAD_DROP } from './descent-space.js?v=39';
-import { makeLMShadow } from './lm-shadow.js?v=39';
+import { makeLMModel } from './vehicle.js?v=41';
+import { PAD_DROP } from './descent-space.js?v=41';
+import { makeLMShadow } from './lm-shadow.js?v=41';
 import { makePrints } from './prints.js?v=4';
 import { makeSuitSound } from './sound.js?v=3';
 import { makeGround } from './ground.js?v=3';
-import { makeControllers, createHand } from './hands.js?v=39';
-import { makeWrist, makeToast, makeCard } from './wrist.js?v=39';
-import { makeLMCabin, LMC } from './lm-cabin.js?v=39';
-import { makeEVASuit, suitEnvironment, makeHelmetView } from './eva-suit.js?v=39';
-import { makeLMP, makeFigureShadow, makeDust } from './lmp.js?v=39';
-import { makeSurfaceOps } from './surface-ops.js?v=39';
-import { makeConsole } from './finale.js?v=39';
-import { makeMoonRadio } from './moon-radio.js?v=39';
-import { LM } from './lm-model.js?v=39';
-import { makeEgress } from './egress.js?v=39';
-import { settleLM } from './lm-model.js?v=39';
-import { settings, applyCommon } from './settings.js?v=39';
-import { continueLink, autoEnter, saveProgress, loadProgress } from './progress.js?v=39';
+import { makeControllers, createHand } from './hands.js?v=41';
+import { makeWrist, makeToast, makeCard } from './wrist.js?v=41';
+import { makeLMCabin, LMC } from './lm-cabin.js?v=41';
+import { makeEVASuit, suitEnvironment, makeHelmetView } from './eva-suit.js?v=41';
+import { makeLMP, makeFigureShadow, makeDust } from './lmp.js?v=41';
+import { makeSurfaceOps } from './surface-ops.js?v=41';
+import { makeConsole } from './finale.js?v=41';
+import { makeMoonRadio } from './moon-radio.js?v=41';
+import { LM } from './lm-model.js?v=41';
+import { makeEgress } from './egress.js?v=41';
+import { settleLM } from './lm-model.js?v=41';
+import { settings, applyCommon } from './settings.js?v=41';
+import { continueLink, autoEnter, saveProgress, loadProgress } from './progress.js?v=41';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -218,7 +218,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF' && finaleOn && ops.F.end) { location.href = 'liftoff.html'; return; }
   if (e.code === 'KeyG' && ops && S.view === 'surface' && !egress.active) ops.key(headGround(new THREE.Vector3()));
   if (e.code === 'KeyF' && ops && ops.button('a')) { /* the rover, or ready for the camera */ } else
-  if (e.code === 'KeyF' && egress && egress.active) egress.go(); else if (e.code === 'KeyF' && egress && atLadder()) mountLadder();
+  if (e.code === 'KeyF' && egress && egress.active) egress.go(); else if (e.code === 'KeyF' && egress && atLadder()) mountLadder(); else if (e.code === 'KeyF' && egress && nearLadder(2.6) && ops && ops.todo().length) notNow();
   if (e.code === 'BracketRight') { S.sunOffset += 1; moon.setSunOffset(S.sunOffset); }
   if (e.code === 'BracketLeft') { S.sunOffset -= 1; moon.setSunOffset(S.sunOffset); }
 });
@@ -304,6 +304,7 @@ function buzz(k, ms, hand) {
 }
 /* onto the ladder, unless your crewmate is on his way up it */
 function mountLadder() {
+  if (ops && ops.todo().length) { notNow(); return; }
   if (ops && !ops.ladderFree) { toast.say('Your crewmate goes up first: the ladder is yours when he is in', 4, true); return; }
   egress.mount();
 }
@@ -328,10 +329,19 @@ function nearThings(d) {
   return !!ops && ops.things.some(([x, z]) => Math.hypot(_cam.x - x, _cam.z - z) < d);
 }
 /* by the front footpad (within reach of the ladder), on the ground */
-function atLadder() {
+function nearLadder(r = 1.5) {
   if (!CH6 || !egress || egress.active || egress.E.stage !== 'done') return false;
   lmModel.localToWorld(_pd.set(0, 0, LM.FOOT_R + 0.6));
-  return Math.hypot(_cam.x - _pd.x, _cam.z - _pd.z) < 1.5;
+  return Math.hypot(_cam.x - _pd.x, _cam.z - _pd.z) < r;
+}
+/* the ladder is yours (up into the cabin) only when the work is done: within reach it is the ladder, a little
+ * further off a grip there says what is left (owner, 29 November: it was strange that you could not go back in) */
+function atLadder() { return nearLadder(1.5) && !(ops && ops.todo().length); }
+let notNowAt = 0;
+function notNow() {
+  if (performance.now() < notNowAt) return; notNowAt = performance.now() + 3000;
+  const left = ops ? ops.todo() : [];
+  toast.say('Not now. Still to do: ' + (left.length > 1 ? left.slice(0, -1).join(', ') + ' and ' + left[left.length - 1] : left[0]), 5, true);
 }
 let ctl = null;                                      /* the controllers by hand (hands.js), made with the session */
 function readControllers(dt) {
@@ -344,23 +354,25 @@ function readControllers(dt) {
     const ax = gp.axes.length >= 4 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0];
     if (src.handedness === 'left') { hud.stick(ax[0], ax[1]); if (!hud.capturesStick) { mx = ax[0]; mz = ax[1]; } } else { turn = ax[0]; reach = -ax[1]; }
     const k = src.handedness;
-    /* A (right): the next view; left stick press: the panel, then the settings (as in the chapters) */
-    const a = gp.buttons[4]?.pressed, st = gp.buttons[3]?.pressed;
-    if (a && !pad.prev[k + 'a'] && k === 'right' && finaleOn && ops.F.end) { location.href = 'liftoff.html'; return; }
-    if (a && !pad.prev[k + 'a'] && k === 'right') { aPress = true; if (egress.active) egress.go(); else if (!CH6) next = true; }
+    /* X (left): in and out, and go on: out of the hatch by itself, off the rover, the next view (stage 0), on to
+     * chapter 7 at the end; Y (left): the panel, then the settings, then the chapters (as in every chapter) */
+    const a = gp.buttons[4]?.pressed, y = gp.buttons[5]?.pressed;
+    if (k === 'left' && a && !pad.prev[k + 'a'] && !hud.x()) {
+      if (finaleOn && ops.F.end) { location.href = 'liftoff.html'; return; }
+      aPress = true; if (egress.active) egress.go(); else if (!CH6) next = true;
+    }
+    if (k === 'left' && y && !pad.prev[k + 'y']) hud.press();
     /* The triggers and the grips both take hold (owner's wish: the pistol triggers grip and work things whenever
      * you are close to something: the flag's pole, a rock, the rover, the ladder; they jump only when you are well
      * clear of everything) */
     const tg = (gp.buttons[0]?.value || 0) > 0.5, sq = (gp.buttons[1]?.value || 0) > 0.5;
     if ((tg || sq) && !pad.prev[k + 'g']) { grab = true; grabHand = EH[k]; if (tg && k === 'right') trigEdge = true; } pad.prev[k + 'g'] = tg || sq;
     if (ops && !sq && !tg) ops.release(EH[k]);
-    if (k === 'left' && gp.buttons[4]?.pressed) ptt = true;
     EH[k].grip = sq || tg; EH[k].pos = ctl.grips[k].visible ? ctl.grips[k].position : null;
     if (hands[k]) { if (hands[k].parent !== ctl.grips[k]) ctl.grips[k].add(hands[k]); hands[k].userData.pose(gp.buttons[0]?.value || 0, gp.buttons[1]?.value || 0, [3, 4, 5].some(n => gp.buttons[n]?.touched), false, dt); }
-    if (st && !pad.prev[k + 's'] && k === 'left') hud.press();
-    pad.prev[k + 'a'] = a; pad.prev[k + 's'] = st;
+    pad.prev[k + 'a'] = a; pad.prev[k + 'y'] = y;
   }
-  pttHeld = ptt;
+  pttHeld = false;                     /* no talking button: the radio runs by itself (owner, 29 November) */
   if (egress.active) { aimTeleport(null); return; }               /* climbing out: no walking, teleport or turning yet */
   /* on the rover the stick drives and A steps off; walking, a grip takes the flag's pole or a seat on the rover */
   if (ops && ops.driving) { opsStick = [mx, mz]; if (aPress) ops.button('a'); aimTeleport(null); return; }
@@ -368,6 +380,7 @@ function readControllers(dt) {
   if (ops && grab && ops.grab(grabHand, headGround(new THREE.Vector3()))) { aimTeleport(null); return; }
   /* by the footpad a grip or a trigger takes you onto the ladder */
   if (grab && atLadder()) { mountLadder(); aimTeleport(null); return; }
+  if (grab && nearLadder(2.6) && ops && ops.todo().length) { notNow(); aimTeleport(null); return; }
   /* within 10 m of the LM, the rover, the flag or your crewmate, or with something in a hand, the triggers do not
    * jump (owner's wish); a pull that took hold of nothing says why */
   if (trig && CH6 && S.view === 'surface' && (nearThings(10) || (ops && ops.busy))) {
@@ -523,13 +536,14 @@ function trackSteps() {
 function info() {
   if (egress.active) return { chapter: 'Chapter 6 \u00b7 On the Moon', now: 'Leaving the Lunar Module', next: null, after: 'the walk on the Moon', get: 0, warp: 1,
     rows: [['Where', { cabin: 'in the cabin', turn: 'at the hatch', path: 'on the way down', drop: 'the last drop', pad: 'on the footpad' }[egress.E.stage] || '']],
-    keys: [['grip, trigger', 'pull yourself along'], ['A', 'go by itself / stop'], ['L stick', 'press: panel, settings']], fps: S.fps };
-  if (CH6) return { chapter: 'Chapter 6 \u00b7 On the Moon', now: 'Walking in the valley of Taurus-Littrow', next: null, after: ops && ops.driving ? 'A, standing still: step off' : 'the flag, the rover, the samples, the film, home', get: 0, warp: 1,
+    keys: [['grip, trigger', 'take hold: pull yourself along'], ['X', 'go by itself / stop'], ['Y', 'panel: settings, chapters']], fps: S.fps };
+  if (CH6) return { chapter: 'Chapter 6 \u00b7 On the Moon', now: 'Walking in the valley of Taurus-Littrow', next: null, after: ops && ops.driving ? 'X, standing still: step off' : 'the flag, the rover, the samples, the film, home', get: 0, warp: 1,
     rows: [['From the LM', Math.hypot(S.pos.x, S.pos.z).toFixed(0) + ' m'], ...(ops ? ops.status() : [])],
-    keys: [['L stick', 'walk'], ['R stick', 'turn 30 deg'], ['trigger, grip', 'take hold: flag, rover, rocks, ladder'], ['R trigger', 'jump, when 10 m clear of things'], ['X', 'hold: talk on the radio'], ['L stick', 'press: panel, settings']], fps: S.fps };
-  return { chapter: 'The Moon \u00b7 Taurus-Littrow', now: VIEWS[S.view].label, next: null, after: S.view === 'surface' ? 'chapter 6 is the way here from the landing' : 'A: the next view', get: 0, warp: 1,
+    keys: ops && ops.driving ? [['L stick', 'drive: forward, back, steer'], ['X', 'standing still: step off'], ['Y', 'panel: settings, chapters']]
+      : [['L stick', 'walk'], ['R stick', 'turn 30 deg'], ['trigger, grip', 'take hold: flag, rover, rocks, ladder'], ['R trigger', 'jump, when 10 m clear of things'], ['X', finaleOn && ops.F.end ? 'on to chapter 7' : '-'], ['Y', 'panel: settings, chapters']], fps: S.fps };
+  return { chapter: 'The Moon \u00b7 Taurus-Littrow', now: VIEWS[S.view].label, next: null, after: S.view === 'surface' ? 'chapter 6 is the way here from the landing' : 'X: the next view', get: 0, warp: 1,
     rows: [['Frame time', S.ms.toFixed(1) + ' ms'], ['Draw calls', String(S.calls)], ['Triangles', (S.tris / 1000).toFixed(0) + 'k'], ['Foveation', S.foveation.toFixed(2)]],
-    keys: [['A', 'next view'], ['L stick', 'press: panel, settings'], ['trigger', 'teleport (surface)'], ['L stick', 'walk'], ['R stick', 'turn 30 deg']], fps: S.fps };
+    keys: [['X', 'next view'], ['Y', 'panel: settings, chapters'], ['trigger', 'teleport (surface)'], ['L stick', 'walk'], ['R stick', 'turn 30 deg']], fps: S.fps };
 }
 
 /* ---------------------------------------------------------------- rendering */
@@ -558,7 +572,7 @@ function render() {
     moon.near.visible = nearOn; rocks.group.visible = nearOn && close; lm.visible = nearOn;
     prints.group.visible = nearOn && close; ground.group.visible = nearOn && close;
     arcLine.visible = TP.aiming && cabinOn && close; marker.visible = TP.aiming && TP.valid && cabinOn && close;
-    rail.visible = cabinOn && S.view !== 'surface'; if (hud) hud.mesh.visible = hud.on && cabinOn;
+    rail.visible = cabinOn && S.view !== 'surface'; if (hud) hud.pass(cabinOn);
     toast.mesh.visible = cabinOn && toast.k > 0.01; hands.left.visible = hands.right.visible = cabinOn; card.mesh.visible = cabinOn && card.k > 0.01;
     lmc.group.visible = false; handFill.visible = false; helm.group.visible = cabinOn && close && helm.k > 0;
     if (me) { me.visible = nearOn && close && !egress.active; meShadow.mesh.visible = me.visible; }
@@ -721,7 +735,7 @@ function frame(t) {
     con.caption(['APOLLO 17', 'You completed the first part', 'of the Apollo 17 mission.', 'Have a safe trip back.'], F.caption);
     if (F.actors && (ghostBake += dt) > 0.15) { ghostBake = 0; meShadow.bake(renderer, meGhost, moon.shared.uSun.value); }
     if (F.actors) meShadow.drape(meGhost.position.x, meGhost.position.y, meGhost.position.z);
-    if (F.end && !endSaid) { endSaid = true; saveProgress('liftoff.html', null, 0, true); toast.say('A: on to chapter 7, the lift-off', 1e6, true); }
+    if (F.end && !endSaid) { endSaid = true; saveProgress('liftoff.html', null, 0, true); toast.say('X: on to chapter 7, the lift-off', 1e6, true); }
   }
   if (lmp && S.view === 'surface' && (CH6 || Q.has('egress'))) lmp.update(dt, { walking: !egress.active, player: rig.position });
   if (CH6 && !endSaid) saveProgress('surface.html', egress.active ? 0 : 1, t);
@@ -768,7 +782,7 @@ function frame(t) {
   }
   if (xr) { head.position.set(0, 0, 0); head.rotation.set(0, 0, 0); }
   else { head.position.set(0, 1.65, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
-  if (hud) hud.draw(t, info());
+  if (hud) hud.draw(t, info(), camera);
   stepBlink(dt);
   scene.updateMatrixWorld(true);
   if (renderer.xr.isPresenting) renderer.xr.updateCamera(camera);
@@ -785,7 +799,7 @@ async function enterVR() {
   if (!navigator.xr) return;
   readOptions();
   suit.init();
-  if (CH6) setTimeout(() => toast.say('Press the left stick for the status and the settings', 6, true), 7500);
+  if (CH6) setTimeout(() => toast.say('Y: the status, the settings and the chapters', 6, true), 7500);
   renderer.xr.setFramebufferScaleFactor(num('scale', +($('scale')?.value || 1)));
   const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
   await renderer.xr.setSession(session);
@@ -794,7 +808,7 @@ async function enterVR() {
   common.all();
   S.heading = 0; S.yaw = 0; S.pitch = 0;
   /* the panel rides on the left controller */
-  if (!ctl) { ctl = makeControllers(renderer, camera.parent); ctl.grips.left.add(hud.mesh); }
+  if (!ctl) { ctl = makeControllers(renderer, camera.parent); hud.attach(ctl, renderer); }
   if (egress.active) egress.recentre();
   if (CH6) card.show({ title: 'Chapter 6', sub: 'On the Moon' }, 6);
   session.addEventListener('selectstart', () => suit.init());

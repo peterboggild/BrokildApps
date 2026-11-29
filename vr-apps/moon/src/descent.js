@@ -3,8 +3,10 @@
  * GET 110:04:53 to the landing at 110:21:58, standing at the Commander's station of the LM (lm-cabin.js). Five
  * minutes of coast at 15 km, then powered descent: braking with the windows up (black sky and the Earth), the pitch-over
  * at high gate (the valley swings into the windows), the approach, and from 150 m P66: the autopilot lands you
- * safely, or press A and fly the last of it yourself (right stick: tilt; left stick flicked up or down: the descent
- * rate, 1 ft/s a flick; A again: back to the computer). A contact too hard, or the fuel gone, by hand: back to high
+ * safely, or take hold of the attitude controller by your right hand (a grip or the trigger on it) and fly the last
+ * of it yourself: the LM tilts as you tilt the hand that holds it (let go: it stands level), and A and B are the rate of
+ * descent switch, 1 ft/s slower or faster a press (owner, 29 November: "A and B only for speed"). Once yours, you land
+ * it (on the screen T gives it back). A contact too hard, or the fuel gone, by hand: back to high
  * gate. Dust from 30 m, the LM's shadow running in towards you over the ground, contact light, engine stop.
  *
  * The flight: descent-space.js (stage 0's site frame); the Moon: stage 0's renderer as on the Moon page, in one pass
@@ -15,21 +17,21 @@ import * as THREE from 'three';
 import { loadMoon } from './moon.js?v=4';
 import { makeSky, makeRocks } from './extras.js?v=5';
 import { makeGround } from './ground.js?v=4';
-import { GETL } from './lunar-space.js?v=39';
-import { makeDescent, GETD, PAD_DROP } from './descent-space.js?v=39';
-import { makeLMCabin, LMC } from './lm-cabin.js?v=39';
-import { settleLM } from './lm-model.js?v=39';
-import { makeLMShadow } from './lm-shadow.js?v=39';
-import { makeLaunchSound } from './launch-sound.js?v=39';
-import { makeRadio, combineRadios } from './radio.js?v=39';
-import { makeClock } from './clock.js?v=39';
-import { makeChatter } from './chatter.js?v=39';
-import { handOnCrew } from './crew-life.js?v=39';
-import { makeVehicle } from './vehicle.js?v=39';
-import { createHand, makeControllers } from './hands.js?v=39';
-import { makeWrist, makeToast, makeWarpBadge, makeCard, nextOf, fmtSpeed } from './wrist.js?v=39';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=39';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=39';
+import { GETL } from './lunar-space.js?v=41';
+import { makeDescent, GETD, PAD_DROP } from './descent-space.js?v=41';
+import { makeLMCabin, LMC } from './lm-cabin.js?v=41';
+import { settleLM } from './lm-model.js?v=41';
+import { makeLMShadow } from './lm-shadow.js?v=41';
+import { makeLaunchSound } from './launch-sound.js?v=41';
+import { makeRadio, combineRadios } from './radio.js?v=41';
+import { makeClock } from './clock.js?v=41';
+import { makeChatter } from './chatter.js?v=41';
+import { handOnCrew } from './crew-life.js?v=41';
+import { makeVehicle } from './vehicle.js?v=41';
+import { createHand, makeControllers } from './hands.js?v=41';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtSpeed } from './wrist.js?v=41';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -138,7 +140,7 @@ let cur = null, padH = 15000;
 const ctl = makeControllers(renderer, head);
 const common = applyCommon(renderer, sound);
 const wrist = makeWrist(['ff', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand']);
-ctl.grips.left.add(wrist.mesh);
+wrist.attach(ctl, renderer);
 const toast = makeToast(); head.add(toast.mesh);
 const card = makeCard(); head.add(card.mesh);                 /* the chapter's title, and at its end the way on */
 const badge = makeWarpBadge(); head.add(badge.mesh);          /* the small clock while time runs fast */
@@ -151,9 +153,9 @@ function info() {
     after: 'out onto the surface', get: S.t, warp: S.warp,
     rows: [['Altitude', (h / FT).toFixed(0) + ' ft  (' + (h >= 2000 ? (h / 1000).toFixed(1) + ' km' : h.toFixed(0) + ' m') + ')'], ['Coming down', (-vu / FT).toFixed(1) + ' ft/s'], ['Forward', (vh / FT).toFixed(0) + ' ft/s  (' + fmtSpeed(vh) + ')'],
       ['Fuel', S.t > GETD.lg && S.landed < 0 ? Math.max(0, S.fuel).toFixed(0) + ' s of hover' : 'plenty'], ['Fast forward', settings.text('ff')]],
-    alert: S.ended ? 'End of chapter 5.  A: walk outside' : S.mode === 'hand' ? 'By hand: rate ' + (-S.rod / FT).toFixed(0) + ' ft/s.  A: back to the computer' : offer ? 'A: take over by hand (P66)' : null,
-    keys: S.mode === 'hand' ? [['R stick', 'tilt the LM'], ['L stick', 'flick: rate up/down'], ['A', 'computer'], ['L stick', 'press: panel, settings']]
-      : [['A', 'slower (hold: real time)'], ['B', 'faster'], ['Y', 'outside view'], ['L stick', 'press: panel, settings'], ['R stick', 'press: re-seat']], fps: S.fps };
+    alert: S.ended ? 'End of chapter 5.  X: on to the Moon' : S.mode === 'hand' ? 'By hand: rate ' + (-S.rod / FT).toFixed(0) + ' ft/s.  A, B: slower, faster' : offer ? 'Take the stick by your right hand (P66)' : null,
+    keys: S.mode === 'hand' ? [['R grip', P66.on ? 'holding the stick: tilt to fly' : 'on the stick: take hold, tilt'], ['A', 'descend slower, 1 ft/s'], ['B', 'descend faster, 1 ft/s'], ['Y', 'panel: settings, chapters']]
+      : stdKeys(S.ended ? 'on to chapter 6' : OUT.on ? 'back inside' : 'outside view', offer ? [['R grip', 'on the stick: fly it yourself']] : []), fps: S.fps };
 }
 
 /* ---------------------------------------------------------------- input */
@@ -203,34 +205,54 @@ function toggleHand() {
   if (radio) radio.cue('manual');
 }
 const STICK = { lx: 0, ly: 0, rx: 0, ry: 0 };
+/* the attitude controller in your right hand: a grip (or the trigger) with the hand on it takes it, and below 150 m
+ * that is the take-over; while held the LM follows the hand's tilt of the stick (5 cm of the hand: full tilt) */
+const P66 = { grip: false, was: false, on: false, fx: 0, sx: 0, ref: new THREE.Vector3(), warned: 0 };
+const _ap = new THREE.Vector3(), _hp = new THREE.Vector3();
+function stickHand() {
+  const hand = ctl.grips.right, aca = lmc.aca;
+  if (!aca || !hand.visible || OUT.on) { P66.on = false; P66.was = P66.grip; P66.fx = P66.sx = 0; return; }
+  lmc.group.updateMatrixWorld(true);
+  aca.localToWorld(_ap.set(0, 0.07, 0)); hand.getWorldPosition(_hp);
+  const near = _hp.distanceTo(_ap) < 0.13;
+  if (P66.grip && !P66.was && near) {
+    if (S.mode !== 'hand') toggleHand();
+    if (S.mode === 'hand') { P66.on = true; P66.ref.copy(lmc.group.worldToLocal(_hp.clone())); }
+    else if (S.landed < 0 && performance.now() > P66.warned) { P66.warned = performance.now() + 5000; toast.say('Not yet: the stick is yours below about 150 m', 3, true); }
+  }
+  if (!P66.grip) P66.on = false;
+  P66.was = P66.grip;
+  if (P66.on) {
+    const d = lmc.group.worldToLocal(_hp.clone()).sub(P66.ref), cl = v => Math.max(-1, Math.min(1, v));
+    P66.fx = cl(d.z / 0.05); P66.sx = cl(-d.x / 0.05);
+  } else { P66.fx = 0; P66.sx = 0; }
+}
 const pad = { prev: {}, aDown: -1 };
-/* A (right): take over by hand / back to the computer when it is offered, else a tap makes time faster and holding
- * it goes back to real time. X (left): the panel, then the settings. B (right), held: outside. Right stick press:
- * re-seat. By hand: the right stick tilts, the left stick flicks the rate of descent */
+/* The buttons as in every chapter (wrist.js): A slower (held: real time), B faster, X in and out and on at the
+ * end, Y the panel (status, settings, chapters), right stick press: sit right again; grips and triggers take hold */
 function readControllers(now) {
   const s = renderer.xr.getSession(); if (!s) return;
   for (const src of s.inputSources) {
     const gp = src.gamepad; if (!gp) continue;
     const k = src.handedness, a = gp.buttons[4]?.pressed, b = gp.buttons[5]?.pressed, st = gp.buttons[3]?.pressed;
     if (k === 'right') {
-      if (a && !pad.prev.ra) { if (S.ended) nextChapter('surface.html'); else if (S.t > GETD.lg - 30 && S.landed < 0) toggleHand(); else pad.aDown = now; }
+      if (a && !pad.prev.ra) { if (S.mode === 'hand') S.rod = Math.min(0.5, S.rod + FT); else pad.aDown = now; }     /* by hand: the rate switch */
+      if (b && !pad.prev.rb && S.mode === 'hand') S.rod -= FT;
+      P66.grip = !!gp.buttons[1]?.pressed || (gp.buttons[0]?.value || 0) > 0.6;
       if (a && pad.aDown >= 0 && now - pad.aDown > 600) { realTime(); pad.aDown = -1; }
-      if (!a && pad.prev.ra && pad.aDown >= 0) { clock.slower(S); pad.aDown = -1; }
-      if (b && !pad.prev.rb && S.ended) takeBreak();
-      if (b && !pad.prev.rb && !S.ended) cycleWarp();
+      if (!a && pad.prev.ra && pad.aDown >= 0) { if (!S.ended) clock.slower(S); pad.aDown = -1; }
+      if (b && !pad.prev.rb && !S.ended && S.mode !== 'hand') cycleWarp();
       if (st && !pad.prev.rs) SEAT.pending = 1;
     } else if (k === 'left') {
-      if (b && !pad.prev.lb) OUT.want = !OUT.want;       /* Y: outside (stays till pressed again) */
-      if (st && !pad.prev.ls) wrist.press();
+      /* X: on at the end, else outside and back in (not while you fly it); Y: the panel */
+      if (a && !pad.prev.la && !wrist.x()) { if (S.ended) nextChapter('surface.html'); else if (S.mode !== 'hand') OUT.want = !OUT.want; }
+      if (b && !pad.prev.lb) wrist.press();
     }
     const ax = gp.axes.length >= 4 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0];
     if (k === 'left') wrist.stick(ax[0], ax[1]);
-    if (k === 'left' && !wrist.capturesStick) {
-      /* the rate-of-descent switch: a flick up or down is one click, 1 ft/s */
-      const was = pad.prev.ly || 0; STICK.lx = ax[0]; STICK.ly = ax[1];
-      if (S.mode === 'hand') { if (ax[1] < -0.7 && was >= -0.7) S.rod = Math.min(0.5, S.rod + FT); if (ax[1] > 0.7 && was <= 0.7) S.rod -= FT; }
-      pad.prev.ly = ax[1];
-    } else if (k === 'right') { STICK.rx = ax[0]; STICK.ry = ax[1]; }
+    if (k === 'left' && !wrist.capturesStick) { STICK.lx = ax[0]; STICK.ly = ax[1]; }
+    else if (k === 'left') { STICK.lx = 0; STICK.ly = 0; }
+    else if (k === 'right') { STICK.rx = ax[0]; STICK.ry = ax[1]; }
     pad.prev[k[0] + 'a'] = a; pad.prev[k[0] + 'b'] = b; pad.prev[k[0] + 's'] = st;
   }
 }
@@ -380,7 +402,7 @@ function render() {
   renderer.info.reset();
   renderer.clear(true, true, true);
   const show = (c, s, mf, mn, n) => {
-    lmc.group.visible = c && !OUT.on; wrist.mesh.visible = c && wrist.on; toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01;
+    lmc.group.visible = c && !OUT.on; wrist.pass(c); toast.mesh.visible = c && toast.k > 0.01; badge.mesh.visible = c && badge.on; card.mesh.visible = c && card.k > 0.01;
     sky.visible = s; moon.far.visible = mf; moon.near.visible = mn;
     ground.group.visible = n && low && padH < 2000; rocks.group.visible = n && low && padH < 1200;
     nearG.visible = n; vehicle.lm.visible = OUT.on;
@@ -414,14 +436,15 @@ function frame(now) {
   if (acc > 0.5) { S.fps = accN / acc; acc = 0; accN = 0; if ($('stat')) $('stat').textContent = `${S.fps.toFixed(0)} fps · ${S.calls} draw calls · ${(S.tris / 1000).toFixed(0)}k triangles`; }
   const xr = renderer.xr.isPresenting;
   ctl.update();
-  if (xr) readControllers(now);
+  if (xr) { readControllers(now); stickHand(); }
   /* by hand: the right stick tilts the LM (up to 20 degrees) */
   if (S.mode === 'hand') {
     let fx = 0, sx = 0;
-    if (xr) { fx = -STICK.ry; sx = STICK.rx; } else { fx = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0); sx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); }
+    if (xr) { fx = P66.fx; sx = P66.sx; } else { fx = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0); sx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); }
     const dz = v => Math.abs(v) < 0.12 ? 0 : v;
     S.tilt = [dz(fx) * 0.35, dz(sx) * 0.35];
   }
+  if (lmc.aca) lmc.aca.rotation.set(S.mode === 'hand' ? S.tilt[0] * 0.6 : 0, 0, S.mode === 'hand' ? S.tilt[1] * 0.6 : 0);
   /* the clock */
   if (S.running && !S.still && !S.ended && S.landed < 0) {
     if (!warpOk() && S.warp > 1) { S.warp = 1; toast.say('Real time while you fly', 3, true); }
@@ -482,7 +505,7 @@ function frame(now) {
   if (!xr) { head.position.set(0, OUT.on ? 0 : 1.62, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 5. A (N on this screen): out onto the surface.' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + prog(S.t) + '  ' + Math.max(0, padH).toFixed(0) + ' m' + (S.warp > 1 ? '  ×' + S.warp : '');
-  wrist.draw(now, info());
+  wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);
   if (S.running && S.mode === 'table' && S.landed < 0) saveProgress('descent.html', S.t, now);
@@ -511,7 +534,7 @@ async function enterVR() {
   common.all();
   card.show({ title: 'Chapter 5', sub: 'The descent' }, 6);
   session.addEventListener('selectstart', () => sound.init());          /* sound needs a press when VR was entered by itself */
-  setTimeout(() => toast.say('Press the left stick for the status and the settings', 6, true), 7500);
+  setTimeout(() => toast.say('Y: the status, the settings and the chapters', 6, true), 7500);
   S.yaw = 0; S.pitch = 0; head.position.set(0, 0, 0); head.rotation.set(0, 0, 0);
   SEAT.pending = 1; SEAT.done = false;
   document.body.classList.add('invr');

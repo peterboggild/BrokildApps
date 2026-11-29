@@ -1038,6 +1038,41 @@ It's a tense moment." Chapters 11 and 12 are one module on two pages (`document.
 - Not there, by agreement: no helicopter and no ship (the recovery is heard). Also not there: clouds to fall
   through, the heat shield's own glow from outside, uprighting bags, the hatch opening on the sea.
 
+### 12.26 One set of buttons for the whole journey (29 November 2026)
+
+The owner, after playing the journey home: "sticks should only be used for moving and positioning; A and B only for
+speed; triggers only for grabbing and releasing, hand like functions; X moving in/out of spaceship, in/out of car";
+"dropping the cheat window in the cabin, that breaks realism too much anyway"; "when looking down on the controls,
+two small cards with control functions appear"; Y "a chapter menu so that I can jump between chapters and also
+select where in the chapter timeline I enter"; on the Moon, the trigger's jump stays as it is; and "it is strange
+that the astronaut cannot reenter the LM". The plan is `MOON-HANDOVER-SPLASH-CONTROLS.md`. He chose (asked as
+options): the radio on the Moon **runs by itself** (no talking button); P66 by **taking hold of the attitude
+controller**; at the ladder before the work is done **a "Not now" sign**, not a real way back in; the work in **two
+pull requests** (this one, then the finale's sea, parachutes and splashdown).
+
+What came of it (every chapter, the briefing too):
+- **X**: in and out, and go on (outside view and back; the tunnel by itself; out of the hatch; board at the hatch;
+  off the rover; on to the next chapter at the end). **Y**: the panel. The left stick's press does nothing now; the
+  right stick's press still seats you (positioning). The triggers no longer turn the briefing's boards or board the
+  spacecraft (X does). The end card says X: continue, Y: menu.
+- **The panel** got a third page, **the chapters** (all twelve and the briefing, each with its start points, read
+  from the pages; X goes there, the last row leaves VR). `?start=<value>` on any chapter page picks that point.
+- **The key cards** on both controllers, from each chapter's own button list.
+- **The cheat window** is out of the headset (the screen's `C` remains).
+- **P66**: the Commander's attitude controller is on a pivot (`lmc.aca`) and tilts as you fly; a grip with the hand
+  on it below 150 m takes over; the hand's tilt flies the LM; A and B are the rate of descent switch (1 ft/s). No
+  button gives it back in the headset.
+- **The Moon**: the radio plays its lines by itself and the film rolls about five seconds after you stand by your
+  crewmate; X steps off the rover and runs the hatch; a grip at the ladder before the bag is in your hand says
+  "Not now. Still to do: ..." (`ops.todo()`), and the ladder is yours only once the work is done.
+- The briefing's last board and its spoken line describe the new buttons. **The spoken line `s12` is the old one
+  until it is made again** (`pwsh -File tools/tts.ps1 briefing.json` on the PC; the text is changed in the script).
+
+Tested in the emulator only (see the pull request). For the headset: whether the key cards come up when wanted and
+not otherwise (25° from the middle of the view, head pitched down), their size and legibility; whether taking the
+stick in the descent is easy to find in the dark of the cabin, and the 5 cm of hand travel for full tilt; X as the
+one "go" button everywhere.
+
 ## 13. Testing
 
 - As the other VR apps: serve the repository root, open `/vr-apps/moon/?flat`, Playwright with Chromium and

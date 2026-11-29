@@ -1,16 +1,34 @@
-/* The panel over your left hand: hidden until you press the left stick (owner's headset test: always there, it
- * spoiled being there; A and B are faster and slower, X and Y the cheat window and outside). A press shows the
- * status, again the settings (settings.js; the left stick chooses and changes), a third time puts it away. The same in every chapter. The status: where you are in the mission and
- * what comes next, the figures that matter now (heights, distances, speed), the mission clock and the time warp, the
- * buttons, and the frame rate in small type. Each chapter fills it with its own info:
+/* The panel over your left hand, and the two small key cards on the controllers. The same in every chapter.
+ *
+ * The buttons, everywhere (owner's wish, 29 November: "sticks only for moving and positioning, A and B only for
+ * speed, triggers only for grabbing and releasing, X in and out"):
+ *   left stick: move (where there is moving); right stick: turn, look about; its press: sit (stand) right again
+ *   A: slower (held: real time); B: faster
+ *   triggers, grips: take hold and let go
+ *   X: in and out, and go on: the outside view, through the tunnel, out of the hatch, off the rover, and at a
+ *      chapter's end on into the next one
+ *   Y: this panel: the status, then the settings, then the chapters, then away
+ * While the settings or the chapters are open, the left stick is theirs (up and down to choose, left and right to
+ * change) and X on the chapters page goes to the chosen point (or leaves VR, the last row).
+ *
+ * The status: where you are in the mission and what comes next, the figures that matter now (heights, distances,
+ * speed), the mission clock and the time warp, the buttons, and the frame rate in small type. Each chapter fills it
+ * with its own info:
  *
  *   wrist.draw(now, { chapter, now, next: [name, GET] | null, after, get, warp, rows: [[label, value], ...],
- *                     alert, keys: [[button, what], ...], fps })
+ *                     alert, keys: [[button, what], ...], fps }, camera)
  *
- * At the end of a chapter the chapter shows it by itself, as it carries the way on (A).
- * Hand it to the left grip (controllers.grips.left.add(wrist.mesh)). */
+ * The key cards (owner's idea): look down at a controller and a small card by it lists what its buttons do just now,
+ * taken from info.keys (A, B, R ... on the right; X, Y, L ... on the left; grip and trigger on both). They fade in
+ * while the controller is near the middle of your view and you look down at it, and out again.
+ *
+ * At the end of a chapter the chapter shows the status by itself, as it carries the way on (X).
+ *   wrist.attach(ctl, renderer)   the panel and the cards on the hands (hands.js makeControllers)
+ *   wrist.pass(on)                every render pass: shown only in the pass that draws the cabin
+ *   wrist.x()                     X pressed: true if it was for the panel (the chapters page), then do nothing else */
 import * as THREE from 'three';
-import { settings, DEFS } from './settings.js?v=39';
+import { settings, DEFS } from './settings.js?v=41';
+import { CHAPTERS } from './progress.js?v=41';
 
 export const fmtGET = s => { const n = s < 0, a = Math.abs(s), h = Math.floor(a / 3600), m = Math.floor(a % 3600 / 60), x = Math.floor(a % 60);
   return (n ? '-' : '') + h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
@@ -18,6 +36,31 @@ export const fmtDist = m => m >= 1e7 ? Math.round(m / 1000).toLocaleString('en-U
 export const fmtSpeed = v => v >= 1000 ? (v / 1000).toFixed(2) + ' km/s' : v.toFixed(v < 10 ? 1 : 0) + ' m/s';
 /* the first of [GET, name] events still to come */
 export const nextOf = (events, t) => { for (const [at, name] of events) if (at > t) return [name, at]; return null; };
+
+/* The buttons of a chapter seen from a couch: A, B for time, X out and in (or on at the end), Y the panel, the right
+ * stick's press to sit right again; extra rows go before the last */
+export const stdKeys = (x, extra = []) => [['A', 'slower (hold: real time)'], ['B', 'faster'], ['X', x], ['Y', 'panel: settings, chapters'], ...extra, ['R stick', 'press: sit right again']];
+
+/* The journey's chapters and the points in each you can start from, read once from the pages' own start lists (so
+ * the list is kept in one place, the pages). Briefing first; the last row leaves VR. */
+const PAGES = ['briefing.html', ...Object.keys(CHAPTERS)];
+let chapterList = null;
+function loadChapters() {
+  if (chapterList) return chapterList;
+  chapterList = PAGES.map(page => ({ page, title: page === 'briefing.html' ? 'The briefing' : CHAPTERS[page].replace(/^chapter (\d+), (.)/, (m, n, c) => n + '  ' + c.toUpperCase()), starts: [['', 'from the start']], pick: 0 }));
+  for (const c of chapterList) {
+    if (c.page === 'briefing.html') continue;
+    fetch(c.page).then(r => r.ok ? r.text() : '').then(html => {
+      const d = new DOMParser().parseFromString(html, 'text/html'), sel = d.getElementById('start');
+      if (!sel) return;
+      const opts = [...sel.querySelectorAll('option')].map(o => [o.value, o.textContent.trim()]);
+      if (opts.length) { c.starts = opts; c.pick = 0; }
+    }).catch(() => { /* kept as "from the start" */ });
+  }
+  return chapterList;
+}
+/* where you are now: this page, and the point chosen on it */
+const herePage = () => { const f = location.pathname.split('/').pop() || 'index.html'; return f === 'moon.html' ? 'surface.html' : f; };
 
 /* keys: the settings this chapter offers (keys of DEFS) */
 export function makeWrist(keys = Object.keys(DEFS)) {
@@ -28,24 +71,50 @@ export function makeWrist(keys = Object.keys(DEFS)) {
   mesh.renderOrder = 999; mesh.visible = false;
   /* above the controller, tipped towards your eyes */
   mesh.position.set(0, 0.13, -0.06); mesh.rotation.set(-0.85, 0, 0);
-  let last = 0, cursor = 0;
+  let last = 0, cursor = 0, chap = -1, renderer = null, lastNow = 0;
   const stick = { y: 0, x: 0 };
+  const cards = { left: makeKeyCard('left'), right: makeKeyCard('right') };
+  const PAGE_ORDER = ['status', 'settings', 'chapters'];
   const w = {
-    mesh, on: false, page: 'status',
-    /* the left stick pressed: status, settings, away */
-    press() { if (!w.on) { w.on = true; w.page = 'status'; } else if (w.page === 'status') w.page = 'settings'; else w.on = false; last = 0; },
+    mesh, cards, on: false, page: 'status',
+    /* Y: status, settings, chapters, away */
+    press() {
+      if (!w.on) { w.on = true; w.page = 'status'; }
+      else { const i = PAGE_ORDER.indexOf(w.page); if (i < PAGE_ORDER.length - 1) w.page = PAGE_ORDER[i + 1]; else w.on = false; }
+      if (w.page === 'chapters' && w.on) openChapters();
+      last = 0;
+    },
     toggle() { w.press(); },
     show(on) { if (on !== w.on || w.page !== 'status') { w.on = on; w.page = 'status'; last = 0; } },
-    /* while the settings are open the left stick is theirs */
-    get capturesStick() { return w.on && w.page === 'settings'; },
+    /* while the settings or the chapters are open the left stick is theirs */
+    get capturesStick() { return w.on && (w.page === 'settings' || w.page === 'chapters'); },
+    attach(ctl, r) { if (r) renderer = r; ctl.grips.left.add(mesh); ctl.grips.left.add(cards.left.mesh); ctl.grips.right.add(cards.right.mesh); },
+    pass(on) { mesh.visible = !!on && w.on; for (const h in cards) cards[h].mesh.visible = !!on && cards[h].k > 0.01 && !(h === 'left' && w.on); },
+    /* X: on the chapters page, go to the chosen point (or leave VR); true when it was for the panel */
+    x() {
+      if (!w.on || w.page !== 'chapters') return false;
+      const list = loadChapters();
+      if (chap >= list.length) { w.on = false; const s = renderer && renderer.xr.getSession(); if (s) s.end(); return true; }
+      const ch = list[chap], st = ch.starts[ch.pick] || ['', ''];
+      location.href = ch.page + (st[0] ? '?start=' + encodeURIComponent(st[0]) : '');
+      return true;
+    },
     stick(x, y) {
       if (!w.capturesStick) { stick.x = stick.y = 0; return; }
       const ey = Math.abs(y) > 0.6 ? Math.sign(y) : 0, ex = Math.abs(x) > 0.6 ? Math.sign(x) : 0;
-      if (ey && ey !== stick.y) { cursor = (cursor + ey + keys.length) % keys.length; last = 0; }
-      if (ex && ex !== stick.x) { settings.step(keys[cursor], ex); last = 0; }
+      if (w.page === 'settings') {
+        if (ey && ey !== stick.y) { cursor = (cursor + ey + keys.length) % keys.length; last = 0; }
+        if (ex && ex !== stick.x) { settings.step(keys[cursor], ex); last = 0; }
+      } else {
+        const list = loadChapters(), n = list.length + 1;
+        if (ey && ey !== stick.y) { chap = (chap + ey + n) % n; last = 0; }
+        if (ex && ex !== stick.x && chap < list.length) { const ch = list[chap]; ch.pick = (ch.pick + ex + ch.starts.length) % ch.starts.length; last = 0; }
+      }
       stick.y = Math.abs(y) < 0.3 ? 0 : ey || stick.y; stick.x = Math.abs(x) < 0.3 ? 0 : ex || stick.x;
     },
-    draw(now, info) {
+    draw(now, info, camera) {
+      const dt = Math.min(0.1, (now - lastNow) / 1000 || 0.016); lastNow = now;
+      if (camera) for (const h in cards) cards[h].update(dt, camera, info && info.keys, now);
       if (!w.on || !info || now - last < 250) return; last = now;
       g.clearRect(0, 0, W, H);
       g.fillStyle = 'rgba(8,9,10,0.86)'; g.beginPath(); g.roundRect(0, 0, W, H, 22); g.fill();
@@ -55,7 +124,7 @@ export function makeWrist(keys = Object.keys(DEFS)) {
       g.textAlign = 'left';
       if (w.page === 'settings') {
         text('Settings', 24, 36, '#f2f0e8', true);
-        y += 34; text('left stick: up/down choose, left/right change; press: close', 24, 19, '#8d8a82');
+        y += 34; text('left stick: up/down choose, left/right change;  Y: on to the chapters', 24, 19, '#8d8a82');
         y += 10;
         keys.forEach((k, i) => {
           y += 52;
@@ -66,15 +135,37 @@ export function makeWrist(keys = Object.keys(DEFS)) {
         y = H - 22; text('Resolution: on the start page (needs a new start).', 24, 18, '#77746d');
         tex.needsUpdate = true; return;
       }
+      if (w.page === 'chapters') {
+        const list = loadChapters();
+        text('Chapters', 24, 36, '#f2f0e8', true);
+        y += 30; text('left stick: up/down chapter, left/right where in it;  X: go;  Y: close', 24, 19, '#8d8a82');
+        y += 4;
+        const row = (label, i, here) => {
+          y += 29;
+          if (i === chap) { g.fillStyle = 'rgba(240,208,112,0.16)'; g.fillRect(12, y - 22, W - 24, 29); }
+          text(label, 24, 21, i === chap ? '#f0d070' : here ? '#e8e6df' : '#9aa3ad', i === chap || here);
+          if (here) { g.textAlign = 'right'; text('you are here', W - 24, 17, '#7fb880'); g.textAlign = 'left'; }
+        };
+        list.forEach((ch, i) => row(ch.title, i, ch.page === herePage()));
+        row('Leave VR (take a break)', list.length, false);
+        /* where in the chosen chapter */
+        y = H - 52; g.fillStyle = 'rgba(200,200,190,0.18)'; g.fillRect(24, y - 30, W - 48, 2);
+        if (chap < list.length) {
+          const ch = list[chap], st = ch.starts[ch.pick] || ['', ''];
+          g.textAlign = 'center'; text((ch.starts.length > 1 ? '<  ' : '') + st[1] + (ch.starts.length > 1 ? '  >' : ''), W / 2, 22, '#e8e6df', true);
+          y += 30; text('X: go there  (' + (ch.pick + 1) + ' of ' + ch.starts.length + ')', W / 2, 18, '#f0d070'); g.textAlign = 'left';
+        } else { g.textAlign = 'center'; text('X: out of VR, to this page’s start (Continue keeps your place)', W / 2, 19, '#e8e6df'); g.textAlign = 'left'; }
+        tex.needsUpdate = true; return;
+      }
       text(info.chapter || '', 24, 26, '#9aa3ad', true);
       y += 44; text(info.now || '', 24, 36, '#f2f0e8', true);
       if (info.next) {
-        const [name, at] = info.next, dt = at - info.get;
-        y += 36; text('Next: ' + name + (isFinite(dt) ? '  in ' + fmtGET(dt).replace(/^0:/, '') : ''), 24, 25, '#c8c4b8');
+        const [name, at] = info.next, dt2 = at - info.get;
+        y += 36; text('Next: ' + name + (isFinite(dt2) ? '  in ' + fmtGET(dt2).replace(/^0:/, '') : ''), 24, 25, '#c8c4b8');
       }
       if (info.after) { y += 32; text('Then: ' + info.after, 24, 22, '#8d8a82'); }
       /* the clock */
-      y += 50; text('GET ' + fmtGET(info.get), 24, 34, '#f0d070', true);
+      if (typeof info.get === 'number') { y += 50; text('GET ' + fmtGET(info.get), 24, 34, '#f0d070', true); }
       if (info.warp > 1) { g.textAlign = 'right'; text('time x' + info.warp.toLocaleString('en-US'), W - 24, 28, '#f0a060', true); g.textAlign = 'left'; }
       /* the figures */
       y += 8;
@@ -90,13 +181,68 @@ export function makeWrist(keys = Object.keys(DEFS)) {
         const x = i < col ? 24 : W / 2 + 8; y = y0 + 30 + (i % col) * 28;
         text(k, x, 20, '#f0d070', true); text(what, x + 86, 20, '#c8c4b8');
       });
-      y = H - 16; g.textAlign = 'right';
+      y = H - 16; g.textAlign = 'left'; text('Y: settings, chapters', 24, 18, '#77746d');
+      g.textAlign = 'right';
       text((info.fps || 0).toFixed(0) + ' fps', W - 24, 18, info.fps > 68 ? '#7fb880' : info.fps > 55 ? '#c8a850' : '#d07060');
       g.textAlign = 'left';
       tex.needsUpdate = true;
     }
   };
+  function openChapters() {
+    const list = loadChapters();
+    if (chap < 0 || chap > list.length) chap = Math.max(0, list.findIndex(ch => ch.page === herePage()));
+  }
   return w;
+}
+
+/* Which controller a key belongs to: A, B and the right stick on the right; X, Y and the left stick on the left;
+ * grips and triggers (and fingertips) on both, unless the name says L or R. */
+export function keySide(name) {
+  const n = String(name).trim();
+  if (/^(A|B)\b|^R\b|^right\b/i.test(n)) return 'right';
+  if (/^(X|Y)\b|^L\b|^left\b/i.test(n)) return 'left';
+  return 'both';
+}
+/* A small card by one controller: what its buttons do now. Shown when you look down at the controller. */
+function makeKeyCard(hand) {
+  const W = 512, H = 300, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.0703), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, opacity: 0 }));
+  mesh.renderOrder = 998; mesh.visible = false;
+  /* above the controller and a little to the inside (towards the other hand), tipped towards your eyes */
+  mesh.position.set(hand === 'left' ? 0.035 : -0.035, 0.085, -0.03); mesh.rotation.set(-0.85, 0, 0);
+  const F = 'system-ui, Segoe UI, Arial, sans-serif', _h = new THREE.Vector3(), _c = new THREE.Vector3(), _f = new THREE.Vector3();
+  let shown = '', drawn = 0;
+  const K = { mesh, k: 0, rows: [],
+    update(dt, camera, keys, now) {
+      /* looking at it: the controller near the middle of the view (about 25 degrees), and below the eyes */
+      let want = 0;
+      const grip = mesh.parent;
+      if (grip && grip.visible && keys) {
+        camera.getWorldPosition(_c); camera.getWorldDirection(_f); grip.getWorldPosition(_h);
+        _h.sub(_c); const d = _h.length();
+        if (d > 0.05 && d < 1.2) { const cos = _h.dot(_f) / d; if (cos > Math.cos(25 * Math.PI / 180) && _f.y < -0.35) want = 1; }
+      }
+      K.k += (want - K.k) * Math.min(1, dt * (want ? 5 : 3));
+      mesh.material.opacity = K.k;
+      if (K.k < 0.01 || !keys) return;
+      const rows = keys.filter(([b]) => { const s = keySide(b); return s === 'both' || s === hand; });
+      const sig = JSON.stringify(rows);
+      if (sig === shown && now - drawn < 2000) return;
+      shown = sig; drawn = now; K.rows = rows;
+      g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(8,9,10,0.84)'; g.beginPath(); g.roundRect(2, 2, W - 4, H - 4, 18); g.fill();
+      g.strokeStyle = 'rgba(200,200,190,0.25)'; g.lineWidth = 2; g.stroke();
+      g.textAlign = 'left'; g.fillStyle = '#8d8a82'; g.font = 'bold 22px ' + F; g.fillText(hand === 'left' ? 'Left hand' : 'Right hand', 18, 32);
+      const n = Math.max(1, rows.length), lh = Math.min(48, (H - 54) / n), size = Math.min(28, lh * 0.62);
+      rows.forEach(([b, what], i) => {
+        const y = 54 + lh * (i + 0.72);
+        g.fillStyle = '#f0d070'; g.font = `bold ${size}px ${F}`; g.fillText(b, 18, y, 150);
+        g.fillStyle = '#e8e6df'; g.font = `${size}px ${F}`; g.fillText(what, 178, y, W - 194);
+      });
+      tex.needsUpdate = true;
+    }
+  };
+  return K;
 }
 
 /* A short message in front of you for a few seconds: why the clock stopped, or why it will not run faster. Add
@@ -175,7 +321,8 @@ export function makeWarpBadge() {
 }
 
 /* A chapter's card, in front of you: its number and title for a few seconds when it starts, and at its end the way
- * on: A continues into the next chapter (staying in VR where the browser allows it), B takes a break. It follows your
+ * on: X continues into the next chapter (staying in VR where the browser allows it); Y opens the panel, whose
+ * chapters page also leaves VR for a break. It follows your
  * head gently, not rigidly. Add card.mesh to the head; card.update(dt, camera) every frame; show it only in the cabin
  * pass. card.show({ title, sub, a, b }, seconds): a and b are the two buttons' words (none: just a title). */
 export function makeCard() {
@@ -196,7 +343,7 @@ export function makeCard() {
         const btn = (x, key, text, hot) => { g.fillStyle = hot ? 'rgba(240,208,112,0.22)' : 'rgba(255,255,255,0.08)'; g.beginPath(); g.roundRect(x, 262, 452, 112, 20); g.fill();
           g.fillStyle = '#f0d070'; g.font = 'bold 52px ' + F; g.textAlign = 'left'; g.fillText(key, x + 26, 337);
           g.fillStyle = '#f2f0e8'; g.font = '34px ' + F; g.fillText(text, x + 84, 332, 350); };
-        btn(44, 'A', o.a, true); btn(528, 'B', o.b || 'Take a break', false);
+        btn(44, 'X', o.a, true); btn(528, 'Y', 'Menu: chapters, or a break', false);
       }
       tex.needsUpdate = true;
     },
