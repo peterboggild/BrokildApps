@@ -462,7 +462,7 @@ function frame(now) {
   ctl.update();
   if (xr) readControllers(now);
   /* the clock: free until the tunnel is open, then real time, and the chapter waits for you to go up */
-  if (S.running && !S.still && !coach.holds && !S.ended) {
+  if (S.running && !S.still && !S.ended) {
     if (S.t >= OPEN) S.warp = 1;
     S.t = clock.advance(S, dt);
     if (S.mode === 'cm' && S.seatedAt >= 0 && S.t > S.seatedAt + 26) { S.ended = true; wrist.show(true); card.show({ title: 'End of chapter 8', sub: 'Docked, and home in America', a: 'Continue: chapter 9, Leaving the Moon', b: 'Take a break' }); saveProgress('leaving.html', null, 0, true); }
@@ -536,8 +536,9 @@ function frame(now) {
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 8. A (N on this screen) goes on to chapter 9, leaving the Moon.' : S.mode === 'lm' && S.t >= OPEN ? 'Up through the tunnel to America: F on this screen (arrow keys to float yourself).' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + phase(S.t) + (S.warp > 1 ? '  ×' + S.warp : '');
   if (S.t >= OPEN && (S.mode === 'lm' || (S.mode === 'crawl' && !S.auto)) && !OUT.on) coach.need('tunnel-up', 'X', 'Press X to float up the tunnel by itself (or take hold and pull)', { stuck: 30 });
-  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25 });
   coach.update(dt, camera, renderer.xr.getSession());
+  if (coach.current && S.warp > 1) S.warp = 1;                    /* the card up: real time (there is time enough then) */
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);

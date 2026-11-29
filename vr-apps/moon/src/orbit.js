@@ -315,7 +315,7 @@ function frame(now) {
   ctl.update();
   if (xr) readControllers(now);
   /* the clock: warp stops short of a held stretch and drops to real time there, and says so */
-  if (S.running && !S.still && !coach.holds && !S.ended) {
+  if (S.running && !S.still && !S.ended) {
     S.t = Math.min(END, clock.advance(S, dt));
     if (S.t >= END) { S.ended = true; S.running = false; wrist.show(true); card.show({ title: 'End of chapter 2', sub: 'To the Moon', a: 'Continue: chapter 3, Lunar orbit', b: 'Take a break' }); saveProgress('lunar.html', null, 0, true); }
   }
@@ -374,8 +374,9 @@ function frame(now) {
   if (!xr) { head.position.set(0, 0, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 2. A (N on this screen) goes on to chapter 3, lunar orbit.' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + phase(S.t) + (S.warp > 1 ? '  ×' + S.warp : '');
-  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25 });
   coach.update(dt, camera, renderer.xr.getSession());
+  if (coach.current && S.warp > 1) S.warp = 1;                    /* the card up: real time (there is time enough then) */
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);

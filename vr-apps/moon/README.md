@@ -283,7 +283,7 @@ both).
 **Find this button** (`src/coach.js`; owner, 29 November: for when you are stuck or new to VR): a card in front of
 you with the two controllers drawn on it and the button you need lit and pulsing, with a line saying what it does
 ("Press X to step off the rover"). Press that button and it says "Found it" and goes; the press does its work too.
-While it is up the chapter's clock waits (not on the Moon, where nothing waits on the clock). A setting, **Button
+While it is up time runs at real time, x1 (owner: "then there is usually time enough"); it is not stopped. A setting, **Button
 help**: *off*; *when I seem stuck* (the default: a moment shows its card after its own while: half a minute at a
 tunnel, a minute parked on the rover, 25 s at a chapter's end...); *show each new button once* (each moment the
 first time it comes, at once; remembered in the browser, `moon-coach-learnt`). The moments: boarding (1), the tunnel

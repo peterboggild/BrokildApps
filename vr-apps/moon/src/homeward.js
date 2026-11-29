@@ -404,7 +404,7 @@ function frame(now) {
   ctl.update();
   if (xr) readControllers(now);
   /* the clock: warp stops short of the walk outside and drops to real time; while the hatch stands open it waits */
-  if (S.running && !S.still && !coach.holds && !S.ended) {
+  if (S.running && !S.still && !S.ended) {
     if (EVA.state !== 'in' && EVA.state !== 'done') S.warp = 1;
     if (EVA.state !== 'wait' && EVA.state !== 'suit') S.t = Math.min(END, clock.advance(S, dt));
     if (EVA.state === 'in' && prevT < EVA_T && S.t > EVA_T) S.t = EVA_T;          /* (not past it) */
@@ -462,8 +462,9 @@ function frame(now) {
   if (EVA.state === 'suit') coach.need('suit', 'X', 'Touch the lit switch with a fingertip, or press X to do it for you', { stuck: 40 });
   if (EVA.state === 'wait') coach.need('hatch-out', 'X', 'Press X to go out of the hatch (or take hold of the rail)', { stuck: 30 });
   if (EVA.state === 'out' && EVA.s > RAIL_LEN - 0.6 && !EVA.has && !EVA.auto) coach.need('cassette', 'grip', 'Squeeze a grip with your hand by the cassette to take it', { stuck: 20 });
-  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25 });
   coach.update(dt, camera, renderer.xr.getSession());
+  if (coach.current && S.warp > 1) S.warp = 1;                    /* the card up: real time (there is time enough then) */
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);

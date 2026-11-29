@@ -2,8 +2,8 @@
  *   python -m http.server 8765        (from the repository root)
  *   set NODE_PATH=<dir>\node_modules  (playwright-core, iwer)
  *   node vr-apps/moon/test/coach.test.cjs [folder for screenshots]
- * Checks: with "show each new button once" the card comes up at the tunnel with X lit and the clock waits; pressing
- * X says "Found it", floats you into the tunnel, and the clock runs again; the moment is remembered (not asked a
+ * Checks: with "show each new button once" the card comes up at the tunnel with X lit and time at x1; pressing
+ * X says "Found it" and floats you into the tunnel; the moment is remembered (not asked a
  * second time); with "when I seem stuck" it waits its while first; "off" never shows it; no errors. */
 const fs = require('fs');
 const path = require('path');
@@ -36,16 +36,17 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   let p = await open('learn', true);
   await p.waitForFunction(() => __lm.coach.current === 'tunnel', null, { timeout: 60000 });
   await frames(p, 6);
-  const t0 = await p.evaluate(() => ({ t: __lm.S.t, holds: __lm.coach.holds, mode: __lm.S.mode, k: __lm.coach.k }));
+  const t0 = await p.evaluate(() => ({ t: __lm.S.t, mode: __lm.S.mode, k: __lm.coach.k }));
+  await p.evaluate(() => { __lm.S.warp = 100; });
   await frames(p, 6);
-  const t1 = await p.evaluate(() => __lm.S.t);
+  const t1 = await p.evaluate(() => __lm.S.warp);
   if (outDir) await p.screenshot({ path: path.join(outDir, 'coach-card.png') });
-  ok('learn: the card at the tunnel, X lit, the clock waits', t0.holds && t0.k > 0.5 && t0.mode === 'cm' && t1 === t0.t, JSON.stringify({ ...t0, t1 }));
+  ok('learn: the card at the tunnel, X lit, time at x1 while it is up', t0.k > 0.5 && t0.mode === 'cm' && t1 === 1, JSON.stringify({ ...t0, warp: t1 }));
   await p.evaluate(async () => { __dev.controllers.left.updateButtonValue('x-button', 1); await new Promise(r => setTimeout(r, 300)); __dev.controllers.left.updateButtonValue('x-button', 0); });
   await frames(p, 2);
-  const f = await p.evaluate(() => ({ found: __lm.coach.found, holds: __lm.coach.holds, mode: __lm.S.mode, auto: __lm.S.auto }));
+  const f = await p.evaluate(() => ({ found: __lm.coach.found, mode: __lm.S.mode, auto: __lm.S.auto }));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'coach-found.png') });
-  ok('X: found, and it floats you into the tunnel', f.found === 1 && !f.holds && f.mode !== 'cm' && f.auto, JSON.stringify(f));
+  ok('X: found, and it floats you into the tunnel', f.found === 1 && f.mode !== 'cm' && f.auto, JSON.stringify(f));
   const remembered = await p.evaluate(() => JSON.parse(localStorage.getItem('moon-coach-learnt') || '{}').tunnel === true);
   ok('the moment is remembered', remembered);
   await p.close();

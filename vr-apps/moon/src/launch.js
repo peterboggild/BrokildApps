@@ -394,7 +394,7 @@ function frame(now) {
   FADE.k += (FADE.target - FADE.k) * Math.min(1, dt * 4);
   if (S.mode === 'seating' && FADE.k > 0.97) seatAfterBoarding();
   if (S.resumeAt && performance.now() > S.resumeAt) { S.resumeAt = 0; S.running = true; S.started = true; }
-  if (S.running && !S.still && !coach.holds) {
+  if (S.running && !S.still) {
     S.t = Math.min(END, clock.advance(S, dt));
     if (S.t >= END && !S.endShown) { S.endShown = true; wrist.show(true); card.show({ title: 'End of chapter 1', sub: 'Launch', a: 'Continue: chapter 2, To the Moon', b: 'Take a break' }); saveProgress('orbit.html', null, 0, true); }      /* the way on is on the wrist */
   }
@@ -441,8 +441,9 @@ function frame(now) {
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : ''; }
   if ($('clock')) $('clock').textContent = (S.t < 0 ? 'T−' : 'T+') + fmt(Math.abs(S.t)) + '  ' + (S.running ? phase(S.t) : 'holding') + (S.warp > 1 ? '  ×' + S.warp : '');
   if (S.mode === 'boarding') coach.need('board', 'X', 'Press X to climb in at the hatch (or walk in)', { stuck: 60 });
-  if (S.t >= END) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  if (S.t >= END) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25 });
   coach.update(dt, camera, renderer.xr.getSession());
+  if (coach.current && S.warp > 1) S.warp = 1;                    /* the card up: real time (there is time enough then) */
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);

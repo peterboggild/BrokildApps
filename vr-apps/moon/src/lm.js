@@ -426,7 +426,7 @@ function frame(now) {
   if (xr) readControllers(now);
   /* the clock; it holds ten minutes before undocking until you are in the LM (in every fast-forward setting) */
   S.held = false;
-  if (S.running && !S.still && !coach.holds && !S.ended) {
+  if (S.running && !S.still && !S.ended) {
     let nt = clock.advance(S, dt);
     if (S.mode !== 'lm' && nt > UNDOCK - 600) { if (S.warp > 1) toast.say('The clock waits until you are in the LM', 3, true); nt = Math.max(S.t, UNDOCK - 600); S.warp = 1; S.held = true; }
     S.t = Math.min(END, nt);
@@ -500,8 +500,9 @@ function frame(now) {
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 4. X (N on this screen) goes on to chapter 5, the descent.' : S.held ? 'Go through to the LM first: grip and pull yourself along, or A (F on this screen) to float through.' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + phase(S.t) + (S.warp > 1 ? '  ×' + S.warp : '');
   if (S.mode === 'cm' || (S.mode === 'crawl' && !S.auto)) coach.need('tunnel', 'X', 'Press X to float through the tunnel by itself (or take hold and pull)', { stuck: 30 });
-  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25 });
   coach.update(dt, camera, renderer.xr.getSession());
+  if (coach.current && S.warp > 1) S.warp = 1;                    /* the card up: real time (there is time enough then) */
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);

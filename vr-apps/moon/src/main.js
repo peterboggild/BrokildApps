@@ -783,9 +783,9 @@ function frame(t) {
   }
   if (xr) { head.position.set(0, 0, 0); head.rotation.set(0, 0, 0); }
   else { head.position.set(0, 1.65, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
-  /* find this button: the moments on the Moon (the clock is not stopped here: nothing waits on it) */
+  /* find this button: the moments on the Moon (no fast forward here) */
   if (coach && CH6 && S.view === 'surface') {
-    const H = { hold: false };
+    const H = {};
     if (egress.active && egress.E.stage === 'cabin') coach.need('egress', 'X', 'Press X to climb out by itself (or take hold and pull)', { stuck: 40, ...H });
     if (ops && !egress.active) {
       const st = ops.st.step;

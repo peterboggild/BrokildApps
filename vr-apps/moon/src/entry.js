@@ -441,7 +441,7 @@ function frame(now) {
   ctl.update();
   if (xr) readControllers(now);
   /* the clock: real time (ten times at most) through all that matters */
-  if (S.running && !S.still && !coach.holds && !S.ended) {
+  if (S.running && !S.still && !S.ended) {
     S.t = Math.min(END, clock.advance(S, dt));
     if (S.t >= END) { S.ended = true; S.running = false; wrist.show(true);
       if (CH12) { card.show({ title: 'Apollo 17 is home', sub: 'Twelve days, to the Moon and back. Thank you for flying', a: 'Back to the chapters', b: 'Take a break' }); saveProgress('index.html', null, 0, true); }
@@ -553,8 +553,9 @@ function frame(now) {
   if (!xr) { head.position.set(0, 0, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? (CH12 ? 'The end. Apollo 17 is home. A (N on this screen): back to the chapters.' : 'End of chapter 11. A (N on this screen) goes on to chapter 12, the splashdown.') : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + phase(S.t) + (S.warp > 1 ? '  ×' + S.warp : '');
-  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25 });
   coach.update(dt, camera, renderer.xr.getSession());
+  if (coach.current && S.warp > 1) S.warp = 1;                    /* the card up: real time (there is time enough then) */
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);

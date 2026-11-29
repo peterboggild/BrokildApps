@@ -381,7 +381,7 @@ function frame(now) {
   if (xr) readControllers(now);
   /* the clock */
   const was = S.t;
-  if (S.running && !S.still && !coach.holds && !S.ended) S.t = Math.min(clock.advance(S, dt), END);
+  if (S.running && !S.still && !S.ended) S.t = Math.min(clock.advance(S, dt), END);
   step();
   padH = D.height(cur) - H0;
   /* what happens: ignition, the pitch-over, the cut-off, the end */
@@ -427,8 +427,9 @@ function frame(now) {
   if (!xr) { head.position.set(0, OUT.on ? 0 : 1.62, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 7. A (N on this screen) goes on to chapter 8, the rendezvous.' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + prog(S.t) + '  ' + (padH >= 2000 ? (padH / 1000).toFixed(1) + ' km' : Math.max(0, padH).toFixed(0) + ' m') + (S.warp > 1 ? '  ×' + S.warp : '');
-  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25 });
   coach.update(dt, camera, renderer.xr.getSession());
+  if (coach.current && S.warp > 1) S.warp = 1;                    /* the card up: real time (there is time enough then) */
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);

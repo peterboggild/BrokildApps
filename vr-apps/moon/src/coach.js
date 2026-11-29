@@ -8,12 +8,13 @@
  *   stuck    (the default) only when you seem stuck: the moment has waited its own while (a minute on the rover
  *            without driving or stepping off, half a minute at the tunnel...) and you have not done it
  *   learn    the first time each moment comes, at once; once found it is not asked again (kept in the browser)
- * While the card is up the chapter's clock stands still (coach.holds), except where a moment says it must not.
+ * While the card is up the chapter's time runs at real time (owner: "set the time to x1 when the card comes up, then
+ * there is usually time enough"); it is not stopped.
  * Press the lit button (anywhere: the card only checks you have found it) and the card says so and goes; the press
  * does its work as well, as it always does.
  *
  * Each chapter, every frame, names the moments that apply now:
- *   coach.need(id, button, text, { stuck: seconds, learn: true|false, hold: true|false })
+ *   coach.need(id, button, text, { stuck: seconds, learn: true|false })
  * and then coach.update(dt, camera, session). A moment not named in a frame is over (and its waiting starts again).
  * Buttons: 'X', 'Y', 'A', 'B', 'grip' (either hand's grip or trigger), 'R grip', 'L stick', 'R stick'.
  * Add coach.mesh to the head; show it only in the cabin pass (coach.pass(on)). */
@@ -83,8 +84,6 @@ export function makeCoach() {
   const C = {
     mesh, k: 0, shown: 0, found: 0,
     get current() { return cur ? cur.id : null; },
-    /* the clock stands still while the card asks (and a moment after it is found) */
-    get holds() { return !!cur && cur.hold !== false && done <= 0; },
     need(id, button, text, o = {}) { seen.add(id); waits[id] = waits[id] || { id, t: 0 }; Object.assign(waits[id], { button, text, stuck: o.stuck ?? 45, learn: o.learn !== false, hold: o.hold }); },
     forget() { learnt = {}; keep(); },
     pass(on) { mesh.visible = !!on && C.k > 0.01; },
@@ -124,7 +123,7 @@ export function makeCoach() {
       g.fillStyle = '#f2f0e8'; g.font = '34px ' + F; g.fillText(cur.text, W / 2, 118, W - 60);
       drawControllers(g, W / 2, 330, 150, done > 0 ? null : cur.button, pulse);
       g.fillStyle = '#8d8a82'; g.font = '24px ' + F;
-      g.fillText(done > 0 ? '' : (cur.hold !== false ? 'The clock waits.  ' : '') + 'Button help: a setting on the panel (Y)', W / 2, H - 28);
+      g.fillText(done > 0 ? '' : 'Time runs at real time.  Button help: a setting on the panel (Y)', W / 2, H - 28);
       tex.needsUpdate = true;
     }
   };

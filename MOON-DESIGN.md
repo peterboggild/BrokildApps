@@ -1082,10 +1082,9 @@ to see a map of the buttons". Asked for an assessment first (medium: a card, a p
 a timer each, a setting), then "make it as an extra pull request after the buttons".
 
 Built as `src/coach.js` (see the README). Choices made here, for him to judge in the headset: the default is "when I
-seem stuck"; the waits are guesses (25 to 60 s); on the Moon the clock is not stopped (the radio and the crewmate go
-on; nothing there is timed); the launch has no moment (nothing to press in the couch); in the descent the stick is
-offered only in "show each new button once" (taking over is optional, and stopping the clock at 150 m is not
-authentic). Pressing the lit button anywhere counts as found: the card checks you know the button, the press then does
+seem stuck"; the waits are guesses (25 to 60 s); the clock is not stopped but set to real time, x1 (the owner's
+change: "set the time to x1 when the card comes up, then there is usually time enough"); the launch has no moment (nothing to press in the couch); in the descent the stick is
+offered only in "show each new button once" (taking over is optional). Pressing the lit button anywhere counts as found: the card checks you know the button, the press then does
 what it always does there.
 
 ## 13. Testing

@@ -448,7 +448,7 @@ function frame(now) {
   }
   if (lmc.aca) lmc.aca.rotation.set(S.mode === 'hand' ? S.tilt[0] * 0.6 : 0, 0, S.mode === 'hand' ? S.tilt[1] * 0.6 : 0);
   /* the clock */
-  if (S.running && !S.still && !coach.holds && !S.ended && S.landed < 0) {
+  if (S.running && !S.still && !S.ended && S.landed < 0) {
     if (!warpOk() && S.warp > 1) { S.warp = 1; toast.say('Real time while you fly', 3, true); }
     const ddt = dt * S.warp;
     if (S.mode === 'table') { S.t = clock.advance(S, dt); if (D.contact() && S.t >= D.contact()) S.t = D.contact(); }
@@ -508,8 +508,9 @@ function frame(now) {
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : (S.ended ? 'End of chapter 5. A (N on this screen): out onto the surface.' : ''); }
   if ($('clock')) $('clock').textContent = 'GET ' + fmt(S.t) + '  ' + prog(S.t) + '  ' + Math.max(0, padH).toFixed(0) + ' m' + (S.warp > 1 ? '  ×' + S.warp : '');
   if (S.landed < 0 && padH < 150 && S.t > GETD.lg - 20 && S.mode !== 'hand' && !OUT.on) coach.need('p66', 'R grip', 'You may fly it: right hand on the stick, then squeeze the grip', { stuck: 1e9 });
-  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25, hold: false });
+  if (S.ended) coach.need('end', 'X', 'Press X: on to the next chapter', { stuck: 25 });
   coach.update(dt, camera, renderer.xr.getSession());
+  if (coach.current && S.warp > 1) S.warp = 1;                    /* the card up: real time (there is time enough then) */
   wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);
