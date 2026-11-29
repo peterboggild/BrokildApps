@@ -35,7 +35,7 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
     for (const x0 of [0, 100]) { let sum = 0; for (let y = 0; y < 100; y++) for (let x = x0; x < x0 + 100; x++) sum += d[(y * 200 + x) * 4 + 1]; out.push(sum / 10000); }
     res(out);
   }; }));
-  const tapA = () => p.evaluate(async () => { __dev.controllers.right.updateButtonValue('a-button', 1); await new Promise(r => setTimeout(r, 350)); __dev.controllers.right.updateButtonValue('a-button', 0); });
+  const tapA = () => p.evaluate(async () => { __dev.controllers.left.updateButtonValue('x-button', 1); await new Promise(r => setTimeout(r, 350)); __dev.controllers.left.updateButtonValue('x-button', 0); });
   /* where your eye is in the ship's own frame, and how you face its axis */
   const where = () => p.evaluate(() => new Promise(r => { __home.afterFrame = () => { const o = __home, V = o.rig.position.constructor, inv = o.vehicle.group.quaternion.clone().invert();
     const e = new V().setFromMatrixPosition(o.camera.matrixWorld).applyQuaternion(inv), f = new V(0, 0, -1).applyQuaternion(o.rig.quaternion).applyQuaternion(inv), u = new V(0, 1, 0).applyQuaternion(o.rig.quaternion).applyQuaternion(inv);
@@ -69,13 +69,13 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   ok('suiting up: the SUIT switches within reach light up, a fingertip flips the lit one, the clock waits', suit.n >= 2 && suit.names.every(x => x === 'SUIT') && suit.reach < 0.95 && suit.lamp && suit.bare && suit.flipped === 1 && suit.lever && suit.waited === 0 && /SUIT/.test(suit.said) && /suiting/.test(suit.now), JSON.stringify(suit));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'homeward-suit.png') });
   await p.evaluate(() => { __dev.controllers.right.position.set(0.25, 1.1, -0.35); });
-  await tapA();                                                                    /* A: the rest of them */
+  await tapA();                                                                    /* X: the rest of them */
   await p.waitForFunction(() => __home.EVA.state === 'wait' && /hatch/.test(__home.toast.text || ''), null, { timeout: 600000 });
   const helm = await p.evaluate(() => ({ on: __home.cabin.crewmen.every(m => !m.userData.bubble || m.userData.bubble.visible), flipped: __home.proc.flipped, lamp: __home.cabin.controls.lampOn, cue: !!__home.S.cues.suited }));
   ok('the helmets are on before the hatch is opened', helm.on && helm.flipped >= 2 && !helm.lamp && helm.cue, JSON.stringify(helm));
   await frames(6);
   const wait = await p.evaluate(() => ({ t: __home.S.t - __home.EVA_T, cue: !!__home.S.cues.hatch, said: __home.toast.text, now: __home.info().now }));
-  ok('the hatch is open, the clock waits, and you are told the way', Math.abs(wait.t) < 0.5 && wait.cue && /A/.test(wait.said) && /hatch/.test(wait.now), JSON.stringify(wait));
+  ok('the hatch is open, the clock waits, and you are told the way', Math.abs(wait.t) < 0.5 && wait.cue && /X/.test(wait.said) && /hatch/.test(wait.now), JSON.stringify(wait));
   /* out */
   /* the way out is a fade to black, and nothing may end it before it is done (at the headset's frame rate another
    * line did, and the owner never left his couch; the emulator's few frames a second stepped over the fault) */

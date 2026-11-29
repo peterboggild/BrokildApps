@@ -51,8 +51,8 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   /* staying inside: pushed far sideways, you stay within the cabin's cone */
   const inside = await p.evaluate(async () => { __lm.body.set(3, 0, -1.5); await new Promise(r => { __lm.afterFrame = r; }); await new Promise(r => { __lm.afterFrame = r; }); return Math.hypot(__lm.body.x - 0.6, __lm.body.y + 0.15); });
   ok('you stay inside the cabin', inside < 1.0, 'off the axis ' + inside.toFixed(2) + ' m');
-  /* float through: A */
-  await p.evaluate(async () => { __lm.body.set(0, 0, 0); __dev.controllers.right.updateButtonValue('a-button', 1); await new Promise(r => setTimeout(r, 150)); __dev.controllers.right.updateButtonValue('a-button', 0); });
+  /* float through: X */
+  await p.evaluate(async () => { __lm.body.set(0, 0, 0); __dev.controllers.left.updateButtonValue('x-button', 1); await new Promise(r => setTimeout(r, 150)); __dev.controllers.left.updateButtonValue('x-button', 0); });
   if (outDir) { await p.waitForFunction(z => __lm.body.z < z, -2.3, { timeout: 60000 }).catch(() => {}); await p.screenshot({ path: path.join(outDir, 'lm-tunnel.png') }); }
   const t0 = Date.now();
   await p.waitForFunction(() => __lm.S.mode === 'lm', null, { timeout: 90000 }).catch(() => {});
@@ -102,13 +102,13 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   ok('America alongside: both eyes drawn', e2.every(v => v > 4 && v < 250), e2.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'lm-formation.png') });
   /* the outside view */
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => __lm.OUT.on, null, { timeout: 30000 });
   await frames(20);
   const eo = await eyes();
   ok('outside view: both eyes drawn', eo.every(v => v > 1 && v < 250), eo.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'lm-outside.png') });
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   /* the end */
   const end = await p.evaluate(async () => { __lm.S.running = true; __lm.setTime(__lm.END - 3); await new Promise(r => setTimeout(r, 6000)); return { ended: __lm.S.ended, t: __lm.S.t }; });
   ok('the chapter ends', end.ended, JSON.stringify(end));

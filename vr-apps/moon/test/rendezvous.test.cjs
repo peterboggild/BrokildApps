@@ -34,7 +34,7 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
     for (const x0 of [0, 100]) { let sum = 0; for (let y = 0; y < 100; y++) for (let x = x0; x < x0 + 100; x++) sum += d[(y * 200 + x) * 4 + 1]; out.push(sum / 10000); }
     res(out);
   }; }));
-  const tapA = () => p.evaluate(async () => { __dev.controllers.right.updateButtonValue('a-button', 1); await new Promise(r => setTimeout(r, 350)); __dev.controllers.right.updateButtonValue('a-button', 0); });
+  const tapA = () => p.evaluate(async () => { __dev.controllers.left.updateButtonValue('x-button', 1); await new Promise(r => setTimeout(r, 350)); __dev.controllers.left.updateButtonValue('x-button', 0); });
   /* the eye in the LM's frame and in the Command Module's cabin frame; which way you face in the cabin */
   const where = () => p.evaluate(() => new Promise(r => { __rdv.afterFrame = () => { const o = __rdv, V = o.rig.position.constructor, e = new V().setFromMatrixPosition(o.camera.matrixWorld);
     const lm = e.clone().applyMatrix4(o.lmc.group.matrix.clone().invert()), cm = e.clone().applyMatrix4(o.cabin.group.parent.matrix.clone().invert());
@@ -71,13 +71,13 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   const dock = await where(), dockV = await p.evaluate(() => ({ cue: !!__rdv.S.cues.dock, tunnel: __rdv.S.t >= __rdv.OPEN }));
   ok('the docking: America down on the drogue, hard docked', dock.range < 0.05 && dock.hardK === 1 && dockV.cue && !dockV.tunnel, JSON.stringify(dock) + ' ' + JSON.stringify(dockV));
   /* outside (Y) */
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => __rdv.OUT.on, null, { timeout: 60000 });
   await frames(6);
   const eo = await eyes();
   ok('outside view: the docked pair, both eyes drawn', eo.every(v => v > 1 && v < 250), eo.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'rendezvous-docked.png') });
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => !__rdv.OUT.on, null, { timeout: 60000 });
   /* the tunnel is opened; you are told the way */
   await p.evaluate(() => { const o = __rdv; o.setTime(o.OPEN - 2); o.S.running = true; });

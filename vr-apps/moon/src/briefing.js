@@ -6,9 +6,10 @@
  *
  * URL: ?slide=1..12  ?shot  ?yaw= &pitch= */
 import * as THREE from 'three';
-import { SLIDES, W, H } from './briefing-slides.js?v=39';
-import { makeVehicle } from './vehicle.js?v=39';
-import { createHand, makeControllers } from './hands.js?v=39';
+import { SLIDES, W, H } from './briefing-slides.js?v=41';
+import { makeVehicle } from './vehicle.js?v=41';
+import { createHand, makeControllers } from './hands.js?v=41';
+import { makeWrist } from './wrist.js?v=41';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -106,6 +107,7 @@ renderer.domElement.addEventListener('pointerdown', e => { drag = [e.clientX, e.
 addEventListener('pointerup', () => { drag = null; });
 renderer.domElement.addEventListener('pointermove', e => { if (!drag) return; S.yaw -= (e.clientX - drag[0]) * 0.2; S.pitch = Math.max(-80, Math.min(80, S.pitch - (e.clientY - drag[1]) * 0.2)); drag = [e.clientX, e.clientY]; });
 const prev = {};
+const wrist = makeWrist(['hand', 'voices']);         /* the panel (Y) and the key cards, as in the chapters */
 const hands = { left: createHand('left'), right: createHand('right') };
 let ctl = null;                     /* the controllers by hand (hands.js), made with the session */
 function controllers(dt) {
@@ -114,10 +116,13 @@ function controllers(dt) {
   s.inputSources.forEach(src => {
     const gp = src.gamepad; if (!gp) return;
     const k = src.handedness, tr = gp.buttons[0]?.pressed, a = gp.buttons[4]?.pressed, b = gp.buttons[5]?.pressed;
-    /* as time in the chapters: B (or the trigger) forward, A back; X back too; Y leaves the briefing for chapter 1 */
-    if ((tr && !prev[k + 't']) || (k === 'right' && b && !prev[k + 'b'])) next();
-    if (a && !prev[k + 'a']) back();
-    if (k === 'left' && b && !prev[k + 'b']) leave();
+    /* as time in the chapters: B forward, A back; X on to chapter 1 (in and on, as everywhere); Y the panel, whose
+     * chapters page goes anywhere in the journey */
+    if (k === 'right' && b && !prev[k + 'b']) next();
+    if (k === 'right' && a && !prev[k + 'a']) back();
+    if (k === 'left' && a && !prev[k + 'a'] && !wrist.x()) leave();
+    if (k === 'left' && b && !prev[k + 'b']) wrist.press();
+    if (k === 'left') wrist.stick(...(gp.axes.length >= 4 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0]));
     prev[k + 't'] = tr; prev[k + 'a'] = a; prev[k + 'b'] = b;
     const m = hands[k], grip = ctl.grips[k];
     if (m && m.parent !== grip) grip.add(m);
@@ -140,6 +145,9 @@ function frame(now) {
   if (S.slide === 2) {               /* the falling stages stay near the model (they are scaled with it) */
     for (const p of [vehicle.parts.sic, vehicle.parts.skirt, vehicle.parts.sii, vehicle.parts.les]) if (Math.abs(p.position.y) > 160) p.visible = false;
   }
+  wrist.draw(now, { chapter: 'Mission briefing', now: 'Slide ' + (S.slide + 1) + ' of ' + SLIDES.length, next: null, warp: 1, rows: [],
+    keys: [['A', 'back a slide'], ['B', 'next slide'], ['X', 'on to chapter 1'], ['Y', 'panel: settings, chapters']], fps: 0 }, camera);
+  wrist.pass(renderer.xr.isPresenting);
   renderer.render(scene, camera);
   S.frames++;
   if (window.__brief.afterFrame) { const f = window.__brief.afterFrame; window.__brief.afterFrame = null; f(); }
@@ -151,7 +159,7 @@ async function enterVR() {
   const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
   await renderer.xr.setSession(session);
   renderer.xr.setFoveation(0.5);
-  if (!ctl) ctl = makeControllers(renderer, camera.parent);
+  if (!ctl) { ctl = makeControllers(renderer, camera.parent); wrist.attach(ctl, renderer); }
   camera.position.set(0, 0, 0);
   document.body.classList.add('invr');
   say();

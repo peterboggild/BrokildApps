@@ -12,20 +12,20 @@
  * URL: ?board (start at the access arm)  ?t=-210 (start time, s from liftoff)  ?yaw= &pitch= (flat preview)
  *      ?still (clock stopped)  ?shot  ?scale= (VR resolution)  ?shake=0..1 */
 import * as THREE from 'three';
-import { state, EVENTS, phase, SUN } from './ascent.js?v=39';
-import { makeOutside } from './earth.js?v=39';
-import { makeCabin } from './cabin.js?v=39';
-import { makeLaunchSound, makeHaptics, intensity } from './launch-sound.js?v=39';
-import { makeRadio, combineRadios } from './radio.js?v=39';
-import { makeClock } from './clock.js?v=39';
-import { makeChatter } from './chatter.js?v=39';
-import { handOnCrew } from './crew-life.js?v=39';
-import { makePad, ARM, WR } from './pad.js?v=39';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=39';
-import { createHand, makeControllers } from './hands.js?v=39';
-import { makeWrist, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=39';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=39';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=39';
+import { state, EVENTS, phase, SUN } from './ascent.js?v=41';
+import { makeOutside } from './earth.js?v=41';
+import { makeCabin } from './cabin.js?v=41';
+import { makeLaunchSound, makeHaptics, intensity } from './launch-sound.js?v=41';
+import { makeRadio, combineRadios } from './radio.js?v=41';
+import { makeClock } from './clock.js?v=41';
+import { makeChatter } from './chatter.js?v=41';
+import { handOnCrew } from './crew-life.js?v=41';
+import { makePad, ARM, WR } from './pad.js?v=41';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
+import { createHand, makeControllers } from './hands.js?v=41';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -88,7 +88,7 @@ let chat = null, radio = null;
 const ctl = makeControllers(renderer, head);
 const common = applyCommon(renderer, sound);
 const wrist = makeWrist(['ff', 'hz', 'fov', 'voices', 'sound', 'text', 'body', 'hand']);
-ctl.grips.left.add(wrist.mesh);
+wrist.attach(ctl, renderer);
 const toast = makeToast(); head.add(toast.mesh);
 const card = makeCard(); head.add(card.mesh);                 /* the chapter's title, and at its end the way on */
 const badge = makeWarpBadge(); head.add(badge.mesh);          /* the small clock while time runs fast */
@@ -99,9 +99,9 @@ function info() {
   return { chapter: 'Chapter 1 \u00b7 Launch', now: boarding ? 'boarding: the White Room and the hatch' : S.running || S.t > 0 ? phase(S.t) : 'the count is holding',
     next: S.t >= END ? null : nextOf(LEVENTS, S.t), after: 'chapter 2, to the Moon', get: S.t, warp: S.warp,
     rows: [['Altitude', fmtDist(st.alt)], ['Speed', fmtSpeed(st.speed)], ['Downrange', fmtDist(st.downrange)], ['Fast forward', settings.text('ff')]],
-    alert: S.t >= END ? 'End of chapter 1.  A: on to chapter 2' : null,
-    keys: boarding ? [['L stick', 'walk'], ['trigger', 'board now'], ['L stick', 'press: panel, settings']]
-      : [['A', 'slower (hold: real time)'], ['B', 'faster'], ['X', 'cheat window'], ['Y', 'outside view'], ['L stick', 'press: panel, settings'], ['R stick', 'press: re-seat']], fps: S.fps };
+    alert: S.t >= END ? 'End of chapter 1.  X: on to chapter 2' : null,
+    keys: boarding ? [['L stick', 'walk'], ['R stick', 'turn'], ['X', 'board now'], ['Y', 'panel: settings, chapters']]
+      : stdKeys(S.t >= END ? 'on to chapter 2' : OUT.on ? 'back inside' : 'outside view'), fps: S.fps };
 }
 
 /* ---------------------------------------------------------------- input */
@@ -141,27 +141,24 @@ function setTime(t) { S.t = t; S.warp = 1; clock.reset(); }
 function nextChapter(href) { location.href = href; }
 function takeBreak() { const s = renderer.xr.getSession(); if (s) s.end(); card.hide(); }
 const pad = { prev: {}, aDown: -1 };
-/* B (right): one step faster; A (right): one step slower, held: real time at once; X (left): the cheat window;
- * Y (left): outside (both stay till pressed again); left stick press: the panel, then the settings; right stick
- * press: re-seat; boarding: the trigger boards */
+/* The buttons as in every chapter (wrist.js): A slower (held: real time), B faster, X in and out and on at the
+ * end, Y the panel (status, settings, chapters), right stick press: sit right again; grips and triggers take hold */
 function readControllers(now) {
   const s = renderer.xr.getSession(); if (!s) return;
   for (const src of s.inputSources) {
     const gp = src.gamepad; if (!gp) continue;
     const k = src.handedness, a = gp.buttons[4]?.pressed, b = gp.buttons[5]?.pressed, st = gp.buttons[3]?.pressed, tr = gp.buttons[0]?.pressed;
     if (k === 'right') {
-      if (a && !pad.prev.ra && S.mode === 'seated') { pad.aDown = now; if (S.t >= END) { nextChapter('orbit.html'); pad.aDown = -1; } }
+      if (a && !pad.prev.ra && S.mode === 'seated') pad.aDown = now;
       if (a && pad.aDown >= 0 && now - pad.aDown > 600) { realTime(); pad.aDown = -1; }
-      if (!a && pad.prev.ra && pad.aDown >= 0) { clock.slower(S); pad.aDown = -1; }
-      if (b && !pad.prev.rb && S.t >= END) takeBreak();
+      if (!a && pad.prev.ra && pad.aDown >= 0) { if (S.t < END) clock.slower(S); pad.aDown = -1; }
       if (b && !pad.prev.rb && S.mode === 'seated' && S.t < END) cycleWarp();
       if (st && !pad.prev.rs && S.mode === 'seated') SEAT.pending = 1;
     } else if (k === 'left') {
-      if (a && !pad.prev.la && S.mode === 'seated') cabin.setCheat(!cabin.cheat);       /* X: the cheat window, Y: outside (both stay) */
-      if (b && !pad.prev.lb && S.mode === 'seated') OUT.want = !OUT.want;
-      if (st && !pad.prev.ls) wrist.press();
+      /* X: board (in at the hatch), outside and back in, and on at the end; Y: the panel */
+      if (a && !pad.prev.la && !wrist.x()) { if (S.mode === 'boarding') boardNow(); else if (S.mode === 'seated') { if (S.t >= END) nextChapter('orbit.html'); else OUT.want = !OUT.want; } }
+      if (b && !pad.prev.lb) wrist.press();
     }
-    if (tr && !pad.prev[k[0] + 't'] && S.mode === 'boarding') boardNow();
     pad.prev[k[0] + 'a'] = a; pad.prev[k[0] + 'b'] = b; pad.prev[k[0] + 's'] = st; pad.prev[k[0] + 't'] = tr;
     const ax = gp.axes.length >= 4 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0];
     if (k === 'left') { wrist.stick(ax[0], ax[1]); if (wrist.capturesStick) { STICK.x = 0; STICK.y = 0; } else { STICK.x = ax[0]; STICK.y = ax[1]; } } else { STICK.turn = ax[0]; STICK.ry = ax[1]; }
@@ -254,7 +251,7 @@ function render() {
   outside.dome.position.setFromMatrixPosition(camera.matrixWorld);
   renderer.info.reset();
   renderer.clear(true, true, true);
-  const show = (c, f, n) => { cabin.group.visible = c && !NOCABIN && !OUT.on; wrist.mesh.visible = (c || S.mode !== 'seated') && wrist.on; toast.mesh.visible = (c || S.mode !== 'seated') && toast.k > 0.01; badge.mesh.visible = (c || S.mode !== 'seated') && badge.on; card.mesh.visible = (c || S.mode !== 'seated') && card.k > 0.01; outside.far.visible = f; outside.near.visible = n; sign.visible = c && SIGN.k > 0.01; };
+  const show = (c, f, n) => { cabin.group.visible = c && !NOCABIN && !OUT.on; wrist.pass((c || S.mode !== 'seated')); toast.mesh.visible = (c || S.mode !== 'seated') && toast.k > 0.01; badge.mesh.visible = (c || S.mode !== 'seated') && badge.on; card.mesh.visible = (c || S.mode !== 'seated') && card.k > 0.01; outside.far.visible = f; outside.near.visible = n; sign.visible = c && SIGN.k > 0.01; };
   if (S.mode !== 'seated') {
     /* boarding: the sky, then the pad, the arm, the White Room and the spacecraft (its cabin seen through the
      * open hatch) together, in one depth range */
@@ -441,7 +438,7 @@ function frame(now) {
   else if (!xr) { head.position.set(0, S.mode === 'seated' ? 0 : 1.65, 0); head.rotation.set(S.pitch * Math.PI / 180, S.yaw * Math.PI / 180, 0, 'YXZ'); }
   if ($('sub') && radio) { const l = radio.current(S.t); $('sub').textContent = l ? l.who + ': ' + l.text : ''; }
   if ($('clock')) $('clock').textContent = (S.t < 0 ? 'T−' : 'T+') + fmt(Math.abs(S.t)) + '  ' + (S.running ? phase(S.t) : 'holding') + (S.warp > 1 ? '  ×' + S.warp : '');
-  wrist.draw(now, info());
+  wrist.draw(now, info(), camera);
   toast.update(dt, camera);
   badge.update(dt, camera, S.warp); card.update(dt, camera);
   if (S.running && S.mode === 'seated' && S.t < END) saveProgress('launch.html', S.t, now);
@@ -471,7 +468,7 @@ async function enterVR() {
   common.all();
   card.show({ title: 'Chapter 1', sub: 'Launch' }, 6);
   session.addEventListener('selectstart', () => sound.init());          /* sound needs a press when VR was entered by itself */
-  setTimeout(() => toast.say('Press the left stick for the status and the settings', 6, true), 7500);
+  setTimeout(() => toast.say('Y: the status, the settings and the chapters', 6, true), 7500);
   S.yaw = 0; S.pitch = 0;
   head.position.set(0, 0, 0); head.rotation.set(0, 0, 0);
   document.body.classList.add('invr');

@@ -1,4 +1,4 @@
-/* Settings you can change without leaving the experience: on the wrist panel's second page (left stick press, twice), the left
+/* Settings you can change without leaving the experience: on the wrist panel's second page (Y, twice), the left
  * stick up and down to choose, left and right to change. Kept in the browser (localStorage), so they follow you from
  * chapter to chapter. Each chapter lists the ones that mean something there and applies them (applyCommon does the
  * frame rate, foveation and volumes). Resolution is not here: a WebXR session cannot change it while running, so it

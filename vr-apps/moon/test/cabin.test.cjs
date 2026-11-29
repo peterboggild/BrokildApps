@@ -3,8 +3,8 @@
  *   python -m http.server 8765        (from the repository root)
  *   set NODE_PATH=<dir>\node_modules  (playwright-core, iwer)
  *   node vr-apps/moon/test/cabin.test.cjs [folder for screenshots]
- * Checks: each hand on its own controller by handedness; the hand angle setting tips the hand up; X shows the panel,
- * then the settings (the stick changes one), then puts it away; a floating thing taken with the grip, carried and
+ * Checks: each hand on its own controller by handedness; the hand angle setting tips the hand up; Y shows the panel,
+ * then the settings (the stick changes one), then the chapters, then puts it away; the key cards when you look down; a floating thing taken with the grip, carried and
  * let go floats on the way the hand moved; the crewmen look you in the eye when they look at you, blink, and the
  * jaw moves with a voice; fast forward stops at the TLI burn and says why, and runs through it when free; the
  * Earth from far out is the same picture in both eyes (one Earth, not two); no errors. */
@@ -58,17 +58,37 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   await p.evaluate(() => __orbit.settings.set('hand', 17)); const p17 = await pitch();
   ok('the hand angle setting tips the finger up', p0 !== null && Math.abs(p17 - p0 - 17) < 3, `finger ${p0.toFixed(1)} deg from the ray at 0, ${p17.toFixed(1)} at +17`);
 
-  /* the wrist panel: the left stick pressed three times (A and B are faster and slower, X and Y the cheat window and outside) */
+  /* the wrist panel: Y pressed three times (status, settings, chapters; A and B are faster and slower, X outside) */
   const w0 = await p.evaluate(() => [__orbit.wrist.on, __orbit.wrist.mesh.visible]);
-  await press('left', 'thumbstick'); const w1 = await p.evaluate(() => [__orbit.wrist.on, __orbit.wrist.page]);
-  await press('left', 'thumbstick'); const w2 = await p.evaluate(() => [__orbit.wrist.on, __orbit.wrist.page]);
+  await press('left', 'y-button'); const w1 = await p.evaluate(() => [__orbit.wrist.on, __orbit.wrist.page]);
+  await press('left', 'y-button'); const w2 = await p.evaluate(() => [__orbit.wrist.on, __orbit.wrist.page]);
   const ffBefore = await p.evaluate(() => __orbit.settings.get('ff'));
   await p.evaluate(async () => { const c = __dev.controllers.left; c.updateAxes('thumbstick', 1, 0); await new Promise(r => setTimeout(r, 400)); c.updateAxes('thumbstick', 0, 0); await new Promise(r => setTimeout(r, 300)); });
   const ffAfter = await p.evaluate(() => __orbit.settings.get('ff'));
   if (outDir) { await frames(3); await p.screenshot({ path: path.join(outDir, 'cabin-settings.png') }); }
-  await press('left', 'thumbstick'); const w3 = await p.evaluate(() => [__orbit.wrist.on]);
-  ok('panel hidden at the start; left stick press: status, settings, away', !w0[0] && w1[0] && w1[1] === 'status' && w2[1] === 'settings' && !w3[0], JSON.stringify([w0, w1, w2, w3]));
+  await press('left', 'y-button'); const w3 = await p.evaluate(() => [__orbit.wrist.on, __orbit.wrist.page]);
+  /* the chapters page: the list read from the pages, this chapter marked; the stick down chooses the next one */
+  await p.waitForFunction(() => true);
+  await frames(4);
+  if (outDir) await p.screenshot({ path: path.join(outDir, 'cabin-chapters.png') });
+  await press('left', 'y-button'); const w4 = await p.evaluate(() => [__orbit.wrist.on]);
+  ok('panel hidden at the start; Y: status, settings, chapters, away', !w0[0] && w1[0] && w1[1] === 'status' && w2[1] === 'settings' && w3[1] === 'chapters' && !w4[0], JSON.stringify([w0, w1, w2, w3, w4]));
   ok('the left stick changes a setting', ffBefore !== ffAfter, ffBefore + ' -> ' + ffAfter);
+  /* the key cards: a controller held low before you and looked at shows its card, with its buttons */
+  const kc = await p.evaluate(async () => {
+    const o = __orbit, fr = () => new Promise(r => { o.afterFrame = r; });
+    const off = [o.wrist.cards.left.k, o.wrist.cards.right.k];
+    __dev.position.set(0, 1.2, 0); __dev.quaternion.set(Math.sin(-0.45), 0, 0, Math.cos(-0.45));
+    __dev.controllers.left.position.set(-0.05, 0.75, -0.45); __dev.controllers.right.position.set(0.05, 0.75, -0.45);
+    for (let k = 0; k < 25; k++) await fr();
+    const on = [o.wrist.cards.left.k, o.wrist.cards.right.k], rows = [o.wrist.cards.left.rows.map(r => r[0]), o.wrist.cards.right.rows.map(r => r[0])];
+    __dev.quaternion.set(0, 0, 0, 1); __dev.position.set(0, 1.2, 0);
+    __dev.controllers.left.position.set(-0.3, 1.2, -0.4); __dev.controllers.right.position.set(0.3, 1.2, -0.4);
+    return { off, on, rows };
+  });
+  if (outDir) await p.screenshot({ path: path.join(outDir, 'cabin-keycards.png') }).catch(() => {});
+  ok('looking down at the controllers: each shows its own key card', kc.off.every(v => v < 0.05) && kc.on.every(v => v > 0.6) && kc.rows[0].includes('X') && kc.rows[0].includes('Y') && kc.rows[1].includes('A') && kc.rows[1].includes('B') && !kc.rows[0].includes('A'), JSON.stringify(kc));
+  await frames(10);
   await p.evaluate(() => __orbit.settings.set('ff', 'events'));
 
   /* take the pen, carry it, let it go */
@@ -177,7 +197,7 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   await p.evaluate(() => __orbit.settings.set('ff', 'events'));
 
   /* the Earth from a day out, from outside: one Earth, the same in both eyes */
-  await p.evaluate(() => { __orbit.setTime(90000); (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)); });
+  await p.evaluate(() => { __orbit.setTime(90000); (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)); });
   await p.waitForFunction(() => __orbit.OUT.on, null, { timeout: 30000 });
   await p.evaluate(() => { __orbit.OUT.az = 0; __orbit.OUT.el = 1.4; __orbit.OUT.dist = 40; });
   await frames(6);
@@ -193,7 +213,7 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   }; }));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'cabin-earth-stereo.png') });
   ok('one Earth, the same in both eyes', Math.abs(eyes.lit[0] - eyes.lit[1]) <= Math.max(6, 0.15 * eyes.lit[0]), JSON.stringify(eyes));
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
 
   ok('no errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();

@@ -55,13 +55,13 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   await p.waitForFunction(() => __leaving.S.t > __leaving.GETT.jett + 6, null, { timeout: 600000 });
   const off = await now(), offV = await p.evaluate(() => !!__leaving.S.cues.jett);
   ok('Challenger is cast off and drifts away', off.gone > 3 && off.gone < 30 && offV && /last days/.test(off.now), JSON.stringify(off));
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => __leaving.OUT.on, null, { timeout: 60000 });
   await frames(6);
   const eo = await eyes();
   ok('outside view: both eyes drawn', eo.every(v => v > 1 && v < 250), eo.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'leaving-castoff.png') });
-  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('y-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('y-button', 0), 300)));
+  await p.evaluate(() => (__dev.controllers.left.updateButtonValue('x-button', 1), setTimeout(() => __dev.controllers.left.updateButtonValue('x-button', 0), 300)));
   await p.waitForFunction(() => !__leaving.OUT.on, null, { timeout: 60000 });
   /* the burn for home, behind the Moon */
   await p.evaluate(() => { const o = __leaving; o.setTime(o.GETT.tei - 3); o.S.running = true; });

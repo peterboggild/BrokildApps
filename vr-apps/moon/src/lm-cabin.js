@@ -8,10 +8,10 @@
  * Walls face inwards; the windows and the overhead hatch are holes, so the outside shows through them when this is
  * drawn last as the occluder (as cabin.js). */
 import * as THREE from 'three';
-import { makeCrewman, makePanelTexture, makeDsky, makeBallTexture, makeWallTexture } from './cabin.js?v=39';
-import { makeEVASuit } from './eva-suit.js?v=39';
-import { makeCrewLife } from './crew-life.js?v=39';
-import { LM } from './lm-model.js?v=39';
+import { makeCrewman, makePanelTexture, makeDsky, makeBallTexture, makeWallTexture } from './cabin.js?v=41';
+import { makeEVASuit } from './eva-suit.js?v=41';
+import { makeCrewLife } from './crew-life.js?v=41';
+import { LM } from './lm-model.js?v=41';
 
 export const LMC = {
   FLOOR: 2.45, CEIL: 4.3, FRONT: 1.25, STATION_BACK: 0.3, BACK: -0.8, HALF: 0.95,
@@ -143,13 +143,15 @@ export function makeLMCabin(opts = {}) {
   put(new THREE.BoxGeometry(0.08, 0.08, 0.12), dark, 0, CEIL - 0.3, FRONT - 0.33);
   put(new THREE.CylinderGeometry(0.02, 0.02, 0.08, 12), black, 0, CEIL - 0.33, FRONT - 0.42, Math.PI / 2);
 
+  let aca = null;
   /* ---------------- armrests and hand controllers, restraint cables, a handhold each side */
   for (const st of [LMC.CDR, LMC.LMP]) {
     for (const sx of [-1, 1]) {
       put(new THREE.BoxGeometry(0.07, 0.05, 0.36), beta, st.x + sx * 0.3, FLOOR + 1.0, st.z + 0.12);
       put(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), metal, st.x + sx * 0.3, FLOOR + 0.75, st.z + 0.12);
     }
-    put(new THREE.CylinderGeometry(0.022, 0.026, 0.13, 12), dark, st.x - 0.3, FLOOR + 1.09, st.z + 0.26);     /* right hand: attitude */
+    /* right hand: the attitude controller, on a pivot at its foot (the Commander's tilts as you fly it by hand) */
+    { const piv = new THREE.Group(); piv.position.set(st.x - 0.3, FLOOR + 1.025, st.z + 0.26); g.add(piv); put(new THREE.CylinderGeometry(0.022, 0.026, 0.13, 12), dark, 0, 0.065, 0, 0, 0, 0, piv); if (st === LMC.CDR) aca = piv; }
     put(new THREE.BoxGeometry(0.05, 0.07, 0.08), dark, st.x + 0.3, FLOOR + 1.08, st.z + 0.26);                  /* left hand: thrust */
     for (const sx of [-1, 1]) {
       const a = new THREE.Vector3(st.x + sx * 0.32, FLOOR + 0.02, st.z - 0.25), b = new THREE.Vector3(st.x + sx * 0.14, FLOOR + 0.98, st.z - 0.05);
@@ -218,6 +220,8 @@ export function makeLMCabin(opts = {}) {
 
   return {
     group: g, panels, dsky, balls, lmp, sunIn,
+    /* the Commander's attitude controller: its pivot (tilt it with rotation.x forward, rotation.z to the side) */
+    aca,
     setHatchOpen(on) { hatchLid.visible = !on; stub.visible = on; },
     setBody(on) { body.visible = on; },
     /* the Lunar Module Pilot's helmet (the surface suits only): 0 in his hands, 1 on */
