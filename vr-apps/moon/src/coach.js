@@ -89,6 +89,12 @@ export function makeCoach() {
     pass(on) { mesh.visible = !!on && C.k > 0.01; },
     update(dt, camera, session, now = performance.now()) {
       const mode = settings.get('help');
+      /* the lit button pressed: found (looked at first, as the press may already have done the moment's work this frame) */
+      if (cur && done <= 0) {
+        const down = pressed(session, cur.button);
+        if (down && !wasDown) { done = 1.4; learnt[cur.id] = true; keep(); C.found++; if (waits[cur.id]) waits[cur.id].t = -1e9; drawn = 0; }
+        wasDown = down;
+      }
       for (const id in waits) if (!seen.has(id)) delete waits[id]; else waits[id].t += dt;
       /* the card asked for has gone (done another way, or no longer wanted): put it away */
       if (cur && (!waits[cur.id] || mode === 'off') && done <= 0) cur = null;
@@ -100,11 +106,7 @@ export function makeCoach() {
         }
       }
       seen = new Set();
-      if (cur && done <= 0) {
-        const down = pressed(session, cur.button);
-        if (down && !wasDown) { done = 1.4; learnt[cur.id] = true; keep(); C.found++; if (waits[cur.id]) waits[cur.id].t = -1e9; drawn = 0; }
-        wasDown = down;
-      } else if (cur) { done -= dt; if (done <= 0) cur = null; }
+      if (cur && done > 0) { done -= dt; if (done <= 0) cur = null; }
       C.k += ((cur ? 1 : 0) - C.k) * Math.min(1, dt * 5);
       mesh.material.opacity = C.k;
       if (C.k < 0.01) return;
