@@ -13,23 +13,25 @@
  *
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)  ?cheat */
 import * as THREE from 'three';
-import { state as ascentState, SUN, RE } from './ascent.js?v=41';
-import { NORMAL, W_EARTH, R_MOON } from './space.js?v=41';
-import { where as coastWhere, GETH } from './home-space.js?v=41';
-import { makeEntry, GETE } from './entry-space.js?v=41';
-import { makeOutside } from './earth.js?v=41';
-import { makeCabin } from './cabin.js?v=41';
-import { makeLaunchSound } from './launch-sound.js?v=41';
-import { makeRadio, combineRadios } from './radio.js?v=41';
-import { makeClock } from './clock.js?v=41';
-import { makeChatter } from './chatter.js?v=41';
-import { handOnCrew } from './crew-life.js?v=41';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
-import { createHand, makeControllers } from './hands.js?v=41';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
-import { makeFloaters } from './floaters.js?v=41';
+import { state as ascentState, SUN, RE } from './ascent.js?v=43';
+import { NORMAL, W_EARTH, R_MOON } from './space.js?v=43';
+import { where as coastWhere, GETH } from './home-space.js?v=43';
+import { makeEntry, GETE } from './entry-space.js?v=43';
+import { makeOutside } from './earth.js?v=43';
+import { makeSea, makeSpray } from './sea.js?v=43';
+import { makeChutes } from './chutes.js?v=43';
+import { makeCabin } from './cabin.js?v=43';
+import { makeLaunchSound } from './launch-sound.js?v=43';
+import { makeRadio, combineRadios } from './radio.js?v=43';
+import { makeClock } from './clock.js?v=43';
+import { makeChatter } from './chatter.js?v=43';
+import { handOnCrew } from './crew-life.js?v=43';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=43';
+import { createHand, makeControllers } from './hands.js?v=43';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=43';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=43';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=43';
+import { makeFloaters } from './floaters.js?v=43';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -197,6 +199,7 @@ const SUNV = V(SUN), NRM = V(NORMAL);
  * capsule flies tilted, which is its lift), so the nose and your windows look back up the way you came, your head
  * towards the Earth (heads down, as they flew it; the horizon is in the windows until the fire hides it). Under the
  * parachutes the capsule hangs with its nose up and swings a little; on the sea it rides the swell. */
+const _q2v = new THREE.Vector3();
 function attitudeAt(t, w, out) {
   const up = V(w.up), vel = V(w.v).normalize();
   if (t < GETE.sep + 20) return fromNoseHead(vel, up.clone().negate(), out);
@@ -204,6 +207,12 @@ function attitudeAt(t, w, out) {
   const fw = _y.copy(vel).addScaledVector(up, -vel.dot(up)); if (fw.lengthSq() < 1e-6) fw.set(1, 0, 0).addScaledVector(up, -up.x); fw.normalize();
   const swing = t < GETE.splash ? 0.09 * Math.sin(t * 0.9) * Math.exp(-Math.max(0, t - GETE.main) / 60) + 0.035 * Math.sin(t * 0.47) : 0.07 * Math.sin(t * 1.15) + 0.03 * Math.sin(t * 0.63 + 1);
   const hang = t < GETE.splash ? 0.47 : 0.12;                                   /* (27 degrees off the upright on the lines) */
+  if (t >= GETE.splash) {
+    /* on the sea: upright on the water under it (the long waves' slope), leaning a little as it floats, and rocking */
+    const sl = SEA.slopeAt(0, 0, t), k = Math.min(1, (t - GETE.splash) / 3), wn = _q2v.copy(SEA.axes.z).addScaledVector(SEA.axes.x, -sl[0] * k).addScaledVector(SEA.axes.y, -sl[1] * k).normalize();
+    _x.copy(wn).multiplyScalar(Math.cos(hang + swing * 0.4)).addScaledVector(fw, Math.sin(hang + swing * 0.4));
+    return fromNoseHead(_x.normalize(), fw.negate(), out);
+  }
   _x.copy(up).multiplyScalar(Math.cos(hang + swing)).addScaledVector(fw, Math.sin(hang + swing));
   return fromNoseHead(_x, fw.negate(), out);
 }
@@ -267,84 +276,33 @@ sparks.frustumCulled = false; sparks.renderOrder = -9; sparks.visible = false;
 const fireLight = new THREE.PointLight(0xff7a30, 0, 6, 1); fireLight.position.set(0.6, 0.6, -0.25);
 const fireLight2 = new THREE.PointLight(0xff9a50, 0, 6, 1); fireLight2.position.set(-0.6, 0.35, 0.05);
 
-/* ---------------------------------------------------------------- the parachutes
- * Two drogues (white, 5 m across, on long lines) steady and slow the capsule; then they are cut away and the three
- * mains come out reefed (small, so as not to burst), and open in two steps to 25 m each, orange and white. They are
- * seen through the forward windows, over your head as you lie. In the CSM's frame: +y the nose, where they fly. */
-const chutes = new THREE.Group(); chutes.visible = false;
-function canopy(R, gores, colA, colB) {
-  const g = new THREE.SphereGeometry(R, gores * 2, 10, 0, Math.PI * 2, 0, Math.PI * 0.46), col = new Float32Array(g.attributes.position.count * 3), A = new THREE.Color(colA), B = new THREE.Color(colB), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = Math.floor((a / (Math.PI * 2) + 1) * gores) % 2, ring = p.getY(i) > R * 0.97 ? 1 : 0; (k || ring ? A : B).toArray(col, i * 3); }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.frustumCulled = false; return m;
-}
-function riser(top, R, n, mat) {
-  const pts = []; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; pts.push(0, 0, 0, top.x + Math.cos(a) * R, top.y, top.z + Math.sin(a) * R); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); const l = new THREE.LineSegments(g, mat); l.frustumCulled = false; return l;
-}
-const lineMat = new THREE.LineBasicMaterial({ color: 0xd9d6cc });
-const drogues = [], mains = [];
-for (const sx of [-1, 1]) { const g = new THREE.Group(), c = canopy(2.5, 8, 0xf2f0ea, 0xf2f0ea); c.position.set(0, 19, 0); g.add(c, riser(new THREE.Vector3(0, 19.4, 0), 2.45, 12, lineMat)); g.rotation.z = sx * 0.13; chutes.add(g); drogues.push(g); }
-for (let k = 0; k < 3; k++) { const g = new THREE.Group(), c = canopy(12.5, 12, 0xe8641c, 0xf4f1ea); c.position.set(0, 38, 0); g.add(c, riser(new THREE.Vector3(0, 40, 0), 12.3, 24, lineMat));
-  g.userData = { c, az: k * Math.PI * 2 / 3 + 0.4 }; chutes.add(g); mains.push(g); }
+/* ---------------------------------------------------------------- the parachutes (chutes.js)
+ * Two drogues steady and slow the capsule; then they are cut away and the three mains come out reefed, and open in
+ * two steps to 25 m each, orange and white. Seen through the forward windows, over your head as you lie. */
+const CHUTES = makeChutes(), chutes = CHUTES.group, drogues = CHUTES.drogues, mains = CHUTES.mains;
 chutes.position.set(0, 2.9, 0);                       /* the top of the Command Module */
-function setChutes(t) {
-  chutes.visible = t >= GETE.drogue && t < GETE.splash + 6;
-  if (!chutes.visible) return;
-  const dk = Math.min(1, (t - GETE.drogue) / 1.6), dOn = t < GETE.main + 0.4;
-  drogues.forEach((g, i) => { g.visible = dOn; g.scale.set(0.25 + 0.75 * dk, 1, 0.25 + 0.75 * dk); g.rotation.x = 0.05 * Math.sin(t * 2.1 + i * 2); });
-  /* the mains: out, reefed to a fifth for six seconds, to a half for four more, then full; on the sea they fall away */
-  const m = t - GETE.main, open = m < 0 ? 0 : m < 1.5 ? 0.2 * m / 1.5 : m < 6 ? 0.2 : m < 7 ? 0.2 + 0.3 * (m - 6) : m < 10 ? 0.5 : m < 11.5 ? 0.5 + 0.5 * (m - 10) / 1.5 : 1;
-  const fall = Math.max(0, t - GETE.splash);
-  mains.forEach((g, i) => { g.visible = m > 0; const spread = 0.34 * open, a = g.userData.az;
-    g.rotation.set(Math.cos(a) * spread + 0.02 * Math.sin(t * 0.7 + i) + fall * 0.22 * Math.cos(a), 0, Math.sin(a) * spread + 0.02 * Math.sin(t * 0.83 + i * 2) + fall * 0.22 * Math.sin(a));
-    g.scale.set(0.05 + 0.95 * open, Math.max(0.2, 1 - fall * 0.14), 0.05 + 0.95 * open); g.userData.c.scale.y = 0.75 + 0.25 * open; });
+let litNow = 1;
+function setChutes(t, w) {
+  CHUTES.update(t, { G: GETE, attRel, up: w.up, sunWorld: SUNV, sunI: 2.6 * litNow,
+    seaLevel: t >= GETE.splash - 1 ? [_sp.copy(SEA.axes.z).multiplyScalar(-Math.max(0, w.alt) - seaLevel), SEA.axes.z] : null });
 }
+const _sp = new THREE.Vector3();
 
-/* ---------------------------------------------------------------- the sea
- * Below 40 km the Pacific under you: a great disc of water at the sea's level, lit by the Sun and the sky, with a
- * swell that shows when you are near (from high up it only shines). It joins the Earth's own picture at its rim. */
-const seaU = { uT: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uAlt: { value: 1000 }, uK: { value: 0 } };
-const sea = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShaderMaterial({
-  uniforms: seaU, transparent: true, depthWrite: false,
-  vertexShader: 'varying vec2 vP; varying vec3 vW; void main() { vP = position.xy; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
-  fragmentShader: `
-    uniform float uT, uAlt, uK; uniform vec3 uSun; varying vec2 vP; varying vec3 vW;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
-    void main() {
-      float r = length(vP); if (r > 1.0) discard;
-      /* the water's own frame: the disc's plane; metres across it */
-      vec2 m = vP * (uAlt * 14.0 + 900.0);
-      float near = clamp(1.0 - uAlt / 2500.0, 0.0, 1.0);
-      /* the swell and the chop: slopes from moving noise, coarser from higher up */
-      float e = 1.0, sc = mix(0.004, 0.09, near);
-      vec2 q = m * sc + vec2(uT * 0.25, uT * 0.17);
-      float h0 = noise(q) + 0.5 * noise(q * 2.3 - uT * 0.3), hx = noise(q + vec2(0.35, 0.0)) + 0.5 * noise((q + vec2(0.35, 0.0)) * 2.3 - uT * 0.3), hy = noise(q + vec2(0.0, 0.35)) + 0.5 * noise((q + vec2(0.0, 0.35)) * 2.3 - uT * 0.3);
-      vec3 n = normalize(vec3((h0 - hx) * (0.25 + 0.9 * near), (h0 - hy) * (0.25 + 0.9 * near), 1.0));
-      vec3 view = normalize(cameraPosition - vW);
-      /* colours: deep blue water, the sky's light on it at a low angle, the Sun's path of light */
-      vec3 sunL = normalize(uSun), up = vec3(0.0, 0.0, 1.0);
-      float fres = pow(1.0 - clamp(dot(viewLocal(view), n), 0.0, 1.0), 4.0);
-      vec3 deep = vec3(0.012, 0.07, 0.16), sky = vec3(0.42, 0.6, 0.82);
-      vec3 col = mix(deep * (0.5 + 0.9 * max(0.0, sunL.z)), sky, 0.12 + 0.7 * fres);
-      vec3 hv = normalize(sunL + viewLocal(view)); col += vec3(1.0, 0.95, 0.82) * pow(max(0.0, dot(n, hv)), mix(60.0, 260.0, near)) * 1.3;
-      col += vec3(0.9) * smoothstep(1.25, 1.42, h0) * near * 0.5;                         /* white caps, near */
-      gl_FragColor = vec4(col, uK * (1.0 - smoothstep(0.8, 1.0, r)));
-    }`.replace(/viewLocal\(view\)/g, 'vl') .replace('vec3 sunL = normalize(uSun)', 'vec3 vl = vec3(dot(view, uX), dot(view, uY), dot(view, uZ)); vec3 sunL = normalize(uSun)').replace('uniform vec3 uSun;', 'uniform vec3 uSun, uX, uY, uZ;') }));
-seaU.uX = { value: new THREE.Vector3(1, 0, 0) }; seaU.uY = { value: new THREE.Vector3(0, 1, 0) }; seaU.uZ = { value: new THREE.Vector3(0, 0, 1) };
-sea.frustumCulled = false; sea.renderOrder = -20; sea.visible = false;
-const _sx = new THREE.Vector3(), _sy = new THREE.Vector3(), _sz = new THREE.Vector3(), _sm = new THREE.Matrix4();
-/* laid under the capsule (the world here is the capsule's: it is at the origin, the sea w.alt below along w.up) */
-function setSea(w, now) {
-  const on = w.alt < 40000; sea.visible = on; if (!on) return;
-  _sz.fromArray(w.up); _sx.set(1, 0, 0).addScaledVector(_sz, -_sz.x).normalize(); _sy.crossVectors(_sz, _sx);
-  sea.quaternion.setFromRotationMatrix(_sm.makeBasis(_sx, _sy, _sz));
-  sea.position.copy(_sz).multiplyScalar(-Math.max(0, w.alt) - 0.5);          /* (the waterline a little over the heat shield's rim) */ sea.scale.setScalar(Math.max(4000, w.alt * 30));
-  seaU.uT.value = now / 1000; seaU.uAlt.value = Math.max(0, w.alt); seaU.uK.value = Math.min(1, (40000 - w.alt) / 15000);
-  seaU.uX.value.copy(_sx); seaU.uY.value.copy(_sy); seaU.uZ.value.copy(_sz);
-  seaU.uSun.value.set(SUNV.dot(_sx), SUNV.dot(_sy), SUNV.dot(_sz));
+/* ---------------------------------------------------------------- the sea (sea.js)
+ * Below 40 km the Pacific under you, out to the horizon, in metres: from high up smooth with a broad path of
+ * sunlight, near it the swell and the chop. On it the capsule rides the long waves, and at the splash dips a metre and
+ * comes up again, in a ring of foam and spray; the green dye spreads round it. */
+const SEA = makeSea(outside.shared), sea = SEA.mesh, seaU = SEA.uniforms;
+const SPRAY = makeSpray(); SPRAY.burst(GETE.splash); SEA.splash(GETE.splash);
+let seaLevel = 0.5;                                   /* how far below the capsule's middle the water stands (the waterline) */
+function setSea(w) {
+  /* on the sea: the water at the waterline under you, the long waves carrying you; at the splash a dip and back */
+  const ds = S.t - GETE.splash;
+  seaLevel = 0.5;
+  if (ds > -0.5) { const h0 = SEA.heightAt(0, 0, S.t); seaLevel = 0.5 + h0 * Math.min(1, Math.max(0, ds + 0.5)) - (ds > 0 ? 1.1 * Math.exp(-1.3 * ds) * Math.cos(2.4 * ds) : 0); }
+  SEA.update(w, S.t, { level: seaLevel, sun: litNow });
+  SPRAY.update(S.t);
+  if (SPRAY.mesh.visible) { SPRAY.mesh.quaternion.copy(sea.quaternion); SPRAY.mesh.position.copy(SEA.axes.z).multiplyScalar(-0.45); }
 }
 
 /* ---------------------------------------------------------------- outside view, hands (as in launch.js) */
@@ -354,8 +312,8 @@ function placeOutside(w) {
   _h1.normalize(); _h2.crossVectors(_up, _h1).normalize();
   _tg.set(0, 0.4, 0).applyQuaternion(attRel);
   rig.position.copy(_h1).multiplyScalar(Math.cos(OUT.az)).addScaledVector(_h2, Math.sin(OUT.az)).multiplyScalar(Math.cos(OUT.el)).addScaledVector(_up, Math.sin(OUT.el)).multiplyScalar(OUT.dist).add(_tg);
-  /* never under the sea: a metre and a half over it at the least */
-  { const low = -Math.max(0, w.alt) + 1.0 - rig.position.dot(_up); if (low > 0) rig.position.addScaledVector(_up, low); }
+  /* never under the sea: clear of the swell's crests at the least */
+  { const low = -Math.max(0, w.alt) + 2.2 - rig.position.dot(_up); if (low > 0) rig.position.addScaledVector(_up, low); }
   _z.copy(rig.position).sub(_tg).normalize(); _x.crossVectors(_up, _z).normalize(); _y.crossVectors(_z, _x);
   rig.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
 }
@@ -420,7 +378,7 @@ function render() {
   const nearest = Math.min(w.alt, w.dMoon - R_MOON), farthest = Math.max(w.alt + 2 * RE, w.dMoon + R_MOON);
   show(false, true, false); setPlanes(Math.max(20, Math.min(nearest * 0.2, OUT.on ? 2000 : 1e9)), Math.max(6e7, farthest * 1.5)); renderer.render(scene, camera);
   renderer.clearDepth();
-  show(false, false, true); setPlanes(0.5, 80000); renderer.render(scene, camera);
+  show(false, false, true); setPlanes(0.5, Math.max(80000, seaU.uRmax.value * 1.1)); renderer.render(scene, camera);
   renderer.clearDepth();
   show(true, false, false); setPlanes(0.02, 12); renderer.render(scene, camera);
   const veilK = Math.max(FADE.k, GREY);
@@ -481,8 +439,8 @@ function frame(now) {
     /* the cabin's air: warmed by the fire through the heat shield and the walls (it rose a few degrees) */
     const want = 22 + 9 * Math.min(1, Math.max(0, (S.t - GETE.ei - 40) / 260)) * (S.t < GETE.splash ? 1 : 0.6);
     S.temp += (want - S.temp) * Math.min(1, dt * S.warp * 0.05); }
-  setChutes(S.t);
-  setSea(w, now);
+  setSea(w);
+  setChutes(S.t, w);
   /* your sight under the load: it greys in from the edges above four g (the veil, a little) */
   GREY = OUT.on ? 0 : Math.max(0, Math.min(0.42, (w.g - 4) * 0.16));
   /* what happens, said once each */
@@ -519,7 +477,7 @@ function frame(now) {
   /* orbital night: in the Earth's shadow the Sun is gone, outside and in the cabin (a soft edge for the penumbra) */
   _z.fromArray(w.rE);
   const along = _z.dot(SUNV), perp = Math.sqrt(Math.max(0, _z.lengthSq() - along * along));
-  const lit = along > 0 ? 1 : Math.min(1, Math.max(0, (perp - RE) / 60000 + 0.5));
+  const lit = along > 0 ? 1 : Math.min(1, Math.max(0, (perp - RE) / 60000 + 0.5)); litNow = lit;
   vehicle.lights.children.forEach(l => { if (l.isDirectionalLight) l.intensity = 2.6 * lit; });
   _y.copy(SUNV).applyQuaternion(_q.copy(rig.quaternion).invert());
   cabin.setDaylight(lit, _y);
@@ -596,7 +554,7 @@ if (Q.has('shot')) document.body.classList.add('invr');
 
 (async () => {
   { const s0 = ascentState(-60); fromNoseHead(V(s0.nose), V(s0.head), attPad); }
-  vehicle.group.add(fire, sparks, chutes); outside.near.add(sea); cabin.group.add(fireLight, fireLight2);
+  vehicle.group.add(fire, sparks, chutes); outside.near.add(sea, SPRAY.mesh); cabin.group.add(fireLight, fireLight2);
   if (Q.has('out')) { OUT.want = OUT.on = true; if (Q.has('od')) OUT.dist = num('od', 22); if (Q.has('oa')) OUT.az = num('oa', 0); if (Q.has('oe')) OUT.el = num('oe', 0); }
   if (Q.has('cheat')) cabin.setCheat(true);
   w = where(S.t);
@@ -608,5 +566,5 @@ if (Q.has('shot')) document.body.classList.add('invr');
   if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok && $('vr')) { $('vr').disabled = false; $('vr').textContent = 'Enter VR'; } });
 })().catch(e => { console.error(e); if ($('err')) $('err').textContent = 'Could not start: ' + e.message; });
 
-window.__entry = { S, OUT, START, END, GETE, CH12, FLIGHT, fire, sparks, fireU, fireLight, chutes, drogues, mains, sea, seaU, renderer, camera, rig, head, cabin, outside, vehicle, hands, SEAT, afterFrame: null, setTime, get radio() { return radio; }, where, FADE, att, blackout,
+window.__entry = { S, OUT, START, END, GETE, CH12, FLIGHT, fire, sparks, fireU, fireLight, chutes, drogues, mains, sea, seaU, SEA, SPRAY, CHUTES, renderer, camera, rig, head, cabin, outside, vehicle, hands, SEAT, afterFrame: null, setTime, get radio() { return radio; }, where, FADE, att, blackout,
   get w() { return w; }, get grey() { return GREY; }, ctl, wrist, toast, badge, clock, get chat() { return chat; }, floaters, settings, info };

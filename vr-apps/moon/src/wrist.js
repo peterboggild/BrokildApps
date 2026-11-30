@@ -27,8 +27,8 @@
  *   wrist.pass(on)                every render pass: shown only in the pass that draws the cabin
  *   wrist.x()                     X pressed: true if it was for the panel (the chapters page), then do nothing else */
 import * as THREE from 'three';
-import { settings, DEFS } from './settings.js?v=41';
-import { CHAPTERS } from './progress.js?v=41';
+import { settings, DEFS } from './settings.js?v=43';
+import { CHAPTERS } from './progress.js?v=43';
 
 export const fmtGET = s => { const n = s < 0, a = Math.abs(s), h = Math.floor(a / 3600), m = Math.floor(a % 3600 / 60), x = Math.floor(a % 60);
   return (n ? '-' : '') + h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
