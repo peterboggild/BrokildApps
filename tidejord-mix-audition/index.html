@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><style>[hidden]{display:none!important}img{max-width:100%}</style>
 <title>Mix Audition (Tidejord)</title>
-<meta name="mix-audition-build" content="2026-12-02 08:09">
+<meta name="mix-audition-build" content="2026-12-02 08:23">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head><body>
@@ -5209,6 +5209,7 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointerup', (e) => {
   const d = LOOP.drag; if (!d || e.pointerId !== d.id) return; LOOP.drag = null;
   if (d.moved) { LOOP.justDragged = true; setLoop(LOOP.a, LOOP.b); if (!playing || curPos() / S.rate < LOOP.a || curPos() / S.rate >= LOOP.b) seek(LOOP.a * S.rate); }
+  else if (hasLoop()) setLoop(null, null); // a plain click (no drag) takes the marked part away again (Peter); it still moves the playhead
 });
 // the click that ends a drag must not also move the playhead
 lanes.addEventListener('click', (e) => { if (LOOP.justDragged) { LOOP.justDragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
