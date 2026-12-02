@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><style>[hidden]{display:none!important}img{max-width:100%}</style>
 <title>Mix Audition (Tidejord)</title>
-<meta name="mix-audition-build" content="2026-12-02 08:38">
+<meta name="mix-audition-build" content="2026-12-02 14:26">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head><body>
@@ -456,8 +456,53 @@ input[type=range]{height:20px;cursor:pointer}
 @media(max-width:900px){.trk .ctl{grid-template-columns:minmax(0,1fr) 26px 24px 24px minmax(70px,140px) 52px 72px}.trk .meter,.sbody .trk .meter{left:auto}}
 @media(max-width:600px){.trk .ctl{grid-template-columns:minmax(0,1fr) 26px 24px 24px 60px 72px}}
 
-/* collapsed tracks keep the pan's place (hidden), so the Mixalot chip stays in its own column */
-.trk:not(.open) .ctl>.pan{display:block;visibility:hidden}
+/* the setup window: one box per step, filling from the bottom up */
+.suw{position:fixed;left:50%;top:5vh;transform:translateX(-50%);z-index:70;width:min(960px,calc(100vw - 24px));max-height:90vh;display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden;--ok:light-dark(#1d8a4e,#4fc685)}
+.suw[hidden]{display:none}
+.suw-h{display:flex;align-items:baseline;gap:12px;padding:16px 16px 12px 22px;cursor:move;user-select:none;touch-action:none}
+.suw-h h2{margin:0;font:700 22px/1.1 'Inter Tight',sans-serif;letter-spacing:-.01em;white-space:nowrap}
+.suw-song{flex:1;color:var(--soft);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suw-time{font:600 17px/1 'Inter Tight',sans-serif;font-variant-numeric:tabular-nums}
+.suw-x{align-self:center;width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:none;font-size:18px;line-height:1}
+.suw-x:hover{border-color:var(--ink)}
+.suw-bar{height:4px;background:var(--line);flex:none}.suw-bar i{display:block;height:100%;width:0;background:var(--hot);transition:width .25s}
+.suw[data-end=done] .suw-bar i{background:var(--ok)}
+.suw-body{flex:1;overflow:auto;padding:16px 22px 18px;display:flex;flex-direction:column}
+.suw-s{display:grid;grid-template-columns:150px minmax(0,1fr);border:1px solid var(--line);border-radius:10px;background:var(--panel2);flex:none;overflow:hidden;transition:border-color .2s}
+.suw-l{padding:12px 12px 12px 16px;display:grid;grid-template-columns:24px 1fr;column-gap:8px;align-content:center;border-left:5px solid var(--line)}
+.suw-l em{grid-row:1/3;font:700 24px/1 'Inter Tight',sans-serif;color:var(--soft);font-style:normal;align-self:center}
+.suw-l h3{margin:0;font:700 15px/1.2 'Inter Tight',sans-serif}
+.suw-c{margin:2px 0 0;font-size:12.5px;color:var(--soft);font-variant-numeric:tabular-nums;min-height:1.4em}
+.suw-g{padding:10px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:3px 14px;align-content:center;position:relative}
+.suw-s[data-s=m] .suw-g{grid-template-columns:1fr}.suw-s[data-s=b] .suw-g{grid-template-columns:repeat(auto-fill,minmax(212px,1fr))}
+.suw-s[data-p=work]{border-color:var(--hot)}.suw-s[data-p=work] .suw-l{border-left-color:var(--hot)}.suw-s[data-p=work] .suw-l em{color:var(--hot)}
+.suw-s[data-p=done] .suw-l{border-left-color:var(--ok)}.suw-s[data-p=done] .suw-l em{color:var(--ok)}
+.suw-s[data-p=wait] .suw-g,.suw-s[data-p=pass] .suw-g{opacity:.62}
+.suw-up{height:16px;flex:none;width:2px;margin-left:26px;background:var(--line);position:relative}
+.suw-up::before{content:'';position:absolute;left:-5px;top:0;border:6px solid transparent;border-top:0;border-bottom:8px solid var(--line)}
+.suw-up:has(+ .suw-s[data-p=done]){background:var(--ok)}.suw-up:has(+ .suw-s[data-p=done])::before{border-bottom-color:var(--ok)}
+.suw-i{display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:8px;align-items:center;padding:3px 0}
+.suw-i b{font-weight:600;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suw-i span{grid-column:2;font-size:12px;line-height:1.3;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.suw-s[data-s=m] .suw-i b,.suw-s[data-s=b] .suw-i b{font-size:14.5px}.suw-s[data-s=m] .suw-i span,.suw-s[data-s=b] .suw-i span{font-size:12.5px}
+.suw-d{grid-row:1/3;width:12px;height:12px;border-radius:50%;border:2px solid var(--c);align-self:center;position:relative}
+.suw-i[data-p=pass] .suw-d{border-style:none;height:2px;border-radius:0;background:var(--line)}
+.suw-i[data-p=pass] b{font-weight:500;color:var(--soft)}
+.suw-i[data-p=work] .suw-d{background:var(--c);animation:suw 1s ease-in-out infinite alternate}
+.suw-i[data-p=work] span{color:var(--hot)}
+.suw-i[data-p=set] .suw-d{background:color-mix(in srgb,var(--c) 55%,transparent)}
+.suw-i[data-p=done] .suw-d{background:var(--ok);border-color:var(--ok)}
+.suw-i[data-p=done] .suw-d::after{content:'';position:absolute;left:2px;top:-.5px;width:3px;height:6px;border:solid var(--panel);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.suw-i[data-p=warn] .suw-d,.suw-i[data-p=stop] .suw-d{border-color:var(--soft);border-radius:2px}
+.suw-none{margin:0;color:var(--soft);font-size:13px}
+@keyframes suw{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 60%,transparent)}to{box-shadow:0 0 0 5px transparent}}
+@media(prefers-reduced-motion:reduce){.suw-i[data-p=work] .suw-d{animation:none}}
+.suw-f{display:flex;align-items:center;gap:10px;padding:12px 16px 14px 22px;border-top:1px solid var(--line)}
+.suw-m{flex:1;margin:0;color:var(--soft);font-size:13.5px}
+.suw-f .btn{padding:8px 16px}.suw-f .btn:not(.primary){background:none;color:var(--ink)}
+@media(max-width:640px){.suw-s{grid-template-columns:1fr}.suw-l{padding:8px 12px;border-left-width:5px}.suw-g{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.suw-body{padding:12px}}
+/* a track's pan is there collapsed too (Peter, 2026-12-02); groups and the master have none */
+.trk:not(.open) .ctl>.pan{display:block}
 @media(max-width:600px){.trk:not(.open){grid-template-columns:minmax(0,64%) minmax(0,1fr)}.trk:not(.open) .ctl>.pan{display:none}}
 /* group colours (Peter): a soft fill of the group's colour on every row's controls - groups strongest, then
    sub-groups, then tracks - so a track's group shows at a glance */
@@ -538,7 +583,6 @@ body{height:auto;min-height:100%}
 .trk:not(.open) canvas{display:block;height:24px;opacity:.9}
 .trk:not(.open) .wave{min-height:26px}
 .mx.mxt::before{content:'';display:inline-block;width:7px;height:7px;border:1.5px solid currentColor;border-radius:50%;margin-right:5px;vertical-align:0;opacity:.75}
-.trk.ref .ms.m.on{background:var(--panel2);border-color:var(--line);color:var(--soft)}
 .gcm{display:inline-flex;align-items:center;gap:3px;min-height:18px}
 .gcm svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
 .gcm.none{opacity:.55}.gcm.none:hover{opacity:1}
@@ -735,6 +779,7 @@ function makeSupabaseApi() {
       return () => sb.removeChannel(ch);
     },
     getSetting: (scope) => q(sb.from('settings').select('data,updated_at').eq('scope', scope).maybeSingle()),
+    listSettings: () => q(sb.from('settings').select('scope,updated_at')), // your own rows only (row-level security)
     putSetting: (scope, data) => q(sb.from('settings').upsert({ user_id: A.user.id, scope, data, updated_at: new Date().toISOString() })),
     upsertSong: (row) => q(sb.from('songs').upsert(row)),
   };
@@ -1280,6 +1325,7 @@ function applySaved(saved, matched) {
   S.tracks.forEach((t) => { const sv = mt.map.get(t); if (sv) { const { group, ...rest } = sv; Object.assign(t, rest); if (group && (group === FIN || GI[group] != null)) t.group = group; else if (group) t.group = groupFor(t.name); } });
   if (saved.mix) mix = { ...freshMix(), ...saved.mix };
   alignGroups(saved.mix && saved.mix.groups);
+  mix.groups.forEach((G) => (G.pan = 0)); // groups have no pan (Peter, 2026-12-02): the tracks do
   S.tracks.forEach((t) => { if (t.group !== FIN && GI[t.group] == null) t.group = groupFor(t.name); });
   dropEmptySongGroups();
   const fm = freshMix(); mix.returns = fm.returns.map((r, j) => { const o = mix.returns && mix.returns[j]; return o && o.id === r.id ? o : o ? { ...r, vol: o.vol, mute: o.mute } : r; });
@@ -1339,12 +1385,14 @@ async function loadFiles(files, label, meta = {}) {
   if (ctx.sampleRate !== rate) w.push(`The browser could not open the engine at ${rate} Hz, so playback speed will be wrong. Try Chrome or Edge.`);
   else if (hwRate && hwRate !== rate) w.push(`Your audio interface runs at ${hwRate / 1000} kHz and the stems are ${rate / 1000} kHz, so the browser converts on the fly. Set the interface to ${rate / 1000} kHz for exact playback.`);
   showWarn(w.join('\n'));
+  const sess0 = S; let newest = saved;
   if (!S.demo && isMember()) {
     const sess = S;
     api.upsertSong({ id: S.id, title: meta.title || S.name, album: meta.album || '', position: meta.position ?? null }).catch(() => {});
     const cloud = await cloudGet(S.id);
-    if (S === sess && cloud && (cloud.savedAt || 0) > (saved?.savedAt || 0)) { applySaved(cloud); resendAll(); renderDesk(); }
+    if (S === sess && cloud && (cloud.savedAt || 0) > (saved?.savedAt || 0)) { newest = cloud; applySaved(cloud); resendAll(); renderDesk(); }
   }
+  if (S === sess0 && !S.demo) await carryOver(sess0, newest); // a renamed folder: its mix from the old name
 }
 function folderOf(f) { const p = (f.webkitRelativePath || '').split('/'); return p.length >= 2 ? p[p.length - 2] : ''; }
 function commonName(tracks) {
@@ -1383,7 +1431,7 @@ function rowCtl(kind, i, o) {
   const opts = kind === 'trk' ? GROUPS.map((g) => `<option value="${g.id}"${o.group === g.id ? ' selected' : ''}>${g.short}</option>`).join('') + `<option value="${FIN}"${o.group === FIN ? ' selected' : ''}>Reference</option>` : '';
   return `<button class="ms m${o.mute ? ' on' : ''}" data-a="mute" title="Mute">M</button><button class="ms s${o.solo ? ' on' : ''}" data-a="solo" title="Solo">S</button>
     <input type="range" class="vol" data-a="vol" min="-60" max="6" step="0.1" value="${o.vol}" aria-label="Volume"><span class="dbv">${dbTxt(o.vol)}</span>
-    <input type="range" class="pan" data-a="pan" min="-1" max="1" step="0.01" value="${o.pan}" aria-label="Pan" title="${panTxt(o.pan)}">
+    ${kind === 'grp' ? '<span class="pan"></span>' : `<input type="range" class="pan" data-a="pan" min="-1" max="1" step="0.01" value="${o.pan}" aria-label="Pan" title="${panTxt(o.pan)}">`}
     ${kind === 'trk' ? mxtCell(o) : kind === 'sub' ? mxtCell(o) : hasBus(i) ? `<button class="mx${o.mxb && o.mxb.on ? ' on' : ''}" data-a="mxbus" title="Open Mixalot: Bus on this group">Mixalot<i class="grm"></i></button>` : '<span></span>'}`;
 }
 const dbTxt = (v) => (v <= -60 ? '−∞' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1));
@@ -1521,7 +1569,7 @@ lanes.addEventListener('click', (e) => {
   const el = e.target.closest('[data-a]');
   if (!el) { const w = e.target.closest('.wave'); if (w && S) { const r = w.getBoundingClientRect(); seek(f2t((e.clientX - r.left) / r.width) * S.rate); } return; }
   const a = el.dataset.a, o = target(el); if (!o) return;
-  if (a === 'mute' || a === 'solo') { o[a] = !o[a]; el.classList.toggle('on', o[a]); sendMix(); updRowsAudible(); }
+  if (a === 'mute' || a === 'solo') { o[a] = !o[a]; el.classList.toggle('on', o[a]); if (a === 'solo' && o.solo && mix.ab) setAB(0); /* soloing a part of your mix: you hear your mix again */ sendMix(); updRowsAudible(); }
   if (a === 'open') { o.open = !o.open; const cr = el.closest('.ctl').querySelector('.caret') || el; cr.textContent = o.open ? '▾' : '▸'; cr.setAttribute('aria-expanded', o.open); el.closest('.grp').nextElementSibling.hidden = !o.open; save(); if (o.open) placeMeters(); }
   if (a === 'mxbus') { openMxBus(+el.closest('[data-bus]').dataset.bus); return; }
   if (a === 'mxtrk' || a === 'mxsub') { openMxTrack(o); return; }
@@ -1581,7 +1629,7 @@ $('#abC').onclick = () => setAB(0);
 $('#abF').onclick = () => setAB(1);
 $('#match').onchange = (e) => { mix.match = e.target.checked; sendMix(); };
 $('#mon').oninput = (e) => { mix.monitor = +e.target.value; sendMix(); };
-function setAB(v) { if (v === 1 && S && !S.tracks.some((t) => t.group === FIN)) { showWarn('Load a finished mix to compare against: name it MIX_songname.wav, or pick “Finished” in a track\'s group menu.'); return; } mix.ab = v; updAB(); sendMix(); }
+function setAB(v) { if (v === 1 && S && !S.tracks.some((t) => t.group === FIN)) { showWarn('Load a reference mix to compare against: name it MIX_songname.wav, or pick “Reference” in a track\'s group menu.'); return; } mix.ab = v; updAB(); sendMix(); }
 function updAB() { $$('[data-a="finmute"]').forEach((b) => b.classList.toggle('on', mix.ab === 0)); $$('[data-a="finsolo"]').forEach((b) => b.classList.toggle('on', mix.ab === 1)); $('#abC').classList.toggle('on', mix.ab === 0); $('#abF').classList.toggle('on', mix.ab === 1); $('#match').checked = mix.match; $('#mon').value = mix.monitor; document.body.classList.toggle('fin', mix.ab === 1); }
 // every Mixalot bypassed at once, to compare (not saved; a song always opens with them as set)
 let mxAllOff = false;
@@ -1826,6 +1874,8 @@ async function subComments() {
     const rows = await api.listComments(S.id);
     if (S !== sess) return;
     rows.forEach((r) => addC(toC(r)));
+    // comments written under the song's old folder name (read there; nothing is rewritten)
+    try { for (const id of oldCommentIds((await api.commentSongs()).map((r) => r.song_id), S.id)) { const old = await api.listComments(id); if (S !== sess) return; old.forEach((r) => addC(toC(r))); } } catch (e) { console.warn('old comments not read', e); }
   } catch (e) { C.err = 'Comments are unavailable right now: ' + friendly(e); }
   C.loading = false; renderComments();
 }
@@ -3671,7 +3721,8 @@ function mxOnEngine(m) {
 // The plug-in hears at most 10 s (kListenMaxS) because it must record while the song plays; Mix Audition reads the
 // song from disk, so the bus hears its busiest 30 s - three times as much of the song, and still done in seconds.
 const MX_LISTEN_S = 30, MX_LISTEN_MIN_S = 1.5;
-async function mxListen(gi, progress) {
+async function mxListen(gi, progress, led) { // led: { set, silent } when Setup all ... has set its tracks already
+  suSet('b' + gi, 'work', 'searching for its busy part');
   const b = mxbOf(gi), ts = S.tracks.filter((t) => t.group === GROUPS[gi].id && t.group !== FIN && !t.mute);
   if (!ts.length) return { ok: false, text: 'LISTEN: nothing to hear - every track in this group is muted' };
   // the window: from the waveform overviews, the 10 s where the group's tracks are loudest together
@@ -3683,10 +3734,11 @@ async function mxListen(gi, progress) {
   let start = Math.min(Math.max(0, bestAt * PEAK), Math.max(0, S.len - win));
   if (hasLoop()) ({ start, win } = loopWindow(ts, MX_LISTEN_S)); // a marked part: the bus hears that part
   progress && progress(`LISTENING - reading ${ts.length} track${ts.length > 1 ? 's' : ''} from ${fmtT(start / fs)} to ${fmtT((start + win) / fs)}`);
-  let L = new Float32Array(win), R = new Float32Array(win), led = [], quiet = [];
+  suSet('b' + gi, 'work', 'listening at ' + fmtT(start / fs)); await suPaint();
+  let L = new Float32Array(win), R = new Float32Array(win), names = [], quiet = [];
   if (MXT.ok && ['drums', 'guitar', 'bass'].includes(GROUPS[gi].type)) {
     // the bus leads its tracks: each track's (or sub-group's) own Mixalot listens and is set first
-    const r = await mxtBusInput(gi, start, win, progress); L = r.L; R = r.R; led = r.set; quiet = r.silent || [];
+    const r = await mxtBusInput(gi, start, win, progress, !!led); L = r.L; R = r.R; names = led ? led.set : r.set; quiet = (led ? led.silent : r.silent) || [];
   } else for (const t of ts) {
     stopCheck();
     const [gl, gr] = bal(t.pan), g = db2(t.vol);
@@ -3696,6 +3748,7 @@ async function mxListen(gi, progress) {
     }
   }
   progress && progress('ANALYSING what it heard - the INPUT and the compressor are set in a moment');
+  suSet('b' + gi, 'work', GROUPS[gi].type === 'vocal' ? 'setting gain, compressor, de-esser' : 'setting gain and compressor');
   await new Promise((r) => setTimeout(r, 30));
   const X = MXL.X, pL = X.mx_alloc(win * 4), pR = X.mx_alloc(win * 4);
   new Float32Array(X.memory.buffer, pL, win).set(L); new Float32Array(X.memory.buffer, pR, win).set(R);
@@ -3703,14 +3756,16 @@ async function mxListen(gi, progress) {
   const ok = X.mx_bus_listen(MXL.cb, pL, pR, win, fs, b.keep ? 1 : 0, b.locks | 0, 1);
   X.mx_free(pL); X.mx_free(pR);
   const info = (k) => X.mx_bus_listen_info(MXL.cb, k), sec = info(0);
+  if (!ok) suSet('b' + gi, 'warn', 'nothing heard - as it was');
   if (!ok) return { ok: false, text: sec < MX_LISTEN_MIN_S ? `LISTEN: too short - the song needs at least ${MX_LISTEN_MIN_S} s` : 'LISTEN: nothing heard - the group is silent in this song' };
   b.vals = mxRead(); b.on = true; mxbChanged(gi);
   const sg = (v) => (v >= 0 ? '+' : '') + v.toFixed(1);
-  let t = (led.length ? `${led.length} ${GROUPS[gi].type === 'drums' ? 'drums' : 'tracks'} set first, each on its own busiest part (${led.slice(0, 4).join(', ')}${led.length > 4 ? '...' : ''}${quiet.length ? '; nothing heard on ' + quiet.join(', ') : ''}), then ` : '') + `LISTEN ${sec.toFixed(1)} s from ${fmtT(start / fs)}: bus at ${info(1).toFixed(1)} LUFS, INPUT ${sg(info(2))} dB`;
+  let t = (names.length ? `${names.length} ${GROUPS[gi].type === 'drums' ? 'drums' : 'tracks'} set first, each on its own busiest part (${names.slice(0, 4).join(', ')}${names.length > 4 ? '...' : ''}${quiet.length ? '; nothing heard on ' + quiet.join(', ') : ''}), then ` : '') + `LISTEN ${sec.toFixed(1)} s from ${fmtT(start / fs)}: bus at ${info(1).toFixed(1)} LUFS, INPUT ${sg(info(2))} dB`;
   if (info(9)) t += ' (at the end of its range)';
   if (info(8)) t += `, threshold ${info(3).toFixed(1)} dB for ${info(5).toFixed(1)} dB on the hits, makeup ${sg(info(4))} dB`;
   if (info(10)) t += `, esses at ${(info(7) / 1000).toFixed(1)} kHz cut ${info(11).toFixed(1)} dB`;
   if (Math.abs(info(6)) >= 0.05) t += `, OUT ${sg(info(6))} dB`;
+  suSet('b' + gi, 'set', 'set, waiting for the balance');
   return { ok: true, text: t };
 }
 
@@ -3947,6 +4002,15 @@ function busiestWindow(tracks, sec) {
   for (const t of tracks) { const g = db2(t.vol); for (let i = 0; i < t.peaks.length && i < np; i++) { const a = (t.peaks[i] / 255) ** 2 * g; e[i] += a * a; } }
   let best = 0, acc = 0, bestAt = 0;
   for (let i = 0; i < np; i++) { acc += e[i]; if (i >= wp) acc -= e[i - wp]; if (i >= wp - 1 && acc > best) { best = acc; bestAt = i - wp + 1; } }
+  // one track: the busiest window that also holds its loudest hit - unless that hit stands alone (a bump, a click)
+  if (tracks.length === 1) {
+    const p = tracks[0].peaks; let hi = 0; for (let i = 1; i < p.length; i++) if (p[i] > p[hi]) hi = i;
+    if (hi < bestAt || hi >= bestAt + wp) {
+      let a2 = 0, b2 = 0, at2 = -1;
+      for (let i = 0; i < np; i++) { a2 += e[i]; if (i >= wp) a2 -= e[i - wp]; const s = i - wp + 1; if (s >= 0 && s <= hi && hi <= i && a2 > b2) { b2 = a2; at2 = s; } }
+      if (at2 >= 0 && b2 >= best * 0.5) bestAt = at2;
+    }
+  }
   return { start: Math.min(Math.max(0, bestAt * PEAK), Math.max(0, S.len - win)), win };
 }
 async function readWindow(t, start, win, gainPan) {
@@ -4004,7 +4068,7 @@ function mxtRunOffline(o, L, R) {
 
 // the bus's input for its LISTEN, built track by track: each track's (or sub-group's) Mixalot FINDs first and is
 // switched in, then the window is run through it, its fader and pan, into the sum the bus hears.
-async function mxtBusInput(gi, start, win, progress) {
+async function mxtBusInput(gi, start, win, progress, led) { // led: the tracks have listened already (Setup all ...)
   const gid = GROUPS[gi].id, ts = S.tracks.filter((t) => t.group === gid && !t.mute);
   const L = new Float32Array(win), R = new Float32Array(win), notes = [], silent = [];
   const owners = [...ts.filter((t) => !t.sub), ...(mix.subs || []).filter((sb) => sb.group === gid && !sb.mute && ts.some((t) => t.sub === sb.id))];
@@ -4012,8 +4076,8 @@ async function mxtBusInput(gi, start, win, progress) {
   for (const o of owners) {
     stopCheck();
     const m = MXT.ok ? mxdOf(o) : null, name = o.isSub ? o.name : o.label;
-    progress && progress(`LISTENING - ${m ? (m.fam === 'drum' ? 'FIND DRUM' : 'SET LEVEL') + ' on ' : 'reading '}${o.isSub ? name + ' (sub-group)' : name} (${++n} of ${owners.length})`);
-    if (m) {
+    progress && progress(`LISTENING - ${m && !led ? (m.fam === 'drum' ? 'FIND DRUM' : 'SET LEVEL') + ' on ' : 'reading '}${o.isSub ? name + ' (sub-group)' : name} (${++n} of ${owners.length})`);
+    if (m && !led) {
       // each track listens to ITS OWN busiest part of the song (Peter: different tracks play in different parts),
       // found from the overview scanned when the song opened - so a tom that only plays in the bridge is heard there
       const own = busiestWindow(o.isSub ? ts.filter((t) => t.sub === o.id) : [o], MXT_FIND_S);
@@ -4028,6 +4092,30 @@ async function mxtBusInput(gi, start, win, progress) {
     await new Promise((r) => setTimeout(r, 0));
   }
   return { L, R, set: notes, silent };
+}
+// Setup all ...: every track of these groups first, then every sub-group. A track's own listening depends on its own
+// recording only, so doing them all before the buses sets exactly what doing them bus by bus did.
+async function mxtFindAll(gs, progress) {
+  const out = new Map(gs.map((gi) => [gi, { set: [], silent: [] }])), todo = [];
+  for (const sub of [false, true]) for (const gi of gs) {
+    if (!MXT.ok || !['drums', 'guitar', 'bass'].includes(GROUPS[gi].type)) continue;
+    const gid = GROUPS[gi].id, ts = S.tracks.filter((t) => t.group === gid && !t.mute);
+    for (const o of sub ? (mix.subs || []).filter((sb) => sb.group === gid && !sb.mute && ts.some((t) => t.sub === sb.id)) : ts.filter((t) => !t.sub)) if (mxdOf(o)) todo.push({ gi, o, ts });
+  }
+  let n = 0;
+  for (const { gi, o, ts } of todo) {
+    stopCheck(); const key = o.isSub ? 's' + o.id : 't' + o.k, name = o.isSub ? o.name : o.label, drum = mxdOf(o).fam === 'drum';
+    progress && progress(`${name} (${++n} of ${todo.length})`);
+    suSet(key, 'work', 'searching for its busy part'); await suPaint();
+    const own = busiestWindow(o.isSub ? ts.filter((t) => t.sub === o.id) : [o], MXT_FIND_S);
+    suSet(key, 'work', 'listening at ' + fmtT(own.start / S.rate)); await suPaint();
+    const [fa, fb] = await ownerInput(o, own.start, own.win);
+    suSet(key, 'work', drum ? 'tuning EQ, gain and gate' : 'setting gain and gate'); await suPaint();
+    const r = mxtFindOn(o, fa, fb), sg = (v) => { const x = Math.round(v * 10) / 10; return (x < 0 ? '−' : '+') + Math.abs(x).toFixed(1); };
+    if (r.ok) { out.get(gi).set.push(name); mxdChanged(o); suSet(key, 'done', `${r.hz > 0 ? Math.round(r.hz) + ' Hz, ' : ''}gain ${sg(r.inDelta)} dB`); }
+    else { out.get(gi).silent.push(name); suSet(key, 'warn', 'nothing heard - as it was'); }
+  }
+  return out;
 }
 const MXT_FIND_S = 10; // how much of its own busiest part a track hears for FIND / SET LEVEL during a bus LISTEN
 
@@ -4139,7 +4227,8 @@ function mxmOnEngine(m) { if (m.t === 'tick') MXM.meters = m.mstm || null; retur
 
 // ---- K-weighted, gated loudness of a signal pushed in pieces (BS.1770, as the engines measure it) ----
 class LoudAcc {
-  constructor(fs) { this.F = kFilters(fs); this.z = [[[0, 0], [0, 0]], [[0, 0], [0, 0]]]; this.step = Math.round(fs * 0.1); this.acc = 0; this.cnt = 0; this.blocks = []; }
+  constructor(fs) { this.F = kFilters(fs); this.z = [[[0, 0], [0, 0]], [[0, 0], [0, 0]]]; this.step = Math.round(fs * 0.1); this.acc = 0; this.cnt = 0; this.blocks = []; this.cuts = new Set(); }
+  gap() { this.acc = 0; this.cnt = 0; this.cuts.add(this.blocks.length); } // a join: the next block starts a new stretch
   push(L, R, n) {
     const F = this.F, z = this.z;
     for (let i = 0; i < n; i++) {
@@ -4154,7 +4243,7 @@ class LoudAcc {
   }
   lufs() {
     const lu = (p) => -0.691 + 10 * Math.log10(p + 1e-20), b = this.blocks, w = [];
-    for (let i = 3; i < b.length; i++) w.push((b[i] + b[i - 1] + b[i - 2] + b[i - 3]) / 4);
+    for (let i = 3; i < b.length; i++) if (!this.cuts.has(i) && !this.cuts.has(i - 1) && !this.cuts.has(i - 2)) w.push((b[i] + b[i - 1] + b[i - 2] + b[i - 3]) / 4);
     const g1 = w.filter((p) => lu(p) > -70); if (!g1.length) return -Infinity;
     const rel = lu(g1.reduce((a, c) => a + c, 0) / g1.length) - 10, g2 = g1.filter((p) => lu(p) > rel);
     return lu(g2.reduce((a, c) => a + c, 0) / g2.length);
@@ -4165,12 +4254,11 @@ class LoudAcc {
 // opts: { groupVol: [dB per group] to use instead of the faders, master: true to keep the master sum, progress }
 async function mxRenderSong(opts = {}) {
   const fs = S.rate, len = S.len, subs = mix.subs || [];
-  const any = S.tracks.some((t) => t.solo && t.group !== FIN) || mix.groups.some((g) => g.solo) || subs.some((sb) => sb.solo);
   const subOf = (t) => (t.sub ? subs.find((sb) => sb.id === t.sub && sb.group === t.group) : null);
   const tracks = S.tracks.filter((t) => {
     if (t.group === FIN) return false;
     const G = mix.groups[GI[t.group]], sb = subOf(t);
-    return !t.mute && !G.mute && !(sb && sb.mute) && (!any || t.solo || G.solo || (sb && sb.solo));
+    return !t.mute && !G.mute && !(sb && sb.mute); // a solo is for listening only: it does not change what a setup hears
   });
   // offline engine instances, alive for the whole render so their state runs on from block to block
   const deInst = (o) => { const m = MXT.ok && mxdOf(o); if (!m || !m.on) return null; const F = MXT.fam[m.fam], h = F.X.mx_de_new(fs); F.ids.forEach((id, k) => F.X.mx_de_set(h, k, m.vals[id])); return { X: F.X, h, st: o.isSub || (o.fmt && o.fmt.ch > 1) }; };
@@ -4195,15 +4283,20 @@ async function mxRenderSong(opts = {}) {
   };
   const tE = new Map(tracks.map((t) => [t, deInst(t)])), sE = new Map(subs.map((sb) => [sb, deInst(sb)])), gE = mix.groups.map((_, gi) => busInst(gi));
   const gLoud = mix.groups.map(() => new LoudAcc(fs)), gHas = mix.groups.map(() => false), mLoud = new LoudAcc(fs);
-  const b0 = opts.range ? Math.floor(opts.range.start / CH) : 0, b1 = opts.range ? Math.min(Math.ceil(len / CH), Math.ceil((opts.range.start + opts.range.win) / CH)) : Math.ceil(len / CH);
-  const olen = Math.min(len, b1 * CH) - b0 * CH, nb = b1 - b0;
+  const all = Math.ceil(len / CH), spotted = !!(opts.range && opts.range.spots);
+  const segs = spotted ? opts.range.spots : [opts.range ? { b0: Math.floor(opts.range.start / CH), b1: Math.min(all, Math.ceil((opts.range.start + opts.range.win) / CH)) } : { b0: 0, b1: all }];
+  // spots: the block before each one is rendered too, unheard, so every engine is settled when the spot starts
+  const list = segs.flatMap((g) => [...(spotted && g.b0 > 0 ? [{ b: g.b0 - 1, lead: true }] : []), ...Array.from({ length: g.b1 - g.b0 }, (_, i) => ({ b: g.b0 + i, first: spotted && i === 0, last: spotted && i === g.b1 - g.b0 - 1 }))]);
+  const olen = segs.reduce((s, g) => s + Math.min(len, g.b1 * CH) - g.b0 * CH, 0), nb = list.length; let op = 0;
   const outL = opts.master ? new Float32Array(olen) : null, outR = opts.master ? new Float32Array(olen) : null;
   let done = olen;
   try {
-    for (let b = b0; b < b1; b++) {
-      if (TJ.stop && opts.partial) { done = (b - b0) * CH; break; } // the master LISTEN: use what it has heard so far
+    for (let li = 0; li < nb; li++) {
+      const { b, lead, first, last } = list[li];
+      if (TJ.stop && opts.partial) { done = op; break; } // the master LISTEN: use what it has heard so far
       stopCheck();
-      opts.progress && opts.progress(`${opts.label || 'RENDERING the song'} - ${Math.round((100 * (b - b0)) / nb)} %`);
+      opts.pct && opts.pct(Math.round((100 * li) / nb));
+      opts.progress && opts.progress(`${opts.label || 'RENDERING the song'} - ${Math.round((100 * li) / nb)} %`);
       const n = Math.min(CH, len - b * CH);
       const gL = mix.groups.map(() => new Float32Array(n)), gR = mix.groups.map(() => new Float32Array(n));
       const sL = subs.map(() => new Float32Array(n)), sR = subs.map(() => new Float32Array(n));
@@ -4224,10 +4317,16 @@ async function mxRenderSong(opts = {}) {
       for (let gi = 0; gi < mix.groups.length; gi++) {
         if (!gHas[gi]) continue;
         if (gE[gi]) runBus(gE[gi], gL[gi], gR[gi], n);
-        gLoud[gi].push(gL[gi], gR[gi], n); // the group's loudness after its bus, before its fader
-        if (!outL) continue;
+        if (first) gLoud[gi].gap();
+        if (!lead) gLoud[gi].push(gL[gi], gR[gi], n); // the group's loudness after its bus, before its fader
+        if (!outL || lead) continue;
         const G = mix.groups[gi], [pl, pr] = bal(G.pan), g = db2(opts.groupVol ? opts.groupVol[gi] : G.vol);
-        const ob = (b - b0) * CH; for (let i = 0; i < n; i++) { outL[ob + i] += gL[gi][i] * g * pl; outR[ob + i] += gR[gi][i] * g * pr; }
+        for (let i = 0; i < n; i++) { outL[op + i] += gL[gi][i] * g * pl; outR[op + i] += gR[gi][i] * g * pr; }
+      }
+      if (!lead) {
+        // the joins between spots fade over 10 ms, so the master does not hear a click there
+        if (outL && (first || last)) { const f = Math.min(n, Math.round(fs * 0.01)); for (let i = 0; i < f; i++) { const g = i / f; if (first) { outL[op + i] *= g; outR[op + i] *= g; } if (last) { outL[op + n - 1 - i] *= g; outR[op + n - 1 - i] *= g; } } }
+        op += n;
       }
       await new Promise((r) => setTimeout(r, 0));
     }
@@ -4272,7 +4371,8 @@ function mstListenRun(L, R, vals, locks) {
 }
 const MST_MAX_GAIN = 3, MST_GLUE_GR = 1; // the master LISTEN stays transparent (Peter: no loudness war)
 async function mxmListen(progress, range) {
-  range = range || setupRange(); // the marked part, else the loudest minute (or a short song whole)
+  suSet('m', 'work', 'searching for the busy parts');
+  if (!range) { await scanReady(progress); range = setupRange(); } // the marked part, a short song whole, or the spots
   const m = mstOf();
   // mastering means the glue and the maximiser: LISTEN switches them in (a locked one stays as it is)
   // the glue gentle, so it cannot pump (Peter): a low ratio, an attack that lets the hits through, a slow release
@@ -4280,11 +4380,12 @@ async function mxmListen(progress, range) {
   if (!(m.locks & 2)) m.vals.mx = 1;
   const keepM = JSON.stringify(m);
   let r0;
-  try { r0 = await mxRenderSong({ master: true, range, progress, label: 'SETUP MASTER: rendering ' + setupWhat() }); }
+  try { r0 = await mxRenderSong({ master: true, range, pct: (p) => suSet('m', 'work', `listening ${p} %`), progress, label: 'SETUP MASTER: rendering ' + setupWhat() }); }
   catch (e) { if (e.stopped) { mix.master.mst = JSON.parse(keepM); mstChanged(); } throw e; } // stopped: the master as it was
   progress && progress(`MASTER LISTEN: analysing ${fmtT(r0.heard)} of song - the compressor and the maximiser are set in a moment`);
+  suSet('m', 'work', 'setting compressor, gain and limiter');
   const ids = mstIds(), res = await mstListenRun(r0.L, r0.R, ids.map((id) => m.vals[id]), m.locks | 0);
-  if (!res.ok) return { ok: false, text: 'MASTER LISTEN: nothing heard - is everything muted?' };
+  if (!res.ok) { suSet('m', 'warn', 'nothing heard - as it was'); return { ok: false, text: 'MASTER LISTEN: nothing heard - is everything muted?' }; }
   ids.forEach((id, i) => (m.vals[id] = res.vals[i]));
   // transparent, not loud: the maximiser at most +3 dB, a limiter release of 250 ms or more
   let held = 0;
@@ -4295,6 +4396,7 @@ async function mxmListen(progress, range) {
   if (inf[3]) t += `, compressor ${inf[4].toFixed(1)} dB threshold for ${inf[6].toFixed(1)} dB on the loud parts, makeup ${sg(inf[5])} dB`;
   if (inf[7]) t += `, maximiser ${sg(m.vals.mgain)} dB into ${m.vals.ceil.toFixed(1)} dBTP${held ? ` (held at +${MST_MAX_GAIN} to stay transparent)` : ''}`;
   t += ` -> ${(inf[2] - held).toFixed(1)} LUFS (target ${m.vals.tgt.toFixed(0)}${held ? ', left under it on purpose' : ''}), true peak ${inf[11].toFixed(1)} dBTP`;
+  suSet('m', 'done', `${(inf[2] - held).toFixed(1)} LUFS, true peak ${inf[11].toFixed(1)} dBTP, maximiser ${sg(m.vals.mgain)} dB`);
   return { ok: true, text: t };
 }
 
@@ -4317,17 +4419,19 @@ async function mxListenAll(progress, opts = { master: true }) {
   try {
     const rows = [], np = tjAutoPan(); TJ.rows = rows;
     if (np) { sendMix(); renderDesk(); rows.push(`pans: ${np} track${np === 1 ? '' : 's'} (L / R pairs, toms)`); }
-    // 1. every bus, each leading its own tracks
-    const gs = GROUPS.map((g, gi) => gi).filter((gi) => hasBus(gi) && S.tracks.some((t) => t.group === GROUPS[gi].id && !t.mute));
+    await scanReady((s) => progress && progress(s));
+    // 1. every track and sub-group, then every bus (from the bottom up)
+    const gs = suGroups();
     const what = opts.master ? 'SETUP ALL CHANNELS' : 'SETUP ALL BUSES';
+    const led = await mxtFindAll(gs, (s) => progress && progress(`${what} - ${s}`));
     for (const gi of gs) {
       stopCheck();
-      const r = await mxListen(gi, (s) => progress && progress(`${what} - ${GROUPS[gi].name}: ${s}`)); rows.push(`${GROUPS[gi].name}: ${r.ok ? 'set' : r.text}`);
+      const r = await mxListen(gi, (s) => progress && progress(`${what} - ${GROUPS[gi].name}: ${s}`), led.get(gi)); rows.push(`${GROUPS[gi].name}: ${r.ok ? 'set' : r.text}`);
     }
-    // stopped: what is set stays; the balance and the master still follow, quickly, on the loudest minute of the song
-    const range = setupRange();
+    const range = setupRange(); if (spotsTxt(range)) rows.push(spotsTxt(range));
     // 2. the balance: each group's loudness (after its bus) to Automix's offsets, the faders moving round their mean
-    const meas = await mxRenderSong({ range, progress: (s) => progress && progress(what + ' - balance: ' + s), label: 'measuring each group on ' + setupWhat() });
+    for (const gi of gs) if (!SUW.items['b' + gi] || SUW.items['b' + gi].phase !== 'warn') suSet('b' + gi, 'work', 'balance: measuring loudness');
+    const meas = await mxRenderSong({ range, pct: (p) => { for (const gi of gs) if (SUW.items['b' + gi] && SUW.items['b' + gi].phase === 'work') suSet('b' + gi, 'work', `balance: listening ${p} %`); }, progress: (s) => progress && progress(what + ' - balance: ' + s), label: 'measuring each group on ' + setupWhat() });
     const live = meas.heard < 3 ? [] : gs.filter((gi) => meas.groupLufs[gi] != null && Number.isFinite(meas.groupLufs[gi]));
     if (live.length > 1) {
       const off = (gi) => autoOff(GROUPS[gi].id);
@@ -4338,7 +4442,8 @@ async function mxListenAll(progress, opts = { master: true }) {
       sendMix(); renderDesk();
       rows.push('balance: ' + live.map((gi) => `${GROUPS[gi].name} ${dbTxt(mix.groups[gi].vol)}`).join(', '));
     }
-    // 3. the master, on the whole song as it now sounds
+    for (const gi of gs) if (SUW.items['b' + gi] && SUW.items['b' + gi].phase === 'work') suSet('b' + gi, 'done', 'fader ' + dbTxt(mix.groups[gi].vol) + ' dB');
+    // 3. the master, on the song as it now sounds
     const mr = opts.master ? await mxmListen((s) => progress && progress(what + ' - ' + s), range) : { ok: true, text: 'the master as it was' };
     rows.push(opts.master ? mr.text : 'master: not touched (SETUP MASTER does it)');
     MXM.undo = before;
@@ -4402,15 +4507,16 @@ async function runSetup(progress, asked, master) {
   const kind = master ? 'all' : 'buses', name = master ? 'Setup all channels' : 'Setup all buses';
   if (MXM.busy) return { ok: false, text: 'Something is already being set up' };
   if (!asked && !(await confirmListenAll(kind))) return { ok: false, text: name + ' cancelled - nothing changed' };
-  tjRunning(true, kind);
+  tjRunning(true, kind); suOpen(kind);
   try {
     const r = await mxListenAll((s) => { progress && progress(s); tjProgress(s); }, { master });
+    suEnd(r.stopped ? 'stopped' : r.ok ? 'done' : 'failed', r.stopped ? 'Stopped. Every setting stays as it was when you pressed Stop.' : r.ok ? 'Done. Listen, and use Undo all to go back to how it was before.' : r.text);
     if (r.stopped) showWarn(name + ' stopped - every setting stays as it was when you pressed Stop. ' + (r.rows || []).join(' · '), MXM.undo ? { label: 'Undo all', act: () => mxUndoAll() } : null);
     else showWarn((r.ok ? name + ' done. ' : '') + (r.rows ? r.rows.join(' · ') : r.text), MXM.undo ? { label: 'Undo all', act: () => mxUndoAll() } : null);
     return r;
-  } finally { tjRunning(false); }
+  } finally { tjRunning(false); suEnd('failed', 'It could not finish - nothing more was changed.'); }
 }
-async function startListenAll() { if (!S) return; if (MXM.busy) { TJ.stop = true; tjProgress('STOPPING - the settings stay as they are'); return; } if (!(await confirmListenAll())) return; openMxMaster(); if (MXM.win) MXM.win.listenAll(true); }
+async function startListenAll() { if (!S) return; if (MXM.busy) { TJ.stop = true; tjProgress('STOPPING - the settings stay as they are'); return; } if (!(await confirmListenAll())) return; if (MXM.win) MXM.win.listenAll(true); else await runSetup(null, true, true); }
 $('#bLall').onclick = startListenAll;
 window.__MA.openMxMaster = openMxMaster; window.__MA.MXM = MXM; window.__MA.mxListenAll = mxListenAll; window.__MA.mxRenderSong = mxRenderSong;
 
@@ -4459,7 +4565,7 @@ function gmApply(gi, q) {
   }
   let bus = false;
   if (q.bus && hasBus(gi) && MXL.ok) { const b = mxbOf(gi); b.vals = { ...b.vals, ...q.bus.vals, in: b.vals.in, out: b.vals.out }; b.bus = q.bus.type; b.preset = q.bus.preset; b.on = q.bus.on; bus = true; }
-  if (q.fader) { mix.groups[gi].vol = q.fader.vol; mix.groups[gi].pan = q.fader.pan; }
+  if (q.fader) { mix.groups[gi].vol = q.fader.vol; }
   sendAllDe(); if (hasBus(gi)) sendMxb(gi); sendMix(); renderDesk(); save();
   for (const w of Object.values(MXT.wins)) w.dirty = true; if (MXL.wins && MXL.wins[gi]) MXL.wins[gi].dirty = true;
   return { done, none, bus };
@@ -4482,7 +4588,7 @@ function openSaveGroupMix(gi) {
   const g = GROUPS[gi], what = gmWhat(g.id), cap = gmCapture(gi, false), n = Object.keys(cap.bySource).length;
   openDlg(`<h2>Save the ${esc(g.name)} mix</h2><form id="gmForm"><label>Name <input id="gmName" maxlength="40" placeholder="${esc(S.name)} ${esc(g.name.toLowerCase())}" required></label>
     <p class="hint">Saves the ${esc(g.name)} group's Mixalot: Bus${what ? ' and ' + what : ''}${n ? ` - here: ${esc(Object.keys(cap.bySource).join(', '))}` : ''}. Load it into another song on the album for the same sound. Each track keeps its own INPUT, OUTPUT and gate there: those belong to its recording.</p>
-    <label class="gmchk"><input type="checkbox" id="gmFader"> Also the group fader and pan (${dbTxt(mix.groups[gi].vol)} dB)</label>
+    <label class="gmchk"><input type="checkbox" id="gmFader"> Also the group fader (${dbTxt(mix.groups[gi].vol)} dB)</label>
     <p class="hint">${isMember() ? 'Saved in the band library: everyone in the band can load it.' : 'Saved on this computer (sign in to share it with the band).'}</p>
     <div class="row"><button class="btn primary">Save</button><button class="lnkb" type="button" id="gmCancel">Cancel</button></div><p class="err" id="gmErr"></p></form>`);
   $('#gmCancel').onclick = closeDlg;
@@ -4529,7 +4635,7 @@ function openSettings() {
     <fieldset class="setgrp"><legend>Group colours on the rows</legend><label class="tintrow"><span>Faint</span><input type="range" name="tint" min="0" max="250" step="5" value="${SET.tint}" aria-label="How strongly the group colours show"><span>Strong</span><output id="tintV">${SET.tint} %</output></label>
       <p class="hint">How strongly each track and group row is tinted in its group's colour (100 % is the normal look, 0 leaves only the coloured edge).</p></fieldset>
     <fieldset class="setgrp"><legend>Mouse wheel over a slider</legend>${opt('wheel', 'on', 'Moves the slider once the pointer has rested on it (scrolling the page past sliders never moves them)', SET.wheel)}${opt('wheel', 'alt', 'Moves the slider only while Alt is held', SET.wheel)}${opt('wheel', 'off', 'Never moves sliders', SET.wheel)}</fieldset>
-    <p class="hint">Hold Shift while turning the wheel for fine steps. Double-click a slider to reset it.</p><p class="hint"><a href="Mix Audition - kort vejledning.pdf" target="_blank" rel="noopener">Spørgsmål og svar + quick start (PDF, dansk)</a></p></form>`);
+    <p class="hint">Hold Shift while turning the wheel for fine steps; on a group's fader, Shift moves every group by the same dB. Double-click a slider to reset it.</p><p class="hint"><a href="Mix Audition - kort vejledning.pdf" target="_blank" rel="noopener">Spørgsmål og svar + quick start (PDF, dansk)</a></p></form>`);
   const setOne = (e) => { SET[e.target.name] = e.target.name === 'tint' ? +e.target.value : e.target.value; ls.set('ma.settings', SET); applyTheme(); if (e.target.name === 'tint') $('#tintV').textContent = SET.tint + ' %'; else if (S) S.tracks.forEach(drawWave); };
   $('#fSet').addEventListener('change', setOne); $('#fSet').addEventListener('input', (e) => { if (e.target.name === 'tint') setOne(e); });
 }
@@ -4547,12 +4653,26 @@ addEventListener('wheel', (e) => {
   if (SET.wheel === 'on' && (performance.now() - lastScroll < 400 || rest.el !== el || performance.now() - rest.at < 350)) return;
   e.preventDefault();
   const min = +el.min, max = +el.max, span = max - min, step = +el.step || span / 100;
+  const up = (e.deltaY || e.deltaX) < 0; // with Shift some systems turn the wheel into a sideways one
+  const gr = e.shiftKey && el.dataset.a === 'vol' && el.closest('.grp[data-bus]');
+  if (gr && +gr.dataset.bus < mix.groups.length) { shiftGroups(up ? 0.5 : -0.5); return; }
   const isDb = /vol|send|mon/.test(el.dataset.a || el.id || '') && span >= 40;
-  const d = (isDb ? (e.shiftKey ? 0.1 : 0.5) : Math.max(step, span / (e.shiftKey ? 200 : 50))) * (e.deltaY < 0 ? 1 : -1);
+  const d = (isDb ? (e.shiftKey ? 0.1 : 0.5) : Math.max(step, span / (e.shiftKey ? 200 : 50))) * (up ? 1 : -1);
   const v = Math.min(max, Math.max(min, Math.round((+el.value + d) / step) * step));
   if (v === +el.value) return;
   el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
 }, { passive: false });
+
+// Shift + wheel on one group's fader: every group up or down by the same dB; at the end of any fader they all stop, so
+// the balance is never changed (a group pulled right down stays there)
+function shiftGroups(d) {
+  const gs = mix.groups.filter((G) => G.vol > -60); if (!gs.length) return;
+  d = d > 0 ? Math.min(d, 6 - Math.max(...gs.map((G) => G.vol))) : Math.max(d, -59.9 - Math.min(...gs.map((G) => G.vol)));
+  d = Math.round(d * 10) / 10; if (!d) return;
+  gs.forEach((G) => (G.vol = Math.round((G.vol + d) * 10) / 10));
+  mix.groups.forEach((G, gi) => { const r = $(`.grp[data-bus="${gi}"] .ctl`, lanes); if (!r) return; const v = r.querySelector('.vol'); v.value = G.vol; paintRange(v); r.querySelector('.dbv').textContent = dbTxt(G.vol); });
+  sendMix(); save();
+}
 
 // ---- the right-click menu ----
 let ctxEl = null;
@@ -4603,7 +4723,7 @@ lanes.addEventListener('contextmenu', (e) => {
     if (t.group === FIN) items.push({ icon: 'M', label: mix.ab === 0 ? 'Unmute (hear the reference mix)' : 'Mute (hear your mix)', act: () => setAB(mix.ab ? 0 : 1) });
     else {
       items.push({ icon: 'M', label: t.mute ? 'Unmute' : 'Mute', on: t.mute, act: () => { t.mute = !t.mute; sendMix(); renderDesk(); } });
-      items.push({ icon: 'S', label: t.solo ? 'Unsolo' : 'Solo', on: t.solo, act: () => { t.solo = !t.solo; sendMix(); renderDesk(); } });
+      items.push({ icon: 'S', label: t.solo ? 'Unsolo' : 'Solo', on: t.solo, act: () => { t.solo = !t.solo; if (t.solo && mix.ab) setAB(0); sendMix(); renderDesk(); } });
       items.push({ icon: t.open ? '▴' : '▾', label: t.open ? 'Close the track' : 'Open the track (waveform, pan, sends)', act: () => { toggleTrack(t); save(); } });
     }
     if (SUB_GROUPS.includes(gtype(t.group))) {
@@ -4631,7 +4751,7 @@ lanes.addEventListener('contextmenu', (e) => {
       { icon: '◎', label: 'Open its Mixalot: Guitar', act: () => openMxTrack(sb) },
       { icon: '✎', label: 'Rename...', act: () => renameSub(sb) },
       { icon: 'M', label: sb.mute ? 'Unmute' : 'Mute', on: sb.mute, act: () => { sb.mute = !sb.mute; sendMix(); renderDesk(); } },
-      { icon: 'S', label: sb.solo ? 'Unsolo' : 'Solo', on: sb.solo, act: () => { sb.solo = !sb.solo; sendMix(); renderDesk(); } },
+      { icon: 'S', label: sb.solo ? 'Unsolo' : 'Solo', on: sb.solo, act: () => { sb.solo = !sb.solo; if (sb.solo && mix.ab) setAB(0); sendMix(); renderDesk(); } },
       '-', { icon: '×', label: `Take apart (its ${ms.length} track${ms.length === 1 ? '' : 's'} stay in ${gname(sb.group)}, each with its own Mixalot: Guitar)`, act: () => { ms.forEach((t) => (t.sub = null)); pruneSubs(); sendMix(); sendAllDe(); renderDesk(); save(); } }]);
   } else if (gr) {
     e.preventDefault();
@@ -4639,7 +4759,7 @@ lanes.addEventListener('contextmenu', (e) => {
     if (gi === MST) { openCtx(e.clientX, e.clientY, [{ head: 'Master' }, { icon: '✎', label: `Comment at ${fmtT(at)}`, act: () => commentOn('g:master', at) }, { icon: '✎', label: 'Comment on the whole mix', act: () => commentOn('g:master', null) }, '-', { icon: '◎', label: 'Open Mixalot: Master (mastering)', act: () => openMxMaster() }, { icon: '◉', label: 'Setup master (only the mastering chain)', act: () => { openMxMaster(); MXM.win && MXM.win.listen(); } }, { icon: '◉', label: 'Setup all buses...', act: () => { openMxMaster(); MXM.win && MXM.win.run('lbus', (pr) => MXM.win.api.listenBuses(pr)); } }, ...loopItems('g:master'), { icon: '◉', label: 'Setup all channels: tracks, buses, balance, master...', act: () => startListenAll() }]); return; }
     const G = mix.groups[gi], ts = S.tracks.filter((t) => t.group === GROUPS[gi].id);
     const items = [{ head: GROUPS[gi].name }, { icon: '✎', label: `Comment at ${fmtT(at)}`, act: () => commentOn('g:' + GROUPS[gi].id, at) }, { icon: '✎', label: 'Comment on the whole group', act: () => commentOn('g:' + GROUPS[gi].id, null) }, '-', { icon: 'M', label: G.mute ? 'Unmute the group' : 'Mute the group', on: G.mute, act: () => { G.mute = !G.mute; sendMix(); renderDesk(); } },
-      { icon: 'S', label: G.solo ? 'Unsolo the group' : 'Solo the group', on: G.solo, act: () => { G.solo = !G.solo; sendMix(); renderDesk(); } }];
+      { icon: 'S', label: G.solo ? 'Unsolo the group' : 'Solo the group', on: G.solo, act: () => { G.solo = !G.solo; if (G.solo && mix.ab) setAB(0); sendMix(); renderDesk(); } }];
     if (hasBus(gi)) items.push({ icon: '◎', label: 'Open Mixalot: Bus', act: () => openMxBus(gi) });
     if (hasBus(gi)) items.push('-', { head: 'Group mix (for other songs on the album)' }, { icon: '↓', label: `Save ${GROUPS[gi].name} mix...`, act: () => openSaveGroupMix(gi) }, { icon: '↑', label: `Load ${GROUPS[gi].name} mix...`, act: () => openLoadGroupMix(gi) });
     if (SUB_GROUPS.includes(GROUPS[gi].type)) items.push({ icon: '+', label: 'New empty sub-group', act: () => { const sb = makeSub(GROUPS[gi].id, 'Sub-group', []); renderDesk(); setTimeout(() => renameSub(sb), 0); } });
@@ -4811,7 +4931,7 @@ function renderAlbum() {
   const tracks = AL.songs.reduce((s, x) => s + x.count, 0);
   $('#alInfo').textContent = `${AL.songs.length} song${AL.songs.length === 1 ? '' : 's'} · ${tracks} files${canRemember ? ' · this browser remembers the folder' : ''}`;
   $('#alList').innerHTML = AL.songs.map((s, i) => {
-    const n = AL.counts[s.id] || 0;
+    const n = (AL.counts[s.id] || 0) + oldCommentIds(Object.keys(AL.counts), s.id).reduce((a, id) => a + AL.counts[id], 0);
     return `<button class="song${i === AL.cur ? ' cur' : ''}" data-i="${i}" type="button"><span class="no">${String(s.no).padStart(2, '0')}</span><span><b>${esc(s.title)}</b><small>${s.count} file${s.count === 1 ? '' : 's'}</small></span><span class="sc${n ? ' has' : ''}">${isMember() ? (n ? `${n} comment${n === 1 ? '' : 's'}` : 'No comments') : ''}</span><span class="go">${i === AL.cur ? 'Back to it' : 'Open'}</span></button>`;
   }).join('');
 }
@@ -5224,7 +5344,7 @@ addEventListener('pointermove', (e) => {
 });
 addEventListener('pointerup', (e) => {
   const d = LOOP.drag; if (!d || e.pointerId !== d.id) return; LOOP.drag = null;
-  if (d.moved) { LOOP.justDragged = true; setLoop(LOOP.a, LOOP.b); if (!playing || curPos() / S.rate < LOOP.a || curPos() / S.rate >= LOOP.b) seek(LOOP.a * S.rate); }
+  if (d.moved) { LOOP.justDragged = true; setTimeout(() => (LOOP.justDragged = false), 0); setLoop(LOOP.a, LOOP.b); if (!playing || curPos() / S.rate < LOOP.a || curPos() / S.rate >= LOOP.b) seek(LOOP.a * S.rate); }
   else if (hasLoop()) setLoop(null, null); // a plain click (no drag) takes the marked part away again (Peter); it still moves the playhead
 });
 // the click that ends a drag must not also move the playhead
@@ -5254,15 +5374,10 @@ function loopItems(o) {
   it.push({ icon: '♩', label: `Beat grid: ${Math.round(songBpm() * 10) / 10} BPM - change...`, act: openBpm });
   return it;
 }
-// what the balance and the master hear: the marked part, else the loudest minute of the song (Peter: setting up must
+// how much the balance and the master hear, in seconds (Peter: setting up must
 // not take longer than the song)
 const SETUP_S = 60;
-function setupRange() {
-  if (hasLoop()) return loopRange();
-  if (S.len / S.rate <= SETUP_S + 5) return null; // a short song: all of it
-  return busiestWindow(S.tracks.filter((t) => t.group !== FIN && !t.mute), SETUP_S);
-}
-const setupWhat = () => (hasLoop() ? 'the marked part' : S.len / S.rate <= SETUP_S + 5 ? 'the whole song' : 'the loudest minute');
+// which part: setupRange() in tj-spots.js
 window.__MA.loop = { setLoop, LOOP, hasLoop, loopRange, songBpm, snapT, openBpm };
 
 // ===== tj-zoom.js =====
@@ -5329,6 +5444,214 @@ addEventListener('wheel', (e) => {
   setView(ta - fx * s2, ta - fx * s2 + s2);
 }, { passive: false, capture: true });
 window.__MA.zoom = { setView, VIEW, f2t, t2f };
+
+// ===== tj-carry.js =====
+// ---------- renamed song folders (Peter, 2026-12-02): carry the mix over, and show the old comments ----------
+// A song's id comes from its folder name, so a renamed folder (GOLIATH ØGIR -> GOLIAT) opened as a new song. When a
+// song opens, saved mixes whose name belongs to no song here are compared with it: by name (without ØGIR) and by the
+// reference mix's file name. Track names are NOT enough - every song on an album has a KICK IN.
+// The old mix is copied, never moved or deleted; a song already worked on is never overwritten, only offered it.
+const carryBase = (id) => String(id).replace(/-?oegir$/, '').replace(/-/g, ' ').trim();
+// how well an old id fits a song id, 0..1 (below 0.6: not at all)
+function carryFit(oldId, newId) {
+  const a = carryBase(oldId), b = carryBase(newId); if (!a || !b) return 0;
+  if (a === b) return 1;
+  const pre = a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)) ? 0.7 : 0, s = nameSim(a, b);
+  return Math.max(pre, s >= 0.6 ? s : 0);
+}
+const refTid = () => (S.tracks.find((t) => t.group === FIN) || {}).tid;
+// the fit of an old mix (or only its id) with the open song, and whether another song of the album fits as well or better
+function carryScore(oldId, state) {
+  if (AL.songs.some((s) => s.id === oldId) || oldId === S.id) return null; // it belongs to a song that is here
+  const ref = refTid(), byRef = !!(state && ref && state.tracks && state.tracks[ref]), fit = byRef ? 2 : carryFit(oldId, S.id);
+  if (fit < 0.6) return null;
+  const rival = byRef ? 0 : Math.max(0, ...AL.songs.filter((s) => s.id !== S.id).map((s) => carryFit(oldId, s.id)));
+  return rival > fit + 1e-9 ? null : { fit, tie: rival >= fit - 1e-9 };
+}
+// nothing set yet: opening a song saves it at once, so "there is a saved mix" does not mean anyone worked on it
+function untouchedMix(st) {
+  if (!st) return true;
+  const ts = Object.values(st.tracks || {}), m = st.mix || {};
+  return ts.every((t) => Math.abs((t.vol ?? TRK_DEF) - TRK_DEF) < 0.05 && !t.pan && !t.solo && !(t.mxd && t.mxd.on) && (t.sends || []).every((v) => v <= -60))
+    && (m.groups || []).every((g) => !g.vol && !g.pan && !g.mute && !g.solo && !(g.mxb && g.mxb.on)) && (m.subs || []).every((s) => !s.vol && !s.pan && !s.mute && !(s.mxd && s.mxd.on))
+    && !(m.master && (m.master.vol || (m.master.mst && m.master.mst.on))) && !(m.returns || []).some((r) => r.vol || r.mute);
+}
+async function oldMixes() {
+  const found = {}, put = (id, st) => { if (st && st.tracks && !untouchedMix(st) && (!found[id] || (st.savedAt || 0) > (found[id].savedAt || 0))) found[id] = st; };
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('ma.mix.')) put(k.slice(7), ls.get(k, null)); } } catch {}
+  if (isMember() && api.listSettings) {
+    try { for (const r of await api.listSettings()) if (r.scope !== 'global' && r.scope !== S.id && !AL.songs.some((s) => s.id === r.scope)) put(r.scope, await cloudGet(r.scope)); } catch (e) { console.warn('old mixes not listed', e); }
+  }
+  return found;
+}
+async function carryOver(sess, state) {
+  if (!S || S !== sess || S.demo || mix.carried) return;
+  const all = await oldMixes(); if (S !== sess) return;
+  const taken = new Set(AL.songs.filter((s) => s.id !== S.id).map((s) => { const x = ls.get('ma.mix.' + s.id, null); return x && x.mix && x.mix.carried; }).filter(Boolean));
+  const c = Object.entries(all).map(([id, st]) => ({ id, st, ...(carryScore(id, st) || { fit: 0 }) })).filter((x) => x.fit && !taken.has(x.id) && matchTracks(x.st.tracks, S.tracks).map.size * 2 >= S.tracks.length).sort((a, b) => b.fit - a.fit || (b.st.savedAt || 0) - (a.st.savedAt || 0))[0];
+  if (!c) return;
+  const name = carryBase(c.id).toUpperCase(), when = c.st.savedAt ? ' (' + new Date(c.st.savedAt).toLocaleString() + ')' : '';
+  const said = $('#warn').hidden ? '' : ' ' + ($('#warn').firstChild?.textContent || ''); // what loading had to say is kept
+  const use = () => {
+    if (S !== sess) return;
+    const before = JSON.stringify(snapshot().song), m = matchTracks(c.st.tracks, S.tracks);
+    applySaved(c.st, m); mix.carried = c.id; resendAll(); renderDesk(); saveNow();
+    showWarn(`Your mix from “${name}”${when} was carried over to “${S.name}”: ${m.map.size} of ${S.tracks.length} tracks. The old one is kept.${said}`, { label: 'Undo', act: () => { if (S !== sess) return; applySaved(JSON.parse(before)); mix.carried = 'no'; resendAll(); renderDesk(); saveNow(); } });
+  };
+  if (!c.tie && AL.songs.some((s) => s.id === S.id) && untouchedMix(state) && untouchedMix(snapshot().song)) use();
+  else showWarn(`There is an older mix called “${name}”${when} that may belong to “${S.name}”. Your present mix is untouched.${said}`, { label: 'Use the older mix', act: use });
+}
+// the old names whose comments belong to a song (comments have no tracks to compare: by name only, and never a tie)
+function oldCommentIds(ids, newId) {
+  const here = new Set(AL.songs.map((s) => s.id)); here.add(newId);
+  return [...new Set(ids)].filter((id) => !here.has(id) && carryFit(id, newId) >= 0.6 && !AL.songs.some((s) => s.id !== newId && carryFit(id, s.id) >= carryFit(id, newId) - 1e-9));
+}
+window.__MA.carry = { carryFit, untouchedMix, oldCommentIds, comments: () => C.list };
+
+// ===== tj-spots.js =====
+// ---------- what the balance and the master listen to (Peter, 2026-12-02: "select a couple of more spots to get all covered") ----------
+// The loudest minute alone left tracks out: on Goliat the keys are 7-10 dB below their own loudest there. Now the
+// listening time is spent on spots of about 10 s: the song's loudest one first, then, one at a time, the spot that
+// catches most tracks not yet heard where THEY are strong, then (time left) the next loudest spots. Found from the
+// waveform overviews, so it costs no disk reading; about the same listening time as before.
+const SPOT_S = 10, SPOT_MAX = 8, SPOT_BIN = 0.5; // a spot's length (s), the most spots, and the overview's step (s)
+// a track is heard in a spot that holds a hit within 3 dB of its loudest, at within 6 dB of its busiest 10 s
+const SPOT_PEAK = 0.708, SPOT_ENERGY = 0.25;
+function pickSpots(tracks, total) {
+  const fs = S.rate, per = (SPOT_BIN * fs) / PEAK, nb = Math.max(1, Math.ceil(S.len / (SPOT_BIN * fs))), w = Math.min(nb, Math.round(SPOT_S / SPOT_BIN)), ns = nb - w + 1;
+  const info = [], sum = new Float64Array(ns);
+  for (const t of tracks) {
+    const e = new Float64Array(nb), p = new Float64Array(nb), g = db2(t.vol);
+    for (let i = 0; i < t.peaks.length; i++) { const a = (t.peaks[i] / 255) ** 2, k = Math.min(nb - 1, Math.floor(i / per)); e[k] += a * a; if (a > p[k]) p[k] = a; }
+    const E = new Float64Array(ns), Pk = new Float64Array(ns); let acc = 0;
+    for (let i = 0; i < nb; i++) { acc += e[i]; if (i >= w) acc -= e[i - w]; if (i >= w - 1) { const s = i - w + 1; E[s] = Math.max(0, acc); let m = 0; for (let k = s; k <= i; k++) if (p[k] > m) m = p[k]; Pk[s] = m; sum[s] += E[s] * g * g; } }
+    const eMax = Math.max(...E), pMax = Math.max(...Pk);
+    if (pMax > 1e-4) info.push({ t, ok: (s) => Pk[s] >= pMax * SPOT_PEAK && E[s] >= eMax * SPOT_ENERGY });
+  }
+  const chosen = [], best = (f) => { let b = -1, bv = -1; for (let s = 0; s < ns; s++) { const v = f(s); if (v > bv) { bv = v; b = s; } } return { s: b, v: bv }; };
+  const free = (s) => chosen.every((c) => Math.abs(c - s) >= w), top = Math.max(...sum) || 1;
+  let left = info;
+  const add = (s) => { chosen.push(s); left = left.filter((x) => !x.ok(s)); };
+  add(best((s) => sum[s]).s);
+  while (left.length && chosen.length < SPOT_MAX) {
+    const b = best((s) => { const n = left.filter((x) => x.ok(s)).length; return n && !chosen.includes(s) ? n + (0.9 * sum[s]) / top : 0; });
+    if (b.v <= 0) break; add(b.s);
+  }
+  while (chosen.length * SPOT_S < total && chosen.length < SPOT_MAX) { const b = best((s) => (free(s) ? sum[s] : 0)); if (b.v <= 0) break; add(b.s); }
+  // whole blocks of the file, in song order, overlapping ones joined
+  const wb = Math.ceil((SPOT_S * fs) / CH), last = Math.ceil(S.len / CH), out = [];
+  for (const s of chosen.slice().sort((a, b) => a - b)) {
+    const b0 = Math.max(0, Math.min(Math.floor((s * SPOT_BIN * fs) / CH), last - wb)), b1 = Math.min(last, b0 + wb), p = out[out.length - 1];
+    if (p && b0 <= p.b1) p.b1 = Math.max(p.b1, b1); else out.push({ b0, b1 });
+  }
+  return { spots: out, tracks: info.length, missed: left.map((x) => x.t.label) };
+}
+// the balance and the master: the marked part, else a short song whole (null), else the spots
+function setupRange() {
+  if (hasLoop()) return loopRange();
+  if (S.len / S.rate <= SETUP_S + 5) return null;
+  return pickSpots(S.tracks.filter((t) => t.group !== FIN && !t.mute && !(mix.groups[GI[t.group]] || {}).mute), SETUP_S);
+}
+const setupWhat = () => (hasLoop() ? 'the marked part' : S.len / S.rate <= SETUP_S + 5 ? 'the whole song' : 'spots that cover every track');
+const spotsTxt = (r) => (r && r.spots ? 'listened at ' + r.spots.map((x) => fmtT((x.b0 * CH) / S.rate)).join(', ') + (r.missed.length ? ` (not caught at full strength: ${r.missed.join(', ')})` : '') : '');
+// the overviews are read in the background after a song opens: wait for them before choosing
+async function scanReady(progress) {
+  const sess = S, t0 = performance.now();
+  while (S === sess && S.scanDone < S.tracks.length && performance.now() - t0 < 60000) { stopCheck(); progress && progress(`reading the waveforms (${S.scanDone} of ${S.tracks.length})`); await new Promise((r) => setTimeout(r, 200)); }
+}
+window.__MA.spots = { pickSpots, setupRange, spotsTxt };
+
+// ===== tj-setupwin.js =====
+// ---------- the setup window (Peter, 2026-12-02): one box per step of the signal's way, filling from the bottom up ----------
+//   MASTER       <- last:   Mixalot: Master
+//   BUSES        <- third:  every group's Mixalot: Bus, then its fader (the balance)
+//   SUB-GROUPS   <- second: tracks that share one Mixalot (guitar pairs)
+//   TRACKS       <- first:  every track's own Mixalot: Drum / Guitar
+// Not modal: the desk and the transport work underneath. Closing it does not stop the run. The run only calls suSet();
+// with no window open that does nothing, so a LISTEN on a single bus or track is untouched by all this.
+const SUW = { el: null, items: {}, running: false, kind: 'all', t0: 0, timer: 0 };
+const SU_STAGE = [['m', 'Master'], ['b', 'Buses'], ['s', 'Sub-groups'], ['t', 'Tracks']]; // top to bottom
+const SU_W = { t: 0.15, s: 0.2, b: 4, m: 14 }; // how much of the work an item is, for the line at the top
+const suGroups = () => GROUPS.map((g, gi) => gi).filter((gi) => hasBus(gi) && S.tracks.some((t) => t.group === GROUPS[gi].id && !t.mute));
+const suPaint = () => new Promise((r) => setTimeout(r, SUW.running && SUW.el && !SUW.el.hidden ? 25 : 0)); // let the window show a step before the next one starts
+
+function suOpen(kind) {
+  suClose(); const gs = suGroups(), name = kind === 'buses' ? 'Setup all buses' : 'Setup all channels';
+  SUW.items = {}; SUW.kind = kind; SUW.running = true; SUW.t0 = performance.now();
+  const put = (key, label, color, phase, text) => (SUW.items[key] = { key, label, color, phase, text });
+  for (const gi of gs) for (const t of S.tracks.filter((x) => x.group === GROUPS[gi].id)) {
+    const sb = t.sub && (mix.subs || []).find((x) => x.id === t.sub), own = !sb && MXT.ok && mxdOf(t), c = gcol(t.group);
+    if (t.mute) put('t' + t.k, t.label, c, 'pass', 'muted - left out');
+    else if (sb) put('t' + t.k, t.label, c, 'pass', 'through ' + sb.name);
+    else if (!own) put('t' + t.k, t.label, c, 'pass', 'straight to its bus');
+    else put('t' + t.k, t.label, c, 'wait', 'waiting');
+  }
+  for (const gi of gs) for (const sb of (mix.subs || []).filter((x) => x.group === GROUPS[gi].id && !x.mute && S.tracks.some((t) => t.sub === x.id))) put('s' + sb.id, sb.name, gcol(sb.group), MXT.ok && mxdOf(sb) ? 'wait' : 'pass', MXT.ok && mxdOf(sb) ? 'waiting' : 'straight to its bus');
+  for (const gi of gs) put('b' + gi, GROUPS[gi].name, gcol(GROUPS[gi].id), 'wait', 'waiting');
+  put('m', 'Mixalot: Master', 'var(--ink)', kind === 'buses' ? 'pass' : 'wait', kind === 'buses' ? 'not touched - Setup master sets it' : 'waiting');
+  const el = (SUW.el = document.createElement('section')); el.className = 'suw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', name);
+  const it = (x) => `<div class="suw-i" data-key="${esc(x.key)}" style="--c:${x.color}"><i class="suw-d"></i><b title="${esc(x.label)}">${esc(x.label)}</b><span></span></div>`;
+  el.innerHTML = `<header class="suw-h"><h2>${name}</h2><span class="suw-song">${esc(S.name)}</span><span class="suw-time">0:00</span><button class="suw-x" type="button" aria-label="Close" title="Close this window (the setup goes on)">×</button></header><div class="suw-bar"><i></i></div>
+    <div class="suw-body">${SU_STAGE.map(([k, label], n) => {
+    const list = Object.values(SUW.items).filter((x) => x.key[0] === k);
+    return `<div class="suw-s" data-s="${k}"><div class="suw-l"><em>${4 - n}</em><h3>${label}</h3><p class="suw-c"></p></div><div class="suw-g">${list.length ? list.map(it).join('') : '<p class="suw-none">None in this song</p>'}</div></div>`;
+  }).join('<div class="suw-up" aria-hidden="true"></div>')}</div>
+    <footer class="suw-f"><p class="suw-m" aria-live="polite">You can play the song meanwhile - it does not change what is set.</p><button class="btn" type="button" data-su="undo" hidden>Undo all</button><button class="btn primary" type="button" data-su="stop">Stop</button></footer>`;
+  document.body.appendChild(el);
+  el.querySelector('.suw-x').onclick = suHide;
+  el.querySelector('[data-su=stop]').onclick = () => { if (SUW.running) { TJ.stop = true; suSay('Stopping - every setting stays as it is now.'); } else suClose(); };
+  el.querySelector('[data-su=undo]').onclick = () => { if (mxUndoAll()) { suSay('Undone: everything is back as it was before.'); el.querySelector('[data-su=undo]').hidden = true; showWarn(''); } };
+  const bar = el.querySelector('.suw-h');
+  bar.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return; const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; bar.setPointerCapture(e.pointerId);
+    const mv = (ev) => { el.style.left = Math.min(Math.max(ev.clientX - dx, 60 - r.width), innerWidth - 60) + 'px'; el.style.top = Math.min(Math.max(0, ev.clientY - dy), innerHeight - 44) + 'px'; el.style.transform = 'none'; };
+    const up = () => { bar.removeEventListener('pointermove', mv); bar.removeEventListener('pointerup', up); }; bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up);
+  });
+  SUW.timer = setInterval(() => { const t = el.querySelector('.suw-time'); if (SUW.running && t) t.textContent = fmtT((performance.now() - SUW.t0) / 1000); }, 500);
+  for (const k of Object.keys(SUW.items)) suDraw(k);
+  suStages();
+}
+const SU_FIN = ['done', 'pass', 'warn'];
+function suDraw(key) {
+  const x = SUW.items[key], r = SUW.el && x && SUW.el.querySelector(`[data-key="${CSS.escape(key)}"]`); if (!r) return;
+  r.dataset.p = x.phase; const s = r.querySelector('span'); s.textContent = x.text; s.title = x.text;
+  if (x.phase === 'work') { const g = r.parentElement; if (r.offsetTop + r.offsetHeight > g.scrollTop + g.clientHeight || r.offsetTop < g.scrollTop) g.scrollTop = r.offsetTop - g.clientHeight / 2; }
+}
+// one step: phase = wait | work | set (a bus waiting for its balance) | done | pass | warn | stop
+function suSet(key, phase, text) {
+  const x = SUW.running && SUW.items[key]; if (!x) return;
+  x.phase = phase; if (text != null) x.text = text; suDraw(key); suStages();
+}
+function suStages() {
+  if (!SUW.el) return; let w = 0, all = 0;
+  for (const [k] of SU_STAGE) {
+    const list = Object.values(SUW.items).filter((x) => x.key[0] === k), own = list.filter((x) => x.phase !== 'pass'), fin = own.filter((x) => x.phase === 'done' || x.phase === 'warn');
+    for (const x of own) { all += SU_W[k]; w += SU_W[k] * (SU_FIN.includes(x.phase) ? 1 : x.phase === 'set' ? 0.5 : x.phase === 'work' ? 0.4 : 0); }
+    const b = SUW.el.querySelector(`[data-s="${k}"]`), act = own.some((x) => x.phase === 'work' || x.phase === 'set');
+    b.dataset.p = !own.length ? 'pass' : fin.length === own.length ? 'done' : own.some((x) => x.phase === 'stop') ? 'stop' : act || fin.length ? 'work' : 'wait';
+    b.querySelector('.suw-c').textContent = !own.length ? (list.length ? 'not part of this' : '') : k === 'm' ? { done: 'done', work: 'working', stop: 'stopped', wait: 'waiting' }[b.dataset.p] : `${fin.length} of ${own.length} done`;
+  }
+  SUW.el.querySelector('.suw-bar i').style.width = (all ? (100 * w) / all : 0) + '%';
+}
+function suSay(t) { const m = SUW.el && SUW.el.querySelector('.suw-m'); if (m) m.textContent = t; }
+// the end: 'done', 'stopped' or 'failed'
+function suEnd(how, text) {
+  if (!SUW.running) return;
+  for (const x of Object.values(SUW.items)) {
+    if (x.phase === 'work') { x.phase = 'stop'; x.text = how === 'stopped' ? 'stopped - as it was' : 'not set'; } else if (x.phase === 'set') { x.phase = how === 'done' ? 'done' : 'stop'; if (how !== 'done') x.text = 'set - fader as it was'; } else if (x.phase === 'wait') { x.phase = 'stop'; x.text = 'not reached'; }
+    suDraw(x.key);
+  }
+  suStages(); SUW.running = false; clearInterval(SUW.timer);
+  if (!SUW.el) return;
+  SUW.el.dataset.end = how; SUW.el.querySelector('.suw-time').textContent = fmtT((performance.now() - SUW.t0) / 1000);
+  SUW.el.querySelector('[data-su=stop]').textContent = 'Close'; SUW.el.querySelector('[data-su=undo]').hidden = !MXM.undo; suSay(text);
+}
+function suHide() { if (!SUW.running) { suClose(); return; } SUW.el.hidden = true; }
+function suShow() { if (SUW.el) SUW.el.hidden = false; }
+function suClose() { clearInterval(SUW.timer); if (SUW.el) SUW.el.remove(); SUW.el = null; }
+// closed while it runs: the progress text beside the toolbar button opens it again
+{ const el = $('#lallProg'); if (el) { el.style.cursor = 'pointer'; el.addEventListener('click', suShow); } }
+window.__MA.SUW = SUW;
 
 authStart();
 })();
