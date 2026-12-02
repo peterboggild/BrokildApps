@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><style>[hidden]{display:none!important}img{max-width:100%}</style>
 <title>Mix Audition (Tidejord)</title>
-<meta name="mix-audition-build" content="2026-12-02 08:05">
+<meta name="mix-audition-build" content="2026-12-02 08:09">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head><body>
@@ -577,6 +577,8 @@ body{height:auto;min-height:100%}
 .mk.mkr::before{left:0;right:0;top:50%;bottom:auto;height:1px;background:color-mix(in srgb,var(--ink) 40%,transparent)}
 .mk.mkr.focus,.mk.mkr:hover{background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:var(--accent)}
 .wave,.gwave{cursor:crosshair}
+.grpbar .guide{color:var(--hot);font-weight:600;text-decoration:none;border-bottom:1px solid currentColor}
+.grpbar .guide:hover{color:var(--ink)}
 </style>
 
 <header class="top" id="top">
@@ -605,7 +607,7 @@ body{height:auto;min-height:100%}
 <main>
   <section id="empty" class="empty">
     <div>
-      <div class="grpbar"><span id="grpSum"></span><button class="btn ghost" id="bGroups" type="button" title="Set up the groups before opening a song: names, a second guitar group, words that sort the tracks">Set up groups</button></div>
+      <div class="grpbar"><span id="grpSum"></span><a class="guide" href="Mix Audition - kort vejledning.pdf" target="_blank" rel="noopener" title="Hvad er det, hvordan bruger jeg det, er det sikkert - og quick start (PDF, dansk)">Spørgsmål og svar + quick start (PDF)</a><button class="btn ghost" id="bGroups" type="button" title="Set up the groups before opening a song: names, a second guitar group, words that sort the tracks">Set up groups</button></div>
       <div id="album" hidden>
         <div class="alhead"><div><h2 id="alName">Album</h2><p id="alInfo" class="alinfo"></p></div><span class="alacts"><button class="btn ghost" id="alRescan" type="button" title="Look in the album folder again: new or renamed songs and files">Look again</button><button class="btn ghost" id="alChange" type="button">Choose another folder</button></span></div>
         <div id="alList" class="allist"></div>
@@ -4511,7 +4513,7 @@ function openSettings() {
     <fieldset class="setgrp"><legend>Group colours on the rows</legend><label class="tintrow"><span>Faint</span><input type="range" name="tint" min="0" max="250" step="5" value="${SET.tint}" aria-label="How strongly the group colours show"><span>Strong</span><output id="tintV">${SET.tint} %</output></label>
       <p class="hint">How strongly each track and group row is tinted in its group's colour (100 % is the normal look, 0 leaves only the coloured edge).</p></fieldset>
     <fieldset class="setgrp"><legend>Mouse wheel over a slider</legend>${opt('wheel', 'on', 'Moves the slider once the pointer has rested on it (scrolling the page past sliders never moves them)', SET.wheel)}${opt('wheel', 'alt', 'Moves the slider only while Alt is held', SET.wheel)}${opt('wheel', 'off', 'Never moves sliders', SET.wheel)}</fieldset>
-    <p class="hint">Hold Shift while turning the wheel for fine steps. Double-click a slider to reset it.</p></form>`);
+    <p class="hint">Hold Shift while turning the wheel for fine steps. Double-click a slider to reset it.</p><p class="hint"><a href="Mix Audition - kort vejledning.pdf" target="_blank" rel="noopener">Spørgsmål og svar + quick start (PDF, dansk)</a></p></form>`);
   const setOne = (e) => { SET[e.target.name] = e.target.name === 'tint' ? +e.target.value : e.target.value; ls.set('ma.settings', SET); applyTheme(); if (e.target.name === 'tint') $('#tintV').textContent = SET.tint + ' %'; else if (S) S.tracks.forEach(drawWave); };
   $('#fSet').addEventListener('change', setOne); $('#fSet').addEventListener('input', (e) => { if (e.target.name === 'tint') setOne(e); });
 }
