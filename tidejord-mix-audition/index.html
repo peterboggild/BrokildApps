@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><style>[hidden]{display:none!important}img{max-width:100%}</style>
 <title>Mix Audition (Tidejord)</title>
-<meta name="mix-audition-build" content="2026-12-02 15:34">
+<meta name="mix-audition-build" content="2026-12-02 18:37">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head><body>
@@ -321,7 +321,7 @@ input[type=range]{height:20px;cursor:pointer}
 .dlgwrap{background:rgba(0,0,0,.6)}
 .hint{font-size:12.5px!important}
 /* the right-click menu */
-.ctx{position:fixed;z-index:80;min-width:250px;background:light-dark(#fff,#1b1f24);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 14px 40px rgba(0,0,0,.45);font-size:13px}
+.ctx{position:fixed;z-index:80;min-width:250px;background:light-dark(#fff,#1b1f24);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 14px 40px rgba(0,0,0,.45);font-size:13px;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain}
 .ctx h6{margin:6px 8px 4px;font:700 11px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ctx hr{border:0;border-top:1px solid var(--line);margin:5px 2px}
 .ctx button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:6px;width:100%;border:0;background:none;color:inherit;text-align:left;padding:6px 8px;border-radius:5px;font:inherit}
@@ -397,6 +397,7 @@ input[type=range]{height:20px;cursor:pointer}
 #lanes input[type=range].pan{background:linear-gradient(to right,light-dark(#e3e6ea,#15181c) 0 calc(var(--a,.5)*100%),light-dark(#8a94a3,#7d8796) calc(var(--a,.5)*100%) calc(var(--b,.5)*100%),light-dark(#e3e6ea,#15181c) calc(var(--b,.5)*100%))}
 #lanes .snd input[type=range]{height:11px}
 #lanes input[type=range]:hover{border-color:var(--soft)}
+#lanes input[type=range].wz{border-color:var(--ink)}
 #lanes input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #lanes input[type=range]::-webkit-slider-runnable-track{background:transparent;height:100%;border:0}
 #lanes input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:3px;height:100%;background:light-dark(#1b1f24,#eef0f3);border:0;border-radius:0;margin:0}
@@ -456,6 +457,22 @@ input[type=range]{height:20px;cursor:pointer}
 @media(max-width:900px){.trk .ctl{grid-template-columns:minmax(0,1fr) 26px 24px 24px minmax(70px,140px) 52px 72px}.trk .meter,.sbody .trk .meter{left:auto}}
 @media(max-width:600px){.trk .ctl{grid-template-columns:minmax(0,1fr) 26px 24px 24px 60px 72px}}
 
+/* whose mix: the field beside the song name, and the bar while listening to someone else's */
+.songline{display:flex;align-items:center;gap:8px;min-width:0}
+.songline #songName{min-width:0}
+@media(max-width:1520px){.brand{max-width:206px}}
+@media(max-width:1470px){.brand{max-width:160px}}
+@media(max-width:1340px){.brand{max-width:150px}.mixchip{max-width:100px}}
+.mixchip{flex:none;max-width:190px;border:1px solid var(--line);background:var(--panel2);color:var(--soft);border-radius:999px;padding:1px 9px;font:500 12px/18px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mixchip b{color:var(--ink);font-weight:700}.mixchip i{font-style:normal;font-size:10px}
+.mixchip:hover{border-color:var(--ink)}
+.mixchip.other{background:var(--frame);border-color:var(--frame);color:#0b1016}.mixchip.other b{color:#0b1016}
+:root[data-theme=tape] .mixchip.other,:root[data-theme=tape] .mixchip.other b,:root[data-theme=nordic] .mixchip.other,:root[data-theme=nordic] .mixchip.other b,:root[data-theme=light] .mixchip.other,:root[data-theme=light] .mixchip.other b{color:#fff}
+.mixbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px max(2vw,16px);background:color-mix(in srgb,var(--frame) 22%,var(--panel));border-bottom:2px solid var(--frame);font-size:14px}
+.mixbar[hidden]{display:none}.mixbar span{flex:1 1 320px}.mixbar .btn{padding:6px 14px}
+body.viewing #lanes :is(input[type=range],select,[data-a=trim]),body.viewing :is(#bAuto,#bLall,#bGrp,#bFile){cursor:not-allowed}
+body.viewing #lanes input[type=range]{opacity:.75}
+body.viewing .mxw-stage{cursor:not-allowed}
 /* Snip, over the desk */
 .snipw{position:fixed;inset:3vh 2vw;z-index:80;display:flex;flex-direction:column;background:#121418;border:3px solid var(--frame);border-radius:12px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.55)}
 .snipw header{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line)}
@@ -510,8 +527,12 @@ input[type=range]{height:20px;cursor:pointer}
 .suw-m{flex:1;margin:0;color:var(--soft);font-size:13.5px}
 .suw-f .btn{padding:8px 16px}.suw-f .btn:not(.primary){background:none;color:var(--ink)}
 @media(max-width:640px){.suw-s{grid-template-columns:1fr}.suw-l{padding:8px 12px;border-left-width:5px}.suw-g{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.suw-body{padding:12px}}
+/* a clear line between one track and the next (Peter, 2026-12-02); inside a stereo track only a fine dotted one */
+:root{--rowline:color-mix(in srgb,var(--ink) 46%,var(--bg))}
+:root[data-theme=contrast]{--rowline:#fff}
+.trk,.grp,.gsends,.gempty{border-bottom:2px solid var(--rowline)}
 /* the sends of a group or sub-group, first in what it folds out */
-.gsends{display:grid;grid-template-columns:var(--ctl) minmax(0,1fr);background:var(--panel);border-bottom:1px solid var(--line)}
+.gsends{display:grid;grid-template-columns:var(--ctl) minmax(0,1fr);background:var(--panel)}
 .gsends>.sends{grid-column:1;padding:5px 12px 6px 40px;box-shadow:inset 3px 0 0 var(--c);background:color-mix(in srgb,var(--c) calc(11% * var(--tint)),transparent);border-right:1px solid var(--line)}
 .sbody>.gsends>.sends{padding-left:52px}
 @media(max-width:900px){.gsends{grid-template-columns:minmax(0,1fr)}.gsends>.sends{padding-left:20px;border-right:0}}
@@ -617,7 +638,7 @@ body{height:auto;min-height:100%}
 @media(max-width:1100px){.sysm{display:none}}
 .icob.mxall{font:800 11px/1 Inter,sans-serif;letter-spacing:.02em;color:var(--hot)}
 .icob.mxall.off{background:var(--hot);color:#111;border-color:var(--hot);text-decoration:line-through}
-@media(max-width:1500px){.top{gap:8px 10px}.brand{flex:0 1 auto;min-width:120px}h1{font-size:21px}.ab button{min-width:94px;padding:5px 9px}.mon input{width:72px}.sysm{min-width:96px}.sysm .sy{grid-template-columns:24px 36px auto}#bCm{padding:8px 10px}.icob{width:34px;height:34px}.tb{width:34px;height:34px}.tb.play{width:42px;height:42px}}
+@media(max-width:1760px){.top{gap:8px 10px}.brand{flex:0 1 auto;min-width:120px}h1{font-size:21px}.ab button{min-width:94px;padding:5px 9px}.mon input{width:72px}.sysm{min-width:96px}.sysm .sy{grid-template-columns:24px 36px auto}#bCm{padding:8px 10px}.icob{width:34px;height:34px}.tb{width:34px;height:34px}.tb.play{width:42px;height:42px}}
 @media(max-width:1400px){.match label{font-size:0;display:flex;align-items:center;gap:5px}.match label::after{content:"Match";font-size:13px}.match input{margin:0}.top .btn{padding:8px 10px}.clock{min-width:0}h1{font-size:19px}}
 /* the loudness-match number in a box of its own: it changes all the time and must not push the top bar around */
 .match{grid-template-columns:168px}
@@ -649,7 +670,7 @@ body.zoomdrag,body.zoomdrag *{cursor:ns-resize!important;user-select:none}
 </style>
 
 <header class="top" id="top">
-  <div class="brand"><h1>Mix Audition</h1><p id="songName">No song loaded</p></div>
+  <div class="brand"><h1>Mix Audition</h1><div class="songline"><p id="songName">No song loaded</p><button id="mixChip" class="mixchip" type="button" hidden></button></div></div>
   <div class="transport">
     <button class="tb" id="bStart" aria-label="Back to start" title="Back to start (Home)"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="2.5" height="14"/><path d="M19 5v14L8.5 12z"/></svg></button>
     <button class="tb play" id="bPlay" aria-label="Play" title="Play / pause (Space)"></button>
@@ -670,6 +691,7 @@ body.zoomdrag,body.zoomdrag *{cursor:ns-resize!important;user-select:none}
   <button class="icob" id="bSet" title="Settings: the look, the mouse wheel" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.4 3.5-.1-1.2 2-1.6-2-3.4-2.4 1a8 8 0 0 0-2-1.2L15.5 3h-4l-.4 2.6a8 8 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a8 8 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a8 8 0 0 0 2 1.2l.4 2.6h4l.4-2.6a8 8 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6.1-1.2Z"/></svg></button>
   <button class="acct" id="bAcct" title="Account"><span id="acctName">Sign in</span></button>
 </header>
+<div id="mixBar" class="mixbar" hidden><span id="mixBarT"></span><button class="btn ghost" id="mixMine" type="button">Back to my mix</button><button class="btn" id="mixCopy" type="button">Copy to my mix</button></div>
 <div id="warn" class="warn" hidden></div>
 <main>
   <section id="empty" class="empty">
@@ -795,6 +817,8 @@ function makeSupabaseApi() {
     },
     getSetting: (scope) => q(sb.from('settings').select('data,updated_at').eq('scope', scope).maybeSingle()),
     listSettings: () => q(sb.from('settings').select('scope,updated_at')), // your own rows only (row-level security)
+    bandMixes: (song) => q(sb.rpc('band_mixes', { p_song: song })), // supabase-mixes.sql
+    bandMix: (song, user) => q(sb.rpc('band_mix', { p_song: song, p_user: user })),
     putSetting: (scope, data) => q(sb.from('settings').upsert({ user_id: A.user.id, scope, data, updated_at: new Date().toISOString() })),
     upsertSong: (row) => q(sb.from('songs').upsert(row)),
   };
@@ -1317,19 +1341,28 @@ const fxIndex = (el) => { const tr = el.closest('.trk'); return tr ? 100 + +tr.d
 
 // ---------- persistence ----------
 let saveT = 0;
+// the mixes from before every member had their own (Peter's, 2026-12-02): copied once to ma.keep.*, which nothing writes again
+try { for (const k of Object.keys(localStorage)) if (k.startsWith('ma.mix.') && !k.includes('@')) { const kk = 'ma.keep.' + k.slice(7); if (localStorage.getItem(kk) == null) localStorage.setItem(kk, localStorage.getItem(k)); } } catch {}
+const mixKey = (id) => 'ma.mix.' + id + (isMember() && A.user ? '@' + A.user.id : '');
+function mixLoad(id) {
+  const old = ls.get('ma.mix.' + id, null); if (mixKey(id) === 'ma.mix.' + id) return old;
+  const own = ls.get(mixKey(id), null), me = A.user.id, ok = old && (!old.owner || old.owner === me) ? old : null;
+  if (ok && !ok.owner) ls.set('ma.mix.' + id, { ...ok, owner: me }); // saved before this: it is the one who uses it first
+  return ok && (!own || (ok.savedAt || 0) > (own.savedAt || 0)) ? ok : own;
+}
 function snapshot() {
   const last = {}; GROUPS.forEach((g, i) => (last[g.id] = mix.groups[i] && mix.groups[i].fx)); last.master = mix.master.fx;
   return {
-    song: { savedAt: Date.now(), groups: GROUPS.map(({ id, name, type, words }) => ({ id, name, type, words })), tracks: Object.fromEntries(S.tracks.map((t) => [t.tid, { vol: t.vol, pan: t.pan, mute: t.mute, solo: t.solo, group: t.group, link: t.link, fx: t.fx, h: t.h, sends: t.sends, open: t.open, mxd: t.mxd || null, sub: t.sub || null }])), mix },
+    song: { savedAt: Date.now(), ...(isMember() && A.user ? { owner: A.user.id } : {}), groups: GROUPS.map(({ id, name, type, words }) => ({ id, name, type, words })), tracks: Object.fromEntries(S.tracks.map((t) => [t.tid, { vol: t.vol, pan: t.pan, mute: t.mute, solo: t.solo, group: t.group, link: t.link, fx: t.fx, h: t.h, sends: t.sends, open: t.open, mxd: t.mxd || null, sub: t.sub || null }])), mix },
     global: { savedAt: Date.now(), lastfx: last, lastret: Object.fromEntries(mix.returns.map((r) => [r.id, r.p])) },
   };
 }
 function save() {
   clearTimeout(saveT);
   saveT = setTimeout(() => {
-    if (!S) return;
+    if (!S || mvOn()) return; // someone else's mix is only listened to
     const { song, global } = snapshot();
-    ls.set('ma.mix.' + S.id, song); ls.set('ma.lastfx', global.lastfx); ls.set('ma.lastret', global.lastret); ls.set('ma.global.at', global.savedAt);
+    ls.set(mixKey(S.id), song); ls.set('ma.lastfx', global.lastfx); ls.set('ma.lastret', global.lastret); ls.set('ma.global.at', global.savedAt);
     if (!S.demo) { cloudPut(S.id, song); cloudPut('global', global); }
   }, 300);
 }
@@ -1375,7 +1408,7 @@ async function loadFiles(files, label, meta = {}) {
   use.sort((a, b) => a.file.name.localeCompare(b.file.name, undefined, { numeric: true }));
   const key = use.map((o) => o.file.name + ':' + o.fmt.frames).join('|');
   const songId = meta.id || songIdOf(label || folderOf(use[0].file) || 'song-' + hash(key));
-  const saved = ls.get('ma.mix.' + songId, null);
+  mvReset(); const saved = mixLoad(songId);
   setGroups(songGroups(saved && saved.groups));
   let finSeen = false;
   const tracks = use.map((o, k) => {
@@ -1405,9 +1438,9 @@ async function loadFiles(files, label, meta = {}) {
     const sess = S;
     api.upsertSong({ id: S.id, title: meta.title || S.name, album: meta.album || '', position: meta.position ?? null }).catch(() => {});
     const cloud = await cloudGet(S.id);
-    if (S === sess && cloud && (cloud.savedAt || 0) > (saved?.savedAt || 0)) { newest = cloud; applySaved(cloud); resendAll(); renderDesk(); }
+    if (S === sess && !mvOn() && cloud && (cloud.savedAt || 0) > (saved?.savedAt || 0)) { newest = cloud; applySaved(cloud); resendAll(); renderDesk(); }
   }
-  if (S === sess0 && !S.demo) await carryOver(sess0, newest); // a renamed folder: its mix from the old name
+  if (S === sess0 && !S.demo && !mvOn()) await carryOver(sess0, newest); // a renamed folder: its mix from the old name
 }
 function folderOf(f) { const p = (f.webkitRelativePath || '').split('/'); return p.length >= 2 ? p[p.length - 2] : ''; }
 function commonName(tracks) {
@@ -1455,7 +1488,7 @@ const panTxt = (p) => (Math.abs(p) < 0.01 ? 'C' : Math.round(Math.abs(p) * 100) 
 function renderDesk() {
   $('#empty').hidden = true; $('#desk').hidden = false;
   $('#bReload').hidden = !!S.demo; $('#bMxAll').hidden = false;
-  $('#songName').textContent = S.name;
+  $('#songName').textContent = S.name; $('#songName').title = S.name;
   $('#tLen').textContent = fmtT(S.len / S.rate);
   const fin = S.tracks.find((t) => t.group === FIN);
   let h = `<div class="sec">Reference</div>`;
@@ -1476,7 +1509,7 @@ function renderDesk() {
   });
   lanes.innerHTML = h;
   S.tracks.forEach((t) => { t.canvas = $(`.trk[data-k="${t.k}"] canvas`, lanes); t.row = t.canvas.closest('.trk'); t.mi = null; drawWave(t); updBadges(t); });
-  paintAll(); placeMeters(); updOpenAll(); renderRuler(); renderComments(); $('#bCm').hidden = false; updRowsAudible(); updStatus(); updTransport(); updAB(); renderFx();
+  paintAll(); placeMeters(); updOpenAll(); renderRuler(); renderComments(); $('#bCm').hidden = false; updRowsAudible(); updStatus(); updTransport(); updAB(); renderFx(); updMixChip();
 }
 // the sends of a group or sub-group: a line at the top of what it folds out
 function busSendRow(at, o, name, c) {
@@ -1531,7 +1564,7 @@ function drawWave(t) {
   if (!two) lane(t.peaks, 0, h);
   else {
     lane(t.pL, 0, h / 2); lane(t.pR, h / 2, h / 2);
-    g.globalAlpha = 0.35; g.fillRect(0, Math.round(h / 2) - 0.5, w, 1); g.globalAlpha = 0.75;
+    g.globalAlpha = 0.3; for (let x = 0; x < w; x += 6) g.fillRect(x, Math.round(h / 2) - 0.5, 2, 1); g.globalAlpha = 0.75; // L | R: a fine dotted line, the solid ones are between tracks
     g.font = '600 10px Inter, system-ui, sans-serif'; g.fillText('L', 4, 11); g.fillText('R', 4, h / 2 + 11); g.globalAlpha = 1;
   }
   const mid = h / 2;
@@ -4100,6 +4133,13 @@ async function ownerInput(o, start, win) {
 }
 function stereoOf(o) { return o.isSub || (o.fmt && o.fmt.ch > 1); }
 
+// the loudness of a capture's loud moments: percentiles of its 10 ms peaks, dBFS
+function loudMoments(L, R) {
+  const b = Math.max(1, Math.round(S.rate * 0.01)), pk = [];
+  for (let i = 0; i + b <= L.length; i += b) { let x = 0; for (let k = i; k < i + b; k++) { const a = Math.abs(R ? 0.5 * (L[k] + R[k]) : L[k]); if (a > x) x = a; } pk.push(x); }
+  if (pk.length < 10) return null; pk.sort((a, c) => a - c); const q = (p) => 20 * Math.log10(pk[Math.floor(pk.length * p)] + 1e-9);
+  return { p90: q(0.9), p98: q(0.98), p99: q(0.99) };
+}
 // FIND / SET LEVEL on an owner over [start, start + win): sets the values, switches it in, returns the words
 function mxtFindOn(o, L, R) {
   const m = mxdOf(o), F = MXT.fam[m.fam], X = F.X, n = L.length;
@@ -4109,15 +4149,13 @@ function mxtFindOn(o, L, R) {
   let ok = X.mx_de_find(F.cb, pL, pR, n, S.rate, m.keep ? 1 : 0);
   X.mx_free(pL); if (pR) X.mx_free(pR);
   const inf = (k) => X.mx_de_find_info(F.cb, k), src = F.desc.sources[m.src];
-  if (!ok && isEDrum(m)) {
-    // no separate hits (a pad-like loop): the loud moments, 10 ms at a time, the 95th of 100
-    const b = Math.round(S.rate * 0.01), pk = []; for (let i = 0; i + b <= n; i += b) { let x = 0; for (let k = i; k < i + b; k++) { const a = Math.abs(R ? 0.5 * (L[k] + R[k]) : L[k]); if (a > x) x = a; } if (x > 0.003) pk.push(x); }
-    pk.sort((a, c) => a - c); const lv = pk.length ? 20 * Math.log10(pk[Math.floor(pk.length * 0.95)]) : -100;
-    if (lv > -60) {
-      const q = F.desc.params.find((x) => x.id === 'in'), was = m.vals.in; m.vals = { ...m.vals, in: Math.min(q.hi, Math.max(q.lo, -12 - lv)) }; m.on = true;
-      if (m.keep) m.vals.out = Math.min(24, Math.max(-36, m.vals.out - (m.vals.in - was)));
-      const d = m.vals.in - was; return { ok: true, text: `IN ${(d >= 0 ? '+' : '') + d.toFixed(1)} dB, from its loud moments. Level only.`, hz: 0, inDelta: d };
-    }
+  // no separate hits (a room mic, a pad-like loop), or dense sound with only a handful: level it on its loud moments
+  const lm = m.fam === 'drum' ? loudMoments(L, R) : null;
+  if (lm && lm.p98 > -70 && (!ok || inf(1) === 0 || (!isEDrum(m) && inf(1) < 6 && lm.p99 - lm.p90 < 7))) {
+    const lim = (id, v) => { const q = F.desc.params.find((x) => x.id === id); return Math.min(q.hi, Math.max(q.lo, v)); };
+    const base = ok ? Object.fromEntries(F.ids.map((id, k) => [id, X.mx_de_get(F.cb, k)])) : m.vals, was = m.vals.in, out0 = m.vals.out, newIn = lim('in', -12 - lm.p98), d = newIn - was;
+    m.vals = { ...base, source: m.vals.source, in: newIn, out: m.keep ? lim('out', out0 - d) : out0, gthr: isEDrum(m) ? -50 : base.gthr }; m.on = true;
+    return { ok: true, text: `IN ${(d >= 0 ? '+' : '') + d.toFixed(1)} dB, from its loud moments (no separate hits).${isEDrum(m) ? ' Level only.' : ''}`, hz: ok && !isEDrum(m) ? inf(0) : 0, inDelta: d, dense: true };
   }
   if (!ok) return { ok: false, text: m.fam === 'drum' ? 'No drum heard in this part of the song' : 'Nothing heard in this part of the song' };
   m.vals = Object.fromEntries(F.ids.map((id, k) => [id, X.mx_de_get(F.cb, k)])); m.on = true;
@@ -4193,7 +4231,7 @@ async function mxtFindAll(gs, progress) {
     const [fa, fb] = await ownerInput(o, own.start, own.win);
     suSet(key, 'work', isEDrum(mxdOf(o)) ? 'setting gain' : drum ? 'tuning EQ, gain and gate' : 'setting gain and gate'); await suPaint();
     const r = mxtFindOn(o, fa, fb), sg = (v) => { const x = Math.round(v * 10) / 10; return (x < 0 ? '−' : '+') + Math.abs(x).toFixed(1); };
-    if (r.ok) { out.get(gi).set.push(name); mxdChanged(o); suSet(key, 'done', `${r.hz > 0 ? Math.round(r.hz) + ' Hz, ' : ''}gain ${sg(r.inDelta)} dB`); }
+    if (r.ok) { out.get(gi).set.push(name); mxdChanged(o); suSet(key, 'done', r.dense ? `dense, gain ${sg(r.inDelta)} dB` : `${r.hz > 0 ? Math.round(r.hz) + ' Hz, ' : ''}gain ${sg(r.inDelta)} dB`); }
     else { out.get(gi).silent.push(name); suSet(key, 'warn', 'nothing heard - as it was'); }
   }
   return out;
@@ -4281,7 +4319,7 @@ function openMxTrack(o) {
   pw.onclick = () => { m.on = !m.on; bar(); mxdChanged(o); panel.dirty = true; };
   bar();
 }
-window.__MA.openMxTrack = openMxTrack; window.__MA.MXT = MXT; window.__MA.mxtGuess = mxtGuess;
+window.__MA.openMxTrack = openMxTrack; window.__MA.MXT = MXT; window.__MA.mxtGuess = mxtGuess; window.__MA.mxtRead = { busiestWindow, ownerInput, mxtFindOn, mxtRunOffline, get LoudAcc() { return LoudAcc; } };
 
 // ===== mx-master.js =====
 // ---------- Mixalot: Master - the mastering chain on the master, and LISTEN ALL ----------
@@ -4731,9 +4769,24 @@ $('#bSet').onclick = openSettings;
 // take the wheel; only a wheel that starts with the pointer resting on a slider moves it.
 let lastScroll = 0, rest = { el: null, at: 0 };
 addEventListener('scroll', () => (lastScroll = performance.now()), { capture: true, passive: true });
-addEventListener('pointermove', (e) => { const el = e.target.closest && e.target.closest('input[type=range]'); if (el !== rest.el) rest = { el, at: performance.now() }; }, { passive: true });
+// the zone round a slider is larger than the slider (Peter, 2026-12-02: "very unforgiving"): 14 px above and below it, a send
+// with its label, always inside its own row; the slider that has the wheel shows a frame
+const WHEEL_PAD = 14;
+function wheelTarget(t, x, y) {
+  if (!t || !t.closest) return null;
+  const el = t.closest('input[type=range]'); if (el) return el;
+  if (t.closest('button,select,a,.cm')) return null;
+  const snd = t.closest('.snd'); if (snd) return snd.querySelector('input[type=range]');
+  const box = t.closest('.ctl,.gsends,.mon,#fxPanel'); if (!box) return null;
+  let best = null, bd = 1e9;
+  for (const r of box.querySelectorAll('input[type=range]')) { const q = r.getBoundingClientRect(); if (!q.width || x < q.left - 5 || x > q.right + 5) continue; const d = y < q.top ? q.top - y : y > q.bottom ? y - q.bottom : 0; if (d <= WHEEL_PAD && d < bd) { bd = d; best = r; } }
+  return best;
+}
+function wheelRest(el) { if (el === rest.el) return; if (rest.el) rest.el.classList.remove('wz'); rest = { el, at: performance.now() }; if (el && !el.disabled && SET.wheel !== 'off' && !mvOn()) el.classList.add('wz'); }
+addEventListener('pointermove', (e) => wheelRest(wheelTarget(e.target, e.clientX, e.clientY)), { passive: true });
 addEventListener('wheel', (e) => {
-  const el = e.target.closest && e.target.closest('input[type=range]');
+  const el = wheelTarget(e.target, e.clientX, e.clientY);
+  if (mvOn() && el && el.id !== 'mon') return;
   if (!el || el.disabled || SET.wheel === 'off' || (SET.wheel === 'alt' && !e.altKey)) return;
   if (SET.wheel === 'on' && (performance.now() - lastScroll < 400 || rest.el !== el || performance.now() - rest.at < 350)) return;
   e.preventDefault();
@@ -4760,15 +4813,16 @@ function shiftGroups(d) {
 }
 
 // ---- the right-click menu ----
-let ctxEl = null;
+let ctxEl = null, ctxAt = 0;
 function closeCtx() { if (ctxEl) { ctxEl.remove(); ctxEl = null; } }
 function openCtx(x, y, items) {
+  items = mvFilterCtx(items); ctxAt = performance.now();
   closeCtx();
   const m = (ctxEl = document.createElement('div')); m.className = 'ctx'; m.setAttribute('role', 'menu');
   m.innerHTML = items.map((it, i) => it === '-' ? '<hr>' : it.head ? `<h6>${esc(it.head)}</h6>` : `<button role="menuitem" data-i="${i}"${it.on ? ' class="on"' : ''}${it.disabled ? ' disabled' : ''}>${it.icon ? `<i>${it.icon}</i>` : '<i></i>'}<span>${esc(it.label)}</span>${it.key ? `<kbd>${esc(it.key)}</kbd>` : ''}</button>`).join('');
   document.body.appendChild(m);
   const r = m.getBoundingClientRect();
-  m.style.left = Math.min(x, innerWidth - r.width - 8) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
+  m.style.left = Math.min(x, innerWidth - r.width - 8) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
   m.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const it = items[+b.dataset.i]; closeCtx(); it.act && it.act(); });
   m.querySelector('button:not([disabled])')?.focus();
 }
@@ -4778,7 +4832,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.stopPropagation(); closeCtx(); }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const bs = [...ctxEl.querySelectorAll('button:not([disabled])')]; const i = bs.indexOf(document.activeElement); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length]?.focus(); }
 }, true);
-addEventListener('scroll', closeCtx, { passive: true });
+addEventListener('scroll', () => { if (performance.now() - ctxAt > 300) closeCtx(); }, { passive: true }); // not the tail of a scroll that was just ending
 
 // a comment on a track at a chosen time (or for the whole track)
 function commentOn(t, at) {
@@ -4804,6 +4858,7 @@ lanes.addEventListener('contextmenu', (e) => {
     const at = w ? f2t(Math.max(0, Math.min(1, (e.clientX - w.getBoundingClientRect().left) / w.getBoundingClientRect().width))) : curPos() / S.rate;
     const items = [{ head: t.label }, { icon: '✎', label: `Comment at ${fmtT(Math.round(at * 10) / 10)}`, act: () => commentOn(t, Math.round(at * 10) / 10) }, { icon: '✎', label: 'Comment on the whole track', act: () => commentOn(t, null) }];
     if (w) items.push({ icon: '▶', label: `Play from ${fmtT(at)}`, act: () => { seek(at * S.rate); if (!playing) play(); } });
+    items.push({ icon: '✂', label: 'Edit the source file in Snip...', act: () => openSnip(t) });
     items.push('-');
     if (t.group === FIN) items.push({ icon: 'M', label: mix.ab === 0 ? 'Unmute (hear the reference mix)' : 'Mute (hear your mix)', act: () => setAB(mix.ab ? 0 : 1) });
     else {
@@ -4821,7 +4876,6 @@ lanes.addEventListener('contextmenu', (e) => {
       if (own) items.push({ icon: '←', label: 'Out of ' + own.name, act: () => regroup(() => { t.sub = null; }) });
     }
     if (mxtFamOf(t)) items.push({ icon: '◎', label: 'Open its Mixalot: ' + (mxtFamOf(t) === 'drum' ? 'Drum' : 'Guitar'), act: () => openMxTrack(t) });
-    items.push('-', { icon: '✂', label: 'Edit the source file in Snip...', act: () => openSnip(t) });
     items.push(...loopItems(t));
     items.push('-', { head: 'Move to' });
     for (const g of GROUPS) if (g.id !== t.group) items.push({ icon: '→', label: g.name, act: () => moveTo(t, g.id) });
@@ -5260,7 +5314,7 @@ function loadSetupFile() {
       ${m.missing.length ? `<li><b>${m.missing.length}</b> in the file but not in this song, left out: ${lst(m.missing.map(pretty))}</li>` : ''}</ul>
       <p class="hint">You can go back afterwards (Undo in the message that follows).</p>`, 'Load it');
     if (!ok) return;
-    const before = JSON.stringify(snapshot().song);
+    const before = JSON.stringify(snapshot().song); mvBackup(before);
     if (j.refwords != null && !REFWORDS) { REFWORDS = j.refwords; ls.set('ma.refwords', REFWORDS); }
     applySaved(j.state, m); resendAll(); renderDesk(); save(); updGroupSummary();
     showWarn(`Setup loaded from “${f.name}”: ${m.map.size} of ${S.tracks.length} tracks set.`, { label: 'Undo', act: () => { applySaved(JSON.parse(before)); resendAll(); renderDesk(); save(); showWarn('The setup is back as it was before loading.'); } });
@@ -5316,9 +5370,9 @@ function reopenAfterScan() {
   setTimeout(() => $(`.song[data-i="${i}"]`)?.click(), 0);
 }
 function saveNow() {
-  clearTimeout(saveT); if (!S) return;
+  clearTimeout(saveT); if (!S || mvOn()) return;
   const { song, global } = snapshot();
-  ls.set('ma.mix.' + S.id, song); ls.set('ma.lastfx', global.lastfx); ls.set('ma.lastret', global.lastret);
+  ls.set(mixKey(S.id), song); ls.set('ma.lastfx', global.lastfx); ls.set('ma.lastret', global.lastret);
   if (!S.demo) { try { cloudPut(S.id, song); cloudPut('global', global); } catch {} }
 }
 
@@ -5564,16 +5618,16 @@ function untouchedMix(st) {
 }
 async function oldMixes() {
   const found = {}, put = (id, st) => { if (st && st.tracks && !untouchedMix(st) && (!found[id] || (st.savedAt || 0) > (found[id].savedAt || 0))) found[id] = st; };
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('ma.mix.')) put(k.slice(7), ls.get(k, null)); } } catch {}
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('ma.mix.')) { const r = k.slice(7), at = r.indexOf('@'), id = at < 0 ? r : r.slice(0, at), u = at < 0 ? '' : r.slice(at + 1); if (!u || (A.user && u === A.user.id)) put(id, ls.get(k, null)); } } } catch {}
   if (isMember() && api.listSettings) {
-    try { for (const r of await api.listSettings()) if (r.scope !== 'global' && r.scope !== S.id && !AL.songs.some((s) => s.id === r.scope)) put(r.scope, await cloudGet(r.scope)); } catch (e) { console.warn('old mixes not listed', e); }
+    try { for (const r of await api.listSettings()) if (r.scope !== 'global' && !r.scope.startsWith('backup:') && r.scope !== S.id && !AL.songs.some((s) => s.id === r.scope)) put(r.scope, await cloudGet(r.scope)); } catch (e) { console.warn('old mixes not listed', e); }
   }
   return found;
 }
 async function carryOver(sess, state) {
   if (!S || S !== sess || S.demo || mix.carried) return;
-  const all = await oldMixes(); if (S !== sess) return;
-  const taken = new Set(AL.songs.filter((s) => s.id !== S.id).map((s) => { const x = ls.get('ma.mix.' + s.id, null); return x && x.mix && x.mix.carried; }).filter(Boolean));
+  const all = await oldMixes(); if (S !== sess || mvOn()) return;
+  const taken = new Set(AL.songs.filter((s) => s.id !== S.id).map((s) => { const x = mixLoad(s.id); return x && x.mix && x.mix.carried; }).filter(Boolean));
   const c = Object.entries(all).map(([id, st]) => ({ id, st, ...(carryScore(id, st) || { fit: 0 }) })).filter((x) => x.fit && !taken.has(x.id) && matchTracks(x.st.tracks, S.tracks).map.size * 2 >= S.tracks.length).sort((a, b) => b.fit - a.fit || (b.st.savedAt || 0) - (a.st.savedAt || 0))[0];
   if (!c) return;
   const name = carryBase(c.id).toUpperCase(), when = c.st.savedAt ? ' (' + new Date(c.st.savedAt).toLocaleString() + ')' : '';
@@ -5798,6 +5852,98 @@ async function snipReload(name, h, key) {
   } } : null);
 }
 window.__MA.snip = { openSnip, SNIP, snipHandle, scanHandle };
+
+// ===== tj-mixes.js =====
+// ---------- whose mix: every member has their own mix of every song (Peter, 2026-12-02) ----------
+// The field beside the song name says which one you are on. Your own saves by itself, as always. Another member's can be
+// LISTENED to: it is loaded, nothing in it can be changed, and nothing is saved; solo and mute work, for listening only.
+// "Copy to my mix" puts it in your own slot (your present mix is kept as a backup). Comments are shared, as before.
+// The lock that counts is in the database (you can only write your own rows) and in save(); the locked controls are so
+// that nobody is surprised. Reading the others' mixes needs supabase-mixes.sql run once.
+const MV = { who: null, name: '', at: null, mine: null, seq: 0 };
+const mvOn = () => !!MV.who;
+const mvName = () => (isMember() ? A.member.display_name || A.member.email.split('@')[0] : 'this computer');
+const mvWhen = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+function updMixChip() {
+  const c = $('#mixChip'); if (!c) return; c.hidden = !S || S.demo; if (c.hidden) { $('#mixBar').hidden = true; return; }
+  c.classList.toggle('other', mvOn()); c.innerHTML = `Mix: <b>${esc(mvOn() ? MV.name : mvName())}</b> <i>▾</i>`;
+  c.title = mvOn() ? `You are listening to ${MV.name}'s mix. It cannot be changed here.` : isMember() ? 'Your own mix of this song. It saves by itself. Click to hear another member’s.' : 'Your mix is kept on this computer. Sign in to have your own mix in the band, and to hear the others’.';
+  document.body.classList.toggle('viewing', mvOn());
+  $('#abC b').textContent = mvOn() ? MV.name + '’s mix' : 'Your mix';
+  const b = $('#mixBar'); b.hidden = !mvOn();
+  if (mvOn()) { $('#mixBarT').innerHTML = `Listening to <b>${esc(MV.name)}’s mix</b>${MV.at ? ' (saved ' + esc(mvWhen(MV.at)) + ')' : ''}. Nothing you do here is saved; solo and mute are for listening.`; }
+}
+async function openMixList(x, y) {
+  if (!S || S.demo) return;
+  if (!isMember()) { showWarn('Sign in to have your own mix in the band, and to hear the others’. Until then your mix is kept on this computer.', { label: 'Sign in', act: () => $('#bAcct').click() }); return; }
+  let list = null, err = '';
+  try { list = await api.bandMixes(S.id); } catch (e) { err = /function|schema cache|PGRST202|404/i.test(String(e.message || e.code || e)) ? 'The band’s mixes are not switched on yet: Peter runs supabase-mixes.sql once.' : friendly(e); }
+  const items = [{ head: 'Mixes of ' + S.name }];
+  items.push({ icon: mvOn() ? '' : '●', label: mvName() + ' (my mix)', on: !mvOn(), mv: 1, act: () => viewMine() });
+  for (const m of (list || []).filter((m) => m.user_id !== A.user.id)) items.push({ icon: MV.who === m.user_id ? '●' : '', label: m.name + (m.updated_at ? ' - ' + mvWhen(m.updated_at) : ' - no mix of this song'), on: MV.who === m.user_id, disabled: !m.updated_at, mv: 1, act: () => viewMix(m) });
+  if (err) items.push({ icon: '!', label: err, disabled: true });
+  items.push('-');
+  if (mvOn()) items.push({ icon: '⇩', label: 'Copy to my mix...', mv: 1, act: () => copyToMine() });
+  else if (ls.get('ma.back.' + S.id, null)) items.push({ icon: '↺', label: 'Restore my previous mix', mv: 1, act: () => restoreBackup() });
+  else items.push({ icon: '', label: 'Pick another member to listen to their mix', disabled: true });
+  openCtx(x, y, items);
+}
+// what stays mine whatever mix is loaded: how loud I listen, which rows are open, no one's solo
+function mvTake(data, own) { // own: my own mix coming back, with its solos
+  const d = JSON.parse(JSON.stringify(data)), view = new Map(S.tracks.map((t) => [t, { open: t.open, h: t.h }])), gOpen = new Map(mix.groups.map((g) => [g.id, g.open])), mon = mix.monitor, match = mix.match;
+  applySaved(d, matchTracks(d.tracks || {}, S.tracks));
+  S.tracks.forEach((t) => { if (!own) t.solo = false; const v = view.get(t); if (v) { t.open = v.open; t.h = v.h; } });
+  mix.groups.forEach((g) => { if (!own) g.solo = false; if (gOpen.has(g.id)) g.open = gOpen.get(g.id); }); if (!own) (mix.subs || []).forEach((sb) => (sb.solo = false));
+  mix.monitor = mon; mix.match = match; mix.ab = 0;
+}
+function mvCloseWindows() { for (const w of [...MXWin.open]) w.close(); }
+function mvShow() { mvCloseWindows(); resendAll(); renderDesk(); updGroupSummary(); updMixChip(); }
+async function viewMix(m) {
+  if (!S || !isMember() || MXM.busy) { if (MXM.busy) showWarn('A setup is running - wait for it, or stop it, first.'); return; }
+  const sess = S, n = ++MV.seq; let data = null;
+  try { data = await api.bandMix(S.id, m.user_id); } catch (e) { showWarn('Could not load the mix: ' + friendly(e)); return; }
+  if (S !== sess || n !== MV.seq) return;
+  if (!data || !data.tracks) { showWarn(`${m.name} has no mix of this song.`); return; }
+  if (!mvOn()) { saveNow(); MV.mine = JSON.stringify(snapshot().song); }
+  MV.who = m.user_id; MV.name = m.name; MV.at = m.updated_at; showWarn('');
+  mvTake(data); mvShow();
+}
+function viewMine() {
+  if (!mvOn()) return; const mine = JSON.parse(MV.mine); MV.seq++; MV.who = null; MV.mine = null;
+  S.tracks.forEach((t) => (t.solo = false)); mvTake(mine, true); mvShow();
+}
+// a new song, signing out: back to one's own without restoring anything
+function mvReset() { MV.who = null; MV.mine = null; MV.seq++; }
+function mvBackup(state) { const st = typeof state === 'string' ? JSON.parse(state) : state; ls.set('ma.back.' + S.id, st); if (!S.demo) cloudPut('backup:' + S.id, st); }
+async function copyToMine() {
+  if (!mvOn()) return; const name = MV.name, sess = S;
+  if (!(await askDlg(`<h2 id="dlgT">Copy to my mix</h2><p>${esc(name)}’s mix of <b>${esc(S.name)}</b> - every fader, pan, send, group and Mixalot - becomes <b>your</b> mix, and you can go on from there. ${esc(name)}’s own mix is not touched.</p><p class="warnbox">It <b>replaces your present mix of this song</b>. That one is kept: “Restore my previous mix” in the same list brings it back.</p>`, 'Copy to my mix')) || S !== sess || !mvOn()) return;
+  const mine = MV.mine; mvBackup(mine); MV.who = null; MV.mine = null; MV.seq++; mix.carried = (JSON.parse(mine).mix || {}).carried || 'no';
+  S.tracks.forEach((t) => (t.solo = false)); updMixChip(); resendAll(); renderDesk(); saveNow();
+  showWarn(`${name}’s mix is now your mix of “${S.name}”. Your previous one is kept.`, { label: 'Undo', act: () => { if (S === sess && !mvOn()) { mvTake(JSON.parse(mine), true); mvShow(); saveNow(); showWarn('Your previous mix is back.'); } } });
+}
+function restoreBackup() {
+  const b = ls.get('ma.back.' + S.id, null); if (!b || mvOn()) return; const now = JSON.stringify(snapshot().song);
+  mvBackup(now); S.tracks.forEach((t) => (t.solo = false)); mvTake(b, true); mvShow(); saveNow(); showWarn('Your previous mix is back; the one you had just now is kept as “previous”, so the same choice swaps them again.');
+}
+// ---- while listening to someone else's mix, what would change it is locked ----
+const MV_LOCK = '#lanes input[type=range],#lanes select,#lanes [data-a="trim"],#lanes [data-a="redit"],#bAuto,#bLall,#bGroups,#bGrp,#bFile,.mxw-stage,.mxb-pw,#fxPanel input,#fxPanel select,.suw [data-su]';
+let mvSaid = 0;
+for (const ev of ['pointerdown', 'click', 'dblclick', 'input', 'change', 'wheel', 'contextmenu', 'keydown']) document.addEventListener(ev, (e) => {
+  if (!mvOn() || !e.target.closest) return; const el = e.target.closest(MV_LOCK); if (!el) return;
+  if (ev === 'wheel' && !el.matches('.mxw-stage,input')) return;
+  if (ev === 'contextmenu' && !el.matches('.mxw-stage')) return;
+  if (ev === 'keydown' && !/^Arrow|^Page|Home|End/.test(e.key)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (performance.now() - mvSaid > 1500 && ev !== 'wheel') { mvSaid = performance.now(); showWarn(`This is ${MV.name}’s mix, to listen to. To change it, copy it to your own.`, { label: 'Copy to my mix', act: () => copyToMine() }); }
+}, { capture: true, passive: false });
+// right-click menus keep only what does not change the mix
+const MV_CTX = /^(Comment|Play from|Mute|Unmute|Solo|Unsolo|Open the track|Close the track|Open its Mixalot|Open Mixalot|Open all|Close all|Clear the marked)/;
+const mvFilterCtx = (items) => (mvOn() ? items.map((it) => (it === '-' || it.head || it.mv || it.disabled || MV_CTX.test(it.label || '') ? it : { ...it, disabled: true, act: null })) : items);
+$('#mixChip').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); openMixList(r.left, r.bottom + 4); };
+$('#mixMine').onclick = viewMine; $('#mixCopy').onclick = copyToMine;
+onBand(() => { if (mvOn() && !isMember()) viewMine(); updMixChip(); });
+window.__MA.mixes = { MV, viewMix, viewMine, copyToMine, restoreBackup, openMixList, mixKey, mixLoad };
 
 authStart();
 })();
