@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><style>[hidden]{display:none!important}img{max-width:100%}</style>
 <title>Mix Audition (Tidejord)</title>
-<meta name="mix-audition-build" content="2026-12-02 08:23">
+<meta name="mix-audition-build" content="2026-12-02 08:38">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head><body>
@@ -579,6 +579,15 @@ body{height:auto;min-height:100%}
 .wave,.gwave{cursor:crosshair}
 .grpbar .guide{color:var(--hot);font-weight:600;text-decoration:none;border-bottom:1px solid currentColor}
 .grpbar .guide:hover{color:var(--ink)}
+/* zoom: Space held = the hand; lanes clip what lies outside the view */
+.wave,.gwave{overflow:hidden}
+body.spacezoom #lanes :is(.wave,.gwave),body.spacezoom #ruler{cursor:ns-resize}
+body.zoomdrag,body.zoomdrag *{cursor:ns-resize!important;user-select:none}
+.zmchip{position:absolute;right:4px;top:1px;z-index:6;display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 3px 0 7px;font:600 11px/18px Inter,sans-serif;color:var(--soft);white-space:nowrap}
+.zmchip button{border:0;background:var(--hot);color:#111;border-radius:3px;font:700 11px/16px Inter,sans-serif;padding:0 6px;cursor:pointer}
+/* the chips on the ruler are not time labels */
+#ruler :is(.zmchip,.lpchip) span{position:static;transform:none;border:0;padding:0;bottom:auto;font-size:inherit;color:inherit;cursor:help}
+#ruler .lpchip span{overflow:hidden;text-overflow:ellipsis}
 </style>
 
 <header class="top" id="top">
@@ -1043,6 +1052,11 @@ const fmtMB = (b) => (b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : Math.round(b / 1e
 // ---------- state ----------
 let S = null, ctx = null, node = null, gen = 0, hwRate = null;
 let playPos = 0, playing = false, buffering = false, tick = null, meters = null, stalls = 0;
+// the part of the song the lanes show (zoom); t1 <= t0 = the whole song
+const VIEW = { t0: 0, t1: 0 };
+const vA = () => (S && VIEW.t1 > VIEW.t0 ? VIEW.t0 : 0), vB = () => (S && VIEW.t1 > VIEW.t0 ? VIEW.t1 : S ? S.len / S.rate : 1);
+const t2f = (t) => (t - vA()) / (vB() - vA()); // seconds -> place across a lane (0..1)
+const f2t = (f) => vA() + f * (vB() - vA()); // place across a lane -> seconds
 let mix = freshMix(), sel = null; // sel = bus index open in Mixalot panel (0-5 groups, 6 master)
 const io = { active: 0, queue: [], bytes: 0 };
 const SYS = { cpu: 0, bytes0: 0, at0: 0, mbs: 0, stalls: 0, late: {} };
@@ -1318,7 +1332,7 @@ async function loadFiles(files, label, meta = {}) {
   sendGroups(); mxAllOff = false; $('#bMxAll').classList.remove('off');
   node.port.postMessage({ t: 'init', tracks: tracks.map((t) => ({ len: t.len, ch: Math.min(2, t.fmt.ch), group: GI[t.group] || 0, fin: t.group === FIN })), len: S.len, gen });
   tracks.forEach(sendTrackFx); sendFx(MST); sendAllMxb(); buildFx();
-  C.view = null; LOOP.a = LOOP.b = null; sendMix(); sendAllDe(); sendMst(); renderDesk(); pump(); scanAll(S); subComments();
+  C.view = null; LOOP.a = LOOP.b = null; VIEW.t0 = VIEW.t1 = 0; sendMix(); sendAllDe(); sendMst(); renderDesk(); pump(); scanAll(S); subComments();
   const w = [];
   if (changed) { const c = changeReport(changed); if (c) w.push(c); }
   if (bad.length) w.push(`Skipped ${bad.length} file${bad.length > 1 ? 's' : ''}: ${bad.join(' · ')}`);
@@ -1436,11 +1450,11 @@ function drawWave(t) {
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   const col = getComputedStyle(c).color; g.fillStyle = col;
-  const total = S.len / PEAK, two = t.open && t.pL && t.pR && !t.mono && h >= 36;
+  const p0 = (vA() * S.rate) / PEAK, pspan = ((vB() - vA()) * S.rate) / PEAK, two = t.open && t.pL && t.pR && !t.mono && h >= 36;
   const lane = (pk, top, hh) => {
     const mid = top + hh / 2;
     for (let x = 0; x < w; x++) {
-      const a = Math.floor((x / w) * total), z = Math.max(a + 1, Math.floor(((x + 1) / w) * total));
+      const a = Math.floor(p0 + (x / w) * pspan), z = Math.max(a + 1, Math.floor(p0 + ((x + 1) / w) * pspan));
       if (a >= pk.length) break;
       let m = 0; for (let i = a; i < z && i < pk.length; i++) if (pk[i] > m) m = pk[i];
       const y = Math.max(0.5, (m / 255) * (hh / 2 - 2)); g.fillRect(x, mid - y, 1, y * 2);
@@ -1456,10 +1470,10 @@ function drawWave(t) {
   if (t.scanned < 1) { g.globalAlpha = 0.35; g.fillRect(w * t.scanned, mid - 0.5, w * (1 - t.scanned), 1); g.globalAlpha = 1; }
 }
 function renderRuler() {
-  const r = $('#ruler'), w = r.clientWidth || 600, dur = S.len / S.rate;
-  const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300], st = steps.find((s) => (w / (dur / s)) > 70) || 600;
-  let h = ''; for (let s = 0; s <= dur; s += st) h += `<span data-t="${s}" style="left:${(s / dur) * 100}%">${fmtT(s)}</span>`;
-  r.innerHTML = h + '<i class="ph"></i>'; updLoop();
+  const r = $('#ruler'), w = r.clientWidth || 600, dur = vB() - vA();
+  const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300], st = steps.find((s) => (w / (dur / s)) > 70) || 600;
+  let h = ''; for (let s = Math.ceil(vA() / st) * st; s <= vB() + 1e-6; s += st) h += `<span data-t="${+s.toFixed(2)}" style="left:${t2f(s) * 100}%">${st < 1 ? fmtT(s, true) : fmtT(s)}</span>`;
+  r.innerHTML = h + '<i class="ph"></i>'; updLoop(); updZoomChip();
 }
 function updRowsAudible() {
   if (!S) return;
@@ -1505,7 +1519,7 @@ lanes.addEventListener('click', (e) => {
   if (mk) { const c = C.list.find((x) => x.id === mk.dataset.cid); if (c) { C.view = cmViewOf(mk); C.focus = c.id; C.scroll = true; sel = null; renderFx(); if (c.t2 != null) setLoop(c.t, c.t2); if (c.t != null) seek(c.t * S.rate); renderComments(); } hideTip(); return; }
   if (e.target.closest('.rz')) return;
   const el = e.target.closest('[data-a]');
-  if (!el) { const w = e.target.closest('.wave'); if (w && S) { const r = w.getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * S.len); } return; }
+  if (!el) { const w = e.target.closest('.wave'); if (w && S) { const r = w.getBoundingClientRect(); seek(f2t((e.clientX - r.left) / r.width) * S.rate); } return; }
   const a = el.dataset.a, o = target(el); if (!o) return;
   if (a === 'mute' || a === 'solo') { o[a] = !o[a]; el.classList.toggle('on', o[a]); sendMix(); updRowsAudible(); }
   if (a === 'open') { o.open = !o.open; const cr = el.closest('.ctl').querySelector('.caret') || el; cr.textContent = o.open ? '▾' : '▸'; cr.setAttribute('aria-expanded', o.open); el.closest('.grp').nextElementSibling.hidden = !o.open; save(); if (o.open) placeMeters(); }
@@ -1554,7 +1568,7 @@ lanes.addEventListener('pointermove', (e) => {
 lanes.addEventListener('pointerup', () => { if (rz) { drawWave(rz.t); rz = null; save(); } });
 let scrub = false;
 const ruler = $('#ruler');
-const rulerSeek = (e) => { const r = ruler.getBoundingClientRect(); seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * S.len); };
+const rulerSeek = (e) => { const r = ruler.getBoundingClientRect(); seek(f2t(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))) * S.rate); };
 ruler.addEventListener('pointerdown', (e) => { if (!S) return; const lab = e.target.closest('span[data-t]'); if (lab) { seek(+lab.dataset.t * S.rate); return; } scrub = true; ruler.setPointerCapture(e.pointerId); rulerSeek(e); });
 ruler.addEventListener('pointermove', (e) => { if (scrub) rulerSeek(e); });
 ruler.addEventListener('pointerup', () => (scrub = false));
@@ -1583,7 +1597,7 @@ function updTransport() {
 }
 document.addEventListener('keydown', (e) => {
   if (!S || e.target.closest('input[type=text],input[type=number],textarea,select')) return;
-  if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { ZOOM.space = true; ZOOM.used = false; document.body.classList.add('spacezoom'); } } // play / pause on release (tj-zoom.js)
   else if (e.key === 'f' || e.key === 'F') setAB(mix.ab ? 0 : 1);
   else if (e.key === 'Home') seek(0);
   else if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey) toggleMxAll();
@@ -1599,7 +1613,9 @@ function curPos() {
   const lat = ctx ? (ctx.outputLatency || ctx.baseLatency || 0) : 0;
   return Math.max(0, Math.min(S.len, p - (playing ? lat * S.rate : 0)));
 }
-function drawPlayhead() { if (!S) return; const p = curPos(); lanes.style.setProperty('--ph', p / S.len); ruler.style.setProperty('--ph', p / S.len); $('#tNow').textContent = fmtT(p / S.rate, true); }
+function drawPlayhead() { if (!S) return; const p = curPos(), pt = p / S.rate;
+  if (playing && VIEW.t1 > VIEW.t0 && (pt > VIEW.t1 || pt < VIEW.t0 - 0.5) && !ZOOM.drag) { const span = VIEW.t1 - VIEW.t0; setView(Math.max(0, pt - span * 0.05), Math.max(0, pt - span * 0.05) + span); } // zoomed in: the view follows the playhead
+  const ph = Math.max(-0.02, Math.min(1.02, t2f(pt))); lanes.style.setProperty('--ph', ph); ruler.style.setProperty('--ph', ph); $('#tNow').textContent = fmtT(p / S.rate, true); }
 const mlv = (x) => Math.max(0, Math.min(1, (20 * Math.log10(x + 1e-9) + 48) / 48));
 let lastStat = 0;
 function frame(now) {
@@ -1847,7 +1863,7 @@ function cmViewOf(el) {
   return null;
 }
 // a comment's marker on a lane: a line at its time, or - on a marked part - two lines with a faint line between
-const mkHtml = (c, dur) => c.t2 != null ? `<i class="mk mkr${C.focus === c.id ? ' focus' : ''}" data-cid="${esc(c.id)}" style="left:${Math.min(100, (c.t / dur) * 100)}%;width:${Math.max(0.2, ((c.t2 - c.t) / dur) * 100)}%"></i>` : `<i class="mk${C.focus === c.id ? ' focus' : ''}" data-cid="${esc(c.id)}" style="left:${Math.min(100, (c.t / dur) * 100)}%"></i>`;
+const mkHtml = (c) => { if ((c.t2 ?? c.t) < vA() || c.t > vB()) return ''; const l = Math.max(0, t2f(c.t)) * 100; return c.t2 != null ? `<i class="mk mkr${C.focus === c.id ? ' focus' : ''}" data-cid="${esc(c.id)}" style="left:${l}%;width:${Math.max(0.2, Math.min(1, t2f(c.t2)) * 100 - l)}%"></i>` : `<i class="mk${C.focus === c.id ? ' focus' : ''}" data-cid="${esc(c.id)}" style="left:${l}%"></i>`; };
 function renderComments() {
   if (!S) return;
   const dur = S.len / S.rate, { roots, kids } = threads(C.list);
@@ -4256,7 +4272,7 @@ function mstListenRun(L, R, vals, locks) {
 }
 const MST_MAX_GAIN = 3, MST_GLUE_GR = 1; // the master LISTEN stays transparent (Peter: no loudness war)
 async function mxmListen(progress, range) {
-  range = range || loopRange(); // a marked part: the master hears that part
+  range = range || setupRange(); // the marked part, else the loudest minute (or a short song whole)
   const m = mstOf();
   // mastering means the glue and the maximiser: LISTEN switches them in (a locked one stays as it is)
   // the glue gentle, so it cannot pump (Peter): a low ratio, an attack that lets the hits through, a slow release
@@ -4264,7 +4280,7 @@ async function mxmListen(progress, range) {
   if (!(m.locks & 2)) m.vals.mx = 1;
   const keepM = JSON.stringify(m);
   let r0;
-  try { r0 = await mxRenderSong({ master: true, range, progress, label: range ? 'SETUP MASTER: rendering the marked part' : 'SETUP MASTER: rendering the whole song' }); }
+  try { r0 = await mxRenderSong({ master: true, range, progress, label: 'SETUP MASTER: rendering ' + setupWhat() }); }
   catch (e) { if (e.stopped) { mix.master.mst = JSON.parse(keepM); mstChanged(); } throw e; } // stopped: the master as it was
   progress && progress(`MASTER LISTEN: analysing ${fmtT(r0.heard)} of song - the compressor and the maximiser are set in a moment`);
   const ids = mstIds(), res = await mstListenRun(r0.L, r0.R, ids.map((id) => m.vals[id]), m.locks | 0);
@@ -4275,7 +4291,7 @@ async function mxmListen(progress, range) {
   if (!(m.locks & 2)) { if (m.vals.mgain > MST_MAX_GAIN) { held = m.vals.mgain - MST_MAX_GAIN; m.vals.mgain = MST_MAX_GAIN; } m.vals.mrel = Math.max(m.vals.mrel, 250); }
   m.on = true; mstChanged();
   const inf = res.info, sg = (v) => (v >= 0 ? '+' : '') + v.toFixed(1);
-  let t = `MASTER LISTEN ${fmtT(inf[0])} of song${range ? (hasLoop() ? ' (the marked part)' : ' (the loudest part)') : ''}${r0.partial ? ' (stopped there - set on what it heard)' : ''}: mix at ${inf[1].toFixed(1)} LUFS`;
+  let t = `MASTER LISTEN ${fmtT(inf[0])} of song${range ? ' (' + setupWhat() + ')' : ''}${r0.partial ? ' (stopped there - set on what it heard)' : ''}: mix at ${inf[1].toFixed(1)} LUFS`;
   if (inf[3]) t += `, compressor ${inf[4].toFixed(1)} dB threshold for ${inf[6].toFixed(1)} dB on the loud parts, makeup ${sg(inf[5])} dB`;
   if (inf[7]) t += `, maximiser ${sg(m.vals.mgain)} dB into ${m.vals.ceil.toFixed(1)} dBTP${held ? ` (held at +${MST_MAX_GAIN} to stay transparent)` : ''}`;
   t += ` -> ${(inf[2] - held).toFixed(1)} LUFS (target ${m.vals.tgt.toFixed(0)}${held ? ', left under it on purpose' : ''}), true peak ${inf[11].toFixed(1)} dBTP`;
@@ -4309,9 +4325,9 @@ async function mxListenAll(progress, opts = { master: true }) {
       const r = await mxListen(gi, (s) => progress && progress(`${what} - ${GROUPS[gi].name}: ${s}`)); rows.push(`${GROUPS[gi].name}: ${r.ok ? 'set' : r.text}`);
     }
     // stopped: what is set stays; the balance and the master still follow, quickly, on the loudest minute of the song
-    const range = hasLoop() ? loopRange() : null;
+    const range = setupRange();
     // 2. the balance: each group's loudness (after its bus) to Automix's offsets, the faders moving round their mean
-    const meas = await mxRenderSong({ range, progress: (s) => progress && progress(what + ' - balance: ' + s), label: range ? 'measuring each group on the loudest minute' : 'measuring each group' });
+    const meas = await mxRenderSong({ range, progress: (s) => progress && progress(what + ' - balance: ' + s), label: 'measuring each group on ' + setupWhat() });
     const live = meas.heard < 3 ? [] : gs.filter((gi) => meas.groupLufs[gi] != null && Number.isFinite(meas.groupLufs[gi]));
     if (live.length > 1) {
       const off = (gi) => autoOff(GROUPS[gi].id);
@@ -4571,7 +4587,7 @@ function moveTo(t, gid) {
 // the time under the pointer on a row's lane (or the playhead when the click was on the controls)
 function rowTime(e) {
   const w = e.target.closest('.wave, .gwave');
-  const at = w ? Math.max(0, Math.min(1, (e.clientX - w.getBoundingClientRect().left) / w.getBoundingClientRect().width)) * S.len / S.rate : curPos() / S.rate;
+  const at = w ? f2t(Math.max(0, Math.min(1, (e.clientX - w.getBoundingClientRect().left) / w.getBoundingClientRect().width))) : curPos() / S.rate;
   return Math.round(at * 10) / 10;
 }
 lanes.addEventListener('contextmenu', (e) => {
@@ -4580,7 +4596,7 @@ lanes.addEventListener('contextmenu', (e) => {
   if (tr) {
     e.preventDefault();
     const t = S.tracks[+tr.dataset.k], w = e.target.closest('.wave');
-    const at = w ? Math.max(0, Math.min(1, (e.clientX - w.getBoundingClientRect().left) / w.getBoundingClientRect().width)) * S.len / S.rate : curPos() / S.rate;
+    const at = w ? f2t(Math.max(0, Math.min(1, (e.clientX - w.getBoundingClientRect().left) / w.getBoundingClientRect().width))) : curPos() / S.rate;
     const items = [{ head: t.label }, { icon: '✎', label: `Comment at ${fmtT(Math.round(at * 10) / 10)}`, act: () => commentOn(t, Math.round(at * 10) / 10) }, { icon: '✎', label: 'Comment on the whole track', act: () => commentOn(t, null) }];
     if (w) items.push({ icon: '▶', label: `Play from ${fmtT(at)}`, act: () => { seek(at * S.rate); if (!playing) play(); } });
     items.push('-');
@@ -4956,11 +4972,11 @@ function askDlg(html, okText, cls = 'primary') {
   });
 }
 function confirmListenAll(kind = 'all') {
-  const d = mixalotDone(), est = Math.max(10, Math.round(songSec() * 0.75));
+  const d = mixalotDone(), est = Math.max(10, Math.round(Math.min(songSec(), SETUP_S) * 0.45 + S.tracks.length * 0.6));
   const buses = kind === 'buses';
   return askDlg(`<h2 id="dlgT">${buses ? 'Setup all buses' : 'Setup all channels'}</h2>
     <p>${buses ? 'Every bus listens and sets itself - each track\'s Mixalot (Drum or Guitar) first, then the group\'s Mixalot: Bus - and then the group faders are balanced. The master is not touched (Setup master does it).' : 'Every channel listens and sets itself: each track\'s Mixalot (Drum or Guitar) first, then each group\'s Mixalot: Bus, then the group faders are balanced, and last Mixalot: Master masters the song.'}</p>
-    <p>It reads <b>${hasLoop() ? 'the marked part only' : 'the whole song'}</b> (${hasLoop() ? loopTxt() : fmtT(songSec())}) - about ${est < 90 ? est + ' seconds' : Math.round(est / 60) + ' minutes'} here - or until you press <b>Stop</b> (the same button). Stopped, every setting stays as it is at that moment.</p>
+    <p>The buses listen to their busiest parts, the balance and the master to <b>${setupWhat()}</b>${hasLoop() ? ' (' + loopTxt() + ')' : ''} - about ${est < 90 ? est + ' seconds' : Math.round(est / 60) + ' minutes'} here - or until you press <b>Stop</b> (the same button). Stopped, every setting stays as it is at that moment.</p>
     <p class="warnbox">It <b>replaces the Mixalot settings of all tracks, all groups${buses ? '' : ' and the master'}</b>, pans L / R pairs and toms, and moves the group faders. UNDO ALL in Mixalot: Master puts it all back.</p>
     ${d.n ? `<p class="warnbox hot">Mixalot is already set on ${esc(d.list.join(', '))}. To keep that, set up single groups instead: click a group's <b>Mixalot</b> button and press <b>LISTEN</b> there - it only touches that group and its tracks.</p>` : ''}`, d.n ? 'Replace them all - start' : 'Start');
 }
@@ -5178,14 +5194,14 @@ function sendLoop() {
   pump();
 }
 function updLoop() {
-  const on = hasLoop(), dur = S ? S.len / S.rate : 1;
-  for (const el of [lanes, $('#ruler')]) { el.classList.toggle('haslp', on); el.style.setProperty('--la', on ? LOOP.a / dur : -1); el.style.setProperty('--lb', on ? LOOP.b / dur : -1); }
+  const on = hasLoop();
+  for (const el of [lanes, $('#ruler')]) { el.classList.toggle('haslp', on); el.style.setProperty('--la', on ? Math.max(-0.01, t2f(LOOP.a)) : -1); el.style.setProperty('--lb', on ? Math.min(1.01, t2f(LOOP.b)) : -1); }
   let chip = $('#lpChip'); if (!chip) { chip = document.createElement('div'); chip.id = 'lpChip'; chip.className = 'lpchip'; }
   if (!chip.isConnected) $('#ruler').appendChild(chip);
   chip.hidden = !on;
   if (on) {
     const beats = Math.round((LOOP.b - LOOP.a) / beatSec());
-    chip.style.left = `calc(${(LOOP.a / dur) * 100}% + 4px)`;
+    chip.style.left = `calc(${Math.max(0, Math.min(0.85, t2f(LOOP.a))) * 100}% + 4px)`;
     chip.innerHTML = `<span title="The marked part repeats when you play; comments and LISTEN use it. Esc clears it.">⟲ ${loopTxt()} · ${beats} beat${beats === 1 ? '' : 's'} at ${Math.round(songBpm() * 10) / 10} BPM</span><button type="button" data-lp="x" title="Clear the marked part (Esc)">×</button>`;
   }
   const cl = $('#cmPinLbl'); if (cl) renderComments();
@@ -5193,16 +5209,16 @@ function updLoop() {
 $('#ruler').addEventListener('pointerdown', (e) => { if (e.target.closest('[data-lp="x"]')) { e.stopPropagation(); e.preventDefault(); setLoop(null, null); } }, true);
 // drag on a lane marks a part (a plain click still moves the playhead)
 lanes.addEventListener('pointerdown', (e) => {
-  if (!S || e.button !== 0) return;
+  if (!S || e.button !== 0 || ZOOM.space) return;
   const w = e.target.closest('.wave, .gwave'); if (!w || e.target.closest('.mk, .rz, button, input, select')) return;
-  const r = w.getBoundingClientRect(), t0 = ((e.clientX - r.left) / r.width) * (S.len / S.rate);
+  const r = w.getBoundingClientRect(), t0 = f2t((e.clientX - r.left) / r.width);
   LOOP.drag = { x: e.clientX, r, t0, id: e.pointerId, moved: false, w };
 });
 addEventListener('pointermove', (e) => {
   const d = LOOP.drag; if (!d || e.pointerId !== d.id) return;
   if (!d.moved && Math.abs(e.clientX - d.x) < 5) return;
   if (!d.moved) { d.moved = true; try { d.w.setPointerCapture(e.pointerId); } catch {} }
-  const t1 = ((e.clientX - d.r.left) / d.r.width) * (S.len / S.rate), free = e.altKey;
+  const t1 = f2t((e.clientX - d.r.left) / d.r.width), free = e.altKey;
   const a = snapT(Math.min(d.t0, t1), free), b = snapT(Math.max(d.t0, t1), free);
   LOOP.a = a; LOOP.b = b > a ? b : a + (free ? 0.1 : beatSec()); updLoop();
 });
@@ -5238,7 +5254,81 @@ function loopItems(o) {
   it.push({ icon: '♩', label: `Beat grid: ${Math.round(songBpm() * 10) / 10} BPM - change...`, act: openBpm });
   return it;
 }
+// what the balance and the master hear: the marked part, else the loudest minute of the song (Peter: setting up must
+// not take longer than the song)
+const SETUP_S = 60;
+function setupRange() {
+  if (hasLoop()) return loopRange();
+  if (S.len / S.rate <= SETUP_S + 5) return null; // a short song: all of it
+  return busiestWindow(S.tracks.filter((t) => t.group !== FIN && !t.mute), SETUP_S);
+}
+const setupWhat = () => (hasLoop() ? 'the marked part' : S.len / S.rate <= SETUP_S + 5 ? 'the whole song' : 'the loudest minute');
 window.__MA.loop = { setLoop, LOOP, hasLoop, loopRange, songBpm, snapT, openBpm };
+
+// ===== tj-zoom.js =====
+// ---------- zoom (Peter, 2026-12-02): Space + drag, like Ableton's ruler drag with Space as the hand ----------
+// Hold SPACE and drag on any lane or the ruler: up zooms in around the point under the mouse, down zooms out, left /
+// right moves along the song. Ctrl + wheel zooms too. The ruler's chip shows the zoom and goes back to the whole song.
+// Space pressed and released without a drag plays / pauses, as before.
+const ZOOM = { space: false, used: false, drag: null, raf: 0 };
+const ZOOM_MIN_S = 1; // the narrowest view
+function setView(a, b) {
+  if (!S) return;
+  const dur = S.len / S.rate, span = Math.max(ZOOM_MIN_S, Math.min(dur, b - a));
+  if (span >= dur - 1e-6) { VIEW.t0 = VIEW.t1 = 0; }
+  else { const s = Math.max(0, Math.min(dur - span, a)); VIEW.t0 = s; VIEW.t1 = s + span; }
+  if (!ZOOM.raf) ZOOM.raf = requestAnimationFrame(() => { ZOOM.raf = 0; applyView(); });
+}
+function applyView() {
+  if (!S) return;
+  S.tracks.forEach(drawWave); renderRuler(); renderComments(); drawPlayhead();
+}
+function updZoomChip() {
+  const r = $('#ruler'); if (!r || !S) return;
+  let c = $('#zmChip'); if (!c) { c = document.createElement('div'); c.id = 'zmChip'; c.className = 'zmchip'; }
+  if (!c.isConnected) r.appendChild(c);
+  const zoomed = VIEW.t1 > VIEW.t0; c.hidden = !zoomed;
+  if (zoomed) c.innerHTML = `<span title="Hold Space and drag: up zooms in, down zooms out, left / right moves. Ctrl + wheel zooms too.">${fmtT(VIEW.t0, true)}–${fmtT(VIEW.t1, true)} · ${Math.round(((S.len / S.rate) / (VIEW.t1 - VIEW.t0)) * 10) / 10}×</span><button type="button" data-zm="all" title="Show the whole song again">Whole song</button>`;
+}
+$('#ruler').addEventListener('pointerdown', (e) => { if (e.target.closest('[data-zm="all"]')) { e.stopPropagation(); e.preventDefault(); setView(0, Infinity); } }, true);
+// Space + drag: zoom and move
+function zoomStart(e) {
+  if (!S || !ZOOM.space || e.button !== 0) return;
+  const w = e.target.closest('.wave, .gwave, #ruler'); if (!w) return;
+  e.preventDefault(); e.stopPropagation();
+  const r = w.getBoundingClientRect(), fx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  ZOOM.drag = { x: e.clientX, y: e.clientY, w: r.width, fx, ta: f2t(fx), span: vB() - vA(), id: e.pointerId };
+  ZOOM.used = true; document.body.classList.add('zoomdrag');
+}
+lanes.addEventListener('pointerdown', zoomStart, true);
+$('#ruler').addEventListener('pointerdown', zoomStart, true);
+addEventListener('pointermove', (e) => {
+  const d = ZOOM.drag; if (!d || e.pointerId !== d.id) return;
+  const span = d.span * Math.exp((e.clientY - d.y) / 150); // up: narrower (zoom in), down: wider
+  const dur = S.len / S.rate, sp = Math.max(ZOOM_MIN_S, Math.min(dur, span));
+  const a = d.ta - d.fx * sp - ((e.clientX - d.x) / d.w) * sp; // the point under the mouse stays put; sideways moves
+  setView(a, a + sp);
+}, true);
+addEventListener('pointerup', (e) => { if (ZOOM.drag && e.pointerId === ZOOM.drag.id) { ZOOM.drag = null; document.body.classList.remove('zoomdrag'); } }, true);
+// the click that ends a zoom drag does nothing else
+lanes.addEventListener('click', (e) => { if (ZOOM.used && ZOOM.space) { e.stopPropagation(); e.preventDefault(); } }, true);
+addEventListener('keyup', (e) => {
+  if (e.code !== 'Space' || !ZOOM.space) return;
+  ZOOM.space = false; document.body.classList.remove('spacezoom');
+  if (!ZOOM.used && S && !e.target.closest('input[type=text],input[type=number],textarea,select')) playing ? pause() : play();
+  ZOOM.used = false;
+});
+addEventListener('blur', () => { ZOOM.space = false; ZOOM.drag = null; document.body.classList.remove('spacezoom', 'zoomdrag'); });
+// Ctrl + wheel over the lanes or the ruler: zoom around the pointer
+addEventListener('wheel', (e) => {
+  if (!S || !e.ctrlKey) return;
+  const w = e.target.closest && e.target.closest('.wave, .gwave, #ruler'); if (!w) return;
+  e.preventDefault();
+  const r = w.getBoundingClientRect(), fx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), ta = f2t(fx);
+  const sp = (vB() - vA()) * Math.pow(1.0015, e.deltaY), dur = S.len / S.rate, s2 = Math.max(ZOOM_MIN_S, Math.min(dur, sp));
+  setView(ta - fx * s2, ta - fx * s2 + s2);
+}, { passive: false, capture: true });
+window.__MA.zoom = { setView, VIEW, f2t, t2f };
 
 authStart();
 })();
