@@ -17,12 +17,12 @@
  *  - With a room scan (mesh-detection) the real walls and furniture become world B's walls, reskinned.
  */
 import * as THREE from './vendor/three.module.min.js';
-import { createWorlds, DIMS, ORDER, STARS_GLSL } from './worlds.js?v=45';
-import { createStory } from './story.js?v=45';
-import { createHand } from './hands.js?v=45';
-import { buildShip } from './ship.js?v=45';
-import { createAmbience } from './ambience.js?v=45';
-import { createCombat } from './combat.js?v=45';
+import { createWorlds, DIMS, ORDER, STARS_GLSL } from './worlds.js?v=46';
+import { createStory } from './story.js?v=46';
+import { createHand } from './hands.js?v=46';
+import { buildShip } from './ship.js?v=46';
+import { createAmbience } from './ambience.js?v=46';
+import { createCombat } from './combat.js?v=46';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -702,12 +702,19 @@ async function enterXR(free, help = true, first = 0) {
   const status = $('status');
   try {
     initAudio();
-    const session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor'], optionalFeatures: ['mesh-detection', 'light-estimation', 'camera-access'] });
+    const extra = ['mesh-detection', 'light-estimation', 'camera-access'];
+    const session = S.unbounded                                     /* the experiment: ask for a space with no boundary, and take the floor if there is one */
+      ? await navigator.xr.requestSession('immersive-ar', { optionalFeatures: ['unbounded', 'local-floor', ...extra] })
+      : await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor'], optionalFeatures: extra });
+    const has = f => !!(session.enabledFeatures && session.enabledFeatures.includes(f));
+    S.space = !S.unbounded ? 'local-floor' : has('unbounded') ? 'unbounded' : has('local-floor') ? 'local-floor' : 'local';
+    renderer.xr.setReferenceSpaceType(S.space);
     session.addEventListener('end', () => location.reload());
     S.camera = !!(session.enabledFeatures && session.enabledFeatures.includes('camera-access'));
     try { if (session.requestLightProbe) session.requestLightProbe().then(p => { lightProbe = p; }).catch(() => {}); } catch (_) { /* no light estimation */ }
     renderer.xr.setFramebufferScaleFactor(S.scale); renderer.xr.setFoveation(1);      // fewer pixels to shade, and fewer still at the edge of view
     await renderer.xr.setSession(session);
+    if (S.unbounded) unboundedFloor(session);
     S.mode = 'xr';
     canvas.style.display = 'block'; document.body.classList.add('playing');
     for (let i = 0; i < 2; i++) {
@@ -721,6 +728,21 @@ async function enterXR(free, help = true, first = 0) {
     assignTools();
     if (free === true) say(first === FOUR ? 'Skær en ring: den fører til det firedimensionale rum' : 'Hold udløseren og skær en ring i luften');
   } catch (e) { status.textContent = 'Kunne ikke starte headset-sessionen: ' + (e.message || e); console.error(e); }
+}
+
+async function unboundedFloor(session) {                          /* an unbounded space need not start at the floor: move its origin down to the floor once */
+  const base = renderer.xr.getReferenceSpace(); let floor = null;
+  if (S.space === 'unbounded') { try { floor = await session.requestReferenceSpace('local-floor'); } catch (_) { /* no floor space */ } }
+  session.requestAnimationFrame((t, frame) => {
+    let y = 0, how = 'gulv ukendt';
+    try {
+      const p = floor && frame.getPose(floor, base);
+      if (p) { y = p.transform.position.y; how = 'gulv fra headsettet'; }
+      else { const v = frame.getViewerPose(base); if (v && v.transform.position.y < 0.8) { y = v.transform.position.y - 1.6; how = 'gulv gættet ud fra hovedet'; } }
+      if (Math.abs(y) > 0.01) renderer.xr.setReferenceSpace(base.getOffsetReferenceSpace(new XRRigidTransform({ x: 0, y, z: 0 })));
+    } catch (e) { console.error(e); }
+    say('Rumtype: ' + S.space + ' (' + how + ')');
+  });
 }
 
 const keys = {}; let yaw = 0, pitch = 0, flatClick = false, flatHold = false;
@@ -1162,7 +1184,9 @@ renderer.setAnimationLoop(loop);
   try { if (optSteer) { optSteer.value = localStorage.getItem('portalknivenSteer') || 'gaze'; optSteer.addEventListener('change', () => localStorage.setItem('portalknivenSteer', optSteer.value)); } } catch (_) { /* no storage */ }
   const optCombat = $('optCombat');
   try { if (optCombat) { optCombat.checked = localStorage.getItem('portalknivenCombat') === '1'; optCombat.addEventListener('change', () => localStorage.setItem('portalknivenCombat', optCombat.checked ? '1' : '0')); } } catch (_) { /* no storage */ }
-  const readOpts = () => { S.combat = params.has('combat') || !!(optCombat && optCombat.checked); S.steer = params.get('steer') || (optSteer ? optSteer.value : 'gaze'); S.ship = params.has('ship') || !!(optShip && optShip.checked) || S.combat; worlds.setFractalSharpen(params.get('sharp') || (optSharp ? optSharp.value : 'taa')); S.safe = true; S.scale = ({ high: 1.0, normal: 0.85, fast: 0.7 })[optQual ? optQual.value : 'normal'] || 0.85; };
+  const optFree = $('optFree');
+  try { if (optFree) { optFree.checked = localStorage.getItem('portalknivenFree') === '1'; optFree.addEventListener('change', () => localStorage.setItem('portalknivenFree', optFree.checked ? '1' : '0')); } } catch (_) { /* no storage */ }
+  const readOpts = () => { S.unbounded = params.get('space') === 'unbounded' || !!(optFree && optFree.checked); S.combat = params.has('combat') || !!(optCombat && optCombat.checked); S.steer = params.get('steer') || (optSteer ? optSteer.value : 'gaze'); S.ship = params.has('ship') || !!(optShip && optShip.checked) || S.combat; worlds.setFractalSharpen(params.get('sharp') || (optSharp ? optSharp.value : 'taa')); S.safe = true; S.scale = ({ high: 1.0, normal: 0.85, fast: 0.7 })[optQual ? optQual.value : 'normal'] || 0.85; };
   btnFlat.addEventListener('click', () => { readOpts(); enterFlat(); }); btnAR.addEventListener('click', () => { readOpts(); enterXR(false, true); });
   if (btnNoHelp) btnNoHelp.addEventListener('click', () => { readOpts(); enterXR(false, false); });
   if (btnFree) btnFree.addEventListener('click', () => { readOpts(); enterXR(true); });
