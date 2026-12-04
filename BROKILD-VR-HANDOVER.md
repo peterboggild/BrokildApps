@@ -212,7 +212,7 @@ cheese bomb · #159 boundary-free experiment.
 Rats in toy tanks (and helicopters, kamikaze rats, super rats) attack in your own room, hiding behind your real
 furniture (room scan). Files: `game.js` (everything), `models.js` (all models in code), `fx.js` (effects and sound),
 `world.js` (room grid, line of sight, flow fields), `index.html` (Danish start page, loads `game.js?v=YYYYMMDDx`,
-currently `20261120b`; `game.js` imports `models.js?v=…`; bump both when they change).
+currently `20261204a`; `game.js` imports `models.js?v=…`; bump both when they change).
 
 - Difficulty Begynder/Let/Mellem/Svær; rocket crates, heavy rockets, rat traps; room light follows the real room.
 - **The cheese bomb (#75, the panic button):** turns up a little into rounds 6, 8, 10 …; picked up it only goes in the
@@ -220,6 +220,9 @@ currently `20261120b`; `game.js` imports `models.js?v=…`; bump both when they 
   tanks and helicopters within 5 m and rats on foot anywhere in the room make for the cheese and hold fire; then it
   goes off (kills within 1.2 m, damage to 1.9 m, hurts the player within 1.1 m). Code: `CHEESE`, `launchCheese`,
   `updateCheeses`, `lureTargets`, `cheeseBoom`; model `buildCheese`.
+- **"Uden grænse (forsøg)"** (start-page checkbox `optFree`, `?space=unbounded`): the same experiment as in
+  Portalkniven (#159): ask for the WebXR `unbounded` space, find the floor once (`unboundedFloor`), show
+  "Rumtype: …" as a toast. `bounded-floor` was only ever an optional feature and is not used by the game.
 - Flat preview: `?flat&cover` (virtual furniture). Hooks on `window.__tank` (`G`, `tanks`, `startWave`,
   `spawnPickup`, `spawnRunner`, `launchCheese`, `look(x,y,z,yaw,pitch)` …). To start from the menu in a test, set
   `G.inputLock = 0` and press Q.

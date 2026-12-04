@@ -1981,19 +1981,38 @@ function attachXRControllers() {
 
 let lightProbe = null;
 
+async function unboundedFloor(session) {                          /* an unbounded space need not start at the floor: move its origin down to the floor once */
+  const base = renderer.xr.getReferenceSpace(); let floor = null;
+  if (G.space === 'unbounded') { try { floor = await session.requestReferenceSpace('local-floor'); } catch (_) { /* no floor space */ } }
+  session.requestAnimationFrame((t, frame) => {
+    let y = 0, how = 'gulv ukendt';
+    try {
+      const p = floor && frame.getPose(floor, base);
+      if (p) { y = p.transform.position.y; how = 'gulv fra headsettet'; }
+      else { const v = frame.getViewerPose(base); if (v && v.transform.position.y < 0.8) { y = v.transform.position.y - 1.6; how = 'gulv gættet ud fra hovedet'; } }
+      if (Math.abs(y) > 0.01) renderer.xr.setReferenceSpace(base.getOffsetReferenceSpace(new XRRigidTransform({ x: 0, y, z: 0 })));
+    } catch (e) { console.error(e); }
+    G.spaceInfo = 'Rumtype: ' + G.space + ' (' + how + ')'; toast(G.spaceInfo); G.toastT = 4;
+  });
+}
+
 async function enterXR() {
   readOptions();
   const status = $('status');
   try {
     audio.init();
-    const session = await navigator.xr.requestSession('immersive-ar', {
-      requiredFeatures: ['local-floor'],
-      optionalFeatures: ['mesh-detection', 'plane-detection', 'bounded-floor', 'light-estimation'],
-    });
+    const extra = ['mesh-detection', 'plane-detection', 'bounded-floor', 'light-estimation'];
+    const session = G.unbounded                                     /* the experiment: ask for a space with no boundary, and take the floor if there is one */
+      ? await navigator.xr.requestSession('immersive-ar', { optionalFeatures: ['unbounded', 'local-floor', ...extra] })
+      : await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor'], optionalFeatures: extra });
+    const has = f => !!(session.enabledFeatures && session.enabledFeatures.includes(f));
+    G.space = !G.unbounded ? 'local-floor' : has('unbounded') ? 'unbounded' : has('local-floor') ? 'local-floor' : 'local';
+    renderer.xr.setReferenceSpaceType(G.space);
     session.addEventListener('end', () => location.reload());
     G.meshFeature = session.enabledFeatures ? (session.enabledFeatures.includes('mesh-detection') || session.enabledFeatures.includes('plane-detection')) : undefined;
     try { if (session.requestLightProbe) session.requestLightProbe().then(p => { lightProbe = p; }).catch(() => {}); } catch (_) { /* no light estimation */ }
     await renderer.xr.setSession(session);
+    if (G.unbounded) unboundedFloor(session);
     G.mode = 'xr';
     renderer.domElement.style.display = 'block';
     document.body.classList.add('playing');
@@ -2008,6 +2027,7 @@ async function enterXR() {
 /** The choices made on the start page: red rings (off by default) and the room-light setting. */
 function readOptions() {
   G.rings = !!$('optRings')?.checked;
+  G.unbounded = params.get('space') === 'unbounded' || !!$('optFree')?.checked;
   G.lightMode = $('optLight')?.value || 'auto';
   let saved = null;
   try { saved = parseFloat(localStorage.getItem('tankAmbushLight')); } catch (_) { /* no storage */ }
