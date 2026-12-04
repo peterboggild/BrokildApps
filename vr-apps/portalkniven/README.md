@@ -339,6 +339,12 @@ Intet er optaget; alt bygges i Web Audio.
 * **Man kan skubbe til skibet:** en hånd mod skroget flytter det, drejer det lidt, hvis man rammer nær næse eller hale, og så glider det tilbage på plads.
   Et lille dunk i controlleren og et bump.
 
+## Uden grænse (forsøg)
+Et flueben på startsiden ("Uden grænse (forsøg)", `?space=unbounded`). Brillen bliver bedt om et rum uden grænse
+(WebXR "unbounded") i stedet for det almindelige rum med gulv. Måske spørger Quest'en så ikke efter en grænse; det er
+ikke dokumenteret for websider og ikke afprøvet. Brillen viser kort, hvilken rumtype den gav, og hvordan gulvet blev fundet.
+Uden fluebenet er alt som før.
+
 ## Kamp (test): rumvæsner i fraktalerne (`combat.js`)
 Et flueben på startsiden ("Kamp (test)", `?combat`); det slår rumskibet til. Kun i de seks fraktale dimensioner.
 
