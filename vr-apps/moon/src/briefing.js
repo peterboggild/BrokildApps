@@ -6,10 +6,10 @@
  *
  * URL: ?slide=1..12  ?shot  ?yaw= &pitch= */
 import * as THREE from 'three';
-import { SLIDES, W, H } from './briefing-slides.js?v=41';
-import { makeVehicle } from './vehicle.js?v=41';
-import { createHand, makeControllers } from './hands.js?v=41';
-import { makeWrist } from './wrist.js?v=41';
+import { SLIDES, W, H } from './briefing-slides.js?v=43';
+import { makeVehicle } from './vehicle.js?v=43';
+import { createHand, makeControllers } from './hands.js?v=43';
+import { makeWrist } from './wrist.js?v=43';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);

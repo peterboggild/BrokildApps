@@ -117,7 +117,7 @@ async function chapter12(b) {
   ok('12: voices loaded', await p.evaluate(() => __entry.radio.lines.length) >= 10);
   /* the drogues; the swing nose-up is a swing */
   await go(p, G.drogue - 3); await until(p, G.drogue + 1.5);
-  const dr = await now(p), drV = await p.evaluate(() => ({ cover: !!__entry.S.cues.cover, cue: !!__entry.S.cues.drogues, n: __entry.drogues.filter(g => g.visible).length, mains: __entry.mains.filter(g => g.visible).length }));
+  const dr = await now(p), drV = await p.evaluate(() => ({ cover: !!__entry.S.cues.cover, cue: !!__entry.S.cues.drogues, n: __entry.drogues.filter(d => d.c.group.visible).length, mains: __entry.mains.filter(m => m.c.group.visible).length }));
   ok('the drogues are out', dr.chutes && drV.n === 2 && drV.mains === 0 && drV.cover && drV.cue && dr.chute === 1, JSON.stringify(dr) + ' ' + JSON.stringify(drV));
   const sw = await p.evaluate(async () => { const o = __entry, V = o.rig.position.constructor, frame = () => new Promise(r => { o.afterFrame = r; });
     o.setTime(o.GETE.drogue + 0.3); o.att.copy(o.att); const q0 = o.att.clone(); await frame(); const a1 = q0.angleTo(o.att); return { step: +(a1 * 57.3).toFixed(1) }; });
@@ -127,10 +127,10 @@ async function chapter12(b) {
   ok('hanging under them, nose up', hang.noseUp > 0.75, JSON.stringify({ noseUp: hang.noseUp }));
   /* the mains, opening in their steps */
   await go(p, G.main - 2); await until(p, G.main + 3);
-  const reef = await p.evaluate(() => ({ n: __entry.mains.filter(g => g.visible).length, size: +__entry.mains[0].scale.x.toFixed(2), drogues: __entry.drogues.filter(g => g.visible).length }));
+  const reef = await p.evaluate(() => ({ n: __entry.mains.filter(m => m.c.group.visible).length, size: +__entry.mains[0].c.U.uOpen.value.toFixed(2), drogues: __entry.drogues.filter(d => d.r.line.visible).length }));          /* (cut away: off their risers, flying off) */
   await until(p, G.main + 14);
-  const full = await now(p), fullV = await p.evaluate(() => ({ size: +__entry.mains[0].scale.x.toFixed(2), cue: !!__entry.S.cues.three }));
-  ok('the three mains: out reefed, then full, and you are slowed to a walk', reef.n === 3 && reef.size < 0.35 && reef.drogues === 0 && fullV.size > 0.95 && fullV.cue && full.speed < 14 && full.chute === 2, JSON.stringify(reef) + ' ' + JSON.stringify(fullV) + ' ' + full.speed + ' m/s');
+  const full = await now(p), fullV = await p.evaluate(() => ({ size: +__entry.mains[0].c.U.uOpen.value.toFixed(2), cue: !!__entry.S.cues.three }));
+  ok('the three mains: out reefed, then full, and you are slowed to a walk', reef.n === 3 && reef.size < 0.35 && reef.drogues === 0 && fullV.size > 0.93 && fullV.cue && full.speed < 14 && full.chute === 2, JSON.stringify(reef) + ' ' + JSON.stringify(fullV) + ' ' + full.speed + ' m/s');
   const e1 = await eyes(p);
   ok('under the mains, in daylight: both eyes drawn, the sky bright', e1.every(v => v > 30 && v < 250), e1.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'splash-mains.png') });
@@ -151,8 +151,8 @@ async function chapter12(b) {
   const sp = await now(p);
   ok('splashdown', sp.alt < 2 && sp.sea && /sea/.test(sp.now), JSON.stringify(sp));
   await until(p, G.splash + 10);
-  const sea = await now(p), e2 = await eyes(p), seaV = await p.evaluate(() => ({ stable: !!__entry.S.cues.stable, mains: __entry.mains.filter(g => g.visible).length, vis: __entry.chutes.visible }));
-  ok('on the sea: upright, the parachutes gone', sea.noseUp > 0.9 && !seaV.vis && seaV.stable && sea.speed < 10, JSON.stringify({ noseUp: sea.noseUp }) + ' ' + JSON.stringify(seaV));
+  const sea = await now(p), e2 = await eyes(p), seaV = await p.evaluate(() => ({ stable: !!__entry.S.cues.stable, let: __entry.mains.every(m => !m.r.line.visible), flat: __entry.mains[0].c.U.uFlat.value, foam: +__entry.seaU.uFoam.value.toFixed(2) }));
+  ok('on the sea: upright, the parachutes let go and lying on the water, foam round you', sea.noseUp > 0.9 && seaV.let && seaV.flat === 1 && seaV.foam > 0 && seaV.stable && sea.speed < 10, JSON.stringify({ noseUp: sea.noseUp }) + ' ' + JSON.stringify(seaV));
   ok('on the sea: both eyes drawn', e2.every(v => v > 20 && v < 250), e2.map(v => v.toFixed(0)).join(' / '));
   if (outDir) await p.screenshot({ path: path.join(outDir, 'splash-sea.png') });
   /* the end of the journey */

@@ -726,7 +726,29 @@ the rail to the instrument bay in the Service Module's side for the film cassett
 
 One module, `src/entry.js`, on two pages (`<body data-chapter>`); the flight is `src/entry-space.js` (drag and lift
 against an exponential atmosphere, the parachutes). Chapter 11: the Service Module cast off, the fire, 6.7 g, the
-radio lost and found. Chapter 12: the drogues, the three mains, the sea. Voices: `tools/script/entry.json`
+radio lost and found. Chapter 12: the drogues, the three mains, the sea.
+
+**The finale's sea, parachutes and splashdown** (29-30 November, the owner: "issues with realism (graphics mainly) in
+the final stage ... its the finale!"):
+- **The sea** (`src/sea.js`): water in metres out to the horizon (a polar grid round the point under you, bent down
+  with the Earth's curve). Fifteen directional waves from a 150 m swell to 15 cm ripples, each faded out where it is
+  too fine for a pixel and its slope given to the roughness of the Sun's reflection instead: from 20 km the sea is
+  smooth with a broad soft path of light, low down the swell and the chop show. A little noise in the chop so the sum
+  of sines does not read as a pattern. The Sun's glitter (Beckmann), the sky reflected (Fresnel), the deep water's
+  blue, then the air from the same sky table as the sky and the Earth (`SKY_GLSL`, `DISPLAY` from `earth.js`). The
+  pattern stays put as you drift; near you the long waves lift the surface and it writes depth, so the capsule sits
+  in the water.
+- **On the sea** the capsule rides the long waves (height and slope from `sea.heightAt`, `sea.slopeAt`), dips a metre
+  at the splash and comes up, in a ring of spray (`makeSpray`) and foam; the green sea-dye marker spreads round it
+  over the next minute.
+- **The parachutes** (`src/chutes.js`): cloth made in the shader: gores bulging between tapes, a vent, a scalloped
+  skirt; the mains ringsails with slots, orange and white, 25 m; the drogues white ribbon chutes with many slots.
+  Lines from every seam to a confluence, a riser to the capsule; the cluster hangs along the world's up. They open
+  as they did: the drogues snap open; the mains pay out as streamers, fill reefed to a fifth, a half after six
+  seconds, full after ten (overshooting a little each time), then breathe, flutter at the skirt and jostle. Cut away,
+  the drogues fly up and off, emptying. On the sea the mains are let go and settle on the water downwind (the shader
+  lays what would go under the water on it, darker where wet). Lit by the same Sun and sky as the capsule; the Sun
+  shows through the cloth from behind. Voices: `tools/script/entry.json`
 (`en01` to `en18`) and `splash.json` (`sp01` to `sp10`). Pictures: `tools/shot-entry.cjs "t=1086000&out&od=30" out.png`,
 `tools/shot-splash.cjs "t=1086559&out&od=80" out.png` (the sky needs a second to be worked out: the first frames
 after loading have none). Test: `test/entry.test.cjs <folder> [11|12]`.

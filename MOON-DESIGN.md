@@ -1073,6 +1073,19 @@ not otherwise (25° from the middle of the view, head pitched down), their size 
 stick in the descent is easy to find in the dark of the cabin, and the 5 cm of hand travel for full tilt; X as the
 one "go" button everywhere.
 
+### 12.28 The finale: the sea, the parachutes, the splashdown (30 November 2026)
+
+The owner, 29 November: "issues with realism (graphics mainly) in the final stage: how the ocean looks with clear
+visible waves when capsule is far (ie 20 km) above sea level. Parachutes and their animation is subpar. Splashdown
+is not great either ... its the finale!" The causes and the plan are §5 of `MOON-HANDOVER-SPLASH-CONTROLS.md`; built
+as planned (`src/sea.js`, `src/chutes.js`; see the README). He asked for it as the third pull request, after the
+buttons (#155) and "find this button" (#156).
+
+Not done (as planned, not asked for): clouds to fall through; the helicopter and the ship. Left to the headset: the
+frame rate with the sea filling the view at the end (fifteen waves, two noise lookups and three sky lookups a pixel,
+the fine waves skipped where they cannot be seen), the colour of the sea against the sky, and whether the capsule's
+rocking on the swell is comfortable.
+
 ## 13. Testing
 
 - As the other VR apps: serve the repository root, open `/vr-apps/moon/?flat`, Playwright with Chromium and
