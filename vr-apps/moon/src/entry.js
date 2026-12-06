@@ -13,23 +13,23 @@
  *
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)  ?cheat */
 import * as THREE from 'three';
-import { state as ascentState, SUN, RE } from './ascent.js?v=41';
-import { NORMAL, W_EARTH, R_MOON } from './space.js?v=41';
-import { where as coastWhere, GETH } from './home-space.js?v=41';
-import { makeEntry, GETE } from './entry-space.js?v=41';
-import { makeOutside } from './earth.js?v=41';
-import { makeCabin } from './cabin.js?v=41';
-import { makeLaunchSound } from './launch-sound.js?v=41';
-import { makeRadio, combineRadios } from './radio.js?v=41';
-import { makeClock } from './clock.js?v=41';
-import { makeChatter } from './chatter.js?v=41';
-import { handOnCrew } from './crew-life.js?v=41';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
-import { createHand, makeControllers } from './hands.js?v=41';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
-import { makeFloaters } from './floaters.js?v=41';
+import { state as ascentState, SUN, RE } from './ascent.js?v=42';
+import { NORMAL, W_EARTH, R_MOON } from './space.js?v=42';
+import { where as coastWhere, GETH } from './home-space.js?v=42';
+import { makeEntry, GETE } from './entry-space.js?v=42';
+import { makeOutside } from './earth.js?v=42';
+import { makeCabin } from './cabin.js?v=42';
+import { makeLaunchSound } from './launch-sound.js?v=42';
+import { makeRadio, combineRadios } from './radio.js?v=42';
+import { makeClock } from './clock.js?v=42';
+import { makeChatter } from './chatter.js?v=42';
+import { handOnCrew } from './crew-life.js?v=42';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=42';
+import { createHand, makeControllers } from './hands.js?v=42';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=42';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=42';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=42';
+import { makeFloaters } from './floaters.js?v=42';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -143,7 +143,7 @@ const clock = makeClock({ holds, lines: () => radio ? radio.lines : [], warps: W
 const held = t => !!clock.inHold(t);
 function cycleWarp() { clock.faster(S); }
 function realTime() { if (S.warp > 1) { S.warp = 1; toast.say('Real time', 1.5, true); } }
-function setTime(t) { S.t = t; prevT = t; S.warp = 1; S.ended = false; S.snap = true; S.cues = {}; S.temp = 22; clock.reset(); }
+function setTime(t) { S.t = t; prevT = t; S.warp = 1; S.ended = false; S.snap = true; S.cues = {}; S.temp = 22; clock.reset(); if (radio) radio.clear(); }
 /* the chapter's end: A (or N on the screen) goes on; a page change must leave VR first */
 /* on to the next chapter: the page changes while still in VR, and the next page enters VR by itself where the browser
  * allows it (progress.js autoEnter); a break: out of VR, to this page (Continue will find the place) */
@@ -211,6 +211,63 @@ function attitudeAt(t, w, out) {
 /* the vehicle: the Command and Service Modules; after the casting off the Command Module alone */
 const _mt = new THREE.Matrix4().makeTranslation(0, -1e7, 0);
 function configure() { const td = { sivb: null, lm: _mt, open: 1, gone: 1e6, sps: 0, j2: 0 }; vehicle.space(td); vehicle.setProbe(0); return td; }
+
+/* ---------------------------------------------------------------- the casting off
+ * The Service Module does not vanish: it parts at the joint, backs away on its own thrusters (a metre a
+ * second) and turns slowly over as it goes. It keeps its own way in space while the Command Module swings round to
+ * put its shield first, so after a minute or two it comes into the forward windows, falling behind. A glitter of
+ * loose scraps leaves the joint with it, and its thrusters puff. Everything is worked out from the time alone. */
+const smGroup = new THREE.Group();
+{ const csm = vehicle.parts.csm; for (const c of [...csm.children]) if (c !== vehicle.parts.cm) smGroup.add(c); csm.add(smGroup); }
+/* the way it goes: mostly aft, and on to where your own window will look once the capsule has swung round (set at
+ * the start, when the pad attitude is known: aimSM) */
+const SEP_Q = new THREE.Quaternion(), SEP_AWAY = new THREE.Vector3(), WINDOW_DIR = new THREE.Vector3(0.02, 0.4, -0.916).normalize();    /* from your eye through your window, in your seat's frame */
+function aimSM() {
+  attitudeAt(GETE.sep, where(GETE.sep), SEP_Q);
+  const later = GETE.sep + 180;
+  SEP_AWAY.copy(WINDOW_DIR).applyQuaternion(attitudeAt(later, where(later), new THREE.Quaternion()));
+}
+/* metres gone, s seconds after: a quick push off, then steadily */
+const smGone = s => s < 4 ? 0.125 * s * s : 2 + (s - 4);
+const SCRAPS = 140, scrapU = { uS: { value: 0 }, uPx: { value: 900 } };
+const scrapGeo = new THREE.BufferGeometry();
+{ const p = new Float32Array(SCRAPS * 3), v = new Float32Array(SCRAPS * 3);
+  for (let i = 0; i < SCRAPS; i++) { const a = Math.random() * Math.PI * 2, r = 1.95 + Math.random() * 0.15, o = 0.25 + Math.random() * 1.3;
+    p.set([Math.cos(a) * r, vehicle.SM_TOP + (Math.random() - 0.5) * 0.3, Math.sin(a) * r], i * 3); v.set([Math.cos(a) * o, (Math.random() - 0.75) * 1.4, Math.sin(a) * o], i * 3); }
+  scrapGeo.setAttribute('position', new THREE.BufferAttribute(p, 3)); scrapGeo.setAttribute('aVel', new THREE.BufferAttribute(v, 3)); }
+const scraps = new THREE.Points(scrapGeo, new THREE.ShaderMaterial({
+  uniforms: scrapU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `uniform float uS, uPx; attribute vec3 aVel; varying float vA;
+    void main() { vec3 p = position + aVel * uS; vA = (1.0 - smoothstep(8.0, 22.0, uS)) * (0.35 + 0.65 * abs(sin(uS * (2.0 + 3.0 * fract(aVel.x * 7.0)) + aVel.z * 20.0)));
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(uPx * 0.02 / max(0.6, -mv.z), 1.0, 7.0); }`,
+  fragmentShader: 'varying float vA; void main() { vec2 c = gl_PointCoord - 0.5; if (vA < 0.01 || dot(c, c) > 0.25) discard; gl_FragColor = vec4(vec3(0.95, 0.93, 0.85) * vA, 1.0); }' }));
+scraps.frustumCulled = false; scraps.visible = false;
+/* the thrusters' puffs as it backs off: a soft white glow at each of the four quads */
+const puffTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.35, 'rgba(210,220,255,0.4)'); g.addColorStop(1, 'rgba(180,190,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const puffs = [0, 1, 2, 3].map(k => { const a = k * Math.PI / 2 + 0.12, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  s.position.set(Math.cos(a) * 2.35, vehicle.SM_TOP - 1.55, Math.sin(a) * 2.35); s.visible = false; smGroup.add(s); return s; });
+smGroup.add(scraps);
+const _smq = new THREE.Quaternion(), _smi = new THREE.Quaternion(), _smp = new THREE.Vector3(), _smc = new THREE.Vector3(), _sma = new THREE.Vector3(0.8, 0.25, 0.55).normalize();
+function setSM(t) {
+  const s = t - GETE.sep;
+  smGroup.visible = s < 600;
+  scraps.visible = s > 0 && s < 22;
+  for (const p of puffs) p.visible = false;
+  if (s <= 0) { smGroup.position.set(0, 0, 0); smGroup.quaternion.identity(); return; }
+  /* its own attitude (as at the parting, turning slowly over) and place (away along the line, and a little aside),
+   * then into the frame of the Command Module, which has its own attitude by now */
+  _smq.copy(SEP_Q).multiply(_smi.copy(attPad).invert());
+  _smp.copy(vehicle.SM_MID).applyQuaternion(_smq).addScaledVector(SEP_AWAY, smGone(s));
+  _smq.multiply(_smi.setFromAxisAngle(_sma, 0.045 * Math.max(0, s - 1.5)));
+  _smp.sub(_smc.copy(vehicle.SM_MID).applyQuaternion(_smq));
+  _smi.copy(attRel).invert();
+  smGroup.position.copy(_smp.applyQuaternion(_smi)); smGroup.quaternion.copy(_smi).multiply(_smq);
+  scrapU.uS.value = s;
+  /* three bursts of the thrusters in the first seconds */
+  const burst = s < 1.6 ? 1 : s > 2.4 && s < 3.4 ? 0.7 : s > 4.6 && s < 5.2 ? 0.5 : 0;
+  if (burst) puffs.forEach((p, k) => { p.visible = true; const f = 0.75 + 0.25 * Math.sin(s * 53 + k * 2); p.scale.setScalar(1.7 * burst * f); p.material.opacity = burst * f; });
+}
 
 /* ---------------------------------------------------------------- the fire
  * The air ahead of the heat shield is squeezed until it glows, and streams back round the capsule: from your
@@ -302,38 +359,72 @@ function setChutes(t) {
 }
 
 /* ---------------------------------------------------------------- the sea
- * Below 40 km the Pacific under you: a great disc of water at the sea's level, lit by the Sun and the sky, with a
- * swell that shows when you are near (from high up it only shines). It joins the Earth's own picture at its rim. */
-const seaU = { uT: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uAlt: { value: 1000 }, uK: { value: 0 } };
+ * Below 40 km the Pacific under you: a great disc of water at the sea's level, lit by the Sun and the sky. The waves
+ * are a picture of slopes made once (waveMap) and laid over the water four times, from ripples a metre long to a swell
+ * of hundreds, each moving its own way; the graphics card's own smaller copies of the picture keep it sharp near and
+ * calm far off, whatever the height. Far out the water goes into the haze and lets the Earth's picture through. */
+function waveMap() {
+  const N = 512, h = new Float32Array(N * N), sx = new Float32Array(N * N), sy = new Float32Array(N * N);
+  let seed = 5; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const cs = new Float32Array(N), sn = new Float32Array(N);
+  for (let i = 0; i < N; i++) { cs[i] = Math.cos(i / N * Math.PI * 2); sn[i] = Math.sin(i / N * Math.PI * 2); }
+  /* some seventy waves, whole numbers of them across the picture (so it repeats without a seam), most running with
+   * the wind, the short ones in all directions */
+  for (let w = 0; w < 72; w++) {
+    const k = 3 * Math.pow(26, w / 71), a = (rnd() - 0.5) * (1.2 + 3.5 * w / 71), kx = Math.round(Math.cos(a) * k), ky = Math.round(Math.sin(a) * k), kk = Math.hypot(kx, ky);
+    if (!kk) continue;
+    const slope = (0.6 + 0.8 * rnd()) * Math.pow(kk, -0.12), A = slope / kk, ph = Math.floor(rnd() * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const p = (kx * i + ky * j + ph) & (N - 1), n = j * N + i;
+      h[n] += A * sn[p]; sx[n] += slope * kx / kk * cs[p]; sy[n] += slope * ky / kk * cs[p];
+    }
+  }
+  let s2 = 0, h2 = 0; for (let n = 0; n < N * N; n++) { s2 += sx[n] * sx[n] + sy[n] * sy[n]; h2 += h[n] * h[n]; }
+  const ks = 0.3 / Math.sqrt(s2 / (2 * N * N)), kh = 0.2 / Math.sqrt(h2 / (N * N)), d = new Uint8Array(N * N * 4), b = v => Math.max(0, Math.min(255, Math.round(v * 255)));
+  for (let n = 0; n < N * N; n++) { d[n * 4] = b(0.5 + 0.5 * sx[n] * ks); d[n * 4 + 1] = b(0.5 + 0.5 * sy[n] * ks); d[n * 4 + 2] = b(0.5 + h[n] * kh); d[n * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  return t;
+}
+const seaU = { uT: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uAlt: { value: 1000 }, uK: { value: 0 }, uR: { value: 12000 }, uMap: { value: waveMap() },
+  uX: { value: new THREE.Vector3(1, 0, 0) }, uY: { value: new THREE.Vector3(0, 1, 0) }, uZ: { value: new THREE.Vector3(0, 0, 1) } };
 const sea = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShaderMaterial({
   uniforms: seaU, transparent: true, depthWrite: false,
   vertexShader: 'varying vec2 vP; varying vec3 vW; void main() { vP = position.xy; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
   fragmentShader: `
-    uniform float uT, uAlt, uK; uniform vec3 uSun; varying vec2 vP; varying vec3 vW;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+    uniform float uT, uAlt, uK, uR; uniform vec3 uSun, uX, uY, uZ; uniform sampler2D uMap; varying vec2 vP; varying vec3 vW;
+    /* one laying of the waves: a picture 'size' metres across, turned by a, drifting; slopes back in the water's frame */
+    vec4 lay(vec2 m, float size, float a, vec2 drift) {
+      mat2 R = mat2(cos(a), sin(a), -sin(a), cos(a));
+      vec4 t = texture2D(uMap, (R * m) / size + drift * uT);
+      return vec4((t.rg * 2.0 - 1.0) * R, t.b, 0.0);
+    }
     void main() {
       float r = length(vP); if (r > 1.0) discard;
-      /* the water's own frame: the disc's plane; metres across it */
-      vec2 m = vP * (uAlt * 14.0 + 900.0);
-      float near = clamp(1.0 - uAlt / 2500.0, 0.0, 1.0);
-      /* the swell and the chop: slopes from moving noise, coarser from higher up */
-      float e = 1.0, sc = mix(0.004, 0.09, near);
-      vec2 q = m * sc + vec2(uT * 0.25, uT * 0.17);
-      float h0 = noise(q) + 0.5 * noise(q * 2.3 - uT * 0.3), hx = noise(q + vec2(0.35, 0.0)) + 0.5 * noise((q + vec2(0.35, 0.0)) * 2.3 - uT * 0.3), hy = noise(q + vec2(0.0, 0.35)) + 0.5 * noise((q + vec2(0.0, 0.35)) * 2.3 - uT * 0.3);
-      vec3 n = normalize(vec3((h0 - hx) * (0.25 + 0.9 * near), (h0 - hy) * (0.25 + 0.9 * near), 1.0));
-      vec3 view = normalize(cameraPosition - vW);
-      /* colours: deep blue water, the sky's light on it at a low angle, the Sun's path of light */
-      vec3 sunL = normalize(uSun), up = vec3(0.0, 0.0, 1.0);
-      float fres = pow(1.0 - clamp(dot(viewLocal(view), n), 0.0, 1.0), 4.0);
-      vec3 deep = vec3(0.012, 0.07, 0.16), sky = vec3(0.42, 0.6, 0.82);
-      vec3 col = mix(deep * (0.5 + 0.9 * max(0.0, sunL.z)), sky, 0.12 + 0.7 * fres);
-      vec3 hv = normalize(sunL + viewLocal(view)); col += vec3(1.0, 0.95, 0.82) * pow(max(0.0, dot(n, hv)), mix(60.0, 260.0, near)) * 1.3;
-      col += vec3(0.9) * smoothstep(1.25, 1.42, h0) * near * 0.5;                         /* white caps, near */
-      gl_FragColor = vec4(col, uK * (1.0 - smoothstep(0.8, 1.0, r)));
-    }`.replace(/viewLocal\(view\)/g, 'vl') .replace('vec3 sunL = normalize(uSun)', 'vec3 vl = vec3(dot(view, uX), dot(view, uY), dot(view, uZ)); vec3 sunL = normalize(uSun)').replace('uniform vec3 uSun;', 'uniform vec3 uSun, uX, uY, uZ;') }));
-seaU.uX = { value: new THREE.Vector3(1, 0, 0) }; seaU.uY = { value: new THREE.Vector3(0, 1, 0) }; seaU.uZ = { value: new THREE.Vector3(0, 0, 1) };
+      vec2 m = vP * uR;                                                       /* metres across the water, from under you */
+      vec4 a = lay(m, 19.0, 0.0, vec2(0.085, 0.02)), b = lay(m, 97.0, 1.9, vec2(0.031, -0.012)),
+           c = lay(m, 613.0, -0.7, vec2(0.011, 0.004)), d = lay(m, 4300.0, 2.6, vec2(0.0022, 0.001));
+      /* patches where the wind lies on the water and where it lets it be: kilometres across */
+      float gust = texture2D(uMap, m / 41000.0 + 0.37).b * 0.5 + texture2D(uMap, mat2(0.6, 0.8, -0.8, 0.6) * m / 9700.0 + 0.11).b * 0.5;
+      float rough = 0.7 + 0.8 * smoothstep(0.34, 0.66, gust);
+      vec4 e = lay(m, 29000.0, 0.8, vec2(0.0004, 0.0));
+      vec2 s = (a.xy * 0.42 + b.xy * 0.34) * rough + c.xy * 0.22 + d.xy * 0.13 + e.xy * 0.06;
+      vec3 n = normalize(vec3(-s, 1.0));
+      vec3 toEye = cameraPosition - vW; float dist = length(toEye); vec3 view = toEye / dist;
+      vec3 vl = vec3(dot(view, uX), dot(view, uY), dot(view, uZ)), sunL = normalize(uSun);
+      /* deep blue water, the sky's light on it at a low angle, the Sun's path of light (broader where a pixel holds
+       * many waves, so that it does not sparkle) */
+      float fres = pow(1.0 - clamp(dot(vl, n), 0.0, 1.0), 4.0);
+      vec3 deep = vec3(0.012, 0.07, 0.16) * (1.22 - 0.42 * smoothstep(0.36, 0.64, gust)), sky = vec3(0.42, 0.6, 0.82);
+      vec3 col = mix(deep * (0.5 + 0.9 * max(0.0, sunL.z)) * (1.0 + 1.1 * dot(s, normalize(sunL.xy + 1e-4))), sky, 0.1 + 0.68 * fres);
+      float px = max(length(fwidth(m)), 0.02), sharp = mix(320.0, 45.0, clamp(log2(px * 4.0) / 11.0, 0.0, 1.0));
+      vec3 hv = normalize(sunL + vl); col += vec3(1.0, 0.95, 0.82) * pow(max(0.0, dot(n, hv)), sharp) * (0.35 + sharp / 260.0);
+      /* white caps where two crests meet, in the wind's patches */
+      col += vec3(0.75) * smoothstep(0.66, 0.8, a.z) * smoothstep(0.56, 0.74, b.z) * smoothstep(0.45, 0.62, gust);
+      /* into the haze, and gone before the edge of what is drawn */
+      col = mix(col, vec3(0.5, 0.63, 0.77), 0.85 * smoothstep(12000.0, 230000.0, dist));
+      gl_FragColor = vec4(col, uK * (1.0 - smoothstep(0.82, 1.0, r)) * (1.0 - smoothstep(150000.0, 255000.0, dist)));
+    }` }));
 sea.frustumCulled = false; sea.renderOrder = -20; sea.visible = false;
 const _sx = new THREE.Vector3(), _sy = new THREE.Vector3(), _sz = new THREE.Vector3(), _sm = new THREE.Matrix4();
 /* laid under the capsule (the world here is the capsule's: it is at the origin, the sea w.alt below along w.up) */
@@ -341,11 +432,79 @@ function setSea(w, now) {
   const on = w.alt < 40000; sea.visible = on; if (!on) return;
   _sz.fromArray(w.up); _sx.set(1, 0, 0).addScaledVector(_sz, -_sz.x).normalize(); _sy.crossVectors(_sz, _sx);
   sea.quaternion.setFromRotationMatrix(_sm.makeBasis(_sx, _sy, _sz));
-  sea.position.copy(_sz).multiplyScalar(-Math.max(0, w.alt) - 0.5);          /* (the waterline a little over the heat shield's rim) */ sea.scale.setScalar(Math.max(4000, w.alt * 30));
+  sea.position.copy(_sz).multiplyScalar(-Math.max(0, w.alt) - 0.5);          /* (the waterline a little over the heat shield's rim) */ seaU.uR.value = Math.max(40000, w.alt * 30); sea.scale.setScalar(seaU.uR.value);
   seaU.uT.value = now / 1000; seaU.uAlt.value = Math.max(0, w.alt); seaU.uK.value = Math.min(1, (40000 - w.alt) / 15000);
   seaU.uX.value.copy(_sx); seaU.uY.value.copy(_sy); seaU.uZ.value.copy(_sz);
   seaU.uSun.value.set(SUNV.dot(_sx), SUNV.dot(_sy), SUNV.dot(_sz));
 }
+
+/* ---------------------------------------------------------------- the splash
+ * Where the heat shield hits: a crown of water thrown up and out all round, some of it higher than the capsule and
+ * back down past your windows; a cloud of spray; on the water a ring of foam running outwards and a churned white
+ * patch that slowly goes. A second, smaller one as the capsule comes up and falls back. All from the time since the
+ * splash. In the water's frame: z up, the waterline at 0. */
+const splashFx = new THREE.Group(); splashFx.visible = false;
+const splashU = { uS: { value: 0 }, uPx: { value: 900 } };
+function spray(count, mist) {
+  const p = new Float32Array(count * 3), v = new Float32Array(count * 3), sd = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2, rr = 2.1 + Math.random() * (mist ? 1.8 : 0.8), second = Math.random() < 0.2, high = !mist && Math.random() < 0.22;
+    const out = mist ? 0.8 + Math.random() * 3.5 : high ? -0.5 + Math.random() * 1.8 : 1.5 + Math.pow(Math.random(), 1.5) * 8;
+    const up = (mist ? 1.5 + Math.random() * 5 : high ? 9 + Math.random() * 8 : 3 + Math.random() * 9) * (second ? 0.5 : 1);
+    p.set([Math.cos(a) * rr, Math.sin(a) * rr, 0], i * 3); v.set([Math.cos(a) * out, Math.sin(a) * out, up], i * 3);
+    sd.set([(second ? 1.05 : 0) + Math.random() * (mist ? 0.5 : 0.3), Math.random()], i * 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aVel', new THREE.BufferAttribute(v, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 2));
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms: splashU, transparent: true, depthWrite: false, defines: mist ? { MIST: 1 } : {},
+    vertexShader: `uniform float uS, uPx; attribute vec3 aVel; attribute vec2 aSeed; varying float vA;
+      void main() { float t = uS - aSeed.x;
+      #ifdef MIST
+        float k = (1.0 - exp(-1.6 * t)) / 1.6; vec3 p = position + aVel * k; p.z -= 0.45 * t * t; float size = (0.7 + 1.1 * aSeed.y) * (0.5 + 0.6 * t);
+        vA = t < 0.0 ? 0.0 : 0.34 * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(1.2, 4.2, t));
+      #else
+        float k = (1.0 - exp(-0.35 * t)) / 0.35; vec3 p = position + aVel * k; p.z -= 4.9 * t * t * 0.92; float size = 0.05 + 0.2 * aSeed.y * aSeed.y;
+        vA = t < 0.0 || p.z < -0.1 ? 0.0 : 0.92 * (1.0 - smoothstep(2.4, 3.8, t));
+      #endif
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = vA > 0.0 ? clamp(uPx * 0.65 * size / max(0.6, -mv.z), 1.5, 200.0) : 0.0; }`,
+    fragmentShader: `varying float vA; void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c) * 4.0; if (vA < 0.005 || d > 1.0) discard;
+      #ifdef MIST
+        gl_FragColor = vec4(vec3(0.84, 0.89, 0.93), vA * (1.0 - d) * (1.0 - d));
+      #else
+        gl_FragColor = vec4(mix(vec3(0.97, 0.99, 1.0), vec3(0.66, 0.77, 0.86), d), vA * (1.0 - d * d));
+      #endif
+      }` }));
+  m.frustumCulled = false; m.renderOrder = mist ? -17 : -16; return m;
+}
+const foam = new THREE.Mesh(new THREE.CircleGeometry(26, 64), new THREE.ShaderMaterial({
+  uniforms: { uS: splashU.uS, uMap: seaU.uMap }, transparent: true, depthWrite: false,
+  vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float uS; uniform sampler2D uMap; varying vec2 vP;
+    void main() { float r = length(vP), t = uS;
+      /* (the waves' picture turned several ways and bent by itself: lace, not stripes) */
+      vec2 bend = texture2D(uMap, vP / 17.0 + 0.5).rg - 0.5, q = vP + bend * 3.5;
+      float n = (texture2D(uMap, q / 7.0 + vec2(t * 0.008, 0.0)).b + texture2D(uMap, mat2(-0.42, 0.91, -0.91, -0.42) * q / 5.3 - vec2(0.0, t * 0.012)).b
+               + texture2D(uMap, mat2(-0.65, -0.76, 0.76, -0.65) * q / 3.1 + 0.3).b) / 3.0;
+      float lace = smoothstep(0.45, 0.62, n);
+      float front = 2.5 + 11.0 * (1.0 - exp(-t / 2.2)) + t * 0.5;
+      float ring = exp(-pow((r - front) / (0.5 + t * 0.22), 2.0)) * (1.0 - smoothstep(1.5, 8.0, t));
+      float churn = (1.0 - smoothstep(2.6, 4.0 + 4.0 * (1.0 - exp(-t / 1.5)), r)) * (0.14 + 0.86 * exp(-t / 6.0));
+      float collar = exp(-pow((r - 2.45 - 0.12 * sin(t * 2.3)) / 0.45, 2.0)) * 0.7;
+      float A = clamp(ring * (0.35 + 0.65 * lace) + churn * lace + collar * (0.4 + 0.6 * lace), 0.0, 0.93);
+      if (A < 0.01 || r < 1.6) discard; gl_FragColor = vec4(vec3(0.82, 0.89, 0.93), A); }` }));
+foam.position.z = 0.02; foam.frustumCulled = false; foam.renderOrder = -18;
+splashFx.add(foam, spray(2600, false), spray(150, true));
+function setSplash(t) {
+  const s = t - GETE.splash;
+  splashFx.visible = CH12 && s >= 0;
+  if (!splashFx.visible) return;
+  splashU.uS.value = s; splashU.uPx.value = renderer.getDrawingBufferSize(_v2).y;
+  splashFx.position.copy(sea.position); splashFx.quaternion.copy(sea.quaternion);
+}
+/* the blow in your hands */
+function buzz(k, ms) { const s = renderer.xr.getSession(); if (s) for (const src of s.inputSources) src.gamepad?.hapticActuators?.[0]?.pulse?.(k, ms)?.catch?.(() => {}); }
 
 /* ---------------------------------------------------------------- outside view, hands (as in launch.js) */
 const _h1 = new THREE.Vector3(), _h2 = new THREE.Vector3(), _up = new THREE.Vector3(), _tg = new THREE.Vector3();
@@ -420,7 +579,7 @@ function render() {
   const nearest = Math.min(w.alt, w.dMoon - R_MOON), farthest = Math.max(w.alt + 2 * RE, w.dMoon + R_MOON);
   show(false, true, false); setPlanes(Math.max(20, Math.min(nearest * 0.2, OUT.on ? 2000 : 1e9)), Math.max(6e7, farthest * 1.5)); renderer.render(scene, camera);
   renderer.clearDepth();
-  show(false, false, true); setPlanes(0.5, 80000); renderer.render(scene, camera);
+  show(false, false, true); setPlanes(0.5, sea.visible ? 260000 : 80000); renderer.render(scene, camera);
   renderer.clearDepth();
   show(true, false, false); setPlanes(0.02, 12); renderer.render(scene, camera);
   const veilK = Math.max(FADE.k, GREY);
@@ -468,8 +627,10 @@ function frame(now) {
   vehicle.update(-1e9, OUT.on ? 'outside' : 'inside', { alt: w.alt, up: w.up });
   vehicle.space(td);                                   /* again: update() resets the launch configuration */
   vehicle.lm.visible = false;
-  /* the Service Module is gone after the casting off: the Command Module alone */
-  { const gone = S.t >= GETE.sep; for (const c of vehicle.parts.csm.children) if (c !== vehicle.parts.cm) c.visible = c.visible && !gone; }
+  /* the Service Module after the casting off: drifting away; the shield charring in the fire */
+  setSM(S.t);
+  scrapU.uPx.value = renderer.getDrawingBufferSize(_v2).y;
+  vehicle.setChar(Math.min(1, Math.max(0, (S.t - GETE.ei - 30) / 150)));
   /* the fire: how hot, which way it streams (towards the nose, in the capsule's frame: the shell and the sparks are
    * the vehicle's children); its light in the cabin; the cabin warming */
   { const h = S.t < GETE.drogue ? w.heat : 0, on = h > 0.004;
@@ -483,6 +644,7 @@ function frame(now) {
     S.temp += (want - S.temp) * Math.min(1, dt * S.warp * 0.05); }
   setChutes(S.t);
   setSea(w, now);
+  setSplash(S.t);
   /* your sight under the load: it greys in from the edges above four g (the veil, a little) */
   GREY = OUT.on ? 0 : Math.max(0, Math.min(0.42, (w.g - 4) * 0.16));
   /* what happens, said once each */
@@ -511,7 +673,7 @@ function frame(now) {
       if (S.t > GETE.main + 12) cue('three');
       if (S.t > GETE.main + 30) cue('recovery');
       if (w.alt < 300 && S.t < GETE.splash) cue('brace');
-      if (prevT < GETE.splash && S.t >= GETE.splash) { cue('splash'); sound.thump(1, 0.7, 200); splashT = now; }
+      if (prevT < GETE.splash && S.t >= GETE.splash) { cue('splash'); sound.thump(1, 0.7, 200); sound.splash(); buzz(1, 450); splashT = now; }
       if (S.t > GETE.splash + 8) cue('stable');
       if (S.t > GETE.splash + 22) cue('home');
     }
@@ -542,6 +704,7 @@ function frame(now) {
     lastDsky = now;
   }
   if (radio && S.running) radio.update(S.t, S.warp);
+  if (radio) radio.pump(S.warp);
   if (chat) chat.update(dt, { crew: ['CMP', 'LMP'], where: ['any', 'space', 'earth'], quiet: false });
   updateOutside(dt);
   updateHands(dt);
@@ -564,7 +727,7 @@ function frame(now) {
 async function startSound() {
   const ctx = sound.init();
   if (ctx) sound.setLevels({ voices: settings.get('voices'), sound: settings.get('sound') });
-  if (ctx && !radio) radio = await makeRadio(ctx, sound.voice, new URL('../assets/script/' + (CH12 ? 'splash' : 'entry') + '.json', import.meta.url).href);
+  if (ctx && !radio) radio = await makeRadio(ctx, sound.voice, new URL('../assets/script/' + (CH12 ? 'splash' : 'entry') + '.json', import.meta.url).href, { oneAtATime: true });
   if (ctx && !chat) chat = await makeChatter(ctx, sound.voice);
 }
 function readOptions() {
@@ -596,7 +759,8 @@ if (Q.has('shot')) document.body.classList.add('invr');
 
 (async () => {
   { const s0 = ascentState(-60); fromNoseHead(V(s0.nose), V(s0.head), attPad); }
-  vehicle.group.add(fire, sparks, chutes); outside.near.add(sea); cabin.group.add(fireLight, fireLight2);
+  aimSM();
+  vehicle.group.add(fire, sparks, chutes); outside.near.add(sea, splashFx); cabin.group.add(fireLight, fireLight2);
   if (Q.has('out')) { OUT.want = OUT.on = true; if (Q.has('od')) OUT.dist = num('od', 22); if (Q.has('oa')) OUT.az = num('oa', 0); if (Q.has('oe')) OUT.el = num('oe', 0); }
   if (Q.has('cheat')) cabin.setCheat(true);
   w = where(S.t);
@@ -608,5 +772,8 @@ if (Q.has('shot')) document.body.classList.add('invr');
   if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok && $('vr')) { $('vr').disabled = false; $('vr').textContent = 'Enter VR'; } });
 })().catch(e => { console.error(e); if ($('err')) $('err').textContent = 'Could not start: ' + e.message; });
 
-window.__entry = { S, OUT, START, END, GETE, CH12, FLIGHT, fire, sparks, fireU, fireLight, chutes, drogues, mains, sea, seaU, renderer, camera, rig, head, cabin, outside, vehicle, hands, SEAT, afterFrame: null, setTime, get radio() { return radio; }, where, FADE, att, blackout,
+window.__entry = { S, OUT, START, END, GETE, CH12, FLIGHT, splashFx, splashU, smGroup, smGone,
+  /* where the Service Module is, seen from your eye: yaw and pitch (degrees, as ?yaw= &pitch=) and metres */
+  smSeen() { const v = vehicle.SM_MID.clone().applyMatrix4(smGroup.matrixWorld), e = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld), d = v.sub(e), m = d.length(); d.normalize().applyQuaternion(rig.quaternion.clone().invert());
+    return { yaw: +(Math.atan2(-d.x, -d.z) * 57.2958).toFixed(1), pitch: +(Math.asin(d.y) * 57.2958).toFixed(1), m: +m.toFixed(0), shown: smGroup.visible }; }, fire, sparks, fireU, fireLight, chutes, drogues, mains, sea, seaU, renderer, camera, rig, head, cabin, outside, vehicle, hands, SEAT, afterFrame: null, setTime, get radio() { return radio; }, where, FADE, att, blackout,
   get w() { return w; }, get grey() { return GREY; }, ctl, wrist, toast, badge, clock, get chat() { return chat; }, floaters, settings, info };
