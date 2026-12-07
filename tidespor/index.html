@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<title>Tidespor and Tidemix</title>
+<title>Tidespor, Tidemix and Tidesnip</title>
 <link rel="icon" href="tidespor.png">
 <style>
-  :root { color-scheme: dark; --bg: #121417; --panel: #1b1f24; --line: #2a3038; --text: #e8eaed; --dim: #9aa3ad; --spor: #f59e1b; --mix: #3aa9e0; }
+  :root { color-scheme: dark; --bg: #121417; --panel: #1b1f24; --line: #2a3038; --text: #e8eaed; --dim: #9aa3ad; --spor: #f59e1b; --mix: #3aa9e0; --snip: #3ccf6e; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
-  main { max-width: 980px; margin: 0 auto; padding: 48px 24px 64px; }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 24px 64px; }
   h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: 0.01em; }
   .lead { margin: 0 0 32px; color: var(--dim); max-width: 720px; }
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 36px; }
-  @media (max-width: 760px) { .pair { grid-template-columns: 1fr; } }
+  .pair { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 36px; }
+  @media (max-width: 900px) { .pair { grid-template-columns: 1fr; } }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
   .card.spor { border-top: 3px solid var(--spor); }
   .card.mix { border-top: 3px solid var(--mix); }
+  .card.snip { border-top: 3px solid var(--snip); }
   .card header { display: flex; align-items: center; gap: 16px; }
   .card header img { width: 72px; height: 72px; border-radius: 16px; }
   .card h2 { margin: 0; font-size: 24px; }
@@ -30,6 +31,7 @@
   .btn { display: inline-block; padding: 12px 20px; border-radius: 8px; color: #111; font-weight: 700; text-decoration: none; text-align: center; }
   .spor .btn { background: var(--spor); }
   .mix .btn { background: var(--mix); }
+  .snip .btn { background: var(--snip); }
   .btn:hover { filter: brightness(1.08); }
   .meta { color: var(--dim); font-size: 13px; }
   .meta code { font-size: 11px; word-break: break-all; }
@@ -47,14 +49,14 @@
 </head>
 <body>
 <main>
-  <h1>Tidespor and Tidemix</h1>
-  <p class="lead">Two programs for the band's music. Tidespor is the DAW you record, edit and mix in, on Windows. Tidemix is the DAW viewer: it opens in the browser, anywhere, for listening to a mix, balancing it and leaving comments. They already work together, and they will grow closer. Both are works in progress.</p>
+  <h1>Tidespor, Tidemix and Tidesnip</h1>
+  <p class="lead">Three programs for the band's music. Tidespor is the DAW you record, edit and mix in, on Windows. Tidemix is the DAW viewer: it opens in the browser, anywhere, for listening to a mix, balancing it and leaving comments. They already work together, and they will grow closer. Tidesnip is the small audio editor beside them, in the browser too: cut, trim, fade, convert a file. All are works in progress.</p>
 
   <div class="pair">
     <section class="card spor">
       <header>
         <img src="tidespor.png" alt="">
-        <div><h2>Tidespor 0.2.12</h2><p class="role">The DAW · Windows 10 or 11, 64-bit</p></div>
+        <div><h2>Tidespor 0.2.20</h2><p class="role">The DAW · Windows 10 or 11, 64-bit</p></div>
       </header>
       <p>Record the band, edit, comp, warp and align the takes, and mix with Mixalot and your own VST3 plugins.</p>
       <ul class="grow">
@@ -63,8 +65,8 @@
         <li>Mixalot on every track, group and the master</li>
         <li>Export the mix, stems, or a folder for Tidemix</li>
       </ul>
-      <a class="btn" href="https://github.com/peterboggild/BrokildApps/releases/download/tidespor/Tidespor-Setup-0.2.12.exe">Download Tidespor-Setup-0.2.12.exe</a>
-      <div class="meta">6.5 MB · SHA-256 <code>746eacc4cb3931f7b24330db6e042531751bb9297d4732cf9817415e3faed087</code></div>
+      <a class="btn" href="https://github.com/peterboggild/BrokildApps/releases/download/tidespor/Tidespor-Setup-0.2.20.exe">Download Tidespor-Setup-0.2.20.exe</a>
+      <div class="meta">6.5 MB · SHA-256 <code>f23044a62233562ba424589755d11fd1b112a6787086ad3839bc4a2e8c6472b7</code></div>
     </section>
 
     <section class="card mix">
@@ -82,6 +84,22 @@
       <a class="btn" href="https://peterboggild.github.io/BrokildApps/tidejord-mix-audition/">Open Tidemix</a>
       <div class="meta">Its own page stays where it is: <a href="https://peterboggild.github.io/BrokildApps/tidejord-mix-audition/" style="color:var(--dim)">tidejord-mix-audition</a></div>
     </section>
+
+    <section class="card snip">
+      <header>
+        <img src="tidesnip.png" alt="">
+        <div><h2>Tidesnip</h2><p class="role">The audio editor · in the browser</p></div>
+      </header>
+      <p>A small, fast editor for one file at a time: drop in a WAV, MP3 or FLAC, select, cut, and save. Nothing is uploaded.</p>
+      <ul class="grow">
+        <li>Cut, copy, paste, trim, fades, gain, normalise, undo</li>
+        <li>Resample and save as 16, 24 or 32-bit WAV, or MP3</li>
+        <li>Split stereo into two mono files, or merge two into stereo</li>
+        <li>Install it (Edge or Chrome) to open audio files by double-clicking</li>
+      </ul>
+      <a class="btn" href="https://peterboggild.github.io/BrokildApps/tidesnip/">Open Tidesnip</a>
+      <div class="meta">Press <kbd>?</kbd> in it for the shortcuts</div>
+    </section>
   </div>
 
   <h2 class="sec">How they work together today</h2>
@@ -95,13 +113,14 @@
   <h2 class="sec">Where this is going</h2>
   <p>Tidemix is to become Tidespor's viewer: reading Tidespor's songs directly, with the same built-in effects and automation, so a mix made in Tidespor plays the same in a browser anywhere. That comes later; for now the two are shown side by side, as the export already joins them.</p>
 
-  <h2 class="sec">New in Tidespor 0.2.12</h2>
+  <h2 class="sec">New in Tidespor 0.2.20</h2>
   <ul class="plain">
-    <li><strong>Several clips at once:</strong> Ctrl+click clips to select them (Ctrl+click again takes one out, Esc lets go). Drag one to move them all; Ctrl+C / Ctrl+V, Ctrl+D, Delete and Ctrl+E act on all of them; the clip editor's gain, fades and tune go to every selected clip.</li>
-    <li><strong>Sharper waveforms</strong> in the clip editor, the comp and Align together, down to single waves when zoomed in.</li>
-    <li><strong>Warping heard at once:</strong> a moved marker plays straight away from the playhead.</li>
-    <li><strong>Align together:</strong> warp markers on every lane (double-click adds or removes, drag moves); each lane aligns to the grid or to any other lane.</li>
-    <li>The song menu's <strong>Export</strong> is a submenu, like Import.</li>
+    <li><strong>A tuner, and each track's tuning:</strong> right-click a guitar or bass track ▸ Tuner and tuning…: the note on its input against the strings of its tuning (standard, drop, baritone, 7 and 8 strings, 4 to 6-string bass, or your own).</li>
+    <li><strong>Lyrics and a prompter</strong> (switched on in Settings ▸ Editing; off, none of it shows): the words on a lane under the singer's track, timed by tapping Enter as each line starts; in vocal mode the line being sung, large, with the next under it. Written beside the song as plain text and .lrc.</li>
+    <li><strong>Vocal recording mode</strong> (VOCAL in the top bar): the singer hears the voice through its own channel at once, the backing frozen and the buffer lowered (you choose it, 64 samples among the choices), all put back after.</li>
+    <li><strong>Headphone mixes:</strong> two, each on its own outputs at its own volume, with "more me" and the click at its own level.</li>
+    <li><strong>Takes placed to the sample</strong> by the driver's latency; an optional delay test with a cable for drivers that report it wrong.</li>
+    <li>The samplers' start and end on a waveform.</li>
   </ul>
 
   <h2 class="sec">Installing Tidespor on a laptop</h2>
@@ -122,7 +141,7 @@
   </ul>
 
   <p class="note">This page is not linked from the rest of the site.</p>
-  <footer>Tidespor and Tidemix · Brokild · 6 December 2026</footer>
+  <footer>Tidespor, Tidemix and Tidesnip · Brokild · 7 December 2026</footer>
 </main>
 </body>
 </html>
