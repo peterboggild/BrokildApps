@@ -8,12 +8,13 @@
 nav{position:fixed;top:0;bottom:0;left:0;width:270px;overflow:auto;padding:18px 12px;background:var(--panel);border-right:1px solid var(--line)}
 nav h1{font-size:18px;margin:0 8px 12px}nav a{display:block;color:var(--dim);text-decoration:none;padding:2px 8px;border-radius:5px}
 nav a.l1{color:var(--text);font-weight:600;margin-top:8px}nav a.l2{padding-left:20px;font-size:13px}nav a:hover{background:var(--raised)}
-main{margin-left:270px;padding:12px 40px 80px;max-width:900px}
+main{margin-left:270px;padding:12px 40px 80px;max-width:1240px}main :is(p,ul,ol,table,h1,h2,h3,.provisional,.note){max-width:780px}
 h1{font-size:26px;margin:34px 0 8px}h2{font-size:19px;margin:24px 0 6px}h3{font-size:15px;margin:18px 0 4px}
 kbd{font:inherit;font-size:.9em;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:var(--raised);white-space:nowrap}
 table{border-collapse:collapse;width:100%;margin:8px 0;font-size:13.5px}td,th{text-align:left;vertical-align:top;padding:4px 8px;border-bottom:1px solid var(--line)}th{color:var(--dim)}
 a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;background:var(--raised);border-radius:0 6px 6px 0}
 .provisional{border-left:3px solid var(--warn);color:var(--dim)}.note{border-left:3px solid var(--accent)}
+figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--line);border-radius:6px;display:block}figcaption{color:var(--dim);font-size:13px;margin-top:4px}
 @media(max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:12px 18px}}
 </style></head>
 <body><nav><h1>Tidespor manual</h1>
@@ -121,7 +122,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>Tidespor is a recording program for Windows, made for recording a band's songs and finishing them: record, comp, edit, mix, and send the song to the band in Tidemix. This manual is for Tidespor 0.2.26.</p>
+<p>Tidespor is a recording program for Windows, made for recording a band's songs and finishing them: record, comp, edit, mix, and send the song to the band in Tidemix. This manual is for Tidespor 0.2.27.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -155,23 +156,21 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <h1 id="the-window">The window</h1>
 <div data-block>
 <p>From top to bottom: the <strong>top bar</strong>, the <strong>tracks</strong> (headers on the left, the timeline on the right, the ruler above), and the <strong>bottom panel</strong>. The <strong>browser</strong> of instruments and effects docks on the left (<kbd>B</kbd> shows or folds it).</p>
+<figure class="shot"><a href="shots/window.jpg" target="_blank"><img src="shots/window.jpg" alt="1 the top bar · 2 the browser · 3 the track headers · 4 the ruler · 5 the timeline · 6 the bottom panel, here with the selected track's clip and effects" loading="lazy"></a><figcaption>1 the top bar · 2 the browser · 3 the track headers · 4 the ruler · 5 the timeline · 6 the bottom panel, here with the selected track's clip and effects</figcaption></figure>
 </div>
 <h2 id="the-top-bar">The top bar</h2>
 <div data-block>
-<p>From the left: the song's name (click it for the song menu: new, open, save, import, export), the transport (to start, play, record, loop), BYPASS, MONITOR, HP (headphone mixes), VOCAL (vocal mode), P (punch), write automation, the metronome with its level and count-in, the beat lights and the position, the tempo and time signature, undo and redo, and at the right the manual (?) and the settings (gear). Rest the mouse on any of them for what it does. The <a href="#top-bar-controls">top bar's reference</a> lists them all.</p>
+<figure class="shot"><a href="shots/topbar.jpg" target="_blank"><img src="shots/topbar.jpg" alt="1 the song's name: click it for the song menu · 2 to start, play, record, loop · 3 BYPASS · 4 MONITOR · 5 headphone mixes · 6 vocal mode · 7 punch · 8 write automation · 9 the beat lights, with the position beside them · 10 the metronome, its level and the count-in · 11 the tempo and time signature · 12 this manual · 13 the settings" loading="lazy"></a><figcaption>1 the song's name: click it for the song menu · 2 to start, play, record, loop · 3 BYPASS · 4 MONITOR · 5 headphone mixes · 6 vocal mode · 7 punch · 8 write automation · 9 the beat lights, with the position beside them · 10 the metronome, its level and the count-in · 11 the tempo and time signature · 12 this manual · 13 the settings</figcaption></figure>
+<p>Rest the mouse on any control for what it does. The <a href="#top-bar-controls">top bar's reference</a> lists them all.</p>
 <p>A chip appears in the top bar only when there is something to say: a number of dropouts, a CPU load over 80 %, <strong>Disk too slow</strong> while recording, or how many tracks are soloed. Click it to clear it (for solo: to clear every solo).</p>
 </div>
 <h2 id="the-track-list">The track list</h2>
 <div data-block>
 <p>Each track has a header and a row in the timeline. Tracks sit in <strong>groups</strong> (Drums, Guitars, Bass, Vocals, Synths, and groups inside groups), each group with a row of its own. At the bottom: the returns and the master.</p>
 <p>A track's header, folded (as tracks start):</p>
-<ul>
-<li>the name, coloured by its group or its own colour;</li>
-<li>the takes button (▸ and the number of takes), when it has takes;</li>
-<li><strong>M</strong> mute, <strong>S</strong> solo, <strong>●</strong> arm for recording, <strong>A</strong> automation lane;</li>
-<li>the level bar and the pan.</li>
-</ul>
-<p>Double-click a header to <strong>open</strong> the track: it gets taller, and shows its input and monitoring (an audio track), its transposing (a MIDI track), a line about what is on it, and a small send fader per return. Double-click again to fold it.</p>
+<figure class="shot"><a href="shots/trackheader.jpg" target="_blank"><img src="shots/trackheader.jpg" alt="1 the name, in its group's colour · 2 mute · 3 solo · 4 arm for recording · 5 automation lane · 6 level · 7 pan. A track with takes also has the takes button (▸ and the number of takes)." loading="lazy"></a><figcaption>1 the name, in its group's colour · 2 mute · 3 solo · 4 arm for recording · 5 automation lane · 6 level · 7 pan. A track with takes also has the takes button (▸ and the number of takes).</figcaption></figure>
+<p>Double-click a header to <strong>open</strong> the track. Double-click again to fold it.</p>
+<figure class="shot"><a href="shots/trackopen.jpg" target="_blank"><img src="shots/trackopen.jpg" alt="An open audio track: 1 its input · 2 monitoring (Auto, In, Off) · 3 what is on it · 4 a send fader per return (Massive, Room, Spring, Delay). An open MIDI track shows its transposing instead of the input." loading="lazy"></a><figcaption>An open audio track: 1 its input · 2 monitoring (Auto, In, Off) · 3 what is on it · 4 a send fader per return (Massive, Room, Spring, Delay). An open MIDI track shows its transposing instead of the input.</figcaption></figure>
 <p>Click a header to select the track; <kbd>↑</kbd> and <kbd>↓</kbd> select the one above or below. <kbd>Ctrl+click</kbd> and <kbd>Shift+click</kbd> on names select several tracks, which have a menu of their own (align, group, link, delete).</p>
 </div>
 <h2 id="the-timeline">The timeline</h2>
@@ -188,6 +187,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <div data-block>
 <p>The bottom panel shows the selected channel: on the left its <strong>editor</strong> (a clip's waveform, a MIDI clip's piano roll, a recording's takes, or the mixer for a group, a return or the master), on the right its <strong>effects</strong>. Drag the line between them to give either more room.</p>
 <p>Closed, the panel is a strip along the bottom with the selected track's effects in a row: switch one on or off with ⏻, click one to open it, drag along to reorder, drop effects from the browser onto it. Double-click the strip, or click the arrow at its end, to open the panel.</p>
+<figure class="shot"><a href="shots/strip.jpg" target="_blank"><img src="shots/strip.jpg" alt="The strip, with the selected track's effects" loading="lazy"></a><figcaption>The strip, with the selected track's effects</figcaption></figure>
 <ul>
 <li><kbd>1</kbd> closes the panel to its strip (<kbd>Esc</kbd> too).</li>
 <li><kbd>2</kbd> opens it with the whole mixer.</li>
@@ -227,6 +227,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li><strong>Save as…</strong> makes a copy, which is then the song you work on. The recordings are not copied a second time on the same disk (both folders share them, taking no extra space), yet each folder is complete on its own.</li>
 <li><strong>Rename…</strong> changes the song's name in Tidespor. Its folder and song file keep the name they had.</li>
 </ul>
+<figure class="shot"><a href="shots/songmenu.jpg" target="_blank"><img src="shots/songmenu.jpg" alt="The song menu: click the song's name at the left of the top bar" loading="lazy"></a><figcaption>The song menu: click the song's name at the left of the top bar</figcaption></figure>
 <p>The last song you worked on opens when Tidespor starts.</p>
 </div>
 <h2 id="versions">Versions</h2>
@@ -262,6 +263,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <tr><td>Sample rate</td><td>48 kHz, unless the song needs another. A song keeps its own rate; files brought in are converted to it.</td></tr>
 <tr><td>Buffer size</td><td>128 samples is a good start. Smaller gives less delay but a heavier load; larger is safer when the song has many plugins.</td></tr>
 </tbody></table>
+<figure class="shot"><a href="shots/audiosettings.jpg" target="_blank"><img src="shots/audiosettings.jpg" alt="Settings → Audio &amp; MIDI" loading="lazy"></a><figcaption>Settings → Audio &amp; MIDI</figcaption></figure>
 <p><strong>Test tone</strong> plays a short beep on the chosen outputs. <strong>Driver's own panel</strong> opens the ASIO driver's settings window, where some interfaces set the buffer. The device is remembered for the next start.</p>
 <p>MIDI keyboards need no setting: every one connected is listened to, and plays the selected MIDI track.</p>
 </div>
@@ -284,6 +286,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <h2 id="headphone-mixes">Headphone mixes</h2>
 <div data-block>
 <p><strong>HP</strong> in the top bar sets up to two headphone mixes, each on an output pair of its own:</p>
+<figure class="shot"><a href="shots/headphones.jpg" target="_blank"><img src="shots/headphones.jpg" alt="The headphone mixes (HP)" loading="lazy"></a><figcaption>The headphone mixes (HP)</figcaption></figure>
 <ul>
 <li><strong>Volume</strong>: the whole headphone mix.</li>
 <li><strong>More me</strong>: turns up the track being recorded, in these headphones only.</li>
@@ -377,6 +380,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li><strong>Direct and dry</strong>: the input as it comes, at once.</li>
 <li><strong>Through the mix</strong>: through the groups and the master too, as in playback. Accurate, but it waits for every plugin's delay (a look-ahead limiter on the master, for example).</li>
 </ul>
+<figure class="shot"><a href="shots/monitormenu.jpg" target="_blank"><img src="shots/monitormenu.jpg" alt="Right-click MONITOR for the three ways" loading="lazy"></a><figcaption>Right-click MONITOR for the three ways</figcaption></figure>
 <p>For a singer, <a href="#vocal-mode">vocal mode</a> goes further.</p>
 </div>
 <h2 id="recording-2">Recording</h2>
@@ -407,6 +411,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li><strong>possible dropout</strong> (a yellow line): the sound card had to wait, so a click may be heard there;</li>
 <li><strong>clipping</strong> (bands at the top and bottom): the input reached full scale.</li>
 </ul>
+<figure class="shot"><a href="shots/marks.jpg" target="_blank"><img src="shots/marks.jpg" alt="A take with 1 audio lost to the disk · 2 a possible dropout · 3 clipping" loading="lazy"></a><figcaption>A take with 1 audio lost to the disk · 2 a possible dropout · 3 clipping</figcaption></figure>
 <p>After Stop, Tidespor says what was marked. Press <kbd>N</kbd> to jump to the next mark and hear it from a second before (<kbd>Shift+N</kbd>: the previous one). Clear the marks from the clip's menu, or for a track's takes from the track's menu, once you have listened. Undo brings them back.</p>
 <p class="provisional"><strong>Provisional:</strong> the message after Stop is shown on the measuring bar only (see the findings list); the marks themselves are always drawn.</p>
 </div>
@@ -429,6 +434,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li>With <strong>Freeze the backing and lower the buffer</strong> ticked, the whole song except the armed tracks is rendered to one file, so no plugin runs while you record, and the sound card's buffer is lowered (the smallest it offers from 32 samples, or the size you choose). This takes a moment. If you change the song afterwards, the panel says so: <em>Freeze again</em>.</li>
 <li>The panel shows how late the singer hears the voice, in milliseconds. Under about 5 ms feels immediate.</li>
 </ul>
+<figure class="shot"><a href="shots/vocal.jpg" target="_blank"><img src="shots/vocal.jpg" alt="The VOCAL panel" loading="lazy"></a><figcaption>The VOCAL panel</figcaption></figure>
 <p>The recording is always the raw voice, dry. Arm the vocal track and set its monitoring to Auto or In (see <a href="#hearing-yourself">Hearing yourself</a>).</p>
 <p>Turn vocal mode off and everything comes back as it was: the plugins, the buffer, and the delay compensation.</p>
 <p><strong>More me</strong> in the headphone mixes (HP) turns up the voice in one pair of headphones only (see <a href="#headphone-mixes">Headphone mixes</a>).</p>
@@ -457,6 +463,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 </div>
 <h2 id="building-the-comp">Building the comp</h2>
 <div data-block>
+<figure class="shot"><a href="shots/takes.jpg" target="_blank"><img src="shots/takes.jpg" alt="1 the takes button: three takes, opened · 2 a stretch of Take 2 selected; Enter puts it in the main lane" loading="lazy"></a><figcaption>1 the takes button: three takes, opened · 2 a stretch of Take 2 selected; Enter puts it in the main lane</figcaption></figure>
 <ol>
 <li>Drag across the part you want in one take lane.</li>
 <li>Press <kbd>Enter</kbd>. That stretch goes into the main lane, with a short crossfade at each end.</li>
@@ -497,6 +504,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li><strong>Fade</strong>: rest the mouse on a clip and a small square shows at each top corner. Drag it inwards for a fade in or out. The fade's shape (straight, equal power, slow, fast, S-curve) is chosen in the clip editor.</li>
 <li><strong>Nudge</strong> the selected clips with <kbd>←</kbd> and <kbd>→</kbd> by one step of the grid you see, or 10 ms with <kbd>Alt+←</kbd> and <kbd>Alt+→</kbd>.</li>
 </ul>
+<figure class="shot"><a href="shots/fades.jpg" target="_blank"><img src="shots/fades.jpg" alt="A fade in: drag the small square at the clip's top corner" loading="lazy"></a><figcaption>A fade in: drag the small square at the clip's top corner</figcaption></figure>
 <p>Every clip edge gets a very short fade (5 ms) by itself, so a cut never clicks. Where two clips meet, they cross over: a recording split in two plays exactly as it did before the split.</p>
 </div>
 <h2 id="cut-copy-paste">Cut, copy, paste</h2>
@@ -519,6 +527,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li><strong>Fades</strong>: their lengths and shapes. <em>Equal power</em> suits a crossfade between different sounds; <em>slow</em> starts gently; <em>fast</em> rises quickly; <em>S-curve</em> does both.</li>
 <li><strong>Pitch and time</strong>: transpose and fine tune, warp markers and quantize (see <a href="#timing-and-pitch">Timing and pitch</a>).</li>
 </ul>
+<figure class="shot"><a href="shots/clipeditor.jpg" target="_blank"><img src="shots/clipeditor.jpg" alt="The clip editor: 1 gain and fade lengths · 2 fade shapes · 3 transpose and fine tune · 4 how closely note starts are looked for (Hits)" loading="lazy"></a><figcaption>The clip editor: 1 gain and fade lengths · 2 fade shapes · 3 transpose and fine tune · 4 how closely note starts are looked for (Hits)</figcaption></figure>
 <p>With several clips selected, gain, fades and tune go to all of them.</p>
 </div>
 <h2 id="parts">Parts</h2>
@@ -530,6 +539,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li><kbd>L</kbd> loops the part under the playhead (or the selected range).</li>
 <li><kbd>P</kbd> shows the parts down through all the tracks: a faint band and a clear line at each start, to edit by.</li>
 </ul>
+<figure class="shot"><a href="shots/ruler.jpg" target="_blank"><img src="shots/ruler.jpg" alt="1 the parts · 2 the loop brace, lit over the loop (here Verse 1) · 3 the bar numbers and time signatures. With P the parts are marked down the tracks." loading="lazy"></a><figcaption>1 the parts · 2 the loop brace, lit over the loop (here Verse 1) · 3 the bar numbers and time signatures. With P the parts are marked down the tracks.</figcaption></figure>
 </div>
 <h2 id="the-loop">The loop</h2>
 <div data-block>
@@ -562,6 +572,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li><strong>Drag</strong> a marker to move that moment; the audio around it stretches. It snaps to quarter beats (<kbd>Alt</kbd>: freely). The attack of each note is protected, so drums keep their punch.</li>
 <li><kbd>Q</kbd> <strong>quantizes</strong>: pulls the note starts onto the grid. <kbd>Backspace</kbd> removes all markers.</li>
 </ol>
+<figure class="shot"><a href="shots/warp.jpg" target="_blank"><img src="shots/warp.jpg" alt="Warp markers on a clip: one moved, the audio around it stretched" loading="lazy"></a><figcaption>Warp markers on a clip: one moved, the audio around it stretched</figcaption></figure>
 <p>The stretch is shown in colour: green where the audio is changed by less than 5 %, yellow up to 15 %, red beyond. You hear a change at once while the best-quality stretch is worked out in the background.</p>
 <p>The clip editor (double-click the clip) does the same, larger and more precisely, with a <strong>Hits</strong> slider: how closely note starts are looked for (more finds softer and closer hits; the clip's loudness does not matter).</p>
 <p>On <a href="#linked-tracks">linked tracks</a> the markers are shared: move one on the kick and every mic of the kit moves with it, stretched as one, so the kit stays tight.</p>
@@ -574,6 +585,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <h2 id="align-together">Align together</h2>
 <div data-block>
 <p>To line up several takes of the same part, for example double-tracked guitars or a bass against the kick: select up to three audio tracks (<kbd>Ctrl+click</kbd> their names), right-click → <strong>Align together</strong>. They are stacked on one timeline in the bottom panel, the first one picked as the <strong>reference</strong>. Its hits are drawn as lines through the others, and each hit shows how far it is from the reference (or the grid) in milliseconds.</p>
+<figure class="shot"><a href="shots/align.jpg" target="_blank"><img src="shots/align.jpg" alt="Align together: the kick as the reference, the snare aligned to it" loading="lazy"></a><figcaption>Align together: the kick as the reference, the snare aligned to it</figcaption></figure>
 <p>Per lane:</p>
 <ul>
 <li><strong>Quantize</strong> to the reference or the grid, with a <strong>Strength</strong> (100 % exactly onto it, less to tighten it only part of the way). <em>As recorded</em> undoes it.</li>
@@ -612,6 +624,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <h2 id="the-piano-roll">The piano roll</h2>
 <div data-block>
 <p>Double-click a MIDI clip to open it in the piano roll at the bottom.</p>
+<figure class="shot"><a href="shots/pianoroll.jpg" target="_blank"><img src="shots/pianoroll.jpg" alt="The piano roll" loading="lazy"></a><figcaption>The piano roll</figcaption></figure>
 <ul>
 <li><strong>Double-click</strong> for a note one grid step long; drag a note to move it, its end to lengthen it. <kbd>Delete</kbd> removes the selected notes; <kbd>Ctrl+C</kbd>, <kbd>Ctrl+V</kbd>, <kbd>Ctrl+D</kbd> copy, paste and duplicate them; the arrow keys move them.</li>
 <li><strong>Velocity</strong>: the lane under the notes.</li>
@@ -649,6 +662,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 </div>
 <h2 id="working-with-an-effect">Working with an effect</h2>
 <div data-block>
+<figure class="shot"><a href="shots/effects.jpg" target="_blank"><img src="shots/effects.jpg" alt="The effects of the selected track, beside the browser: 1 on/off · 2 the effect's name (right-click it for its menu) · 3 move, fold, remove" loading="lazy"></a><figcaption>The effects of the selected track, beside the browser: 1 on/off · 2 the effect's name (right-click it for its menu) · 3 move, fold, remove</figcaption></figure>
 <p>An effect's header has its on/off switch (⏻), its name, and buttons to move it, fold it to a narrow strip, and remove it. Double-click the header to fold or open it. A VST3 plugin has <strong>Open window</strong> for its own window, which opens where you left it last time (and at its size, if it can be resized).</p>
 <p>Right-click the header for: on/off, its window, copy, paste after it, duplicate, earlier and later in the chain, remove, and <strong>presets</strong>: <em>Save preset…</em> keeps Tidespor's own effect's settings for any song, <em>Load</em> lists them. A VST3 plugin keeps its presets in its own window.</p>
 <p>Right-click a knob of Tidespor's own effects to show its automation, or add a first point at the playhead. An automated knob shows a dot.</p>
@@ -674,6 +688,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <h2 id="vst3-plugins">VST3 plugins</h2>
 <div data-block>
 <p>Tidespor uses only the plugins you choose: <strong>My plugins</strong>. <em>Settings → Plugins</em> lists every VST3 plugin found on the PC, by maker or by kind. Tick a whole family or single plugins. Only ticked plugins show in the browser and load in songs, so a stray plugin can never slow down or crash a session.</p>
+<figure class="shot"><a href="shots/pluginsettings.jpg" target="_blank"><img src="shots/pluginsettings.jpg" alt="Settings → Plugins: tick the plugins you want" loading="lazy"></a><figcaption>Settings → Plugins: tick the plugins you want</figcaption></figure>
 <p>Plugins are tried out in a separate process when they are found. One that crashes, or hangs for three minutes, is marked bad and left out.</p>
 <p>A plugin's settings are saved in the song (in its <code>plugins</code> folder). If a song is opened on a PC without the plugin, its settings are kept untouched and a placeholder stands in its place (see <a href="#moving-a-song-to-another-pc">Moving a song to another PC</a>).</p>
 <p class="provisional"><strong>Provisional:</strong> VST3 hosting has been tried with only a few plugins so far.</p>
@@ -703,6 +718,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li><strong>M</strong>, <strong>S</strong>, and <strong>Ø</strong> (polarity, on audio tracks);</li>
 <li>the <strong>MX</strong> chip: the channel's Mixalot (see <a href="#mixalot">Mixalot</a>).</li>
 </ul>
+<figure class="shot"><a href="shots/mixer.jpg" target="_blank"><img src="shots/mixer.jpg" alt="The mixer (2): 1 fader and meter · 2 pan · 3 mute, solo, polarity · 4 the Mixalot (MX). Between them, a small send per return (M R S D)." loading="lazy"></a><figcaption>The mixer (<kbd>2</kbd>): 1 fader and meter · 2 pan · 3 mute, solo, polarity · 4 the Mixalot (MX). Between them, a small send per return (M R S D).</figcaption></figure>
 <p>The mouse wheel moves a fader or slider under the mouse. Right-click a fader, pan or send to show its automation lane, add a first point, or reset it. A track's header has the same level bar and pan, and its send faders when the track is open.</p>
 </div>
 <h2 id="groups-returns-and-the-master">Groups, returns and the master</h2>
@@ -726,6 +742,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li><strong>Change an automated control</strong>: move it, and its whole curve moves with it (or only the selected time range). There is no separate "override" state to forget.</li>
 <li>A lane's row has <strong>On/Off</strong> (off: the control plays its own value) and <strong>Clear</strong> (the whole lane goes; undo brings it back). A lane exists only while it has points; ✕ hides it.</li>
 </ul>
+<figure class="shot"><a href="shots/automation.jpg" target="_blank"><img src="shots/automation.jpg" alt="An automation lane under a track: the level rising and falling" loading="lazy"></a><figcaption>An automation lane under a track: the level rising and falling</figcaption></figure>
 <p>An automated control shows the value being heard as the song plays.</p>
 <p>With Write on, knobs turned by hand inside a VST3's own window are recorded too.</p>
 </div>
@@ -758,10 +775,12 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li><strong>The master</strong>: Mixalot: Master listens to the whole song as it now sounds and sets its glue and its maximiser to the loudness target.</li>
 </ol>
 <p>A window shows the progress. <strong>Stop</strong> keeps what is set so far. <strong>Undo all</strong> puts every Mixalot and fader back to how it was before. A group's menu → <em>Setup this group…</em> does steps 2 and 3 for that group only.</p>
+<figure class="shot"><a href="shots/mixalotcard.jpg" target="_blank"><img src="shots/mixalotcard.jpg" alt="A Mixalot's card among the track's effects" loading="lazy"></a><figcaption>A Mixalot's card among the track's effects</figcaption></figure>
 </div>
 <h2 id="a-mixalot-s-own-window">A Mixalot's own window</h2>
 <div data-block>
 <p>Right-click a Mixalot → <em>Open its window</em> (or the button on its card in the effects) for its full panel, as Tidemix shows it: its knobs and EQ curve, presets (factory and your own), <strong>LISTEN</strong> / <strong>FIND</strong> to set it from what it hears now, <strong>padlocks</strong> on the parts that Setup all may not touch, <strong>KEEP LEVEL</strong>, and its meters and spectrum before and after while the song plays. The master's window runs Setup all.</p>
+<figure class="shot"><a href="shots/mixalotwindow.jpg" target="_blank"><img src="shots/mixalotwindow.jpg" alt="Mixalot: Drum's own window" loading="lazy"></a><figcaption>Mixalot: Drum's own window</figcaption></figure>
 <p class="provisional"><strong>Provisional:</strong> Setup all has been tried on test songs; how its balance sits with the band's own mixes is still to be heard.</p>
 </div>
 </section>
@@ -778,6 +797,7 @@ a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;backgroun
 <li><strong>Another rate</strong> is converted at the end with high-quality resampling: levels stay exact, and nothing above the new rate's limit folds back into the sound.</li>
 <li>24-bit at the song's rate is the safe choice for anything that will be worked on further.</li>
 </ul>
+<figure class="shot"><a href="shots/exportmenu.jpg" target="_blank"><img src="shots/exportmenu.jpg" alt="Song menu → Export: 1 the format, then what to export" loading="lazy"></a><figcaption>Song menu → Export: 1 the format, then what to export</figcaption></figure>
 </div>
 <h2 id="what-to-export">What to export</h2>
 <div data-block>
