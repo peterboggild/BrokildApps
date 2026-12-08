@@ -18,6 +18,12 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 @media(max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:12px 18px}}
 </style></head>
 <body><nav><h1>Tidespor manual</h1>
+<a class="l1" href="#what-tidespor-does">What Tidespor does</a>
+<a class="l2" href="#recording">Recording</a>
+<a class="l2" href="#takes-and-editing">Takes and editing</a>
+<a class="l2" href="#instruments-and-effects">Instruments and effects</a>
+<a class="l2" href="#mixing">Mixing</a>
+<a class="l2" href="#songs-and-sending">Songs and sending</a>
 <a class="l1" href="#about-this-manual">About this manual</a>
 <a class="l2" href="#how-to-read-it">How to read it</a>
 <a class="l1" href="#your-first-song">Your first song</a>
@@ -48,10 +54,10 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l2" href="#linked-tracks">Linked tracks</a>
 <a class="l2" href="#mute-solo-and-polarity">Mute, solo and polarity</a>
 <a class="l2" href="#freezing-and-bouncing">Freezing and bouncing</a>
-<a class="l1" href="#recording">Recording</a>
+<a class="l1" href="#recording-2">Recording</a>
 <a class="l2" href="#getting-a-track-ready">Getting a track ready</a>
 <a class="l2" href="#hearing-yourself">Hearing yourself</a>
-<a class="l2" href="#recording-2">Recording</a>
+<a class="l2" href="#recording-3">Recording</a>
 <a class="l2" href="#loop-recording">Loop recording</a>
 <a class="l2" href="#punch-in-and-out">Punch in and out</a>
 <a class="l2" href="#problem-marks">Problem marks</a>
@@ -91,7 +97,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l2" href="#tidespor-s-own-effects">Tidespor's own effects</a>
 <a class="l2" href="#vst3-plugins">VST3 plugins</a>
 <a class="l2" href="#bypass">BYPASS</a>
-<a class="l1" href="#mixing">Mixing</a>
+<a class="l1" href="#mixing-2">Mixing</a>
 <a class="l2" href="#the-mixer">The mixer</a>
 <a class="l2" href="#groups-returns-and-the-master">Groups, returns and the master</a>
 <a class="l2" href="#comparing-with-a-reference">Comparing with a reference</a>
@@ -120,9 +126,69 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l2" href="#all-settings">All settings</a>
 </nav><main>
 <section class="chapter">
+<h1 id="what-tidespor-does">What Tidespor does</h1>
+<div data-block>
+<p>Tidespor is a recording program for Windows, made for recording a band's songs and finishing them: record, comp, edit, mix, and send the song to the band in Tidemix. Everything below is in this version; each line links to its chapter.</p>
+</div>
+<h2 id="recording">Recording</h2>
+<div data-block>
+<ul>
+<li><strong>Recording</strong> on every armed track at once, each take placed where it was played; MIDI from a keyboard too. See <a href="#recording">Recording</a>.</li>
+<li><strong>Metronome and count-in</strong>. See <a href="#metronome-and-count-in">Metronome and count-in</a>.</li>
+<li><strong>Loop recording</strong>: each pass round the loop becomes a take. See <a href="#loop-recording">Loop recording</a>.</li>
+<li><strong>Punch in and out</strong>: only the punch range is replaced. See <a href="#punch-in-and-out">Punch in and out</a>.</li>
+<li><strong>Takes placed to the sample</strong>: the sound card's delay is taken out, so takes land where they were played. See <a href="#takes-placed-to-the-sample">Takes placed to the sample</a>.</li>
+<li><strong>Problem marks</strong>: audio lost to the disk, a possible dropout, or clipping is marked on the take; <kbd>N</kbd> jumps to the next one. See <a href="#problem-marks">Problem marks</a>.</li>
+<li><strong>Safe if it stops</strong>: a take being recorded is recovered if Tidespor or Windows stops. See <a href="#if-tidespor-stops-while-recording">If Tidespor stops while recording</a>.</li>
+<li><strong>Headphone mixes</strong>: up to two, each on its own outputs, with <strong>More me</strong> for the player. See <a href="#headphone-mixes">Headphone mixes</a>.</li>
+<li><strong>Vocal mode</strong>: one button lets the singer hear their voice at once, through a vocal channel of its own. See <a href="#vocal-mode">Vocal mode</a>.</li>
+<li><strong>Tuner</strong> on a track's input, with the tuning kept on the track. See <a href="#the-tuner">The tuner</a>.</li>
+</ul>
+</div>
+<h2 id="takes-and-editing">Takes and editing</h2>
+<div data-block>
+<ul>
+<li><strong>Comping</strong>: pick the best stretch of each take and put it in the main lane with one key. See <a href="#takes-and-comping">Takes and comping</a>.</li>
+<li><strong>Editing</strong>: move, trim, fade, cut, copy and paste clips; parts and the loop; comments on the timeline. See <a href="#editing">Editing</a>.</li>
+<li><strong>Linked tracks</strong>: edit a drum kit's mics together. See <a href="#linked-tracks">Linked tracks</a>.</li>
+<li><strong>Timing</strong>: tempo and time signature, warp markers to pull a recording into time, and <strong>Align together</strong> to line up doubled parts. See <a href="#timing-and-pitch">Timing and pitch</a>.</li>
+<li><strong>Pitch</strong>: transpose and fine-tune a clip, keeping a voice's formants. See <a href="#pitch">Pitch</a>.</li>
+<li><strong>Lyrics</strong> on a lane under the vocal, synced by tapping. See <a href="#lyrics">Lyrics</a>.</li>
+<li><strong>Undo</strong> of every change, kept with the song after closing. See <a href="#undo-after-closing">Undo after closing</a>.</li>
+</ul>
+</div>
+<h2 id="instruments-and-effects">Instruments and effects</h2>
+<div data-block>
+<ul>
+<li><strong>MIDI tracks</strong> with an instrument, a piano roll, and rendering to audio. See <a href="#midi-and-instruments">MIDI and instruments</a>.</li>
+<li><strong>Tidespor's own effects</strong> (tape delay, reverb, EQ, compressor, saturator, filter) and the Brokild World FX, all automatable. See <a href="#tidespor-s-own-effects">Tidespor's own effects</a>.</li>
+<li><strong>VST3 plugins</strong>, only the ones you choose, so a stray plugin cannot slow down or crash a session. See <a href="#vst3-plugins">VST3 plugins</a>.</li>
+<li><strong>Effect groups</strong> with a dry/wet mix, saved for any song. See <a href="#selecting-and-grouping-effects">Selecting and grouping effects</a>.</li>
+<li><strong>Freeze and bounce</strong> a heavy track. See <a href="#freezing-and-bouncing">Freezing and bouncing</a>.</li>
+</ul>
+</div>
+<h2 id="mixing">Mixing</h2>
+<div data-block>
+<ul>
+<li><strong>The mixer</strong>, with groups, returns and the master. See <a href="#mixing">Mixing</a>.</li>
+<li><strong>Automation</strong> of any fader, pan, mute, send, or effect knob, VST3 plugins included. See <a href="#automation">Automation</a>.</li>
+<li><strong>Reference</strong>: switch between your mix and a finished one, matched in loudness. See <a href="#comparing-with-a-reference">Comparing with a reference</a>.</li>
+<li><strong>Mixalot</strong>: a channel that sets itself from what it hears, and <strong>Setup all</strong> for the whole song at once, the same as in Tidemix. See <a href="#mixalot">Mixalot</a>.</li>
+</ul>
+</div>
+<h2 id="songs-and-sending">Songs and sending</h2>
+<div data-block>
+<ul>
+<li><strong>One folder per song</strong>, saved as you work, with named <strong>versions</strong> that cost little space. See <a href="#songs-and-files">Songs and files</a>.</li>
+<li><strong>Bring in</strong> a folder of recordings, sorted into groups by name. See <a href="#bringing-in-audio">Bringing in audio</a>.</li>
+<li><strong>Export</strong> the mix, stems, the click track, or a folder for the band's <strong>Tidemix</strong>. See <a href="#exporting">Exporting</a>.</li>
+</ul>
+</div>
+</section>
+<section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>Tidespor is a recording program for Windows, made for recording a band's songs and finishing them: record, comp, edit, mix, and send the song to the band in Tidemix. This manual is for Tidespor 0.2.27.</p>
+<p>This manual is for Tidespor 0.2.27.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -359,7 +425,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 </div>
 </section>
 <section class="chapter">
-<h1 id="recording">Recording</h1>
+<h1 id="recording-2">Recording</h1>
 <div data-block>
 </div>
 <h2 id="getting-a-track-ready">Getting a track ready</h2>
@@ -383,7 +449,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <figure class="shot"><a href="shots/monitormenu.jpg" target="_blank"><img src="shots/monitormenu.jpg" alt="Right-click MONITOR for the three ways" loading="lazy"></a><figcaption>Right-click MONITOR for the three ways</figcaption></figure>
 <p>For a singer, <a href="#vocal-mode">vocal mode</a> goes further.</p>
 </div>
-<h2 id="recording-2">Recording</h2>
+<h2 id="recording-3">Recording</h2>
 <div data-block>
 <p>Press <kbd>F9</kbd> (or the record button). Every armed track records. Press <kbd>F9</kbd> again, or <kbd>Space</kbd>, to stop. Each take is placed on its track exactly where it was played, corrected for the sound card's delay (see <a href="#takes-placed-to-the-sample">Takes placed to the sample</a>).</p>
 <ul>
@@ -705,7 +771,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 </div>
 </section>
 <section class="chapter">
-<h1 id="mixing">Mixing</h1>
+<h1 id="mixing-2">Mixing</h1>
 <div data-block>
 </div>
 <h2 id="the-mixer">The mixer</h2>
