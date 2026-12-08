@@ -56,7 +56,7 @@
     <section class="card spor">
       <header>
         <img src="tidespor.png" alt="">
-        <div><h2>Tidespor 0.2.24</h2><p class="role">The DAW · Windows 10 or 11, 64-bit</p></div>
+        <div><h2>Tidespor 0.2.25</h2><p class="role">The DAW · Windows 10 or 11, 64-bit</p></div>
       </header>
       <p>Record the band, edit, comp, warp and align the takes, and mix with Mixalot and your own VST3 plugins.</p>
       <ul class="grow">
@@ -65,8 +65,8 @@
         <li>Mixalot on every track, group and the master</li>
         <li>Export the mix, stems, or a folder for Tidemix</li>
       </ul>
-      <a class="btn" href="https://github.com/peterboggild/BrokildApps/releases/download/tidespor/Tidespor-Setup-0.2.24.exe">Download Tidespor-Setup-0.2.24.exe</a>
-      <div class="meta">6.6 MB · SHA-256 <code>dd0ac7e5e1108c1c9c6b38444586c3df1a1f343b406cb839c55261645d92d977</code></div>
+      <a class="btn" href="https://github.com/peterboggild/BrokildApps/releases/download/tidespor/Tidespor-Setup-0.2.25.exe">Download Tidespor-Setup-0.2.25.exe</a>
+      <div class="meta">6.6 MB · SHA-256 <code>d6e6990f89c490bc747b9ea5439e9b4d90eabade4a581439cf72d58beb0a2b1f</code></div>
     </section>
 
     <section class="card mix">
@@ -113,8 +113,13 @@
   <h2 class="sec">Where this is going</h2>
   <p>Tidemix is to become Tidespor's viewer: reading Tidespor's songs directly, with the same built-in effects and automation, so a mix made in Tidespor plays the same in a browser anywhere. That comes later; for now the two are shown side by side, as the export already joins them.</p>
 
-  <h2 class="sec">New lately (up to Tidespor 0.2.24)</h2>
+  <h2 class="sec">New lately (up to Tidespor 0.2.25)</h2>
   <ul class="plain">
+    <li><strong>Problem marks on a recording:</strong> where audio was lost to a slow disk, a possible dropout, or an input clipping is marked on the take and said after Stop; N plays each from a second before. A slow disk no longer moves the rest of the take out of time: silence of the same length goes in its place.</li>
+    <li><strong>Comping linked drum mics together:</strong> choose a range of a take on one mic, or move a boundary, and every linked mic follows, in one undo step.</li>
+    <li><strong>Polarity and solo-safe:</strong> Ø on a mixer strip turns a track's polarity over (a snare's bottom mic), without a click; right-click S keeps a track heard while others are soloed.</li>
+    <li><strong>Export in the format you need:</strong> 16-bit (dithered), 24-bit or 32-bit float, at the song's rate or 44.1 to 96 kHz, converted with nothing folding back.</li>
+    <li><strong>Editing comfort:</strong> ← → nudge the selected clips (Alt: 10 ms), Z zooms to the selection, Alt+= and Alt+- make the tracks taller or lower, and fades have shapes (equal power, slow, fast, S-curve). Plugin windows open where you left them, and a light for each beat flashes in the top bar.</li>
     <li><strong>Steadier, towards 1.0:</strong> dropouts and a disk too slow for recording are counted and shown in the top bar, only when they happen (nothing is lost silently any more: ten seconds are held while the disk catches up). A song copied without some of its recordings says which, and finds them again in a folder; missing plugins are named too, their settings kept. Tested for an hour of playing and recording 40 tracks with effects.</li>
     <li><strong>Linked tracks:</strong> Ctrl+click the drum mics, right-click ▸ Link tracks: a warp marker added or moved on one moves on all of them, one undo step. Click a clip and every mic's clip is selected with it: moved, trimmed, split and deleted together; a range on one mic covers them all. Warped, they go through one stretcher together, so the mics stay locked to each other (measured: 0.06 samples apart, against 1.1 ms with a stretcher each).</li>
     <li><strong>A tuner, and each track's tuning:</strong> right-click a guitar or bass track ▸ Tuner and tuning…: the note on its input against the strings of its tuning (standard, drop, baritone, 7 and 8 strings, 4 to 6-string bass, or your own).</li>
