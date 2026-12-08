@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tidespor manual</title>
+<meta name="description" content="The manual for Tidespor, a recording DAW for Windows.">
+<style>
+:root{--bg:#111417;--panel:#171b1f;--raised:#20262b;--line:#2c343a;--text:#e6e9ec;--dim:#98a3ab;--accent:#4fb3bf;--warn:#e0675b}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,"Segoe UI",sans-serif}
+nav{position:fixed;top:0;bottom:0;left:0;width:270px;overflow:auto;padding:18px 12px;background:var(--panel);border-right:1px solid var(--line)}
+nav h1{font-size:18px;margin:0 8px 12px}nav a{display:block;color:var(--dim);text-decoration:none;padding:2px 8px;border-radius:5px}
+nav a.l1{color:var(--text);font-weight:600;margin-top:8px}nav a.l2{padding-left:20px;font-size:13px}nav a:hover{background:var(--raised)}
+main{margin-left:270px;padding:12px 40px 80px;max-width:900px}
+h1{font-size:26px;margin:34px 0 8px}h2{font-size:19px;margin:24px 0 6px}h3{font-size:15px;margin:18px 0 4px}
+kbd{font:inherit;font-size:.9em;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:var(--raised);white-space:nowrap}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:13.5px}td,th{text-align:left;vertical-align:top;padding:4px 8px;border-bottom:1px solid var(--line)}th{color:var(--dim)}
+a{color:var(--accent)}.provisional,.note{padding:4px 10px;margin:8px 0;background:var(--raised);border-radius:0 6px 6px 0}
+.provisional{border-left:3px solid var(--warn);color:var(--dim)}.note{border-left:3px solid var(--accent)}
+@media(max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:12px 18px}}
+</style></head>
+<body><nav><h1>Tidespor manual</h1>
+<a class="l1" href="#about-this-manual">About this manual</a>
+<a class="l2" href="#how-to-read-it">How to read it</a>
+<a class="l1" href="#your-first-song">Your first song</a>
+<a class="l1" href="#the-window">The window</a>
+<a class="l2" href="#the-top-bar">The top bar</a>
+<a class="l2" href="#the-track-list">The track list</a>
+<a class="l2" href="#the-timeline">The timeline</a>
+<a class="l2" href="#the-bottom-panel">The bottom panel</a>
+<a class="l2" href="#the-browser">The browser</a>
+<a class="l1" href="#installing">Installing</a>
+<a class="l1" href="#songs-and-files">Songs and files</a>
+<a class="l2" href="#new-open-and-save">New, open and save</a>
+<a class="l2" href="#versions">Versions</a>
+<a class="l2" href="#undo-after-closing">Undo after closing</a>
+<a class="l2" href="#moving-a-song-to-another-pc">Moving a song to another PC</a>
+<a class="l2" href="#if-tidespor-stops-while-recording">If Tidespor stops while recording</a>
+<a class="l1" href="#the-sound-card">The sound card</a>
+<a class="l2" href="#load-and-dropouts">Load and dropouts</a>
+<a class="l2" href="#takes-placed-to-the-sample">Takes placed to the sample</a>
+<a class="l2" href="#inputs">Inputs</a>
+<a class="l2" href="#headphone-mixes">Headphone mixes</a>
+<a class="l2" href="#metronome-and-count-in">Metronome and count-in</a>
+<a class="l1" href="#tracks-and-groups">Tracks and groups</a>
+<a class="l2" href="#adding-tracks">Adding tracks</a>
+<a class="l2" href="#bringing-in-audio">Bringing in audio</a>
+<a class="l2" href="#groups">Groups</a>
+<a class="l2" href="#moving-and-colouring-tracks">Moving and colouring tracks</a>
+<a class="l2" href="#linked-tracks">Linked tracks</a>
+<a class="l2" href="#mute-solo-and-polarity">Mute, solo and polarity</a>
+<a class="l2" href="#freezing-and-bouncing">Freezing and bouncing</a>
+<a class="l1" href="#recording">Recording</a>
+<a class="l2" href="#getting-a-track-ready">Getting a track ready</a>
+<a class="l2" href="#hearing-yourself">Hearing yourself</a>
+<a class="l2" href="#recording-2">Recording</a>
+<a class="l2" href="#loop-recording">Loop recording</a>
+<a class="l2" href="#punch-in-and-out">Punch in and out</a>
+<a class="l2" href="#problem-marks">Problem marks</a>
+<a class="l2" href="#disk-space-and-speed">Disk space and speed</a>
+<a class="l2" href="#the-tuner">The tuner</a>
+<a class="l1" href="#vocal-mode">Vocal mode</a>
+<a class="l1" href="#lyrics">Lyrics</a>
+<a class="l1" href="#takes-and-comping">Takes and comping</a>
+<a class="l2" href="#takes">Takes</a>
+<a class="l2" href="#building-the-comp">Building the comp</a>
+<a class="l2" href="#tidying-up">Tidying up</a>
+<a class="l1" href="#editing">Editing</a>
+<a class="l2" href="#selecting">Selecting</a>
+<a class="l2" href="#moving-trimming-fading">Moving, trimming, fading</a>
+<a class="l2" href="#cut-copy-paste">Cut, copy, paste</a>
+<a class="l2" href="#the-clip-editor">The clip editor</a>
+<a class="l2" href="#parts">Parts</a>
+<a class="l2" href="#the-loop">The loop</a>
+<a class="l2" href="#comments">Comments</a>
+<a class="l2" href="#undo">Undo</a>
+<a class="l1" href="#timing-and-pitch">Timing and pitch</a>
+<a class="l2" href="#tempo-and-time-signature">Tempo and time signature</a>
+<a class="l2" href="#warp-markers">Warp markers</a>
+<a class="l2" href="#stretch-on-and-off">Stretch on and off</a>
+<a class="l2" href="#align-together">Align together</a>
+<a class="l2" href="#pitch">Pitch</a>
+<a class="l1" href="#midi-and-instruments">MIDI and instruments</a>
+<a class="l2" href="#a-midi-track-and-its-instrument">A MIDI track and its instrument</a>
+<a class="l2" href="#playing-and-recording">Playing and recording</a>
+<a class="l2" href="#the-piano-roll">The piano roll</a>
+<a class="l2" href="#transpose">Transpose</a>
+<a class="l2" href="#to-audio">To audio</a>
+<a class="l1" href="#effects-and-plugins">Effects and plugins</a>
+<a class="l2" href="#putting-effects-on">Putting effects on</a>
+<a class="l2" href="#working-with-an-effect">Working with an effect</a>
+<a class="l2" href="#selecting-and-grouping-effects">Selecting and grouping effects</a>
+<a class="l2" href="#tidespor-s-own-effects">Tidespor's own effects</a>
+<a class="l2" href="#vst3-plugins">VST3 plugins</a>
+<a class="l2" href="#bypass">BYPASS</a>
+<a class="l1" href="#mixing">Mixing</a>
+<a class="l2" href="#the-mixer">The mixer</a>
+<a class="l2" href="#groups-returns-and-the-master">Groups, returns and the master</a>
+<a class="l2" href="#comparing-with-a-reference">Comparing with a reference</a>
+<a class="l2" href="#automation">Automation</a>
+<a class="l1" href="#mixalot">Mixalot</a>
+<a class="l2" href="#putting-them-on">Putting them on</a>
+<a class="l2" href="#setup-all">Setup all</a>
+<a class="l2" href="#a-mixalot-s-own-window">A Mixalot's own window</a>
+<a class="l1" href="#exporting">Exporting</a>
+<a class="l2" href="#the-format">The format</a>
+<a class="l2" href="#what-to-export">What to export</a>
+<a class="l2" href="#sending-the-song-to-the-band">Sending the song to the band</a>
+<a class="l1" href="#when-something-goes-wrong">When something goes wrong</a>
+<a class="l2" href="#no-sound">No sound</a>
+<a class="l2" href="#clicks-crackles-or-dropouts">Clicks, crackles or dropouts</a>
+<a class="l2" href="#disk-too-slow">Disk too slow</a>
+<a class="l2" href="#takes-land-early-or-late">Takes land early or late</a>
+<a class="l2" href="#a-plugin">A plugin</a>
+<a class="l2" href="#a-song-does-not-open">A song does not open</a>
+<a class="l2" href="#reporting-a-problem">Reporting a problem</a>
+<a class="l1" href="#reference">Reference</a>
+<a class="l2" href="#all-keys">All keys</a>
+<a class="l2" href="#top-bar-controls">Top bar controls</a>
+<a class="l2" href="#song-menu-items">Song menu items</a>
+<a class="l2" href="#all-right-click-menus">All right-click menus</a>
+<a class="l2" href="#all-settings">All settings</a>
+</nav><main>
+<section class="chapter">
+<h1 id="about-this-manual">About this manual</h1>
+<div data-block>
+<p>Tidespor is a recording program for Windows, made for recording a band's songs and finishing them: record, comp, edit, mix, and send the song to the band in Tidemix. This manual is for Tidespor 0.2.26.</p>
+<p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
+</div>
+<h2 id="how-to-read-it">How to read it</h2>
+<div data-block>
+<ul>
+<li>Keys are shown like this: <kbd>Ctrl+S</kbd>. Keys act on the song when no text box has the focus.</li>
+<li><strong>Right-click</strong> almost anything for what can be done with it. Every menu item explains itself in its tooltip (rest the mouse on it).</li>
+<li><strong>Undo</strong> (<kbd>Ctrl+Z</kbd>) undoes any change to the song, one gesture at a time (a whole fader move is one step). Redo is <kbd>Ctrl+Y</kbd> or <kbd>Ctrl+Shift+Z</kbd>. The undo history is kept with the song, so it is still there after Tidespor is closed and opened again.</li>
+<li><strong>Search</strong>: in the program, the box at the top of this window searches the whole manual. <kbd>F1</kbd> opens and closes it.</li>
+</ul>
+<p class="provisional"><strong>Provisional:</strong> a passage marked like this describes something not yet tried in a real band session. It may change after testing.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="your-first-song">Your first song</h1>
+<div data-block>
+<p>The whole way once, in short. Each step links to its chapter.</p>
+<ol>
+<li><strong>Install.</strong> Download the installer from the Tidespor page and run it. If Windows says it protected your PC, choose <em>More info</em>, then <em>Run anyway</em>. No administrator rights are needed. See <a href="#installing">Installing</a>.</li>
+<li><strong>Choose the sound card.</strong> The gear at the right of the top bar, then <em>Audio &amp; MIDI</em>: the driver (ASIO for a studio interface), the device, 48 kHz, a buffer of 128 samples. Play something to check you hear it. See <a href="#the-sound-card">The sound card</a>.</li>
+<li><strong>Make the song.</strong> <kbd>Ctrl+N</kbd> gives a new, empty song. <kbd>Ctrl+S</kbd> names it and gives it its own folder. From then on everything is saved as you work. See <a href="#songs-and-files">Songs and files</a>.</li>
+<li><strong>Bring in what you have.</strong> Song menu (click the song's name at the left of the top bar) → <em>Import</em> → <em>A folder of recordings…</em>. Each file lands on a track in the group its name says (drums, guitars, bass, vocals, synths). See <a href="#bringing-in-audio">Bringing in audio</a>.</li>
+<li><strong>Record.</strong> Click a track and press <kbd>R</kbd> to arm it. Open the track (double-click its header) and choose its input. Switch on the metronome, then press <kbd>F9</kbd>. Press <kbd>F9</kbd> again, or <kbd>Space</kbd>, to stop. See <a href="#recording">Recording</a>.</li>
+<li><strong>Comp.</strong> Record a few passes over the same bars. Each pass becomes a take. Open the takes (the ▸ button with the number of takes on the track), drag across the best bit of one take, and press <kbd>Enter</kbd>. See <a href="#takes-and-comping">Takes and comping</a>.</li>
+<li><strong>Mix.</strong> Press <kbd>2</kbd> for the mixer (and <kbd>1</kbd> to close it again). Drop effects from the browser (<kbd>B</kbd>) onto tracks. In the song menu, <em>Fill in Mixalot</em> and then <em>Setup all…</em> set every channel and the balance in one pass. See <a href="#mixing">Mixing</a> and <a href="#mixalot">Mixalot</a>.</li>
+<li><strong>Send it.</strong> Song menu → <em>Export</em> → <em>For Tidemix…</em> gives the band a folder Tidemix opens, or <em>The mix…</em> gives a WAV. See <a href="#exporting">Exporting</a>.</li>
+</ol>
+</div>
+</section>
+<section class="chapter">
+<h1 id="the-window">The window</h1>
+<div data-block>
+<p>From top to bottom: the <strong>top bar</strong>, the <strong>tracks</strong> (headers on the left, the timeline on the right, the ruler above), and the <strong>bottom panel</strong>. The <strong>browser</strong> of instruments and effects docks on the left (<kbd>B</kbd> shows or folds it).</p>
+</div>
+<h2 id="the-top-bar">The top bar</h2>
+<div data-block>
+<p>From the left: the song's name (click it for the song menu: new, open, save, import, export), the transport (to start, play, record, loop), BYPASS, MONITOR, HP (headphone mixes), VOCAL (vocal mode), P (punch), write automation, the metronome with its level and count-in, the beat lights and the position, the tempo and time signature, undo and redo, and at the right the manual (?) and the settings (gear). Rest the mouse on any of them for what it does. The <a href="#top-bar-controls">top bar's reference</a> lists them all.</p>
+<p>A chip appears in the top bar only when there is something to say: a number of dropouts, a CPU load over 80 %, <strong>Disk too slow</strong> while recording, or how many tracks are soloed. Click it to clear it (for solo: to clear every solo).</p>
+</div>
+<h2 id="the-track-list">The track list</h2>
+<div data-block>
+<p>Each track has a header and a row in the timeline. Tracks sit in <strong>groups</strong> (Drums, Guitars, Bass, Vocals, Synths, and groups inside groups), each group with a row of its own. At the bottom: the returns and the master.</p>
+<p>A track's header, folded (as tracks start):</p>
+<ul>
+<li>the name, coloured by its group or its own colour;</li>
+<li>the takes button (▸ and the number of takes), when it has takes;</li>
+<li><strong>M</strong> mute, <strong>S</strong> solo, <strong>●</strong> arm for recording, <strong>A</strong> automation lane;</li>
+<li>the level bar and the pan.</li>
+</ul>
+<p>Double-click a header to <strong>open</strong> the track: it gets taller, and shows its input and monitoring (an audio track), its transposing (a MIDI track), a line about what is on it, and a small send fader per return. Double-click again to fold it.</p>
+<p>Click a header to select the track; <kbd>↑</kbd> and <kbd>↓</kbd> select the one above or below. <kbd>Ctrl+click</kbd> and <kbd>Shift+click</kbd> on names select several tracks, which have a menu of their own (align, group, link, delete).</p>
+</div>
+<h2 id="the-timeline">The timeline</h2>
+<div data-block>
+<ul>
+<li><strong>Click</strong> anywhere on the tracks to put the playhead there.</li>
+<li><strong>Drag</strong> across the tracks to select a time range (over several tracks if you drag up or down). <kbd>Shift+click</kbd> stretches it.</li>
+<li>A clip is moved by the strip along its top; its edges trim it; the small squares at its top corners set its fades. See <a href="#editing">Editing</a>.</li>
+<li>The <strong>ruler</strong> above has three bands: the parts at the top, the loop brace in the middle, the bar numbers below. Click the bar numbers to move the playhead.</li>
+</ul>
+<p>Zoom with <kbd>=</kbd> and <kbd>−</kbd> (or the − and + at the top left of the timeline), and <kbd>Z</kbd> to fill the view with the selection (<kbd>Z</kbd> again goes back). <kbd>Alt+=</kbd> and <kbd>Alt+−</kbd> make every track taller or lower. The mouse wheel scrolls; over a fader or slider it moves the control.</p>
+</div>
+<h2 id="the-bottom-panel">The bottom panel</h2>
+<div data-block>
+<p>The bottom panel shows the selected channel: on the left its <strong>editor</strong> (a clip's waveform, a MIDI clip's piano roll, a recording's takes, or the mixer for a group, a return or the master), on the right its <strong>effects</strong>. Drag the line between them to give either more room.</p>
+<p>Closed, the panel is a strip along the bottom with the selected track's effects in a row: switch one on or off with ⏻, click one to open it, drag along to reorder, drop effects from the browser onto it. Double-click the strip, or click the arrow at its end, to open the panel.</p>
+<ul>
+<li><kbd>1</kbd> closes the panel to its strip (<kbd>Esc</kbd> too).</li>
+<li><kbd>2</kbd> opens it with the whole mixer.</li>
+<li><kbd>3</kbd> opens it with the selected channel's editor and effects; <kbd>E</kbd> the same for the selected track.</li>
+</ul>
+</div>
+<h2 id="the-browser">The browser</h2>
+<div data-block>
+<p>The browser on the left lists <strong>Instruments</strong>, <strong>Effects</strong> (Tidespor's own, Brokild World FX, My FX, and your VST3 plugins by maker) and Files. Type in its search box to filter. Click an effect to put it on the selected channel, or drag it onto a track, into a chain, or onto the strip. <kbd>B</kbd> folds it to a narrow band and opens it again.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="installing">Installing</h1>
+<div data-block>
+<p>Download the installer from the <a href="https://peterboggild.github.io/BrokildApps/tidespor/" target="_blank" rel="noopener">Tidespor page</a> and run it. It installs in your own user folder, so no administrator rights are needed, and adds Tidespor to the Start menu. Windows may warn that it protected your PC, because the installer is new and not signed by a big publisher: choose <em>More info</em>, then <em>Run anyway</em>.</p>
+<p>To update, run a newer installer over the old one. To remove Tidespor, use Windows' <em>Installed apps</em>. Your songs and settings are kept.</p>
+<p>Only one Tidespor runs at a time. Double-clicking a song file while it runs opens that song in it.</p>
+</div>
+<h1 id="songs-and-files">Songs and files</h1>
+<div data-block>
+<p>A song is a <strong>folder</strong>, as in Ableton Live. Everything the song needs is inside it:</p>
+<table><thead><tr><th>In the song's folder</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>&lt;song&gt;.tidespor</code></td><td>the song file: double-click it to open the song</td></tr>
+<tr><td><code>audio</code></td><td>every recording, imported file, bounce and freeze, at the song's sample rate</td></tr>
+<tr><td><code>plugins</code></td><td>each VST3 plugin's settings, and where its window was</td></tr>
+<tr><td><code>session.json</code>, <code>journal.jsonl</code></td><td>the song itself, and every change as it was made</td></tr>
+</tbody></table>
+<p>Because everything is inside, a song can be copied to another PC, a backup drive or a band mate as one folder, and it opens there as it was.</p>
+</div>
+<h2 id="new-open-and-save">New, open and save</h2>
+<div data-block>
+<ul>
+<li><strong>New song</strong> (<kbd>Ctrl+N</kbd>) gives an empty song called Untitled. It is kept safe from the first change, even before you name it.</li>
+<li><strong>Save</strong> (<kbd>Ctrl+S</kbd>), the first time, asks the song's name and where to put it: your Songs folder (<code>Documents\Tidespor\Songs</code>) unless you choose another with Browse…. The song gets its own folder there.</li>
+<li>After that there is nothing to save: <strong>every change is written to disk as you make it</strong>. <kbd>Ctrl+S</kbd> only confirms it.</li>
+<li><strong>Open…</strong> (<kbd>Ctrl+O</kbd>) lists your songs by name, and any unsaved ones. Browse… opens a song from somewhere else.</li>
+<li><strong>Save as…</strong> makes a copy, which is then the song you work on. The recordings are not copied a second time on the same disk (both folders share them, taking no extra space), yet each folder is complete on its own.</li>
+<li><strong>Rename…</strong> changes the song's name in Tidespor. Its folder and song file keep the name they had.</li>
+</ul>
+<p>The last song you worked on opens when Tidespor starts.</p>
+</div>
+<h2 id="versions">Versions</h2>
+<div data-block>
+<p>Song menu → <strong>Save a version…</strong> keeps the song as it is now, with its effects, automation and every plugin's settings, under a name. <strong>Versions…</strong> lists them; opening one first keeps the song as it is, so nothing is lost by looking back. Versions share the recordings, so they cost little space.</p>
+</div>
+<h2 id="undo-after-closing">Undo after closing</h2>
+<div data-block>
+<p>The undo history is part of the song. Close Tidespor, open it again, and <kbd>Ctrl+Z</kbd> still undoes your last changes.</p>
+</div>
+<h2 id="moving-a-song-to-another-pc">Moving a song to another PC</h2>
+<div data-block>
+<p>Copy the song's folder, and open its <code>.tidespor</code> file there.</p>
+<ul>
+<li>If a <strong>plugin</strong> is not installed on that PC, a window says which. Its settings are kept untouched in the song, and it plays again when the song is back on a PC that has the plugin.</li>
+<li>If a <strong>recording</strong> is not where the song expects it (for example left behind when copying), the same window names it. <strong>Find them…</strong> searches a folder and its subfolders, prefers a file of the right length, and copies it back into the song.</li>
+</ul>
+</div>
+<h2 id="if-tidespor-stops-while-recording">If Tidespor stops while recording</h2>
+<div data-block>
+<p>Recordings are written to disk as they are made. If Tidespor or Windows stops during a recording, the next time the song opens the take is recovered and placed where Stop would have put it. Changes to the song are written as they are made too, so at most the change being written is lost.</p>
+<p>If Tidespor stops by itself, <code>crash.log</code> in <code>%APPDATA%\Tidespor</code> says what happened. Send it along with a description when reporting it.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="the-sound-card">The sound card</h1>
+<div data-block>
+<p>The gear at the right of the top bar (<kbd>Ctrl+,</kbd>), tab <strong>Audio &amp; MIDI</strong>:</p>
+<table><thead><tr><th>Setting</th><th>What to choose</th></tr></thead><tbody>
+<tr><td>Driver</td><td><strong>ASIO</strong> for a studio interface (its own driver). Windows Audio works too, with more delay.</td></tr>
+<tr><td>Device</td><td>your interface.</td></tr>
+<tr><td>Outputs</td><td>the pair the speakers are on.</td></tr>
+<tr><td>Sample rate</td><td>48 kHz, unless the song needs another. A song keeps its own rate; files brought in are converted to it.</td></tr>
+<tr><td>Buffer size</td><td>128 samples is a good start. Smaller gives less delay but a heavier load; larger is safer when the song has many plugins.</td></tr>
+</tbody></table>
+<p><strong>Test tone</strong> plays a short beep on the chosen outputs. <strong>Driver's own panel</strong> opens the ASIO driver's settings window, where some interfaces set the buffer. The device is remembered for the next start.</p>
+<p>MIDI keyboards need no setting: every one connected is listened to, and plays the selected MIDI track.</p>
+</div>
+<h2 id="load-and-dropouts">Load and dropouts</h2>
+<div data-block>
+<p>The <strong>Load</strong> row shows how much of each buffer's time the sound engine uses, and counts <strong>dropouts</strong>: buffers that were not ready in time, which can be heard as a click or a gap. The top bar shows a chip when there have been dropouts or the load is over 80 %. Click it, or <em>Clear</em> here, to reset the count.</p>
+<p>If dropouts come back: raise the buffer, freeze heavy tracks (see <a href="#freezing-and-bouncing">Freezing and bouncing</a>), or switch heavy plugins off.</p>
+</div>
+<h2 id="takes-placed-to-the-sample">Takes placed to the sample</h2>
+<div data-block>
+<p>A recording comes back through the sound card a little late: the time to get out and back in again. Tidespor moves every take earlier by that time, as the driver reports it, plus any plugin delay. Most drivers report it right.</p>
+<p>To make sure, run the <strong>delay test</strong> once: connect a cable from an output to an input of the interface, choose them under <em>Cable from output</em> and <em>into input</em>, and press <strong>Measure</strong>. Tidespor sends a click and measures how long it takes to come back. Do it again only after changing the sound card, the sample rate or the buffer.</p>
+<p><strong>Record offset</strong> moves every take by a fixed time on top of that (positive is earlier). Leave it at 0 unless you have a reason, for example a setup where no cable can be connected.</p>
+<p class="provisional"><strong>Provisional:</strong> the delay test has been measured on a simulated sound card, not yet with a real cable.</p>
+</div>
+<h2 id="inputs">Inputs</h2>
+<div data-block>
+<p>Tab <strong>Inputs</strong> chooses which of the interface's inputs a track's input list offers: mono inputs and stereo pairs. By default In 1 to In 4, In 1+2 and In 3+4. A track keeps an input that is no longer offered.</p>
+</div>
+<h2 id="headphone-mixes">Headphone mixes</h2>
+<div data-block>
+<p><strong>HP</strong> in the top bar sets up to two headphone mixes, each on an output pair of its own:</p>
+<ul>
+<li><strong>Volume</strong>: the whole headphone mix.</li>
+<li><strong>More me</strong>: turns up the track being recorded, in these headphones only.</li>
+<li><strong>Click</strong>: the metronome in these headphones, relative to its level in the top bar.</li>
+</ul>
+<p>The <strong>Speakers</strong> row sets the click on the speakers the same way, for example to keep it off the speakers while recording.</p>
+</div>
+<h2 id="metronome-and-count-in">Metronome and count-in</h2>
+<div data-block>
+<p>The metronome button in the top bar switches the click on; the slider beside it is its level. By default the click sounds while recording only; <em>Settings → Audio &amp; MIDI → Metronome</em> makes it sound when only playing too.</p>
+<p><strong>Count-in</strong>: none, 1, 2 or 4 bars of click before a recording starts. The song waits, and a big number counts down. Record or Stop during the count-in ends it. The count-in clicks even when the metronome is off.</p>
+<p>The beat lights beside the position show the beats of the bar (the eighths in 6/8), the first of the bar in colour.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="tracks-and-groups">Tracks and groups</h1>
+<div data-block>
+</div>
+<h2 id="adding-tracks">Adding tracks</h2>
+<div data-block>
+<p>Right-click a track → <strong>Add</strong>: an audio track or a MIDI track below it, in the same group. Right-click a group → <strong>Add</strong> puts one at the end of the group. A new track starts at −6 dB.</p>
+<p><strong>Duplicate track</strong> copies its level, pan and clips; <strong>Delete</strong> takes it away with its clips and effects. Undo brings either back.</p>
+</div>
+<h2 id="bringing-in-audio">Bringing in audio</h2>
+<div data-block>
+<p>Drop audio files (WAV, AIFF, FLAC, MP3, Ogg) from Windows onto a track, or below the tracks for new tracks. Drop a folder to bring in every audio file in it. Or use the song menu → <strong>Import</strong>:</p>
+<ul>
+<li><strong>Audio files…</strong>: each file on a new track at the song's start.</li>
+<li><strong>A folder of recordings…</strong>: every audio file in a folder, each on a new track in the group its name says. Names are read as Tidemix reads them (DRM, GTR, BASS, VOX, SYN, kick, snare, guitar, vocal…). A finished mix goes into the Reference group (see <a href="#comparing-with-a-reference">Comparing with a reference</a>). A click track (named Click, Metronome, or only a tempo such as "000 BPM 136 TEMPO") is left out, and the tempo in its name becomes the song's.</li>
+<li><strong>Drum tracks from a folder…</strong>: every file into Drums, each with a Mixalot: Drum set from its name (KICK IN, SNARE TOP, OH…).</li>
+<li><strong>Guitar Pro file…</strong>: the tempo, time signatures and parts of a Guitar Pro 7 or 8 file.</li>
+</ul>
+<p>Files are copied into the song's <code>audio</code> folder at the song's sample rate, so the song never depends on where they came from.</p>
+</div>
+<h2 id="groups">Groups</h2>
+<div data-block>
+<p>Groups hold tracks, and groups can hold groups (the Guitars group of a new song holds Clean, Crunch, Gain, Fuzz and Solo). Each group has a bus of its own, with a fader, effects and a Mixalot.</p>
+<ul>
+<li><strong>Make a group</strong>: select tracks (<kbd>Ctrl+click</kbd> their names, or drag a range over them) and press <kbd>Ctrl+G</kbd>. The new group sits inside the group they were in.</li>
+<li><strong>Fold a group</strong>: the ▾ on its row, or double-click the row. Right-click → <em>All groups</em> opens or folds every group at once.</li>
+<li><strong>Move a track into a group</strong>: drag the track's header onto the group's row or among its tracks, or right-click → <em>Move to group</em>.</li>
+<li><strong>Ungroup</strong> (a group inside another): its tracks go to the group above. <strong>Delete</strong> a group: with all its tracks (undo brings them back).</li>
+</ul>
+</div>
+<h2 id="moving-and-colouring-tracks">Moving and colouring tracks</h2>
+<div data-block>
+<p>Drag a track by its header (anywhere but its buttons and sliders). A line shows where it will go.</p>
+<p>Right-click a track for its <strong>colour</strong>: 32 colours, or <em>Default</em>, which follows its group. The track's clips, its row and its mixer strip take the colour.</p>
+</div>
+<h2 id="linked-tracks">Linked tracks</h2>
+<div data-block>
+<p>Tracks recorded together, such as a drum kit's mics, can be <strong>linked</strong> so that edits on one are made on all of them: select them (<kbd>Ctrl+click</kbd> their names), right-click → <strong>Link tracks</strong>.</p>
+<p>On linked tracks, clips are selected, moved, trimmed, split and deleted together, a range covers all of them, warp markers are shared (the whole kit stretches as one, so it stays tight), and a comp choice on one is made on all (see <a href="#takes-and-comping">Takes and comping</a>). A link symbol beside the names shows it; click it to select them or to unlink.</p>
+<p class="provisional"><strong>Provisional:</strong> linked comping has been tested on recorded takes in the test setup, not yet in a band session.</p>
+</div>
+<h2 id="mute-solo-and-polarity">Mute, solo and polarity</h2>
+<div data-block>
+<ul>
+<li><strong>M</strong> mutes a track, <strong>S</strong> solos it (<kbd>M</kbd>, <kbd>S</kbd> for the selected track). While anything is soloed, the top bar says how many; click that to clear every solo.</li>
+<li><strong>Solo-safe</strong>: right-click the S on a mixer strip, or the track's menu. A solo-safe track is heard even when others are soloed (a click track, a reference). Its S is drawn dashed.</li>
+<li><strong>Polarity</strong> (Ø on the mixer strip, or <em>Polarity turned over</em> in the track's menu) turns the signal upside down, for a mic facing the other way, such as a snare's bottom mic. It changes through a moment of silence, so it never clicks.</li>
+</ul>
+</div>
+<h2 id="freezing-and-bouncing">Freezing and bouncing</h2>
+<div data-block>
+<ul>
+<li><strong>Freeze</strong> (track menu) renders the track through its effects to a file and plays that instead. Its plugins are unloaded and cost nothing. Its clips and effects are locked until you unfreeze it (the ❄ in its header, or its menu). Use it for a heavy instrument or effects chain while recording.</li>
+<li><strong>Bounce to audio track</strong> renders the track (through its effects, before its fader and pan) onto a new audio track under it. The new track takes over the level, pan and their automation; the original is muted, not removed.</li>
+</ul>
+</div>
+</section>
+<section class="chapter">
+<h1 id="recording">Recording</h1>
+<div data-block>
+</div>
+<h2 id="getting-a-track-ready">Getting a track ready</h2>
+<div data-block>
+<ol>
+<li><strong>Choose its input.</strong> Open the track (double-click its header) and pick the input from its list: a mono input ("In 3") or a stereo pair ("In 1+2"), with the interface's own names. <em>No input</em> records nothing.</li>
+<li><strong>Arm it</strong>: the ● on its header, or <kbd>R</kbd> with the track selected. Arm as many tracks as you like: they all record at once.</li>
+<li><strong>Check the level.</strong> An armed track's level strip shows its input, with a peak-hold mark and a clip lamp that lights at full scale and stays lit until you click it. Set the level on the interface, not in Tidespor: the recording is always the raw input.</li>
+</ol>
+</div>
+<h2 id="hearing-yourself">Hearing yourself</h2>
+<div data-block>
+<p>Two settings decide what the player hears.</p>
+<p><strong>On each track</strong> (its open header): <em>Auto</em> plays the input while the track is armed and the song is stopped or recording, and plays the track's clips otherwise. <em>In</em> always plays the input. <em>Off</em> never does.</p>
+<p><strong>For the whole song</strong>, MONITOR in the top bar decides <em>how</em> the input is heard:</p>
+<ul>
+<li><strong>Direct, with the track's effects</strong> (the usual choice): the input goes through the track's own effects and straight out, past the mix, so no slow plugin elsewhere delays it. A guitarist recording a DI hears it through the amp simulator on the track; the recording is still the dry DI.</li>
+<li><strong>Direct and dry</strong>: the input as it comes, at once.</li>
+<li><strong>Through the mix</strong>: through the groups and the master too, as in playback. Accurate, but it waits for every plugin's delay (a look-ahead limiter on the master, for example).</li>
+</ul>
+<p>For a singer, <a href="#vocal-mode">vocal mode</a> goes further.</p>
+</div>
+<h2 id="recording-2">Recording</h2>
+<div data-block>
+<p>Press <kbd>F9</kbd> (or the record button). Every armed track records. Press <kbd>F9</kbd> again, or <kbd>Space</kbd>, to stop. Each take is placed on its track exactly where it was played, corrected for the sound card's delay (see <a href="#takes-placed-to-the-sample">Takes placed to the sample</a>).</p>
+<ul>
+<li>On an empty stretch of a track, a recording becomes a new clip.</li>
+<li>Over a clip, it becomes a new <strong>take</strong> of it: the old recording stays as a take underneath. See <a href="#takes-and-comping">Takes and comping</a>.</li>
+<li>On an armed MIDI track, what you play on the keyboard becomes a MIDI clip.</li>
+</ul>
+<p>The take is drawn as it grows. Everything is written to disk while it records, so a crash loses nothing that reached the disk (see <a href="#if-tidespor-stops-while-recording">If Tidespor stops while recording</a>).</p>
+</div>
+<h2 id="loop-recording">Loop recording</h2>
+<div data-block>
+<p>Switch the loop on (the loop button, <kbd>L</kbd>, or click the loop brace in the ruler) and record. Each pass round the loop becomes a take: every full pass, the one under way at Stop as far as it got, and a first pass begun inside the loop from where it began. The passes already recorded stay on screen under the one going on.</p>
+</div>
+<h2 id="punch-in-and-out">Punch in and out</h2>
+<div data-block>
+<p>Press the <strong>P</strong> button in the top bar. The loop's stretch becomes the punch range, shown as two lines in the record colour. Start before it and stop after it: only the punch range is replaced, and the audio before and after it is untouched. While recording, you hear the input inside the range and the old take outside it, so the player can play along into the punch.</p>
+<p>The whole pass is recorded anyway. Drag the clip's edges to bring back an earlier start or the tail after the punch-out. Right-click P for what happens to the tail: kept hidden (the default), kept and shown, or not kept.</p>
+<p class="note"><strong>Note:</strong> the key <kbd>P</kbd> does something else (it shows the parts down the tracks). Punch is the button.</p>
+</div>
+<h2 id="problem-marks">Problem marks</h2>
+<div data-block>
+<p>When something goes wrong during a recording, the place is marked on the take:</p>
+<ul>
+<li><strong>audio lost to the disk</strong> (a red band): the disk could not keep up and silence of the same length was written in its place, so the take stays in time;</li>
+<li><strong>possible dropout</strong> (a yellow line): the sound card had to wait, so a click may be heard there;</li>
+<li><strong>clipping</strong> (bands at the top and bottom): the input reached full scale.</li>
+</ul>
+<p>After Stop, Tidespor says what was marked. Press <kbd>N</kbd> to jump to the next mark and hear it from a second before (<kbd>Shift+N</kbd>: the previous one). Clear the marks from the clip's menu, or for a track's takes from the track's menu, once you have listened. Undo brings them back.</p>
+<p class="provisional"><strong>Provisional:</strong> the message after Stop is shown on the measuring bar only (see the findings list); the marks themselves are always drawn.</p>
+</div>
+<h2 id="disk-space-and-speed">Disk space and speed</h2>
+<div data-block>
+<p>Recording needs at least a minute of free space to start, and stops by itself (keeping what was recorded) when less than 20 seconds are left. Tidespor holds 10 seconds of audio while the disk catches up; anything that still does not fit is counted per track, marked on the take, and shown as <strong>Disk too slow</strong> in the top bar at once.</p>
+</div>
+<h2 id="the-tuner">The tuner</h2>
+<div data-block>
+<p>Right-click an audio track → <strong>Tuner and tuning…</strong> tunes on that track's input, to within a cent. Choose the instrument's tuning (13 for guitar, 7 for bass, or string by string), and the tuner shows the string you are nearest and how far off it is. The tuning is kept with the track.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="vocal-mode">Vocal mode</h1>
+<div data-block>
+<p>A singer needs to hear their voice with no delay at all, or they sing behind the beat and out of tune. In a full mix with heavy plugins that is hard. <strong>Vocal mode</strong> makes it easy: one button, and everything is set for singing.</p>
+<p>Click <strong>VOCAL</strong> in the top bar and tick <strong>Vocal mode</strong>. Then:</p>
+<ul>
+<li>The singer hears the voice through a <strong>vocal channel</strong> of its own, at once: low cut, brightness, compressor, de-esser and a small booth reverb, one control each. The track's own effects and every slow plugin are left out of what the singer hears.</li>
+<li>With <strong>Freeze the backing and lower the buffer</strong> ticked, the whole song except the armed tracks is rendered to one file, so no plugin runs while you record, and the sound card's buffer is lowered (the smallest it offers from 32 samples, or the size you choose). This takes a moment. If you change the song afterwards, the panel says so: <em>Freeze again</em>.</li>
+<li>The panel shows how late the singer hears the voice, in milliseconds. Under about 5 ms feels immediate.</li>
+</ul>
+<p>The recording is always the raw voice, dry. Arm the vocal track and set its monitoring to Auto or In (see <a href="#hearing-yourself">Hearing yourself</a>).</p>
+<p>Turn vocal mode off and everything comes back as it was: the plugins, the buffer, and the delay compensation.</p>
+<p><strong>More me</strong> in the headphone mixes (HP) turns up the voice in one pair of headphones only (see <a href="#headphone-mixes">Headphone mixes</a>).</p>
+<p class="provisional"><strong>Provisional:</strong> vocal mode has been tested in the test setup; not yet with a singer in a session.</p>
+</div>
+<h1 id="lyrics">Lyrics</h1>
+<div data-block>
+<p>Lyrics are off until you switch them on: <em>Settings → Editing → Lyrics</em>. Then:</p>
+<ul>
+<li>Right-click an audio track → <strong>Lyrics…</strong>: write or paste the words, one sung line per line. A heading in brackets, such as [Chorus], marks a part; a blank line separates verses. <kbd>Ctrl+Enter</kbd> saves.</li>
+<li>The words appear on a lane under the track. <strong>Tap to sync</strong>: play the song and press <kbd>Enter</kbd> as each line starts. Right-click a line to place it at the playhead, take its timing away, or play from it.</li>
+<li>Editing the text later keeps the timing of the lines you did not change; a changed line keeps its time and is marked to check.</li>
+<li>In vocal mode the <strong>prompter</strong> shows the line being sung, large, with the next line under it (the armed track's lyrics). The track's lyrics menu can also show it filling the window.</li>
+</ul>
+</div>
+</section>
+<section class="chapter">
+<h1 id="takes-and-comping">Takes and comping</h1>
+<div data-block>
+<p>Record several passes over the same bars, then build the best version from the best bits of each. That is <strong>comping</strong>, and it works as in Ableton Live.</p>
+</div>
+<h2 id="takes">Takes</h2>
+<div data-block>
+<p>A recording over a clip becomes a <strong>take</strong> of it; so does every pass of a loop recording. A track with takes has a takes button in its header: ▸ and the number of takes. Click it (or press <kbd>C</kbd>) to open the <strong>take lanes</strong> under the track, one lane per take. The track's own row is the <strong>main lane</strong>: what you hear.</p>
+<p>A new recording over a finished comp shows the new take in the main lane, and the comp you had is kept as a lane of its own, so nothing is lost.</p>
+</div>
+<h2 id="building-the-comp">Building the comp</h2>
+<div data-block>
+<ol>
+<li>Drag across the part you want in one take lane.</li>
+<li>Press <kbd>Enter</kbd>. That stretch goes into the main lane, with a short crossfade at each end.</li>
+<li>Repeat for the next part. Listen as you go: the main lane plays the result.</li>
+</ol>
+<p>Drag the boundary between two parts of the comp to move it; the crossfade follows. <kbd>Esc</kbd> lets go of the selection. Each choice is one undo step.</p>
+<p>The bottom panel shows the comp large when the track is selected (the editor on its left), with the same lanes.</p>
+<p>On <a href="#linked-tracks">linked tracks</a>, such as a drum kit's mics recorded together, a choice made on one track is made on all of them, from their takes recorded at the same time, so the kit stays one performance.</p>
+</div>
+<h2 id="tidying-up">Tidying up</h2>
+<div data-block>
+<ul>
+<li><strong>Delete takes</strong>: click a take lane's header to select it (<kbd>Shift+click</kbd> for a run, <kbd>Ctrl+click</kbd> to add one), then <kbd>Delete</kbd> or right-click → <em>Delete take</em>. A take that is heard in the comp is kept.</li>
+<li><strong>Delete all takes</strong> (right-click the track, or a take lane) keeps exactly what you hear and drops the rest. A comp left with one take becomes a plain clip again.</li>
+<li><strong>Consolidate</strong>: select a range over the comp and press <kbd>Ctrl+J</kbd>. It becomes one clip, and the takes it was made from are kept under it.</li>
+</ul>
+<p>The recordings themselves stay on disk in every case; undo brings the takes back.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="editing">Editing</h1>
+<div data-block>
+<p>Editing never changes a recording on disk. A clip only says which part of a file to play, and how.</p>
+</div>
+<h2 id="selecting">Selecting</h2>
+<div data-block>
+<ul>
+<li><strong>Click</strong> a clip to select it (the playhead moves there too). <kbd>Ctrl+click</kbd> adds a clip to the selection or takes one out.</li>
+<li><strong>Drag</strong> across the tracks to select a <strong>range</strong>: a stretch of time on one track, or on several if you drag up or down. <kbd>Shift+click</kbd> stretches it. <kbd>Esc</kbd> lets go.</li>
+<li>On <a href="#linked-tracks">linked tracks</a> a selection covers the partners too.</li>
+</ul>
+</div>
+<h2 id="moving-trimming-fading">Moving, trimming, fading</h2>
+<div data-block>
+<ul>
+<li><strong>Move</strong> a clip by the strip along its top. It snaps to whole beats; hold <kbd>Alt</kbd> to move it freely.</li>
+<li><strong>Trim</strong> by dragging a clip's left or right edge. Audio hidden by a trim is still there: drag the edge back to reveal it.</li>
+<li><strong>Fade</strong>: rest the mouse on a clip and a small square shows at each top corner. Drag it inwards for a fade in or out. The fade's shape (straight, equal power, slow, fast, S-curve) is chosen in the clip editor.</li>
+<li><strong>Nudge</strong> the selected clips with <kbd>←</kbd> and <kbd>→</kbd> by one step of the grid you see, or 10 ms with <kbd>Alt+←</kbd> and <kbd>Alt+→</kbd>.</li>
+</ul>
+<p>Every clip edge gets a very short fade (5 ms) by itself, so a cut never clicks. Where two clips meet, they cross over: a recording split in two plays exactly as it did before the split.</p>
+</div>
+<h2 id="cut-copy-paste">Cut, copy, paste</h2>
+<div data-block>
+<table><thead><tr><th>Key</th><th>On the selected clip</th><th>On a range</th></tr></thead><tbody>
+<tr><td><kbd>Ctrl+X</kbd> <kbd>Ctrl+C</kbd></td><td>cut, copy</td><td>cut, copy what is inside it, on every track it covers</td></tr>
+<tr><td><kbd>Ctrl+V</kbd></td><td>paste at the playhead on the selected track</td><td></td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>a copy right after it (and the copy is selected, so <kbd>Ctrl+D</kbd> again lays the next one after it)</td><td>the same for the range</td></tr>
+<tr><td><kbd>Delete</kbd></td><td>delete</td><td>delete what is inside, on its tracks</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>split at the playhead</td><td>split at both edges</td></tr>
+<tr><td><kbd>Ctrl+J</kbd></td><td></td><td>consolidate into one clip (one track)</td></tr>
+</tbody></table>
+<p>Right-click a clip or a range for the same and more (rename, play from here, warp, split here).</p>
+</div>
+<h2 id="the-clip-editor">The clip editor</h2>
+<div data-block>
+<p>Double-click a clip to see it large in the bottom panel. Zoom in there, as on the tracks, down to single samples. It has:</p>
+<ul>
+<li><strong>Gain</strong>: the clip's own level (the recording is not changed).</li>
+<li><strong>Fades</strong>: their lengths and shapes. <em>Equal power</em> suits a crossfade between different sounds; <em>slow</em> starts gently; <em>fast</em> rises quickly; <em>S-curve</em> does both.</li>
+<li><strong>Pitch and time</strong>: transpose and fine tune, warp markers and quantize (see <a href="#timing-and-pitch">Timing and pitch</a>).</li>
+</ul>
+<p>With several clips selected, gain, fades and tune go to all of them.</p>
+</div>
+<h2 id="parts">Parts</h2>
+<div data-block>
+<p>Parts name the stretches of the song: intro, verse, chorus, or anything else. They are the coloured blocks in the band at the top of the ruler, each starting on a bar line; the playing part is lit, and parts with the same name share a colour.</p>
+<ul>
+<li>Right-click the parts band → <strong>New part here</strong> (at the nearest bar line), <em>Rename…</em>, <em>Delete part</em>. Double-click a part to rename it.</li>
+<li>Click a part to go to it; <kbd>[</kbd> and <kbd>]</kbd> step to the previous or next part.</li>
+<li><kbd>L</kbd> loops the part under the playhead (or the selected range).</li>
+<li><kbd>P</kbd> shows the parts down through all the tracks: a faint band and a clear line at each start, to edit by.</li>
+</ul>
+</div>
+<h2 id="the-loop">The loop</h2>
+<div data-block>
+<p>The <strong>loop brace</strong> is the bar in the ruler between the parts and the bar numbers, lit when the loop is on. Drag one of its ends to change it, drag the bar to move it, or drag in the empty strip to draw a new loop. It snaps to the grid (<kbd>Alt</kbd>: freely). Click it to switch the loop on or off. <kbd>L</kbd> loops the selected range, or the part under the playhead, or switches the loop on and off.</p>
+</div>
+<h2 id="comments">Comments</h2>
+<div data-block>
+<p>Right-click a range → <strong>Comment on the range…</strong>, or empty space on a track → <strong>Comment here…</strong>, to leave a note in the song. A comment shows as a dashed line (and the stretch tinted), with a dot in the ruler. Click the dot to mark it done, edit it, delete it or go there. Groups, returns and the master take comments too.</p>
+</div>
+<h2 id="undo">Undo</h2>
+<div data-block>
+<p><kbd>Ctrl+Z</kbd> undoes, <kbd>Ctrl+Y</kbd> or <kbd>Ctrl+Shift+Z</kbd> redoes. A whole gesture is one step: a fader drag, a clip moved, a range deleted over several tracks. The history is kept with the song.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="timing-and-pitch">Timing and pitch</h1>
+<div data-block>
+</div>
+<h2 id="tempo-and-time-signature">Tempo and time signature</h2>
+<div data-block>
+<p>The <strong>tempo</strong> (beats per minute) and the <strong>time signature</strong> are in the top bar. Type a new tempo and clips that follow the tempo keep their place in the bars: MIDI clips always, audio clips when they are warped. The bar and beat grid is drawn over all tracks.</p>
+<p>The top bar sets the time signature from bar 1. Any meter works (5/4, 7/8, 12/8). Changes later in the song come in with a Guitar Pro file (song menu → Import).</p>
+</div>
+<h2 id="warp-markers">Warp markers</h2>
+<div data-block>
+<p>Warp markers pin a moment of a recording to a place in the bars, and stretch the audio between them, so a recording can be pulled into time without cutting it.</p>
+<ol>
+<li>Select the clip and press <kbd>W</kbd> (or right-click → <em>Warp markers</em>). The clip shows the note starts it found.</li>
+<li><strong>Double-click</strong> in the clip to add a marker; it snaps to a nearby note start (<kbd>Alt</kbd>: exactly where you click). Double-click a marker to remove it.</li>
+<li><strong>Drag</strong> a marker to move that moment; the audio around it stretches. It snaps to quarter beats (<kbd>Alt</kbd>: freely). The attack of each note is protected, so drums keep their punch.</li>
+<li><kbd>Q</kbd> <strong>quantizes</strong>: pulls the note starts onto the grid. <kbd>Backspace</kbd> removes all markers.</li>
+</ol>
+<p>The stretch is shown in colour: green where the audio is changed by less than 5 %, yellow up to 15 %, red beyond. You hear a change at once while the best-quality stretch is worked out in the background.</p>
+<p>The clip editor (double-click the clip) does the same, larger and more precisely, with a <strong>Hits</strong> slider: how closely note starts are looked for (more finds softer and closer hits; the clip's loudness does not matter).</p>
+<p>On <a href="#linked-tracks">linked tracks</a> the markers are shared: move one on the kick and every mic of the kit moves with it, stretched as one, so the kit stays tight.</p>
+</div>
+<h2 id="stretch-on-and-off">Stretch on and off</h2>
+<div data-block>
+<p>Each clip has a <strong>Stretch</strong> switch (clip editor, or the clip's menu), off by default. Off, the clip plays exactly as recorded, with its markers and tune kept but not used. Warping, quantizing or tuning switches it on.</p>
+<p><strong>Stretching off</strong> in the BYPASS menu (the button then says <em>stretch</em>) plays every warped and tuned clip as recorded, to hear the original or to save work for the computer. One track's own menu does the same for that track.</p>
+</div>
+<h2 id="align-together">Align together</h2>
+<div data-block>
+<p>To line up several takes of the same part, for example double-tracked guitars or a bass against the kick: select up to three audio tracks (<kbd>Ctrl+click</kbd> their names), right-click → <strong>Align together</strong>. They are stacked on one timeline in the bottom panel, the first one picked as the <strong>reference</strong>. Its hits are drawn as lines through the others, and each hit shows how far it is from the reference (or the grid) in milliseconds.</p>
+<p>Per lane:</p>
+<ul>
+<li><strong>Quantize</strong> to the reference or the grid, with a <strong>Strength</strong> (100 % exactly onto it, less to tighten it only part of the way). <em>As recorded</em> undoes it.</li>
+<li><strong>Drag a hit by hand</strong>: it snaps onto the reference lines (<kbd>Alt</kbd>: freely); only the stretch around that hit moves.</li>
+<li><strong>Warp or Slice</strong>: Warp stretches the audio between hits; Slice cuts just before each hit and moves the pieces, crossed over where they meet, so no hit is heard twice. Slice suits drums; warp suits sustained notes.</li>
+<li>Double-click a lane to add or remove a warp marker of your own.</li>
+</ul>
+</div>
+<h2 id="pitch">Pitch</h2>
+<div data-block>
+<p>In the clip editor, <strong>Pitch and time</strong>: transpose in semitones (±24) and fine tune in cents (±1 semitone). The length and timing stay the same. <strong>Keep formants</strong> keeps a voice sounding like itself when its pitch moves.</p>
+<p>A MIDI track transposes the notes it sends to its instrument: − and + on the open track, or right-click → <em>Transpose…</em> (see <a href="#midi-and-instruments">MIDI and instruments</a>).</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="midi-and-instruments">MIDI and instruments</h1>
+<div data-block>
+</div>
+<h2 id="a-midi-track-and-its-instrument">A MIDI track and its instrument</h2>
+<div data-block>
+<p>Right-click a track → <em>Add</em> → <strong>Add MIDI track</strong>. A MIDI track without an instrument shows <strong>+ instrument</strong> in its header: click it, and pick one from <em>Instruments</em> in the browser (or drag one onto the track). An instrument is always first in the track's chain; effects can follow it.</p>
+<p>The instruments:</p>
+<ul>
+<li><strong>Your VST3 instruments</strong> (EZdrummer, Kontakt and so on), once ticked in <em>Settings → Plugins</em> (see <a href="#vst3-plugins">VST3 plugins</a>).</li>
+<li><strong>Sampler</strong>: one sample over the keyboard, played one-shot or held, with start and end handles on its waveform.</li>
+<li><strong>Drum kit</strong>: 16 pads on the General MIDI drum keys, each with its sample, level, pan, tune, decay and choke.</li>
+</ul>
+<p>Drop a sample onto the Sampler or a pad, or choose one: it is copied into the song.</p>
+</div>
+<h2 id="playing-and-recording">Playing and recording</h2>
+<div data-block>
+<p>Every MIDI keyboard connected plays the <strong>selected</strong> MIDI track. A small lamp in the track's header lights when it receives notes.</p>
+<p>Arm the MIDI track (<kbd>R</kbd>) and record (<kbd>F9</kbd>): what you play becomes a MIDI clip, growing on screen as you play. Double-click empty space on a MIDI track for an empty clip one bar long, to draw notes into.</p>
+<p class="note"><strong>Note:</strong> MIDI passes are not takes yet: each pass is a clip of its own.</p>
+</div>
+<h2 id="the-piano-roll">The piano roll</h2>
+<div data-block>
+<p>Double-click a MIDI clip to open it in the piano roll at the bottom.</p>
+<ul>
+<li><strong>Double-click</strong> for a note one grid step long; drag a note to move it, its end to lengthen it. <kbd>Delete</kbd> removes the selected notes; <kbd>Ctrl+C</kbd>, <kbd>Ctrl+V</kbd>, <kbd>Ctrl+D</kbd> copy, paste and duplicate them; the arrow keys move them.</li>
+<li><strong>Velocity</strong>: the lane under the notes.</li>
+<li><strong>Grid</strong>: adaptive (it follows the zoom) or fixed from 1 bar to 1/32, straight or triplet, or off. <kbd>Ctrl+1</kbd> narrower, <kbd>Ctrl+2</kbd> wider, <kbd>Ctrl+3</kbd> triplet, <kbd>Ctrl+4</kbd> off.</li>
+<li><strong>Quantize</strong>: right-click for the grid and Quantize to (1/16 by default, the note ends too if chosen).</li>
+<li><strong>Drums</strong>: for a drum instrument (EZdrummer, One Kit Wonder and others are recognised), the keys are named with the General MIDI drum map. Right-click a key to rename it; the names are kept on this PC for that instrument.</li>
+</ul>
+<p>A MIDI clip keeps its place in the bars when the tempo changes.</p>
+</div>
+<h2 id="transpose">Transpose</h2>
+<div data-block>
+<p>The <strong>Transpose</strong> row of an open MIDI track (− and +), or right-click → <em>Transpose…</em>, shifts the notes the track sends to its instrument by up to 24 semitones either way, from its clips and from the keyboard. The notes themselves are not changed, and a badge beside the track's name shows the shift.</p>
+</div>
+<h2 id="to-audio">To audio</h2>
+<div data-block>
+<ul>
+<li><strong>Bounce to audio track</strong> renders the instrument into a new audio track and mutes the MIDI track (it is kept).</li>
+<li><strong>Freeze</strong> plays a rendered copy and unloads the instrument until you unfreeze it.</li>
+</ul>
+<p>See <a href="#freezing-and-bouncing">Freezing and bouncing</a>.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="effects-and-plugins">Effects and plugins</h1>
+<div data-block>
+<p>Every track, group, return and the master has a <strong>chain</strong> of effects: Tidespor's own and VST3 plugins, in any order. An instrument is always first; a Mixalot is always last.</p>
+</div>
+<h2 id="putting-effects-on">Putting effects on</h2>
+<div data-block>
+<ul>
+<li><strong>Click</strong> an effect in the browser: it goes on the selected channel (the track, or the bus picked in the mixer).</li>
+<li><strong>Drag</strong> it onto a track, into a chain at a place, or onto the strip along the bottom.</li>
+<li>Within a chain, drag an effect along to reorder it (or ◀ ▶ on its header). Drag it onto another track to move it there; hold <kbd>Ctrl</kbd> to copy it instead. Drag it back onto the browser to take it off.</li>
+</ul>
+</div>
+<h2 id="working-with-an-effect">Working with an effect</h2>
+<div data-block>
+<p>An effect's header has its on/off switch (⏻), its name, and buttons to move it, fold it to a narrow strip, and remove it. Double-click the header to fold or open it. A VST3 plugin has <strong>Open window</strong> for its own window, which opens where you left it last time (and at its size, if it can be resized).</p>
+<p>Right-click the header for: on/off, its window, copy, paste after it, duplicate, earlier and later in the chain, remove, and <strong>presets</strong>: <em>Save preset…</em> keeps Tidespor's own effect's settings for any song, <em>Load</em> lists them. A VST3 plugin keeps its presets in its own window.</p>
+<p>Right-click a knob of Tidespor's own effects to show its automation, or add a first point at the playhead. An automated knob shows a dot.</p>
+</div>
+<h2 id="selecting-and-grouping-effects">Selecting and grouping effects</h2>
+<div data-block>
+<p>Click an effect's header to select it; <kbd>Shift+click</kbd> selects the run from the last one, <kbd>Ctrl+click</kbd> adds one or takes it away. <kbd>Delete</kbd> or <kbd>Backspace</kbd> removes the selected effects in one step.</p>
+<p><kbd>Ctrl+G</kbd> makes the selected effects one <strong>effect group</strong>, as a rack in Ableton: a box with a <strong>Mix</strong> (dry/wet) and <strong>Gain</strong>, the effects inside. Right-click it → <em>Ungroup</em> to take them out again, or <strong>Save as user FX…</strong> to keep it, with every VST3's own settings, under <em>My FX</em> in the browser for any song.</p>
+</div>
+<h2 id="tidespor-s-own-effects">Tidespor's own effects</h2>
+<div data-block>
+<p>Always available, shown inside Tidespor's window (no plugin window), and every knob can be automated.</p>
+<table><thead><tr><th>Effect</th><th>What it is</th></tr></thead><tbody>
+<tr><td>Tape delay</td><td>a tape echo: time in ms or note values (straight, dotted, triplet), feedback, wow and flutter, saturation, filtered repeats, ping-pong, freeze, mix</td></tr>
+<tr><td>Reverb</td><td>seven spaces (booth, room, chamber, hall, cathedral, plate, spring), with decay, pre-delay, diffusion, low and high cut, width, reverse</td></tr>
+<tr><td>EQ</td><td>an equaliser</td></tr>
+<tr><td>Compressor</td><td>threshold, ratio, attack, release, knee, makeup, mix; auto release and auto makeup</td></tr>
+<tr><td>Saturator</td><td>drive in three characters (soft, tube, hard), tone, output, mix, level match</td></tr>
+<tr><td>Filter</td><td>low-pass, high-pass, band-pass or notch, 12 or 24 dB, with resonance; sweeps without clicks</td></tr>
+</tbody></table>
+<p><strong>Brokild World FX</strong>: Tube, Sweep, Ensemble, Harmonic, Gate, Grit, Strip, Echo, Space, Shimmer and Rotary, each an effect of its own, with the same sound as in the Brokild synths.</p>
+</div>
+<h2 id="vst3-plugins">VST3 plugins</h2>
+<div data-block>
+<p>Tidespor uses only the plugins you choose: <strong>My plugins</strong>. <em>Settings → Plugins</em> lists every VST3 plugin found on the PC, by maker or by kind. Tick a whole family or single plugins. Only ticked plugins show in the browser and load in songs, so a stray plugin can never slow down or crash a session.</p>
+<p>Plugins are tried out in a separate process when they are found. One that crashes, or hangs for three minutes, is marked bad and left out.</p>
+<p>A plugin's settings are saved in the song (in its <code>plugins</code> folder). If a song is opened on a PC without the plugin, its settings are kept untouched and a placeholder stands in its place (see <a href="#moving-a-song-to-another-pc">Moving a song to another PC</a>).</p>
+<p class="provisional"><strong>Provisional:</strong> VST3 hosting has been tried with only a few plugins so far.</p>
+</div>
+<h2 id="bypass">BYPASS</h2>
+<div data-block>
+<p><strong>BYPASS</strong> in the top bar leaves effects out for now, without touching any effect's own switch:</p>
+<ul>
+<li><strong>Mixalot</strong>: every Mixalot left out.</li>
+<li><strong>FX</strong>: every other effect left out, and the returns silent; instruments still play.</li>
+<li><strong>Mixalot + FX</strong>: the clean tracks, as for a mix engineer.</li>
+</ul>
+<p>The choice is kept in the song, and exports and bounces follow it (the export menu says so). A freeze ignores it. Right-click BYPASS for the choices; the same menu has <em>Stretching off</em> (see <a href="#stretch-on-and-off">Stretch on and off</a>).</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="mixing">Mixing</h1>
+<div data-block>
+</div>
+<h2 id="the-mixer">The mixer</h2>
+<div data-block>
+<p>Press <kbd>2</kbd> for the whole mixer in the bottom panel (<kbd>1</kbd> closes it). It has a strip per track, then the groups, the returns and the master. Each strip has:</p>
+<ul>
+<li>the <strong>fader</strong>, with its meter beside it on the same scale (the fader's cap points at the level it sets). Double-click to reset (a track to −6 dB);</li>
+<li>the <strong>pan</strong>; double-click to centre;</li>
+<li>a small <strong>send</strong> fader per return;</li>
+<li><strong>M</strong>, <strong>S</strong>, and <strong>Ø</strong> (polarity, on audio tracks);</li>
+<li>the <strong>MX</strong> chip: the channel's Mixalot (see <a href="#mixalot">Mixalot</a>).</li>
+</ul>
+<p>The mouse wheel moves a fader or slider under the mouse. Right-click a fader, pan or send to show its automation lane, add a first point, or reset it. A track's header has the same level bar and pan, and its send faders when the track is open.</p>
+</div>
+<h2 id="groups-returns-and-the-master">Groups, returns and the master</h2>
+<div data-block>
+<p>Each <strong>group</strong> has a bus with a fader, pan, effects and a Mixalot. The sound goes track → its effects → fader and pan → the group's bus (and groups inside groups, upwards) → the master.</p>
+<p><strong>Returns</strong> hold shared effects such as reverbs and delays. A new song has four, fully wet: <strong>Massive</strong> (a cathedral reverb), <strong>Room</strong>, <strong>Spring</strong> and <strong>Delay</strong> (the tape delay). Every track and group can send to every return. A send is taken after the fader by default; click a send's name tag to take it before the fader instead (useful for a reverb you want to keep while fading the dry track). The returns are summed into the master before the master's own effects.</p>
+<p>Add a return with the <strong>+</strong> strip in the mixer: a reverb, a tape delay, or an empty one to put your own effects on. Right-click a return for its effects, to rename it, or to remove it.</p>
+<p>The <strong>master</strong> has a fader, its own effects, and Mixalot: Master.</p>
+</div>
+<h2 id="comparing-with-a-reference">Comparing with a reference</h2>
+<div data-block>
+<p>Put a finished mix you like into the <strong>Reference</strong> group (a finished mix brought in with a folder of recordings goes there by itself; right-click a group to add or remove the Reference group). Then <strong>F</strong>, or the MIX/REF button in the top bar, switches between your mix and the reference, <strong>matched in loudness</strong>, so you compare the sound, not the level. The loudness of each (LUFS) is measured while it plays. The reference group skips the master's effects and is left out of exports.</p>
+</div>
+<h2 id="automation">Automation</h2>
+<div data-block>
+<p>Any fader, pan, mute, send, or knob of an effect (Tidespor's own or a VST3's) can move by itself as the song plays.</p>
+<ul>
+<li><strong>Show a lane</strong>: the <strong>A</strong> on a track's header (or a group's row) shows its automation lane, with a chooser for what it controls. Or touch any control and press <kbd>A</kbd>: the lane of the control last touched opens, even for a knob inside a VST3 plugin's window. Returns and the master have rows of their own below the tracks.</li>
+<li><strong>Draw</strong>: double-click in the lane to add a point (a single click only moves the playhead), drag points to move them, double-click a point to remove it. Hold <kbd>Shift</kbd> for fine moves; the value is shown while you drag.</li>
+<li><strong>Write</strong>: switch on <em>Write automation</em> in the top bar and move a control while the song plays: the move is recorded, thinned to a few points.</li>
+<li><strong>Change an automated control</strong>: move it, and its whole curve moves with it (or only the selected time range). There is no separate "override" state to forget.</li>
+<li>A lane's row has <strong>On/Off</strong> (off: the control plays its own value) and <strong>Clear</strong> (the whole lane goes; undo brings it back). A lane exists only while it has points; ✕ hides it.</li>
+</ul>
+<p>An automated control shows the value being heard as the song plays.</p>
+<p>With Write on, knobs turned by hand inside a VST3's own window are recorded too.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="mixalot">Mixalot</h1>
+<div data-block>
+<p>Mixalot is the mix system Tidespor shares with Tidemix: the same engines, so a song sounds the same in both. A <strong>Mixalot</strong> sits last on a channel and sets it up from what it hears: level, tone, dynamics. In Tidespor all of them can listen to the whole song at once, which is what makes <strong>Setup all</strong> possible.</p>
+<p>There are four:</p>
+<table><thead><tr><th>Mixalot</th><th>On</th></tr></thead><tbody>
+<tr><td>Mixalot: Drum</td><td>each drum mic, set from the track's name (kick in, snare top, overheads…)</td></tr>
+<tr><td>Mixalot: Guitar</td><td>each guitar sub-group's sum (Clean, Crunch, Gain…), and every bass track</td></tr>
+<tr><td>Mixalot: Bus</td><td>synth and vocal tracks, and the groups' buses</td></tr>
+<tr><td>Mixalot: Master</td><td>the master: a mastering chain of EQ, a three-band compressor and a maximiser to a loudness target</td></tr>
+</tbody></table>
+</div>
+<h2 id="putting-them-on">Putting them on</h2>
+<div data-block>
+<p>Each channel has an <strong>MX</strong> chip in the mixer, off by default. Off means nothing is loaded and the sound passes untouched; a click switches it on.</p>
+<p><strong>Fill in Mixalot</strong> puts the right Mixalot with the right preset on every channel that has none (one already there is not touched). It is in the song menu (the whole song), a group's menu (that group), and the master's menu. The same menus have <em>All Mixalots on</em>, <em>All Mixalots off</em> (their settings are kept) and <em>Remove all Mixalots</em>. Each is one undo step.</p>
+</div>
+<h2 id="setup-all">Setup all</h2>
+<div data-block>
+<p>Song menu (or the master's menu) → <strong>Setup all…</strong>. Every Mixalot listens to what it hears, rendered faster than real time, and sets itself, from the bottom up:</p>
+<ol>
+<li><strong>The pans</strong>: tracks named "… L" and "… R" go full left and right; the toms are spread from 35 % right to 35 % left.</li>
+<li><strong>The tracks</strong>: each Mixalot on its track's busiest part of the song.</li>
+<li><strong>The groups</strong>, the innermost first, each hearing its tracks as they are now set.</li>
+<li><strong>The balance</strong>: each top-level group's fader set to sit right against the others (none above +6 dB).</li>
+<li><strong>The master</strong>: Mixalot: Master listens to the whole song as it now sounds and sets its glue and its maximiser to the loudness target.</li>
+</ol>
+<p>A window shows the progress. <strong>Stop</strong> keeps what is set so far. <strong>Undo all</strong> puts every Mixalot and fader back to how it was before. A group's menu → <em>Setup this group…</em> does steps 2 and 3 for that group only.</p>
+</div>
+<h2 id="a-mixalot-s-own-window">A Mixalot's own window</h2>
+<div data-block>
+<p>Right-click a Mixalot → <em>Open its window</em> (or the button on its card in the effects) for its full panel, as Tidemix shows it: its knobs and EQ curve, presets (factory and your own), <strong>LISTEN</strong> / <strong>FIND</strong> to set it from what it hears now, <strong>padlocks</strong> on the parts that Setup all may not touch, <strong>KEEP LEVEL</strong>, and its meters and spectrum before and after while the song plays. The master's window runs Setup all.</p>
+<p class="provisional"><strong>Provisional:</strong> Setup all has been tried on test songs; how its balance sits with the band's own mixes is still to be heard.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="exporting">Exporting</h1>
+<div data-block>
+<p>Song menu → <strong>Export</strong>. Each export asks for a folder (it opens where the last export went), and is rendered by an engine of its own, so you can keep playing while it works. What is exported is what you hear: VST3 plugins, automation, MIDI instruments and all. It runs to two seconds past the last clip. The Reference group is always left out.</p>
+</div>
+<h2 id="the-format">The format</h2>
+<div data-block>
+<p>At the top of the Export menu: the <strong>bit depth</strong> (16-bit, 24-bit or 32-bit float) and the <strong>sample rate</strong> (the song's own, 44.1, 48, 88.2 or 96 kHz) for the mix and the stems. The choice is kept on this PC.</p>
+<ul>
+<li><strong>16-bit</strong> adds dither (one bit of soft noise), so quiet fades end smoothly instead of crackling. Use it for a CD or a streaming service that asks for 16-bit.</li>
+<li><strong>Another rate</strong> is converted at the end with high-quality resampling: levels stay exact, and nothing above the new rate's limit folds back into the sound.</li>
+<li>24-bit at the song's rate is the safe choice for anything that will be worked on further.</li>
+</ul>
+</div>
+<h2 id="what-to-export">What to export</h2>
+<div data-block>
+<table><thead><tr><th>Export</th><th>What you get</th></tr></thead><tbody>
+<tr><td><strong>The mix…</strong></td><td>one WAV of the whole song as you hear it</td></tr>
+<tr><td><strong>Stems…</strong></td><td>one WAV per group, each as it sounds in the mix (through its effects, without what it sends to the returns), and one per return. Played together, they add up to the mix.</td></tr>
+<tr><td><strong>For Tidemix…</strong></td><td>a folder Tidemix opens: a WAV per track (without its Mixalot, with its fader moves in it), and Tidemix's setup file with the groups, faders, pans and every Mixalot. Always 24-bit at the song's rate.</td></tr>
+<tr><td><strong>The click track</strong></td><td><code>&lt;song&gt; - click.wav</code>: a loud click on the first beat of each bar and a softer one on the others, following the time signatures</td></tr>
+</tbody></table>
+<p><strong>Show the export folder</strong> opens it in Windows when an export has finished.</p>
+<p>If BYPASS is on, the export follows it, and the Export menu says so. That is how to send clean tracks to a mix engineer: BYPASS → <em>Mixalot + FX</em>, then <em>Stems…</em> (see <a href="#bypass">BYPASS</a>).</p>
+</div>
+<h2 id="sending-the-song-to-the-band">Sending the song to the band</h2>
+<div data-block>
+<p><em>For Tidemix…</em> gives the folder to put where the band's Tidemix finds it. They hear the song as Tidespor plays it, set their own balance, and leave comments on the tracks.</p>
+<p class="note"><strong>Note:</strong> comments made in Tidemix do not come back into Tidespor yet. Comments written in Tidespor (see <a href="#comments">Comments</a>) stay in the song.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="when-something-goes-wrong">When something goes wrong</h1>
+<div data-block>
+</div>
+<h2 id="no-sound">No sound</h2>
+<div data-block>
+<ul>
+<li><em>Settings → Audio &amp; MIDI</em>: is a device open, and are the right <strong>Outputs</strong> chosen? <strong>Test tone</strong> plays a beep there.</li>
+<li>Is something soloed? The top bar says how many tracks are; click it to clear every solo.</li>
+<li>Is <strong>BYPASS</strong> on <em>FX</em>? Then the returns are silent and the effects left out.</li>
+<li>A track you are recording: is it armed, does it have an input, and is its monitoring <em>Auto</em> or <em>In</em>? See <a href="#hearing-yourself">Hearing yourself</a>.</li>
+</ul>
+</div>
+<h2 id="clicks-crackles-or-dropouts">Clicks, crackles or dropouts</h2>
+<div data-block>
+<p>The top bar counts dropouts. In order of what helps most:</p>
+<ol>
+<li>Raise the <strong>buffer</strong> (<em>Settings → Audio &amp; MIDI</em>, or the driver's own panel).</li>
+<li><strong>Freeze</strong> heavy tracks (big instruments, long plugin chains).</li>
+<li>Switch heavy plugins off, or try BYPASS to find which.</li>
+<li>For singing, use <a href="#vocal-mode">vocal mode</a>: it freezes the backing so nothing else runs.</li>
+</ol>
+</div>
+<h2 id="disk-too-slow">Disk too slow</h2>
+<div data-block>
+<p>The disk could not keep up while recording. The audio that was lost is marked on the take (silence of the same length is in its place, so the take is still in time); <kbd>N</kbd> plays each place. Record to a faster disk (an internal SSD rather than a USB stick or a network drive), or record fewer tracks at once.</p>
+</div>
+<h2 id="takes-land-early-or-late">Takes land early or late</h2>
+<div data-block>
+<p>Run the delay test once with a cable (see <a href="#takes-placed-to-the-sample">Takes placed to the sample</a>). If a take is still off, set the <strong>Record offset</strong>.</p>
+</div>
+<h2 id="a-plugin">A plugin</h2>
+<div data-block>
+<ul>
+<li>It is not in the browser: tick it in <em>Settings → Plugins</em> (My plugins).</li>
+<li>It is marked bad: it crashed or hung when it was tried. A newer version of the plugin may help.</li>
+<li>A song shows a placeholder where a plugin was: the plugin is not installed on this PC. Its settings are kept.</li>
+</ul>
+</div>
+<h2 id="a-song-does-not-open">A song does not open</h2>
+<div data-block>
+<p>The window says so and changes nothing in the song's folder. If recordings or plugins are missing, a window names them (see <a href="#moving-a-song-to-another-pc">Moving a song to another PC</a>).</p>
+</div>
+<h2 id="reporting-a-problem">Reporting a problem</h2>
+<div data-block>
+<p>Two files in <code>%APPDATA%\Tidespor</code> (type it in the Explorer's address bar) help:</p>
+<ul>
+<li><code>crash.log</code>: written when Tidespor stops by itself: what happened and where in the program.</li>
+<li><code>shutdown.log</code>: each step of closing Tidespor, in case it hangs while closing (it ends itself after 20 seconds anyway).</li>
+</ul>
+<p>Send them with what you did just before, and a screenshot if something looked wrong.</p>
+</div>
+</section>
+<section class="chapter">
+<h1 id="reference">Reference</h1>
+<div data-block>
+<p>Everything below is collected from Tidespor itself each time the manual is built, so it always matches the program. The keys, then every menu, the top bar and the settings.</p>
+</div>
+<h2 id="all-keys">All keys</h2>
+<div data-block>
+<p>Keys work when no text box has the focus. Arrow keys move a slider or a list that has the focus instead.</p>
+<table><thead><tr><th>Key</th><th>What it does</th></tr></thead><tbody>
+<tr><td><kbd>Space</kbd></td><td>Play / stop (stop goes back to where play began, or to where you last clicked)</td></tr>
+<tr><td><kbd>Shift + Space</kbd></td><td>Play on from where it stopped</td></tr>
+<tr><td><kbd>Home</kbd></td><td>To the start</td></tr>
+<tr><td><kbd>F9</kbd></td><td>Record (every armed track; again to stop)</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Put the selected take range into the main lane</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Let go: the take selection, the range or the selected clips; else close the bottom panel</td></tr>
+<tr><td><kbd>C</kbd></td><td>Go to the take lanes</td></tr>
+<tr><td><kbd>F</kbd></td><td>Switch between the mix and the reference mix (MIX / REF), matched in loudness</td></tr>
+<tr><td><kbd>P</kbd></td><td>Mark the song's parts down through all tracks</td></tr>
+<tr><td><kbd>L</kbd></td><td>Loop the selected range, or the part under the playhead</td></tr>
+<tr><td><kbd>[</kbd></td><td>Previous part</td></tr>
+<tr><td><kbd>]</kbd></td><td>Next part</td></tr>
+<tr><td><kbd>N</kbd></td><td>The next problem mark in a recording (disk, dropout, clipping): played from just before it</td></tr>
+<tr><td><kbd>Shift + N</kbd></td><td>The previous problem mark</td></tr>
+<tr><td><kbd>W</kbd></td><td>Warp on or off for the selected clip</td></tr>
+<tr><td><kbd>Q</kbd></td><td>Quantize the warp markers</td></tr>
+<tr><td><kbd>Backspace</kbd></td><td>Remove all warp markers</td></tr>
+<tr><td><kbd>M</kbd></td><td>Mute the selected track</td></tr>
+<tr><td><kbd>S</kbd></td><td>Solo the selected track</td></tr>
+<tr><td><kbd>R</kbd></td><td>Arm the selected track for recording</td></tr>
+<tr><td><kbd>↑</kbd></td><td>Select the track above</td></tr>
+<tr><td><kbd>↓</kbd></td><td>Select the track below</td></tr>
+<tr><td><kbd>Ctrl + N</kbd></td><td>New song</td></tr>
+<tr><td><kbd>Ctrl + O</kbd></td><td>Open a song</td></tr>
+<tr><td><kbd>Ctrl + S</kbd></td><td>Save the song (the first time: its name and folder)</td></tr>
+<tr><td><kbd>Ctrl + Z</kbd></td><td>Undo</td></tr>
+<tr><td><kbd>Ctrl + Shift + Z</kbd></td><td>Redo</td></tr>
+<tr><td><kbd>Ctrl + Y</kbd></td><td>Redo</td></tr>
+<tr><td><kbd>Ctrl + C</kbd></td><td>Copy the clip or the selected range</td></tr>
+<tr><td><kbd>Ctrl + X</kbd></td><td>Cut the clip or the selected range</td></tr>
+<tr><td><kbd>Ctrl + V</kbd></td><td>Paste at the playhead on the selected track</td></tr>
+<tr><td><kbd>Ctrl + D</kbd></td><td>Duplicate the clip or the range, right after it</td></tr>
+<tr><td><kbd>Delete</kbd></td><td>Delete the clip, or the selected range on its tracks</td></tr>
+<tr><td><kbd>Ctrl + E</kbd></td><td>Split at the playhead (or at both edges of the range)</td></tr>
+<tr><td><kbd>Ctrl + J</kbd></td><td>Consolidate: the clips of the range joined into one clip (the originals kept as takes)</td></tr>
+<tr><td><kbd>Ctrl + G</kbd></td><td>Group: the selected effects into an effect group, or the selected tracks into a track group</td></tr>
+<tr><td><kbd>=</kbd></td><td>Zoom in</td></tr>
+<tr><td><kbd>−</kbd></td><td>Zoom out</td></tr>
+<tr><td><kbd>←</kbd></td><td>Nudge the selected clips a grid step left</td></tr>
+<tr><td><kbd>→</kbd></td><td>Nudge the selected clips a grid step right</td></tr>
+<tr><td><kbd>Alt + ←</kbd></td><td>Nudge left 10 ms</td></tr>
+<tr><td><kbd>Alt + →</kbd></td><td>Nudge right 10 ms</td></tr>
+<tr><td><kbd>Z</kbd></td><td>Zoom to the selection (a range, the selected clips); again: back</td></tr>
+<tr><td><kbd>Alt + =</kbd></td><td>Every track taller</td></tr>
+<tr><td><kbd>Alt + −</kbd></td><td>Every track lower</td></tr>
+<tr><td><kbd>T</kbd></td><td>Open the settings, at the look</td></tr>
+<tr><td><kbd>Ctrl + ,</kbd></td><td>Open or close the settings</td></tr>
+<tr><td><kbd>1</kbd></td><td>Close the bottom panel to its strip</td></tr>
+<tr><td><kbd>2</kbd></td><td>The bottom panel with the whole mixer</td></tr>
+<tr><td><kbd>3</kbd></td><td>The bottom panel with the selected channel's editor and effects</td></tr>
+<tr><td><kbd>E</kbd></td><td>The bottom panel with the selected track's effects</td></tr>
+<tr><td><kbd>B</kbd></td><td>Show or hide the plugins down the left</td></tr>
+<tr><td><kbd>A</kbd></td><td>Show the automation lane of the control last touched</td></tr>
+<tr><td><kbd>F1</kbd></td><td>The manual</td></tr>
+</tbody></table>
+</div>
+<h2 id="top-bar-controls">Top bar controls</h2>
+<div data-block>
+<p>Each control's tooltip, as the program shows it when the mouse rests on it.</p>
+<table><thead><tr><th>Control</th><th>What it says</th></tr></thead><tbody>
+<tr><td>Song name</td><td>The song: new, open, save, export</td></tr>
+<tr><td>To start</td><td>To start (Home)</td></tr>
+<tr><td>Play / stop</td><td>Play / stop (Space)</td></tr>
+<tr><td>Record</td><td>Record every armed track (F9); again, or Stop, to end</td></tr>
+<tr><td>Loop</td><td>Loop</td></tr>
+<tr><td>BYPASS</td><td>Bypass for now: every Mixalot, every effect, or both, without changing their own switches (for clean tracks to a mix engineer)</td></tr>
+<tr><td>MONITOR</td><td>Monitoring direct, with the track's effects: a recording track hears its input at once, past the mix (no plugin elsewhere delays it). Click to change</td></tr>
+<tr><td>HP</td><td>Headphone mixes: the mix in up to two headphone outputs, each with its own volume, "more me" and click</td></tr>
+<tr><td>VOCAL</td><td>Vocal recording mode: the singer hears the voice through a vocal channel with no delay. Click to set up</td></tr>
+<tr><td>Punch</td><td>Punch in/out: a recording takes only the loop's stretch; the rest of the pass is kept hidden, to reveal by dragging the clip's edges (right-click: what is kept past the punch-out)</td></tr>
+<tr><td>Write automation</td><td>Write automation: moving a control while the song plays records its moves (A shows the lane)</td></tr>
+<tr><td>Metronome</td><td>Metronome: on while recording (Settings → Audio &amp; MIDI: also when only playing)</td></tr>
+<tr><td>Metronome level</td><td>Metronome level -6 dB (double-click: -6 dB)</td></tr>
+<tr><td>Count-in</td><td>Count-in: bars of metronome before a recording starts (the song waits; Record or Stop again ends it)</td></tr>
+<tr><td>Tempo</td><td>Tempo (beats per minute); clips that follow the tempo keep their place in the bars</td></tr>
+<tr><td>Beats in a bar</td><td>Time signature from bar 1</td></tr>
+<tr><td>↶</td><td>Undo (Ctrl+Z)</td></tr>
+<tr><td>↷</td><td>Redo (Ctrl+Shift+Z)</td></tr>
+<tr><td>Manual</td><td>The manual (F1)</td></tr>
+<tr><td>Settings</td><td>Settings: the look, editing, keys, audio (Ctrl+,)</td></tr>
+</tbody></table>
+</div>
+<h2 id="song-menu-items">Song menu items</h2>
+<div data-block>
+<p>Click the song's name at the left of the top bar. The songs listed under Open and Recent depend on what is on the PC; Browse… shows only in the installed program.</p>
+<table><thead><tr><th>Item</th><th>What it does</th></tr></thead><tbody>
+<tr><td>New song</td><td>Ctrl+N: an empty song; Save names it</td></tr>
+<tr><td>Open…</td><td>Ctrl+O: your songs by name</td></tr>
+<tr><td>Save</td><td>Ctrl+S: it is saved as you work</td></tr>
+<tr><td>Save as…</td><td>a copy, which is then the song open (recordings are linked, not copied again)</td></tr>
+<tr><td>Rename…</td><td></td></tr>
+<tr><td><strong>Versions</strong></td><td></td></tr>
+<tr><td>Save a version…</td><td>the song as it is now, with its effects and plugin settings, to come back to</td></tr>
+<tr><td>Versions…</td><td>open an earlier version (the song as it is is kept first)</td></tr>
+<tr><td>Import ▸</td><td></td></tr>
+<tr><td>↳ Audio files…</td><td>Each file on a new track at the song's start, in the group its name says</td></tr>
+<tr><td>↳ A folder of recordings…</td><td>Every audio file in a folder on a new track, each in the group its name says (as Tidemix sorts them: DRM, GTR, BASS, VOX, SYN, kick, snare, guitar, vocal…); a click track left out, a finished mix into Reference</td></tr>
+<tr><td>↳ Drum tracks from a folder…</td><td>Every audio file in a folder into Drums, each with a Mixalot: Drum set from its name (KICK IN, SNARE TOP, OH…); click and mix files left out</td></tr>
+<tr><td>↳ Guitar Pro file…</td><td>Tempo, time signatures and parts from a Guitar Pro 7 or 8 file (.gp); its tracks as MIDI come later</td></tr>
+<tr><td>↳ MIDI file…</td><td>Not built yet (planned: a MIDI file's tracks as MIDI tracks)</td></tr>
+<tr><td>↳ Ableton set…</td><td>Not built yet (planned: tracks, names, colours, groups)</td></tr>
+<tr><td>Export ▸</td><td></td></tr>
+<tr><td>↳ Bit depth and sample rate</td><td>16-bit gets dither (one bit of soft noise), so quiet fades end smoothly; another rate is converted at the end, with nothing folding back from above the new Nyquist</td></tr>
+<tr><td>↳ The mix…</td><td>a WAV of everything you hear (24-bit, 48 kHz (the song's)); asks where to put it</td></tr>
+<tr><td>↳ Stems…</td><td>one WAV per group, each as it sounds in the mix, in the format above</td></tr>
+<tr><td>↳ For Tidemix…</td><td>a folder Tidemix opens: a WAV per track (without its Mixalot, its fader moves baked in) and Tidemix's setup file with the groups, faders, pans and every Mixalot</td></tr>
+<tr><td>↳ The click track</td><td>a WAV of the tempo map: a loud click on the 1 of each bar, softer on the other beats</td></tr>
+</tbody></table>
+<p>In the installed program the song menu also has a Mixalot section (Fill in Mixalot, All Mixalots on, All Mixalots off, Remove all Mixalots, Setup all…): the same as the menu of the master below.</p>
+</div>
+<h2 id="all-right-click-menus">All right-click menus</h2>
+<div data-block>
+<p>A right-click opens Tidespor's own menu where there is one (never the browser's); in a text box, Cut, Copy, Paste and Select all. An item's explanation is also its tooltip in the program. Items marked ▸ open a submenu (↳). Some items show only when they apply (for example Unfreeze on a frozen track); the lists below are from the demo song.</p>
+<h3 id="a-track">A track</h3>
+<p><em>Right-click an audio track's header.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Rename…</td><td></td><td></td></tr>
+<tr><td><em>(a palette of colours)</em></td><td>the track's colour; Default follows its group</td><td></td></tr>
+<tr><td>Mute</td><td></td><td><kbd>M</kbd></td></tr>
+<tr><td>Solo</td><td></td><td><kbd>S</kbd></td></tr>
+<tr><td>Stretching off</td><td>its warped and tuned clips play as recorded (the markers and tune are kept)</td><td></td></tr>
+<tr><td>Solo-safe</td><td>heard even when other tracks are soloed (a reverb or click track)</td><td></td></tr>
+<tr><td>Polarity turned over (Ø)</td><td>for a mic facing the other way, such as a snare’s bottom mic</td><td></td></tr>
+<tr><td>Show automation lane</td><td>under the track (its A does the same)</td><td></td></tr>
+<tr><td>Arm for recording</td><td></td><td><kbd>R</kbd></td></tr>
+<tr><td>Open the track</td><td>double-click the track does the same</td><td></td></tr>
+<tr><td>Tuner and tuning…</td><td>tune on its input; set its strings (guitar, bass)</td><td></td></tr>
+<tr><td>Paste here</td><td>at the playhead</td><td><kbd>Ctrl+V</kbd></td></tr>
+<tr><td>Move to group ▸</td><td></td><td></td></tr>
+<tr><td>↳ <em>(the song's groups)</em></td><td></td><td></td></tr>
+<tr><td>Group…</td><td>a new group inside its group, with this track (or the tracks of a range) in it</td><td><kbd>Ctrl+G</kbd></td></tr>
+<tr><td>Add ▸</td><td></td><td></td></tr>
+<tr><td>↳ Add audio track</td><td>below this one, in the same group</td><td></td></tr>
+<tr><td>↳ Add MIDI track</td><td>below this one, for an instrument</td><td></td></tr>
+<tr><td>↳ Bring in audio files…</td><td>each on a new track (or drop files from Windows onto a track)</td><td></td></tr>
+<tr><td>↳ Bring in a folder…</td><td>every audio file in it on a new track, each in the group its name says (or drop the folder from Windows)</td><td></td></tr>
+<tr><td>Mixalot ▸</td><td></td><td></td></tr>
+<tr><td>↳ Put Mixalot on</td><td>the last plugin on the channel</td><td></td></tr>
+<tr><td>↳ Mixalot on</td><td></td><td></td></tr>
+<tr><td>↳ Remove Mixalot</td><td>undo brings them back</td><td></td></tr>
+<tr><td>Duplicate track</td><td>level, pan and clips</td><td></td></tr>
+<tr><td>Bounce to audio track</td><td>rendered with its effects onto a new track; the original is muted</td><td></td></tr>
+<tr><td>Freeze</td><td>plays a rendered copy, so its plugins cost nothing; locked until unfrozen</td><td></td></tr>
+<tr><td>Delete “Kick In”</td><td>its clips and effects too; undo brings it back</td><td></td></tr>
+</tbody></table>
+<h3 id="a-midi-track">A MIDI track</h3>
+<p><em>Right-click a MIDI track's header.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Rename…</td><td></td><td></td></tr>
+<tr><td><em>(a palette of colours)</em></td><td>the track's colour; Default follows its group</td><td></td></tr>
+<tr><td>Mute</td><td></td><td><kbd>M</kbd></td></tr>
+<tr><td>Solo</td><td></td><td><kbd>S</kbd></td></tr>
+<tr><td>Solo-safe</td><td>heard even when other tracks are soloed (a reverb or click track)</td><td></td></tr>
+<tr><td>Show automation lane</td><td>under the track (its A does the same)</td><td></td></tr>
+<tr><td>Arm for recording</td><td>records the keyboard as a MIDI clip</td><td><kbd>R</kbd></td></tr>
+<tr><td>Transpose…</td><td>0 st: the notes it plays shifted, -24 to +24</td><td></td></tr>
+<tr><td>Open the track</td><td>double-click the track does the same</td><td></td></tr>
+<tr><td>Paste here</td><td>at the playhead</td><td><kbd>Ctrl+V</kbd></td></tr>
+<tr><td>Move to group ▸</td><td></td><td></td></tr>
+<tr><td>↳ <em>(the song's groups)</em></td><td></td><td></td></tr>
+<tr><td>Group…</td><td>a new group inside its group, with this track (or the tracks of a range) in it</td><td><kbd>Ctrl+G</kbd></td></tr>
+<tr><td>Add ▸</td><td></td><td></td></tr>
+<tr><td>↳ Add audio track</td><td>below this one, in the same group</td><td></td></tr>
+<tr><td>↳ Add MIDI track</td><td>below this one, for an instrument</td><td></td></tr>
+<tr><td>↳ Bring in audio files…</td><td>each on a new track (or drop files from Windows onto a track)</td><td></td></tr>
+<tr><td>↳ Bring in a folder…</td><td>every audio file in it on a new track, each in the group its name says (or drop the folder from Windows)</td><td></td></tr>
+<tr><td>Mixalot ▸</td><td></td><td></td></tr>
+<tr><td>↳ Put Mixalot on</td><td>the last plugin on the channel</td><td></td></tr>
+<tr><td>↳ Mixalot on</td><td></td><td></td></tr>
+<tr><td>↳ Remove Mixalot</td><td>undo brings them back</td><td></td></tr>
+<tr><td>Duplicate track</td><td>level, pan and clips</td><td></td></tr>
+<tr><td>Bounce to audio track</td><td>rendered with its effects onto a new track; the original is muted</td><td></td></tr>
+<tr><td>Freeze</td><td>plays a rendered copy, so its plugins cost nothing; locked until unfrozen</td><td></td></tr>
+<tr><td>Delete “MIDI 1”</td><td>its clips and effects too; undo brings it back</td><td></td></tr>
+</tbody></table>
+<h3 id="several-tracks">Several tracks</h3>
+<p><em>Ctrl+click track names, then right-click one of them.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Align together</td><td>stacked in the panel below, the first one picked the reference</td><td></td></tr>
+<tr><td>Mute</td><td></td><td></td></tr>
+<tr><td>Solo</td><td></td><td></td></tr>
+<tr><td>Group…</td><td>a new group with these tracks</td><td><kbd>Ctrl+G</kbd></td></tr>
+<tr><td>Move to group ▸</td><td></td><td></td></tr>
+<tr><td>↳ <em>(the song's groups)</em></td><td></td><td></td></tr>
+<tr><td>Link tracks</td><td>an edit group: a warp marker moved on one moves on all (multi-mic drums)</td><td></td></tr>
+<tr><td>Delete 2 tracks</td><td>their clips and effects too; Ctrl+Z brings them back</td><td></td></tr>
+</tbody></table>
+<h3 id="a-group">A group</h3>
+<p><em>Right-click a group's row.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Mute the group</td><td></td><td></td></tr>
+<tr><td>Solo the group</td><td></td><td></td></tr>
+<tr><td>Hide its tracks</td><td></td><td><kbd>double-click</kbd></td></tr>
+<tr><td>Show automation lane</td><td>under the group (its A does the same)</td><td></td></tr>
+<tr><td>All groups ▸</td><td></td><td></td></tr>
+<tr><td>↳ Open all groups</td><td>every group shows its tracks</td><td></td></tr>
+<tr><td>↳ Collapse all groups</td><td>only the group rows are left</td><td></td></tr>
+<tr><td>Its tracks ▸</td><td></td><td></td></tr>
+<tr><td>↳ Open all its tracks</td><td></td><td></td></tr>
+<tr><td>↳ Fold all its tracks</td><td></td><td></td></tr>
+<tr><td>Add a Reference group</td><td>for a finished mix to compare with (F switches)</td><td></td></tr>
+<tr><td>Add ▸</td><td></td><td></td></tr>
+<tr><td>↳ Add audio track</td><td>at the end of the group</td><td></td></tr>
+<tr><td>↳ Add MIDI track</td><td>at the end of the group</td><td></td></tr>
+<tr><td>↳ Bring in audio files…</td><td>each on a new track (or drop files from Windows onto a track)</td><td></td></tr>
+<tr><td>↳ Bring in a folder…</td><td>every audio file in it on a new track, each in the group its name says (or drop the folder from Windows)</td><td></td></tr>
+<tr><td><strong>Group</strong></td><td></td><td></td></tr>
+<tr><td>New group inside…</td><td>a group in Drums, with its own bus</td><td></td></tr>
+<tr><td>Rename…</td><td></td><td></td></tr>
+<tr><td>Move ▸</td><td></td><td></td></tr>
+<tr><td>↳ <em>(the song's groups)</em></td><td></td><td></td></tr>
+<tr><td>Ungroup</td><td>only a group inside another: at the top its tracks would have nowhere to go</td><td></td></tr>
+<tr><td>Mixalot ▸</td><td></td><td></td></tr>
+<tr><td>↳ Fill in Mixalot</td><td>on every channel here that has none (one already there is not touched); a guitar track inside a guitar sub-group loses its own</td><td></td></tr>
+<tr><td>↳ All Mixalots on</td><td></td><td></td></tr>
+<tr><td>↳ All Mixalots off</td><td></td><td></td></tr>
+<tr><td>↳ Remove all Mixalots here</td><td>undo brings them back</td><td></td></tr>
+<tr><td>↳ Setup this group…</td><td>its tracks’ and groups’ Mixalots listen and are set, the tracks first; the other groups are not touched</td><td></td></tr>
+<tr><td>Delete “Drums”</td><td>with its 12 tracks; Ctrl+Z brings them back</td><td></td></tr>
+</tbody></table>
+<h3 id="a-fader-or-a-send">A fader or a send</h3>
+<p><em>Right-click a level bar, a fader or a send.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Show automation</td><td>its lane under the track</td><td></td></tr>
+<tr><td>Add automation here</td><td>a first point at the playhead, at the present value</td><td></td></tr>
+<tr><td>Reset to -6 dB</td><td></td><td></td></tr>
+</tbody></table>
+<h3 id="a-clip">A clip</h3>
+<p><em>Right-click a clip.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Edit in the clip editor</td><td>double-click does the same</td><td></td></tr>
+<tr><td>Play from here</td><td></td><td></td></tr>
+<tr><td>Cut</td><td></td><td><kbd>Ctrl+X</kbd></td></tr>
+<tr><td>Copy</td><td></td><td><kbd>Ctrl+C</kbd></td></tr>
+<tr><td>Paste</td><td>at the playhead</td><td><kbd>Ctrl+V</kbd></td></tr>
+<tr><td>Duplicate</td><td>right after the clip</td><td><kbd>Ctrl+D</kbd></td></tr>
+<tr><td>Delete</td><td></td><td><kbd>Del</kbd></td></tr>
+<tr><td>Split here</td><td></td><td></td></tr>
+<tr><td>Split at the playhead</td><td></td><td><kbd>Ctrl+E</kbd></td></tr>
+<tr><td>Rename…</td><td></td><td></td></tr>
+<tr><td>Warp markers</td><td>place markers on this clip</td><td><kbd>W</kbd></td></tr>
+<tr><td>Quantize</td><td>pull the note starts onto the grid</td><td><kbd>Q</kbd></td></tr>
+<tr><td>Stretch</td><td>warp markers and tune are played</td><td></td></tr>
+</tbody></table>
+<h3 id="a-range">A range</h3>
+<p><em>Drag across the tracks, then right-click the range.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Play the range</td><td></td><td></td></tr>
+<tr><td>Loop the range</td><td></td><td><kbd>L</kbd></td></tr>
+<tr><td>Cut</td><td></td><td><kbd>Ctrl+X</kbd></td></tr>
+<tr><td>Copy</td><td></td><td><kbd>Ctrl+C</kbd></td></tr>
+<tr><td>Paste</td><td>at the start of the range</td><td><kbd>Ctrl+V</kbd></td></tr>
+<tr><td>Duplicate</td><td>right after the range</td><td><kbd>Ctrl+D</kbd></td></tr>
+<tr><td>Delete</td><td>the clips in the range are cut back to its edges</td><td><kbd>Del</kbd></td></tr>
+<tr><td>Split at its edges</td><td></td><td><kbd>Ctrl+E</kbd></td></tr>
+<tr><td>Comment on the range…</td><td>on the whole song (several tracks)</td><td></td></tr>
+<tr><td>Clear the selection</td><td></td><td><kbd>Esc</kbd></td></tr>
+</tbody></table>
+<h3 id="empty-space-on-a-track">Empty space on a track</h3>
+<p><em>Right-click where a track has no clip.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Play from here</td><td></td><td></td></tr>
+<tr><td>Paste here</td><td></td><td><kbd>Ctrl+V</kbd></td></tr>
+<tr><td>Split at the playhead</td><td></td><td><kbd>Ctrl+E</kbd></td></tr>
+<tr><td>Comment here…</td><td>on this track, at this point</td><td></td></tr>
+</tbody></table>
+<h3 id="the-ruler">The ruler</h3>
+<p><em>Right-click the bar numbers.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Show the parts down the tracks</td><td></td><td><kbd>P</kbd></td></tr>
+<tr><td>Bring in audio files…</td><td>each on a new track</td><td></td></tr>
+<tr><td>Bring in a folder…</td><td>each file into the group its name says</td><td></td></tr>
+</tbody></table>
+<h3 id="a-part">A part</h3>
+<p><em>Right-click a part in the parts band at the top of the ruler.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>New part here</td><td>at the nearest bar line (or Alt + double-click)</td><td></td></tr>
+<tr><td>Rename…</td><td>or double-click it</td><td></td></tr>
+<tr><td>Delete part</td><td>the part before it runs on; Ctrl+Z brings it back</td><td></td></tr>
+<tr><td>Show the parts down the tracks</td><td></td><td><kbd>P</kbd></td></tr>
+<tr><td>Bring in audio files…</td><td>each on a new track</td><td></td></tr>
+<tr><td>Bring in a folder…</td><td>each file into the group its name says</td><td></td></tr>
+</tbody></table>
+<h3 id="the-master">The master</h3>
+<p><em>Right-click the master's row.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Fill in Mixalot</td><td>on every channel here that has none (one already there is not touched); a guitar track inside a guitar sub-group loses its own</td><td></td></tr>
+<tr><td>All Mixalots on</td><td></td><td></td></tr>
+<tr><td>All Mixalots off</td><td></td><td></td></tr>
+<tr><td>Remove all Mixalots here</td><td>undo brings them back</td><td></td></tr>
+<tr><td>Setup all…</td><td>every Mixalot listens and is set, the tracks first, then the groups, then the balance</td><td></td></tr>
+</tbody></table>
+<h3 id="punch-p">Punch (P)</h3>
+<p><em>Right-click P in the top bar.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Kept, hidden</td><td>the clip ends at the punch-out; drag its edge to reveal the rest</td><td></td></tr>
+<tr><td>Kept, shown</td><td>the clip runs on to where recording stopped</td><td></td></tr>
+<tr><td>Not kept</td><td>the clip ends at the punch-out and cannot be dragged past it</td><td></td></tr>
+</tbody></table>
+<h3 id="bypass-2">BYPASS</h3>
+<p><em>Right-click BYPASS in the top bar.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Off</td><td>everything plays as set. The bypass never changes a plugin's own switch, and the choice is kept in the song</td><td></td></tr>
+<tr><td>Mixalot</td><td>every Mixalot left out</td><td></td></tr>
+<tr><td>FX</td><td>every other effect left out, the returns silent; instruments play</td><td></td></tr>
+<tr><td>Mixalot + FX</td><td>Mixalots and effects: the clean tracks</td><td></td></tr>
+<tr><td>Stretching off</td><td>warped and tuned clips play as recorded (the markers and tune are kept), to hear the original or save work; one track: its menu</td><td></td></tr>
+<tr><td><strong>Mixalots: 0 of 0 on</strong></td><td></td><td></td></tr>
+<tr><td>All Mixalots on</td><td></td><td></td></tr>
+<tr><td>All Mixalots off</td><td>their settings are kept</td><td></td></tr>
+</tbody></table>
+<h3 id="monitor">MONITOR</h3>
+<p><em>Right-click MONITOR in the top bar.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Direct, with the track's effects</td><td>at once, past the mix: no other plugin delays it (its groups' and the master's faders still count)</td><td></td></tr>
+<tr><td>Direct and dry</td><td>the input as it comes, at once</td><td></td></tr>
+<tr><td>Through the mix</td><td>its groups and the master too, waiting for every plugin's delay (Mixalot: Master's look-ahead, ...)</td><td></td></tr>
+</tbody></table>
+<h3 id="an-effect">An effect</h3>
+<p><em>Right-click an effect's header (in Effects or on the strip).</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>On</td><td></td><td></td></tr>
+<tr><td>Fold to a strip</td><td></td><td></td></tr>
+<tr><td>Copy</td><td></td><td></td></tr>
+<tr><td>Paste after it</td><td></td><td></td></tr>
+<tr><td>Duplicate</td><td>a copy right after it, with its settings</td><td></td></tr>
+<tr><td>Earlier in the chain</td><td></td><td></td></tr>
+<tr><td>Later in the chain</td><td></td><td></td></tr>
+<tr><td>Remove</td><td>undo brings it back with its settings</td><td></td></tr>
+<tr><td><strong>Presets</strong></td><td></td><td></td></tr>
+<tr><td>Save preset…</td><td>Tape delay's settings, for any song</td><td></td></tr>
+</tbody></table>
+<h3 id="an-effect-s-knob">An effect's knob</h3>
+<p><em>Right-click a knob of one of Tidespor's own effects.</em></p>
+<table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Show automation</td><td>its lane under the track</td><td></td></tr>
+<tr><td>Add automation here</td><td>a first point at the playhead, at the knob's value</td><td></td></tr>
+</tbody></table>
+</div>
+<h2 id="all-settings">All settings</h2>
+<div data-block>
+<p>The gear at the right of the top bar (<kbd>Ctrl + ,</kbd>). Settings are kept on this PC, not in the song.</p>
+<h3 id="look">Look</h3>
+<p><strong>Colours.</strong></p>
+<p><strong>Group colours on the rows.</strong> Controls: Faint … Strong. How strongly each track and group row is tinted in its group's colour (100 % is the normal look, 0 leaves only the coloured edge).</p>
+<p><strong>Lines between tracks.</strong> Controls: Faint … Clear.</p>
+<p><strong>Selected track.</strong> Controls: Subtle … Strong. How clearly the selected track stands out: its header is lit and framed, with a bar down its left edge, and its row in the timeline is framed above and below.</p>
+<p><strong>Fine-tune.</strong> Every colour and size of the look, changed live. "Copy tokens file" gives the file to keep.</p>
+<h3 id="editing-2">Editing</h3>
+<p><strong>Warp and quantize.</strong></p>
+<p><strong>Lyrics.</strong> Controls: Lyrics: the words on a lane under a track, tap to sync, and the prompter in vocal mode. Off, none of it shows. A song's lyrics are kept in it either way. Kept on this PC.</p>
+<h3 id="keys">Keys</h3>
+<p><strong>Keys.</strong> The keys are data (config/keymap.json). Changing them from here comes later.</p>
+<h3 id="audio-midi">Audio &amp; MIDI</h3>
+<p><strong>Audio &amp; MIDI.</strong> The sound card is chosen in the app (Tidespor.exe). In a browser the trial plays its effects through the browser's own audio.</p>
+<p><strong>Metronome.</strong> Controls: Also when only playing (otherwise while recording only). On or off, the level and the count-in are in the top bar. Still to come: accents for groupings such as 7/8 as 2+2+3, its own output (the headphones only), and MIDI out to other gear.</p>
+<h3 id="inputs-2">Inputs</h3>
+<p><strong>Mono.</strong></p>
+<p><strong>Stereo pairs.</strong> Controls: In 1+2 (stereo); In 3+4 (stereo); In 5+6 (stereo); In 7+8 (stereo).</p>
+<h3 id="plugins">Plugins</h3>
+<p><strong>VST3 plugins.</strong> VST3 plugins are found and used in the application (Tidespor.exe), not in a browser.</p>
+<h3 id="measurements">Measurements</h3>
+<p><strong>Measurements.</strong> Controls: Show the measuring bar along the bottom. Frames per second, drawing time, and how fast the core answers. The bar also holds the trial's own controls: a new demo song, the number of tracks, and an extra delay on every message to the core.</p>
+</div>
+</section>
+</main></body></html>
