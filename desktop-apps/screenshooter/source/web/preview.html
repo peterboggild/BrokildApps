@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1200px;height:675px;overflow:hidden;background:radial-gradient(circle at 20% 30%,#141a26,#05070c 70%);font-family:"Segoe UI",sans-serif;color:#e8ecf2}
+.l{position:absolute;left:60px;top:150px;width:400px}
+.l img{width:110px;height:110px}
+h1{font:900 38px/1 "Arial Black","Segoe UI",sans-serif;letter-spacing:1px;margin:26px 0 14px}
+.t{font-size:26px;color:#fff;margin-bottom:28px}
+.k{font:600 18px Consolas,monospace;color:#cfd7e3;line-height:2.1}
+kbd{font:inherit;color:#fff;background:#141b26;border:1px solid #2a3647;border-bottom-width:3px;border-radius:5px;padding:2px 8px}
+.win{position:absolute;left:500px;top:90px;width:640px;height:478px;border-radius:8px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.7);border:1px solid #333}
+.tb{height:30px;background:#2b2c2f;color:#ddd;font:12px "Segoe UI";display:flex;align-items:center;gap:4px;padding:0 6px;border-top:1px solid #3c3d40}
+.tb span{padding:4px 7px;border-radius:3px}.tb .on{background:#c62828;color:#fff}.tb b{color:#fff}
+</style></head><body>
+<div class="l"><img src="icon.svg"><h1>SCREENSHOOTER</h1><div class="t">Hotkey. Drag. Paste.</div>
+<div class="k"><kbd>Alt+Shift+S</kbd> &nbsp;shoot and copy<br><kbd>Ctrl+Alt+S</kbd> &nbsp;shoot and draw<br><kbd>A</kbd> <kbd>F</kbd> <kbd>T</kbd> &nbsp;arrow, freehand, text</div></div>
+<div class="win"><canvas id="c" width="640" height="448"></canvas><div class="tb"><span><b>A</b> Arrow</span><span><b>F</b> Freehand</span><span class="on"><b>T</b> Text</span><span><b>Ctrl+Z</b> Undo</span><span><b>Ctrl+C</b> Copy</span></div></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+x.fillStyle='#fff';x.fillRect(0,0,640,448);
+x.fillStyle='#222';x.font='600 18px Segoe UI';x.fillText('Resistance vs. gate voltage',30,36);
+x.strokeStyle='#888';x.lineWidth=1.5;x.beginPath();x.moveTo(60,70);x.lineTo(60,400);x.lineTo(610,400);x.stroke();
+x.fillStyle='#666';x.font='13px Segoe UI';x.fillText('Vg (V)',560,425);x.save();x.translate(30,250);x.rotate(-Math.PI/2);x.fillText('R (k\u03a9)',0,0);x.restore();
+x.strokeStyle='#1f6fd1';x.lineWidth=2.5;x.beginPath();
+for(let i=0;i<=540;i++){const v=(i-270)/40;const y=390-280/(1+v*v*1.6)-8*Math.sin(i/9);i?x.lineTo(65+i,y):x.moveTo(65,y)}x.stroke();
+x.strokeStyle='#e07b1f';x.beginPath();for(let i=0;i<=540;i++){const v=(i-300)/55;const y=395-150/(1+v*v)-5*Math.sin(i/7);i?x.lineTo(65+i,y):x.moveTo(65,y)}x.stroke();
+function dual(path,w){x.lineCap='round';x.lineJoin='round';x.strokeStyle='#000';x.lineWidth=w+4;x.stroke(path);x.strokeStyle='#fff';x.lineWidth=w;x.stroke(path)}
+const f=new Path2D();for(let a=0;a<=7.0;a+=0.05){const px=335+62*Math.cos(a)+(a>6.2?6:0),py=118+36*Math.sin(a)*(1+a*0.02);a?f.lineTo(px,py):f.moveTo(px,py)}dual(f,4);
+const A={x:520,y:250},B={x:400,y:150};const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,hl=18,hw=8,bx=B.x-ux*hl,by=B.y-uy*hl;
+const s=new Path2D();s.moveTo(A.x,A.y);s.lineTo(B.x-ux*hl*.6,B.y-uy*hl*.6);const h=new Path2D();h.moveTo(B.x,B.y);h.lineTo(bx-uy*hw,by+ux*hw);h.lineTo(bx+uy*hw,by-ux*hw);h.closePath();
+x.strokeStyle='#000';x.fillStyle='#000';x.lineWidth=8;x.stroke(s);x.lineWidth=4;x.stroke(h);x.fill(h);x.strokeStyle='#fff';x.fillStyle='#fff';x.lineWidth=4;x.stroke(s);x.fill(h);
+x.font='bold 30px "Segoe UI"';x.textBaseline='top';x.lineJoin='round';x.lineWidth=5;x.strokeStyle='#000';x.strokeText('Dirac point!',425,258);x.fillStyle='#fff';x.fillText('Dirac point!',425,258);
+</script></body></html>
