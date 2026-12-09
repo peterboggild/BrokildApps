@@ -188,7 +188,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>This manual is for Tidespor 0.2.27.</p>
+<p>This manual is for Tidespor 0.2.35.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -383,7 +383,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li><strong>Audio files…</strong>: each file on a new track at the song's start.</li>
 <li><strong>A folder of recordings…</strong>: every audio file in a folder, each on a new track in the group its name says. Names are read as Tidemix reads them (DRM, GTR, BASS, VOX, SYN, kick, snare, guitar, vocal…). A finished mix goes into the Reference group (see <a href="#comparing-with-a-reference">Comparing with a reference</a>). A click track (named Click, Metronome, or only a tempo such as "000 BPM 136 TEMPO") is left out, and the tempo in its name becomes the song's.</li>
 <li><strong>Drum tracks from a folder…</strong>: every file into Drums, each with a Mixalot: Drum set from its name (KICK IN, SNARE TOP, OH…).</li>
-<li><strong>Guitar Pro file…</strong>: the tempo, time signatures and parts of a Guitar Pro 7 or 8 file.</li>
+<li><strong>Guitar Pro file…</strong>: a Guitar Pro 7 or 8 file (<code>.gp</code>). A window asks what comes in: the tempo, time signatures and parts, and which of its tracks, each on a new MIDI track (the drums are ticked). The drums go into Drums with EZdrummer 3 on, if it is in My plugins; guitars into Guitars, a bass into Bass, the rest into Synth. Velocities follow the file's dynamics and accents, as Guitar Pro plays them, and the kick plays on note 36. One <kbd>Ctrl+Z</kbd> takes it all back. Tidespor has one tempo for now: if the file changes tempo, the window says from which bar the MIDI no longer follows it.</li>
 </ul>
 <p>Files are copied into the song's <code>audio</code> folder at the song's sample rate, so the song never depends on where they came from.</p>
 </div>
@@ -465,7 +465,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 </div>
 <h2 id="punch-in-and-out">Punch in and out</h2>
 <div data-block>
-<p>Press the <strong>P</strong> button in the top bar. The loop's stretch becomes the punch range, shown as two lines in the record colour. Start before it and stop after it: only the punch range is replaced, and the audio before and after it is untouched. While recording, you hear the input inside the range and the old take outside it, so the player can play along into the punch.</p>
+<p>Press the <strong>P</strong> button in the top bar. The loop's stretch becomes the punch range, shown as two lines in the record colour. Start before it and stop after it: only the punch range is replaced, and the audio before and after it is untouched. While recording, you hear the input inside the range and the old take outside it, so the player can play along into the punch. The new take is drawn solid only inside the range; before and after it, the clip under it stays in view, with the take shown as a dashed outline.</p>
 <p>The whole pass is recorded anyway. Drag the clip's edges to bring back an earlier start or the tail after the punch-out. Right-click P for what happens to the tail: kept hidden (the default), kept and shown, or not kept.</p>
 <p class="note"><strong>Note:</strong> the key <kbd>P</kbd> does something else (it shows the parts down the tracks). Punch is the button.</p>
 </div>
@@ -542,7 +542,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h2 id="tidying-up">Tidying up</h2>
 <div data-block>
 <ul>
-<li><strong>Delete takes</strong>: click a take lane's header to select it (<kbd>Shift+click</kbd> for a run, <kbd>Ctrl+click</kbd> to add one), then <kbd>Delete</kbd> or right-click → <em>Delete take</em>. A take that is heard in the comp is kept.</li>
+<li><strong>Delete takes</strong>: click a take lane's header to select it (<kbd>Shift+click</kbd> for a run, <kbd>Ctrl+click</kbd> to add one), then <kbd>Delete</kbd> (<kbd>Backspace</kbd> too) or right-click → <em>Delete take</em>. A take that is heard in the comp is kept.</li>
 <li><strong>Delete all takes</strong> (right-click the track, or a take lane) keeps exactly what you hear and drops the rest. A comp left with one take becomes a plain clip again.</li>
 <li><strong>Consolidate</strong>: select a range over the comp and press <kbd>Ctrl+J</kbd>. It becomes one clip, and the takes it was made from are kept under it.</li>
 </ul>
@@ -579,7 +579,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td><kbd>Ctrl+X</kbd> <kbd>Ctrl+C</kbd></td><td>cut, copy</td><td>cut, copy what is inside it, on every track it covers</td></tr>
 <tr><td><kbd>Ctrl+V</kbd></td><td>paste at the playhead on the selected track</td><td></td></tr>
 <tr><td><kbd>Ctrl+D</kbd></td><td>a copy right after it (and the copy is selected, so <kbd>Ctrl+D</kbd> again lays the next one after it)</td><td>the same for the range</td></tr>
-<tr><td><kbd>Delete</kbd></td><td>delete</td><td>delete what is inside, on its tracks</td></tr>
+<tr><td><kbd>Delete</kbd> or <kbd>Backspace</kbd></td><td>delete</td><td>delete what is inside, on its tracks</td></tr>
 <tr><td><kbd>Ctrl+E</kbd></td><td>split at the playhead</td><td>split at both edges</td></tr>
 <tr><td><kbd>Ctrl+J</kbd></td><td></td><td>consolidate into one clip (one track)</td></tr>
 </tbody></table>
@@ -636,7 +636,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li>Select the clip and press <kbd>W</kbd> (or right-click → <em>Warp markers</em>). The clip shows the note starts it found.</li>
 <li><strong>Double-click</strong> in the clip to add a marker; it snaps to a nearby note start (<kbd>Alt</kbd>: exactly where you click). Double-click a marker to remove it.</li>
 <li><strong>Drag</strong> a marker to move that moment; the audio around it stretches. It snaps to quarter beats (<kbd>Alt</kbd>: freely). The attack of each note is protected, so drums keep their punch.</li>
-<li><kbd>Q</kbd> <strong>quantizes</strong>: pulls the note starts onto the grid. <kbd>Backspace</kbd> removes all markers.</li>
+<li><kbd>Q</kbd> <strong>quantizes</strong>: pulls the note starts onto the grid. While a clip shows its markers, <kbd>Backspace</kbd> removes them all (otherwise it deletes, like <kbd>Delete</kbd>).</li>
 </ol>
 <figure class="shot"><a href="shots/warp.jpg" target="_blank"><img src="shots/warp.jpg" alt="Warp markers on a clip: one moved, the audio around it stretched" loading="lazy"></a><figcaption>Warp markers on a clip: one moved, the audio around it stretched</figcaption></figure>
 <p>The stretch is shown in colour: green where the audio is changed by less than 5 %, yellow up to 15 %, red beyond. You hear a change at once while the best-quality stretch is worked out in the background.</p>
@@ -960,7 +960,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td><kbd>Shift + N</kbd></td><td>The previous problem mark</td></tr>
 <tr><td><kbd>W</kbd></td><td>Warp on or off for the selected clip</td></tr>
 <tr><td><kbd>Q</kbd></td><td>Quantize the warp markers</td></tr>
-<tr><td><kbd>Backspace</kbd></td><td>Remove all warp markers</td></tr>
+<tr><td><kbd>Backspace</kbd></td><td>Delete, like the Delete key; while a clip shows warp markers (W), remove them all</td></tr>
 <tr><td><kbd>M</kbd></td><td>Mute the selected track</td></tr>
 <tr><td><kbd>S</kbd></td><td>Solo the selected track</td></tr>
 <tr><td><kbd>R</kbd></td><td>Arm the selected track for recording</td></tr>
@@ -1042,7 +1042,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>↳ Audio files…</td><td>Each file on a new track at the song's start, in the group its name says</td></tr>
 <tr><td>↳ A folder of recordings…</td><td>Every audio file in a folder on a new track, each in the group its name says (as Tidemix sorts them: DRM, GTR, BASS, VOX, SYN, kick, snare, guitar, vocal…); a click track left out, a finished mix into Reference</td></tr>
 <tr><td>↳ Drum tracks from a folder…</td><td>Every audio file in a folder into Drums, each with a Mixalot: Drum set from its name (KICK IN, SNARE TOP, OH…); click and mix files left out</td></tr>
-<tr><td>↳ Guitar Pro file…</td><td>Tempo, time signatures and parts from a Guitar Pro 7 or 8 file (.gp); its tracks as MIDI come later</td></tr>
+<tr><td>↳ Guitar Pro file…</td><td>Tempo, time signatures, parts and the tracks you choose as MIDI (the drums too) from a Guitar Pro 7 or 8 file (.gp)</td></tr>
 <tr><td>↳ MIDI file…</td><td>Not built yet (planned: a MIDI file's tracks as MIDI tracks)</td></tr>
 <tr><td>↳ Ableton set…</td><td>Not built yet (planned: tracks, names, colours, groups)</td></tr>
 <tr><td>Export ▸</td><td></td></tr>
