@@ -110,6 +110,9 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l2" href="#the-format">The format</a>
 <a class="l2" href="#what-to-export">What to export</a>
 <a class="l2" href="#sending-the-song-to-the-band">Sending the song to the band</a>
+<a class="l1" href="#the-assistant">The assistant</a>
+<a class="l2" href="#switching-it-on">Switching it on</a>
+<a class="l2" href="#asking">Asking</a>
 <a class="l1" href="#when-something-goes-wrong">When something goes wrong</a>
 <a class="l2" href="#no-sound">No sound</a>
 <a class="l2" href="#clicks-crackles-or-dropouts">Clicks, crackles or dropouts</a>
@@ -188,7 +191,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>This manual is for Tidespor 0.2.36.</p>
+<p>This manual is for Tidespor 0.2.37.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -883,6 +886,35 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 </div>
 </section>
 <section class="chapter">
+<h1 id="the-assistant">The assistant</h1>
+<div data-block>
+<p>An optional helper that answers questions about Tidespor and the song, and does things in the song when you ask: "mute the guitars", "put a high pass at 100 Hz on the bass", "fade the guitars out over bars 33 to 37", "is the mix muddy in the chorus?". It is off until you switch it on.</p>
+</div>
+<h2 id="switching-it-on">Switching it on</h2>
+<div data-block>
+<ol>
+<li>Get an API key from the service you want: Claude at console.anthropic.com, or Mistral at console.mistral.ai. The service charges your account for what the assistant does.</li>
+<li><em>Settings → Assistant</em>: tick <strong>Use the assistant</strong>, choose <strong>Claude</strong> or <strong>Mistral</strong> and a <strong>Model</strong> (<strong>Refresh</strong> lists the models your key can use), paste the key and press <strong>Keep</strong>.</li>
+</ol>
+<p>The key is kept by Windows (its Credential Manager), not in a file or in the song, and is only ever sent to that service. <strong>Remove</strong> takes it away again.</p>
+</div>
+<h2 id="asking">Asking</h2>
+<div data-block>
+<p>Click <strong>✦</strong> in the top bar, type, and press <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> for a new line). The panel shows what you asked, what it answered, and a line with a ✓ for each thing it did. <strong>New</strong> starts a fresh conversation.</p>
+<p>What it can do:</p>
+<ul>
+<li><strong>Read</strong> the song (tracks, groups, returns, the master, their levels, effects and sends, the loop, the parts, the automation) and the manual.</li>
+<li><strong>Set</strong> tracks, groups, returns and the master: level, pan, mute, solo, arm, and the sends.</li>
+<li><strong>Effects</strong>: add Tidespor's own effects (EQ, compressor, filter, tape delay, saturator, reverb) with settings, change them, switch them off, take them away. Other makers' plugins it can only switch on or off.</li>
+<li><strong>Automation</strong>: a level, pan, mute, send or effect setting moving from one value to another over bars; it stays at the end value afterwards, or goes back to what it was, as you ask.</li>
+<li><strong>Measure</strong>: it cannot hear, but Tidespor renders a stretch and measures it for it: loudness (LUFS), peaks, the level in ten octave bands, and stereo width, of the mix, a group, a track, a return or your reference mix. That is how it judges "muddy", "harsh" or "too loud", best against the reference or the other tracks.</li>
+<li><strong>Play</strong>, stop, go to a bar, set the loop, and Tidespor's own key commands.</li>
+</ul>
+<p>Everything it does for one request is one step of <kbd>Ctrl+Z</kbd>. It does nothing while you record, and cannot record, open songs, change settings, edit clips or MIDI notes. What it sends: your words, the song's names and settings, and the measurements. Never the audio.</p>
+<p class="provisional"><strong>Provisional:</strong> not yet tried with a real key in a session.</p>
+</div>
+</section>
+<section class="chapter">
 <h1 id="when-something-goes-wrong">When something goes wrong</h1>
 <div data-block>
 </div>
@@ -1308,6 +1340,10 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <p><strong>VST3 plugins.</strong> VST3 plugins are found and used in the application (Tidespor.exe), not in a browser.</p>
 <h3 id="measurements">Measurements</h3>
 <p><strong>Measurements.</strong> Controls: Show the measuring bar along the bottom. Frames per second, drawing time, and how fast the core answers. The bar also holds the trial's own controls: a new demo song, the number of tracks, and an extra delay on every message to the core.</p>
+<h3 id="assistant">Assistant</h3>
+<p><strong>Assistant.</strong> Controls: Use the assistant (✦ in the top bar). It answers questions about Tidespor and the song, and does things in the song when asked, with Tidespor's own commands (Ctrl+Z undoes them). It sends your words and the song's names and settings to the service you choose, never the audio, and never while recording. The service charges your account for what it does.</p>
+<p><strong>Service and model.</strong> Controls: Claude (Anthropic); Mistral; Model.</p>
+<p><strong>API key for Claude (Anthropic).</strong> Controls: Key. No key yet. Get one at console.anthropic.com → API keys. It is kept in Windows' Credential Manager, not in a file or the song, and only sent to Claude (Anthropic). Keys are kept by the application (Tidespor.exe); the browser trial has none.</p>
 </div>
 </section>
 </main></body></html>
