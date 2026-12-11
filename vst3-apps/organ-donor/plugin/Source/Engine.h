@@ -86,7 +86,11 @@
     X(leslie_wheel,  "MOD WHEEL = SPEED",  1, 0, 1, OD_KIND_CHOICE, OD_ONOFF) \
     X(leslie_bal,    "HORN / DRUM",        0, -1, 1, OD_KIND_BIPOL, nullptr) \
     X(leslie_mics,   "MIC SPREAD",      0.8f, 0, 1, OD_KIND_PCT,    nullptr) \
-    X(tone,          "TONE",            0.7f, 0, 1, OD_KIND_PCT,    nullptr)
+    X(tone,          "TONE",            0.7f, 0, 1, OD_KIND_PCT,    nullptr) \
+    X(spring,        "SPRING REVERB",      0, 0, 1, OD_KIND_PCT,    nullptr) \
+    X(spring_dwell,  "SPRING DWELL",    0.5f, 0, 1, OD_KIND_PCT,    nullptr) \
+    X(spring_tone,   "SPRING TONE",     0.5f, 0, 1, OD_KIND_PCT,    nullptr) \
+    X(trim,          "PATCH LEVEL",        0, -24, 18, OD_KIND_DB,  nullptr)
 
 #define OD_PARAMS(X) OD_ENGINE_PARAMS(X) OD_PIPE_PARAMS(X)
 
@@ -146,6 +150,7 @@ private:
     Scanner scanner;
     Drive drive;
     Leslie leslie;
+    SpringReverb spring;
     int organ = 0;
     // where each held key went: (manual << 8 | sounding note) + 1, and to which organ; 0 = not held
     int  held[16][128] = {};

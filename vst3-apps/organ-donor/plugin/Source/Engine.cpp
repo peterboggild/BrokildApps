@@ -36,6 +36,7 @@ void Engine::prepare (double sampleRate, int block)
     scanner.prepare (fs);
     drive.prepare (fs);
     leslie.prepare (fs);
+    spring.prepare (fs);
     for (auto* v : { &up, &lo, &pd, &mono, &tmpL, &tmpR }) v->assign ((size_t) maxBlock, 0.0f);
     exprSet = -1;
     dirty = true;
@@ -45,7 +46,7 @@ void Engine::prepare (double sampleRate, int block)
 
 void Engine::reset()
 {
-    tw.reset(); combo.reset(); pipes.reset(); scanner.reset(); drive.reset(); leslie.reset();
+    tw.reset(); combo.reset(); pipes.reset(); scanner.reset(); drive.reset(); leslie.reset(); spring.reset();
     std::memset (held, 0, sizeof (held));
     toneZ[0] = toneZ[1] = 0;
     exprLo.reset(); exprHi.reset();
@@ -187,6 +188,7 @@ void Engine::applyParams()
     lp.balance = vals[P_leslie_bal];
     lp.spread = vals[P_leslie_mics];
     leslie.setParams (lp);
+    spring.setParams (vals[P_spring_dwell], vals[P_spring_tone], organ == PIPES ? 0.0f : vals[P_spring]);
 
     toneA = (float) std::exp (-kTwoPi * 1800.0 * std::pow (20000.0 / 1800.0, (double) vals[P_tone]) / fs);
 }
@@ -199,7 +201,7 @@ bool Engine::idle() const
 void Engine::render (float* L, float* R, int n)
 {
     if (dirty) applyParams();
-    const float gainT = (float) dbToGain (vals[P_volume]);
+    const float gainT = (float) dbToGain (vals[P_volume] + vals[P_trim]);   // the player's VOLUME + the patch's own level
     const float sm = (float) std::exp (-1.0 / (0.01 * fs));
     for (int off = 0; off < n;)
     {
@@ -253,6 +255,7 @@ void Engine::render (float* L, float* R, int n)
             toneZ[0] = l[i] + toneA * (toneZ[0] - l[i]); l[i] = toneZ[0];
             toneZ[1] = r[i] + toneA * (toneZ[1] - r[i]); r[i] = toneZ[1];
         }
+        spring.process (l, r, b);      // the amplifier's spring, after the Leslie's microphones
         (void) any;
 
         if (organ == PIPES || ! pipes.idle()) pipes.render (l, r, b);

@@ -372,6 +372,72 @@ int main()
         check (unknown == 0, "a factory patch names a parameter that does not exist", unknown, 0);
     }
 
+    head ("gain neutral: DRIVE and the LESLIE change the colour, not the loudness (the owner, 2026-12-11)");
+    {
+        auto lvl = [] (std::vector<std::pair<int, float>> ps, std::vector<int> notes) {
+            Engine e; fresh (e, ps);
+            std::vector<float> R;
+            auto M = renderMono (e, 2.5, { { 0.0, [notes] (Engine& en) { for (int n : notes) en.noteOn (0, n, 0.8f); } } }, &R);
+            // loudness as heard (BS.1770): each channel K-weighted (a +4 dB shelf above 1.7 kHz, a high-pass at 38 Hz),
+            // the channels' powers added - not the mono sum, where the Leslie's two microphones partly cancel
+            double ss = 0;
+            for (int c = 0; c < 2; ++c)
+            {
+                Biquad hs, hp; hs.set (Biquad::HISHELF, 1681, 0.7071, 4.0, FS); hp.set (Biquad::HP, 38, 0.5, 0, FS);
+                for (size_t i = 0; i < M.size(); ++i)
+                {
+                    const float v = c ? R[i] : 2 * M[i] - R[i];
+                    const double k = hp.tick (hs.tick (v));
+                    if (i >= (size_t) FS) ss += 0.5 * k * k;
+                }
+            }
+            return 10 * std::log10 (ss / (double) (M.size() - (size_t) FS) + 1e-30);
+        };
+        double worst = 0;
+        struct C { std::vector<std::pair<int, float>> p; std::vector<int> notes; };
+        const std::vector<C> cs = {
+            { { { P_leslie, 0 } }, { 60 } },
+            { { { P_leslie, 0 } }, { 48, 52, 55, 60 } },
+            { { { P_leslie, 0 }, { P_u4, 8 }, { P_u5, 8 }, { P_u6, 8 }, { P_u7, 8 }, { P_u8, 8 }, { P_u9, 8 } }, { 48, 52, 55, 60, 64 } },
+            { { { P_leslie, 0 }, { P_swell, 0.4f } }, { 48, 52, 55, 60 } },
+            { { { P_leslie, 0 }, { P_organ, FARFISA } }, { 48, 52, 55, 60 } },
+            { { { P_leslie, 0 }, { P_organ, VOX } }, { 48, 52, 55, 60 } } };
+        for (auto& c : cs)
+            for (float d : { 0.3f, 0.6f, 1.0f })
+            {
+                auto p0 = c.p; p0.push_back ({ P_drive, 0 }); auto p1 = c.p; p1.push_back ({ P_drive, d });
+                worst = std::max (worst, std::fabs (lvl (p1, c.notes) - lvl (p0, c.notes)));
+            }
+        std::printf ("     DRIVE 0.3 / 0.6 / 1 against 0, six registrations and levels: worst %.2f dB\n", worst);
+        check (worst < 1.0, "DRIVE changes the loudness", worst, 1);
+        double lw = 0;
+        for (int organ : { TONEWHEEL, FARFISA, VOX })
+        {
+            const double off = lvl ({ { P_organ, (float) organ }, { P_leslie, 0 } }, { 48, 55, 60, 64, 67 });
+            const double on  = lvl ({ { P_organ, (float) organ }, { P_leslie, 1 } }, { 48, 55, 60, 64, 67 });
+            std::printf ("     organ %d: LESLIE on - off %+.2f dB\n", organ, on - off);
+            lw = std::max (lw, std::fabs (on - off));
+        }
+        check (lw < 1.5, "switching the LESLIE on changes the loudness", lw, 1.5);
+    }
+
+    head ("the spring: it rings after the key, it is not there at 0, and it cannot run away");
+    {
+        auto tail = [] (float mix, float dwell, double sec, double* peak) {
+            Engine e; fresh (e, { { P_organ, VOX }, { P_leslie, 0 }, { P_drive, 0 }, { P_spring, mix }, { P_spring_dwell, dwell } });
+            auto x = renderMono (e, sec, { { 0.0, [] (Engine& en) { for (int n : { 48, 52, 55, 60 }) en.noteOn (0, n, 1.0f); } },
+                                           { 0.5, [] (Engine& en) { for (int n : { 48, 52, 55, 60 }) en.noteOff (0, n); } } });
+            if (peak) { *peak = 0; for (float v : x) *peak = std::max (*peak, (double) std::fabs (v)); }
+            return db (rms (x, (size_t) (0.75 * FS), (size_t) (0.5 * FS)));
+        };
+        const double off = tail (0, 0.5f, 1.5, nullptr), on = tail (0.6f, 0.5f, 1.5, nullptr);
+        double pk = 0; tail (1.0f, 1.0f, 12.0, &pk);
+        std::printf ("     after the chord: spring 0 %.1f dB, spring 0.6 %.1f dB; full spring and dwell for 12 s peak %.2f\n", off, on, pk);
+        check (off < -100, "with SPRING at 0 the organ still rings after the key", off, -100);
+        check (on > -50, "the spring does not ring after the key", on, -50);
+        check (pk < 1.0 && std::isfinite (pk), "the spring runs away at full dwell", pk, 1);
+    }
+
     head ("cost (48 kHz, 256-sample blocks)");
     {
         auto cost = [] (std::vector<std::pair<int, float>> ps, std::vector<int> notes) {

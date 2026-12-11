@@ -271,3 +271,24 @@ a 30 ms crossfade of a 2.6 ms-delayed copy, which held a percussion measurement 
 they are set. MSVC gives a bench's main one stack frame for every local Engine (~330 KB each): /STACK:32 MB. Two bench
 probes lied before the code did (a scanner sampled off its block grid, a decay slope divided by the wrong window
 spacing) - the same family as always.
+
+## 10. Round 2 (2026-12-11, build 261211.2) - the owner's first listening
+
+- **DRIVE is gain neutral** (the owner). The old make-up matched one input level (0.25) and a curve's gain depends on
+  level, so at full drive a single note came out +14 dB and a full chord -3 dB (`test/driveprobe.cpp`). Now the output
+  is held to the input's loudness, measured: mean square over a sliding 20 ms window and a 5 ms one, the input read
+  through a delay equal to the oversampler's measured latency, the 5 ms window taking over when it asks for at least
+  2 dB less gain (so the boost a released chord needed is not left on the note still held). Within 0.6 dB at every
+  drive, registration, swell and volume; 50 ms after a big chord is released the held note is ~4 dB up. Lessons: an
+  exponential average keeps a released chord's match for its whole decay; a faster release biases the level 2-5 dB;
+  the smaller of two windows reads ~1 dB low on beating chords - hence the margin.
+- **The LESLIE no longer drops the level.** On minus off was -1.8 (Hammond) / -2.8 (Vox) / -3.2 dB (Farfisa): the horn
+  beams away from the microphones half the time and the drum loses a little. Make-up 1.8 (horn) and 1.12 (drum),
+  measured: now -0.7..+0.9 dB, K-weighted per channel (the mono sum reads lower: the two microphones partly cancel).
+- **SPRING REVERB** (new, after the Leslie): Black Rider's three dispersive springs, MIX / DWELL / TONE. Off for PIPES.
+- **PATCH LEVEL** (`trim`, new): the patch owns its level, the player owns VOLUME. Every factory patch carries a trim
+  measured by `test/levelprobe.cpp` so the same chord plays at -19 LKFS; the bank spanned 20 dB (the quiet pipe patches
+  23-25, -28..-33, were what the owner heard).
+- Percussion one notch (+3 dB) louder; five dirty Vox patches (drive + spring); the Vox case notes removed; the patch
+  arrows fixed (factory patches have no path, so the lookup matched patch 01 every time).
+- Bench 38 checks (gain neutrality of DRIVE and LESLIE, the spring) + Fable's 77; host 19; panel 10; live 6.

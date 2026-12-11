@@ -95,6 +95,7 @@ html,body{margin:0;height:100%;background:#0c1414;color:var(--ink);font:12px "Se
 /* ---- the chain strip and the monitor */
 #chain{position:absolute;left:12px;top:566px;width:1336px;height:150px;display:flex;gap:10px}
 #chain .sec{position:relative;height:150px}
+#chain .row{gap:6px;flex-wrap:nowrap}
 #mon{position:relative;width:300px;height:150px;background:var(--mon);border-radius:6px;border:3px solid #263a35;box-shadow:inset 0 0 18px #000}
 #mon canvas{position:absolute;left:0;top:0}
 /* ---- keyboard */
@@ -381,12 +382,6 @@ function buildTrays () {
   r.appendChild(toggle("vx_vib", "VIBRATO")); r.appendChild(knob("keypop", "KEY POP")); r.appendChild(knob("c_lower", "LOWER FLUTE")); r.appendChild(knob("c_pedal", "PEDAL BASS"));
   r = sec(t2, "KEYBOARDS", 676, 0, 632, 150);
   ["split", "split_key", "transpose", "bend_range"].forEach(id => r.appendChild(S.byId[id].kind === K.CHOICE ? selector(id) : knob(id)));
-  notes(t2, 676, 162, 632, 284, "CASE NOTES  ·  VOX CONTINENTAL, ENGLAND, 1962",
-    "The same divide-down heart as the Farfisa, worn differently. Four footage drawbars choose the pitches (IV is the bright mixture above the 4'); " +
-    "the last two choose the tone of everything that sounds: the round sine drawbar, and the square one, hollow and reedy - the sound of the sixties' " +
-    "smoky clubs. Pull both for the middle. Through a Leslie it was rarely played; try it.");
-  notes(t2, 0, 302, 664, 144, "TREATMENT",
-    "8' and 4' with the square drawbar out: the classic. Add 16' for weight, IV for a scream, the sine drawbar to soften it. KEY POP is the keying transistor's thump.");
 
   // PIPES - from the table: every pp_ stop is a drawknob, every other pp_ parameter a dial or a selector
   const t3 = el("t3"); t3.innerHTML = "";
@@ -420,11 +415,13 @@ function buildChain () {
   const c = el("chain"); c.innerHTML = "";
   const mon = document.createElement("div"); mon.id = "mon"; mon.innerHTML = '<canvas id="moncv" width="300" height="150"></canvas>';
   c.appendChild(mon);
-  let r = sec(c, "LESLIE 122  ·  ROTOR CABINET"); r.parentNode.style.width = "520px";
+  let r = sec(c, "LESLIE 122  ·  ROTOR CABINET"); r.parentNode.style.width = "412px";
   r.appendChild(toggle("leslie", "LESLIE")); r.appendChild(selector("leslie_speed", "SPEED")); r.appendChild(toggle("leslie_wheel", "MOD WHEEL"));
   r.appendChild(knob("leslie_bal", "DRUM ↔ HORN")); r.appendChild(knob("leslie_mics", "MIC SPREAD"));
   r = sec(c, "PREAMP  ·  OUTPUT"); r.parentNode.style.flex = "1";
-  r.appendChild(knob("drive", "DRIVE")); r.appendChild(knob("tone", "TONE")); r.appendChild(knob("swell", "SWELL")); r.appendChild(knob("volume", "VOLUME"));
+  r.appendChild(knob("drive", "DRIVE")); r.appendChild(knob("tone", "TONE")); r.appendChild(knob("swell", "SWELL")); r.appendChild(knob("volume", "VOLUME")); r.appendChild(knob("trim", "PATCH LEVEL"));
+  r = sec(c, "SPRING REVERB"); r.parentNode.style.width = "222px";
+  r.appendChild(knob("spring", "MIX")); r.appendChild(knob("spring_dwell", "DWELL")); r.appendChild(knob("spring_tone", "TONE"));
 }
 
 /* anything the layout did not place still gets a control: a parameter can never be invisible */
@@ -540,7 +537,7 @@ function loadPatch (p) {
   else { NB.send({ k: "patchLoad", path: p.path }); showPatch("YOURS", String(p.slot).padStart(3, "0") + "  " + p.name); }
   S.cur = p;
 }
-function step (d) { const all = allPatches(); if (!all.length) return; let i = S.cur ? all.findIndex(p => p.kind === S.cur.kind && (p.i === S.cur.i && p.kind === "f" || p.path === S.cur.path)) : -1; i = (i + d + all.length) % all.length; loadPatch(all[i]); }
+function step (d) { const all = allPatches(); if (!all.length) return; let i = S.cur ? all.findIndex(p => p.kind === S.cur.kind && (p.kind === "f" ? p.i === S.cur.i : p.path === S.cur.path)) : -1; i = (i + d + all.length) % all.length; loadPatch(all[i]); }
 el("prev").onclick = () => step(-1); el("next").onclick = () => step(1);
 el("lcd").onclick = () => {
   const dlg = el("dlg"); dlg.innerHTML = "";

@@ -109,7 +109,7 @@ void Tonewheel::setParams (const ToneParams& p)
     barGain[PEDAL][2] = 0.12f * l16 + 0.15f * l8;
     barGain[PEDAL][3] = 0.30f * l8;
 
-    percGain = P.percOn ? (P.percSoft ? 0.55f : 1.25f) : 0.0f;
+    percGain = P.percOn ? (P.percSoft ? 0.78f : 1.77f) : 0.0f;   // a notch up (+3 dB) on the owner's ear, 2026-12-11
     const double t60 = P.percFast ? 1.2 : 3.6;
     percDecay = (float) std::exp (std::log (0.001) / (t60 * fs));
 

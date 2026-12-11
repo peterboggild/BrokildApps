@@ -1,6 +1,15 @@
 // ORGAN DONOR - scanner vibrato, drive, Leslie. See od_fx.h.
 #include "od_fx.h"
 
+//  the drive's loudness match (measured with test/driveprobe.cpp, 2026-12-11): a 20 ms window and a 5 ms one, the
+//  short one used when it asks for at least 2 dB less gain (a released chord); the match glides in 4 ms
+#define ENVT 0.020
+#define SHORTT 0.005
+#define QMARGIN 1.6
+#define COMPT 0.004
+#define CLAMPHI 32.0
+#define MAKEUP_REF 0
+#define BIASK 0.22f
 namespace od {
 
 // ---------------------------------------------------------------------------------------------------- the scanner
@@ -58,20 +67,49 @@ void Drive::prepare (double fs)
 {
     up1.design(); up2.design(); dn1.design(); dn2.design();
     dcR = std::exp (-kTwoPi * 10.0 / fs);
+    win = std::max (16, (int) (ENVT * fs));       // loudness window
+    sqIn.assign ((size_t) win, 0.0); sqOut.assign ((size_t) win, 0.0);
+    qwin = std::max (8, (int) (SHORTT * fs));
+    qIn.assign ((size_t) qwin, 0.0); qOut.assign ((size_t) qwin, 0.0);
+    compA = std::exp (-1.0 / (COMPT * fs));        // and how fast the match follows it
+    // the oversampling chain's latency, measured: an impulse through it with the curve switched off
+    reset();
+    int best = 0; double pk = 0;
+    for (int i = 0; i < 64; ++i)
+    {
+        float a, b, s[4];
+        up1.up (i == 0 ? 1.0f : 0.0f, a, b);
+        up2.up (a, s[0], s[1]); up2.up (b, s[2], s[3]);
+        const float c = dn2.down (s[0], s[1]), d = dn2.down (s[2], s[3]);
+        const double y = std::fabs (dn1.down (c, d));
+        if (y > pk) { pk = y; best = i; }
+    }
+    lat = best;
     reset();
     setDrive (amt);
 }
 
-void Drive::reset() { up1.clear(); up2.clear(); dn1.clear(); dn2.clear(); dcx = dcy = 0; }
+void Drive::reset()
+{
+    up1.clear(); up2.clear(); dn1.clear(); dn2.clear(); dcx = dcy = 0;
+    sumIn = sumOut = 0; wPos = wCount = 0; comp = 1; dlyW = 0;
+    std::fill (sqIn.begin(), sqIn.end(), 0.0); std::fill (sqOut.begin(), sqOut.end(), 0.0);
+    qsIn = qsOut = 0; qPos = qCount = 0; std::fill (qIn.begin(), qIn.end(), 0.0); std::fill (qOut.begin(), qOut.end(), 0.0);
+    for (float& v : dly) v = 0;
+}
 
 void Drive::setDrive (float d)
 {
     amt = clampf (d, 0, 1);
     g = 1.0f + 24.0f * amt * amt;
-    bias = 0.22f * amt;
+    bias = BIASK * amt;
     tb = std::tanh (bias);
-    const float ref = 0.25f;                       // level matched at this amplitude
+#if MAKEUP_REF
+    const float ref = 0.25f;
     makeup = ref / (std::tanh (g * ref + bias) - tb);
+#else
+    makeup = 1.0f / (g * (1.0f - tb * tb));        // unity small-signal gain; the loudness match does the rest
+#endif
 }
 
 void Drive::process (float* x, int n)
@@ -79,6 +117,10 @@ void Drive::process (float* x, int n)
     const bool clean = amt < 1e-4f;
     for (int i = 0; i < n; ++i)
     {
+        dly[dlyW] = x[i];
+        const float in = dly[(dlyW - lat) & 63];
+        dlyW = (dlyW + 1) & 63;
+
         float a, b, s[4];
         up1.up (x[i], a, b);
         up2.up (a, s[0], s[1]);
@@ -90,7 +132,35 @@ void Drive::process (float* x, int n)
         // the valve curve is asymmetric: block the DC it makes
         const double o = y - dcx + dcR * dcy;
         dcx = y; dcy = o;
-        x[i] = (float) o;
+
+        // gain neutral: as loud out as in, whatever the level. The curve still squashes peaks and adds harmonics;
+        // only the overall loudness is put back. Held in silence so a note starting from nothing does not jump.
+        {
+            const double pi = (double) in * in, po = o * o;
+            sumIn += pi - sqIn[(size_t) wPos]; sumOut += po - sqOut[(size_t) wPos];
+            sqIn[(size_t) wPos] = pi; sqOut[(size_t) wPos] = po;
+            if (++wPos == win)
+            {
+                wPos = 0;
+                if (++wCount >= 64) { wCount = 0; sumIn = sumOut = 0; for (int j = 0; j < win; ++j) { sumIn += sqIn[(size_t) j]; sumOut += sqOut[(size_t) j]; } }
+            }
+            qsIn += pi - qIn[(size_t) qPos]; qsOut += po - qOut[(size_t) qPos];
+            qIn[(size_t) qPos] = pi; qOut[(size_t) qPos] = po;
+            if (++qPos == qwin)
+            {
+                qPos = 0;
+                if (++qCount >= 256) { qCount = 0; qsIn = qsOut = 0; for (int j = 0; j < qwin; ++j) { qsIn += qIn[(size_t) j]; qsOut += qOut[(size_t) j]; } }
+            }
+        }
+        if (! clean && sumIn > 1e-10 * win && sumOut > 1e-12 * win)
+        {
+            double r = sumIn / sumOut;
+            if (qsIn > 1e-10 * qwin && qsOut > 1e-12 * qwin) r = std::min (r, QMARGIN * qsIn / qsOut);
+            const double t = std::min (CLAMPHI, std::max (1.0 / CLAMPHI, std::sqrt (r)));
+            comp = t + compA * (comp - t);
+        }
+        else if (clean) comp = 1 + compA * (comp - 1);
+        x[i] = (float) (o * comp);
     }
 }
 
@@ -185,13 +255,95 @@ void Leslie::process (const float* in, float* L, float* R, int n)
             const float facing = (float) (0.5 + 0.5 * cr);
             const float dr = (0.55f + 0.45f * facing) * (0.6f * s + 0.4f * z);
             const float hg = balNow < 0 ? 1 + balNow : 1.0f, dg = balNow > 0 ? 1 - balNow : 1.0f;
-            out[m] = 0.9f * (hg * h + dg * dr);
+            //  make-up, measured (test/levelprobe.cpp, 2026-12-11): the horn beams away from the microphones half the
+            //  time and the drum's baffle loses a little, so switching the Leslie on cost 2-3 dB (the owner heard it on the
+            //  Vox). With these, LESLIE on keeps the organ's loudness within about a decibel.
+            out[m] = 1.8f * hg * h + 1.12f * dg * dr;
         }
         L[i] = onMix * out[0] + (1 - onMix) * x;
         R[i] = onMix * out[1] + (1 - onMix) * x;
     }
     for (auto& r : pathLp) for (auto& v : r) v = undenorm (v);
     drumLp[0] = undenorm (drumLp[0]); drumLp[1] = undenorm (drumLp[1]);
+}
+
+// ---------------------------------------------------------------------------------------------------- the spring
+namespace { inline float softClip2 (float x) { const float a = std::fabs (x); if (a <= 1.0f) return x;
+    const float y = 1.0f + std::tanh (a - 1.0f); return x < 0 ? -y : y; } }
+
+void SpringReverb::Spring::prepare (double fs, float ms, int stagesAt48k, float coef)
+{
+    delay = std::max (4, (int) (ms * 0.001 * fs));
+    line.prepare (delay + 16);
+    nAp = std::min (MAX_AP, std::max (12, (int) std::lround (stagesAt48k * fs / 48000.0)));
+    apA = coef;
+    hpA = 1.0f - (float) std::exp (-kTwoPi * 70.0 / fs);
+    reset();
+}
+
+void SpringReverb::Spring::reset() { line.reset(); for (float& z : apz) z = 0; lpZ = hpZ = last = 0; }
+
+float SpringReverb::Spring::tick (float x, float fb)
+{
+    line.push (softClip2 (x + fb * last));
+    float y = line.read (delay);
+    for (int i = 0; i < nAp; ++i)
+    {
+        const float out = -apA * y + apz[i];
+        apz[i] = y + apA * out;
+        y = out;
+    }
+    lpZ += (y - lpZ) * lpA; y = lpZ;          // the transducers' band
+    hpZ += (y - hpZ) * hpA; y -= hpZ;
+    last = y;
+    return y;
+}
+
+void SpringReverb::prepare (double sampleRate)
+{
+    fs = sampleRate;
+    sp[0].prepare (fs, 41.0f, 60, 0.74f);
+    sp[1].prepare (fs, 47.5f, 52, 0.70f);
+    sp[2].prepare (fs, 56.0f, 68, 0.77f);
+    d1 = (int) (0.0037 * fs); d2 = (int) (0.0059 * fs);
+    dif1.prepare (d1 + 4); dif2.prepare (d2 + 4);
+    setParams (dwell, (toneHz - 1500.0f) / 5500.0f, mixT);
+    reset();
+}
+
+void SpringReverb::reset() { for (auto& s : sp) s.reset(); dif1.reset(); dif2.reset(); tail = 0; mixNow = mixT; }
+
+void SpringReverb::setParams (float dw, float tone, float mix)
+{
+    dwell = clampf (dw, 0, 1);
+    toneHz = 1500.0f + 5500.0f * clampf (tone, 0, 1);
+    mixT = clampf (mix, 0, 1);
+    const float a = 1.0f - (float) std::exp (-kTwoPi * toneHz / fs);
+    for (auto& s : sp) s.lpA = a;
+}
+
+void SpringReverb::process (float* L, float* R, int n)
+{
+    if (mixT < 1e-4f && mixNow < 1e-4f && std::fabs (tail) < 1e-6f) { mixNow = mixT; return; }
+    const float fb = 0.5f + 0.47f * dwell;
+    const float sm = (float) std::exp (-1.0 / (0.02 * fs));
+    float t = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        mixNow = mixT + sm * (mixNow - mixT);
+        float x = 0.5f * (L[i] + R[i]);
+        // two short allpasses: the splash of the transducer hitting the springs
+        { const float d = dif1.read (d1); const float u = x - 0.5f * d; dif1.push (u); x = d + 0.5f * u; }
+        { const float d = dif2.read (d2); const float u = x - 0.5f * d; dif2.push (u); x = d + 0.5f * u; }
+        const float s0 = sp[0].tick (x, fb), s1 = sp[1].tick (x, fb), s2 = sp[2].tick (x, fb);
+        const float wl = (0.7f * s0 + 0.5f * s1 + 0.25f * s2) * 0.9f;
+        const float wr = (0.25f * s0 + 0.5f * s1 + 0.7f * s2) * 0.9f;
+        L[i] = L[i] * (1.0f - 0.3f * mixNow) + wl * mixNow;
+        R[i] = R[i] * (1.0f - 0.3f * mixNow) + wr * mixNow;
+        t = std::max (t, std::fabs (s0));
+    }
+    tail = t;
+    for (auto& s : sp) { s.last = undenorm (s.last); s.lpZ = undenorm (s.lpZ); s.hpZ = undenorm (s.hpZ); }
 }
 
 } // namespace od
