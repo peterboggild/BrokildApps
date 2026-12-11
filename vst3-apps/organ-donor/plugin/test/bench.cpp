@@ -10,6 +10,12 @@
 #include <functional>
 #include <algorithm>
 
+// Fable's PIPES bench (test/pipes/bench_pipes.cpp), joined here; it keeps its own namespaces (pk, pb)
+#ifndef OD_NO_PIPES
+ #define OD_PIPES_BENCH_NO_MAIN
+ #include "pipes/bench_pipes.cpp"
+#endif
+
 using namespace od;
 
 static int nChecks = 0, nFails = 0;
@@ -383,7 +389,36 @@ int main()
         check (tw < 15 && ff < 15 && vx < 15, "an organ costs more than 15 % of a core", std::max (tw, std::max (ff, vx)), 15);
     }
 
-    // PIPES: Fable's own section is joined here when it lands (test/bench_pipes.cpp)
+    head ("the master ceiling: transparent below -2 dBFS, and the loudest organ stays under full scale");
+    {
+        // a pipe tutti peaks above full scale by itself (192 pipes sum like noise); the master holds it
+        std::vector<float> v (NUM_PARAMS);
+        int full = -1; for (int i = 0; i < numFactory(); ++i) if (std::string (factoryName (i)) == "FULL ORGAN") full = i;
+        Engine e; e.prepare (FS, B);
+        applyFactory (full, v.data());
+        for (int i = 0; i < NUM_PARAMS; ++i) e.setParam (i, v[i]);
+        e.setParam (P_volume, 6);                       // the hottest the panel allows
+        auto x = renderMono (e, 3.0, { { 0.0, [] (Engine& en) { for (int n : { 48, 52, 55, 60, 64, 67, 72, 76 }) en.noteOn (0, n, 1.0f);
+                                                                for (int n : { 36, 43 }) en.noteOn (2, n, 1.0f); } } });
+        double pk = 0; for (float s : x) pk = std::max (pk, (double) std::fabs (s));
+        std::printf ("     FULL ORGAN, eight keys and two pedals at VOLUME +6 dB: peak %.2f dBFS\n", db (pk));
+        check (pk <= 1.0, "the master ceiling lets the full organ past full scale", pk, 1);
+        // below the knee it is not there at all
+        Engine q; fresh (q, cleanTW ({ { P_u3, 8 } }));
+        q.setParam (P_volume, 0);
+        auto y = renderMono (q, 1.0, { { 0.0, [] (Engine& en) { en.noteOn (0, 69, 0.8f); } } });
+        double py = 0; for (float s : y) py = std::max (py, (double) std::fabs (s));
+        std::printf ("     one sine at %.1f dBFS passes the ceiling untouched\n", db (py));
+        check (py < 0.79, "the probe tone is above the ceiling's knee", py, 0.79);
+    }
+
+#ifndef OD_NO_PIPES
+    head ("PIPES (Fable's bench, the quick run)");
+    {
+        const int f = pb::runPipesBench (true);
+        ++nChecks; if (f) { ++nFails; std::printf ("  FAIL  the PIPES bench reports %d failures\n", f); }
+    }
+#endif
 
     std::printf ("\n%d checks, %d failed - %s\n", nChecks, nFails, nFails ? "FAILURES" : "ALL CLEAR");
     return nFails ? 1 : 0;

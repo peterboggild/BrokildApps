@@ -258,10 +258,18 @@ void Engine::render (float* L, float* R, int n)
         if (organ == PIPES || ! pipes.idle()) pipes.render (l, r, b);
 
         float pk = peak * 0.999f;
+        //  the master ceiling: nothing below 0.8 (-1.9 dBFS) is touched; above it a soft knee that never reaches
+        //  1.0. A pipe tutti peaks over full scale by itself (192 pipes sum like noise), and a hot drive can too.
+        auto ceil = [] (float x) {
+            const float a = std::fabs (x);
+            if (a <= 0.8f) return x;
+            const float y = 0.8f + 0.2f * std::tanh ((a - 0.8f) / 0.2f);
+            return x < 0 ? -y : y;
+        };
         for (int i = 0; i < b; ++i)
         {
             gainNow = gainT + sm * (gainNow - gainT);
-            l[i] *= gainNow; r[i] *= gainNow;
+            l[i] = ceil (l[i] * gainNow); r[i] = ceil (r[i] * gainNow);
             pk = std::max (pk, std::max (std::fabs (l[i]), std::fabs (r[i])));
         }
         peak = pk;
