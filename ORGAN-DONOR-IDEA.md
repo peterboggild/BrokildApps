@@ -24,4 +24,4 @@ organ, synthesised, no samples. Collected only: nothing is built until the owner
   (upper/lower/pedal, split, drawbars or tabs per manual).
 - Built in: vibrato/chorus scanner, preamp drive, rotary speaker (BWFX ROTARY), the room for PIPES.
 - A bench that measures the claims (drawbar harmonics, key click timing, foldback, scanner modulation, pipe attack).
-- The pipe-organ voicing and the tonewheel leakage model are where Fable would help (by ear and physics).
+- Who builds it (owner asked, entry 554): Opus can build all of it - the three engines, the keyboard layer, the panel and the bench. Fable is not needed for the Hammond, Farfisa or Vox; it is worth it for the PIPES engine (flue and reed voicing, the room) and to tune the Hammond's crosstalk and key click by ear, the parts where realism is the whole job.
