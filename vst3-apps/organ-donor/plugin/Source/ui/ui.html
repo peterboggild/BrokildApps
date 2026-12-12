@@ -492,7 +492,7 @@ function buildChain () {
   col.appendChild(two); col.appendChild(selector("leslie_speed", "SPEED")); r.appendChild(col);
   r.appendChild(knob("leslie_bal", "DRUM ↔ HORN")); r.appendChild(knob("leslie_mics", "MIC SPREAD"));
   r = ks (sec(c, "PREAMP  ·  OUTPUT"), 66); r.parentNode.style.flex = "1";
-  r.appendChild(knob("drive", "DRIVE")); r.appendChild(knob("tone", "TONE")); r.appendChild(knob("swell", "SWELL")); r.appendChild(knob("volume", "VOLUME")); r.appendChild(knob("trim", "PATCH LEVEL"));
+  r.appendChild(knob("drive", "DRIVE")); r.appendChild(knob("tone", "TONE")); r.appendChild(knob("swell", "EXPRESSION")); r.appendChild(knob("volume", "VOLUME")); r.appendChild(knob("trim", "PATCH LEVEL"));
   r = ks (sec(c, "SPRING REVERB"), 66); r.parentNode.style.width = "266px";
   r.appendChild(knob("spring", "MIX")); r.appendChild(knob("spring_dwell", "DWELL")); r.appendChild(knob("spring_tone", "TONE"));
 }

@@ -23,7 +23,7 @@
 #define OD_ENGINE_PARAMS(X) \
     X(organ,        "ORGAN",            0, 0, 3,   OD_KIND_CHOICE, "TONEWHEEL|FARFISA|VOX|PIPES") \
     X(volume,       "VOLUME",          -6, -48, 6, OD_KIND_DB,     nullptr) \
-    X(swell,        "SWELL",            1, 0, 1,   OD_KIND_PCT,    nullptr) \
+    X(swell,        "EXPRESSION",       1, 0, 1,   OD_KIND_PCT,    nullptr) \
     X(split,        "SPLIT",            0, 0, 2,   OD_KIND_CHOICE, "OFF|LOWER|PEDAL") \
     X(split_key,    "SPLIT KEY",       60, 24, 96, OD_KIND_INT,    nullptr) \
     X(bend_range,   "BEND RANGE",       0, 0, 12,  OD_KIND_INT,    nullptr) \
