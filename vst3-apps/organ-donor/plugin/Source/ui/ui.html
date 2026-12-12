@@ -13,7 +13,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0c1414;color:var(--ink);font:12px "Segoe UI",Arial,sans-serif;user-select:none;overflow:hidden}
-#deck{position:absolute;left:0;top:0;width:1360px;height:860px;transform-origin:0 0;
+#deck{--ks:52px;position:absolute;left:0;top:0;width:1360px;height:860px;transform-origin:0 0;
   background:linear-gradient(180deg,#dfe7e4,#cdd7d4);overflow:hidden}
 /* ---- header: the chart */
 #hdr{position:absolute;left:0;top:0;width:1360px;height:74px;background:linear-gradient(180deg,var(--scrub2),var(--scrub));
@@ -61,15 +61,22 @@ html,body{margin:0;height:100%;background:#0c1414;color:var(--ink);font:12px "Se
 .f-brown .fill{background:linear-gradient(90deg,#7a3a1a,#a35a2c)} .f-white .fill{background:linear-gradient(90deg,#d9d2c8,#f6f2ea);border:1px solid #c8c0b2}
 .f-black .fill{background:linear-gradient(90deg,#1b1b1b,#3a3a3a)} .f-red .fill{background:linear-gradient(90deg,var(--blood),var(--blood2))}
 /* ---- dials (medical gauges) */
-.knob{width:64px;display:flex;flex-direction:column;align-items:center;cursor:ns-resize}
-.knob svg{width:52px;height:52px;overflow:visible}
-.knob .lbl{font:700 8.5px "Segoe UI";letter-spacing:1px;color:#3a4a47;text-align:center;line-height:1.1;margin-top:1px;height:20px}
-.knob .vv{font:600 9.5px Consolas;color:var(--scrub)}
+.knob{width:calc(var(--ks) + 12px);display:flex;flex-direction:column;align-items:center;cursor:ns-resize}
+.knob svg{width:var(--ks);height:var(--ks);overflow:visible}
+.knob .lbl{font:700 8.5px "Segoe UI";font-size:calc(6px + var(--ks) * .05);letter-spacing:1px;color:#3a4a47;text-align:center;line-height:1.1;margin-top:1px;height:20px}
+.knob .vv{font:600 9.5px Consolas;font-size:calc(7px + var(--ks) * .05);color:var(--scrub)}
+/* the Leslie's switches: LESLIE and MOD WHEEL side by side, the speed below them (the owner, 2026-12-12) */
+.lescol{display:flex;flex-direction:column;align-items:center;gap:8px}
+.lestwo{display:flex;gap:4px}
 /* ---- switches and selectors */
 .sw{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px}
 .sw .lbl{font:700 8.5px "Segoe UI";letter-spacing:1px;color:#3a4a47;text-align:center}
 .seg{display:flex;border:1px solid #8fa29e;border-radius:4px;overflow:hidden;background:#fff}
 .seg div{padding:4px 7px;font:700 9.5px "Segoe UI";letter-spacing:.5px;color:#506360;cursor:pointer;border-right:1px solid #d3dcda;white-space:nowrap}
+/* a chooser stood on end (the pipes' TEMPERAMENT and BUILDING), so the dials beside it get the room */
+.seg.vert{flex-direction:column;min-width:112px}
+.seg.vert div{border-right:none;border-bottom:1px solid #d3dcda;text-align:center}
+.seg.vert div:last-child{border-bottom:none}
 .seg div:last-child{border-right:none}
 .seg div.on{background:var(--scrub);color:#fff}
 .toggle{width:44px;height:22px;border-radius:11px;background:#c5d0cd;position:relative;cursor:pointer;border:1px solid #8fa29e}
@@ -116,7 +123,7 @@ html,body{margin:0;height:100%;background:#0c1414;color:var(--ink);font:12px "Se
 #dlg input{font:600 13px Consolas;padding:4px;width:220px}
 /* ---- the decals (Source/ui/decals, made from assets/organ-donor-decals/BRIEF.md). Switched on only once they have
    loaded: without them the rules above are the whole panel. */
-.knob .dial{position:relative;width:52px;height:52px}
+.knob .dial{position:relative;width:var(--ks);height:var(--ks)}
 .knob .dial svg{position:absolute;left:0;top:0}
 .gface,.gnd,.monframe,.splat{display:none}
 .decals #deck{background:url(decals/od-ground.png) 0 0/512px 512px repeat}
@@ -147,8 +154,8 @@ html,body{margin:0;height:100%;background:#0c1414;color:var(--ink);font:12px "Se
 .decals .bar .tn{left:auto;right:4px;z-index:3;color:#56706a}
 .decals .bar .fill{left:3.2px;right:3.2px;opacity:.85}
 .decals .bar .plunger{left:0;width:24px;height:9px;border-radius:0;box-shadow:none;z-index:1;background:url(decals/od-plunger.png) 0 0/100% 100% no-repeat}
-.decals .knob .gface{display:block;position:absolute;left:0;top:0;width:52px;height:52px;filter:drop-shadow(0 2px 2px #0004)}
-.decals .knob .gnd{display:block;position:absolute;left:4px;top:4px;width:44px;height:44px;pointer-events:none}
+.decals .knob .gface{display:block;position:absolute;left:0;top:0;width:var(--ks);height:var(--ks);filter:drop-shadow(0 2px 2px #0004)}
+.decals .knob .gnd{display:block;position:absolute;left:calc(var(--ks) * .077);top:calc(var(--ks) * .077);width:calc(var(--ks) * .846);height:calc(var(--ks) * .846);pointer-events:none}
 .decals .knob .face,.decals .knob .nd,.decals .knob .pivot{display:none}
 .decals .knob .arc{stroke-width:2;opacity:.75}
 .decals .ftab{box-shadow:none;filter:drop-shadow(0 3px 2px #0005)}
@@ -376,6 +383,8 @@ function splat (parent, n, x, y, size, turn) {
   Object.assign(s.style, { left: x + "px", top: y + "px", width: size + "px", height: size + "px", transform: `rotate(${turn || 0}deg)` });
   parent.appendChild(s);
 }
+//  the dials of a section, at this size (px): the panels have room for more than the 52 px they started with
+function ks (r, px) { r.parentNode.style.setProperty ("--ks", px + "px"); return r; }
 function sec (parent, title, x, y, w, h) {
   const s = document.createElement("div"); s.className = "sec";
   if (x != null) Object.assign(s.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
@@ -414,9 +423,9 @@ function buildTrays () {
   r = sec(t0, "VIBRATO SCANNER", 832, 122, 476, 168);
   r.appendChild(selector("vib_mode", "V1 · V2 · V3 · C1 · C2 · C3")); r.appendChild(toggle("vib_up", "UPPER")); r.appendChild(toggle("vib_lo", "LOWER"));
   const sc = document.createElement("canvas"); sc.id = "scancv"; sc.width = 440; sc.height = 50; sc.style.cssText = "width:440px;height:50px;margin-top:4px"; r.appendChild(sc);
-  r = sec(t0, "THE GENERATOR  ·  CONTACTS · LEAKAGE · WEAR", 0, 302, 520, 150);
+  r = ks (sec(t0, "THE GENERATOR  ·  CONTACTS · LEAKAGE · WEAR", 0, 302, 520, 150), 76);
   r.appendChild(knob("click", "KEY CLICK")); r.appendChild(knob("leak", "LEAKAGE")); r.appendChild(knob("age", "AGE"));
-  r = sec(t0, "KEYBOARDS", 532, 302, 776, 150);
+  r = ks (sec(t0, "KEYBOARDS", 532, 302, 776, 150), 76);
   r.appendChild(selector("split", "SPLIT")); r.appendChild(knob("split_key", "SPLIT KEY")); r.appendChild(knob("transpose", "TRANSPOSE")); r.appendChild(knob("bend_range", "BEND"));
   splat(t0, 4, 390, 380, 70, 0); splat(t0, 1, 1230, 395, 34, 30);
 
@@ -424,11 +433,11 @@ function buildTrays () {
   const t1 = el("t1"); t1.innerHTML = "";
   r = sec(t1, "VOICE TABS", 0, 0, 640, 150); r.className = "tabs";
   for (let t = 0; t < 9; ++t) r.appendChild(ftab("ff_t" + t, t));
-  r = sec(t1, "BALANCE  ·  VIBRATO", 652, 0, 656, 150);
+  r = ks (sec(t1, "BALANCE  ·  VIBRATO", 652, 0, 656, 150), 76);
   r.appendChild(knob("ff_bright", "MELLOW ↔ BRIGHT")); r.appendChild(selector("ff_vib", "VIBRATO")); r.appendChild(knob("ff_vib_rate", "VIBRATO SPEED"));
-  r = sec(t1, "LOWER  ·  PEDAL  ·  KEYING", 0, 162, 640, 150);
+  r = ks (sec(t1, "LOWER  ·  PEDAL  ·  KEYING", 0, 162, 640, 150), 76);
   r.appendChild(knob("c_lower", "LOWER FLUTE")); r.appendChild(knob("c_pedal", "PEDAL BASS")); r.appendChild(knob("keypop", "KEY POP"));
-  r = sec(t1, "KEYBOARDS", 652, 162, 656, 150);
+  r = ks (sec(t1, "KEYBOARDS", 652, 162, 656, 150), 76);
   ["split", "split_key", "transpose", "bend_range"].forEach(id => r.appendChild(S.byId[id].kind === K.CHOICE ? selector(id) : knob(id)));
   splat(t1, 2, 1210, 60, 52, -20);
 
@@ -438,9 +447,9 @@ function buildTrays () {
   [["vx_16", "16'"], ["vx_8", "8'"], ["vx_4", "4'"], ["vx_iv", "IV"]].forEach(([id, c]) => r.appendChild(syringe(id, c, "f-black")));
   r = sec(t2, "TONE", 232, 0, 120, 290); r.className = "bars";
   r.appendChild(syringe("vx_sine", "∿", "f-white")); r.appendChild(syringe("vx_square", "⊓", "f-red"));
-  r = sec(t2, "VIBRATO  ·  KEYING", 364, 0, 300, 290);
+  r = ks (sec(t2, "VIBRATO  ·  KEYING", 364, 0, 300, 290), 76);
   r.appendChild(toggle("vx_vib", "VIBRATO")); r.appendChild(knob("keypop", "KEY POP")); r.appendChild(knob("c_lower", "LOWER FLUTE")); r.appendChild(knob("c_pedal", "PEDAL BASS"));
-  r = sec(t2, "KEYBOARDS", 676, 0, 632, 150);
+  r = ks (sec(t2, "KEYBOARDS", 676, 0, 632, 150), 76);
   ["split", "split_key", "transpose", "bend_range"].forEach(id => r.appendChild(S.byId[id].kind === K.CHOICE ? selector(id) : knob(id)));
   splat(t2, 3, 860, 250, 90, -8); splat(t2, 5, 1190, 190, 44, 0);
 
@@ -456,17 +465,17 @@ function buildTrays () {
   //  the tremulants live with the couplers, whatever division their id names
   const trem = id => /trem/.test(id);
   for (const k of ["gt", "sw", "pd"]) { const t = div[k].filter(trem); div[k] = div[k].filter(id => !trem(id)); div.cp = div.cp.concat(t); }
-  const DIVS = [["GREAT", div.gt, 0, 0, 640, 222], ["SWELL", div.sw, 652, 0, 656, 222], ["PEDAL", div.pd, 0, 232, 300, 222], ["COUPLERS · TREMULANTS", div.cp.concat(div.other.filter(isStop)), 312, 232, 230, 222]];
+  const DIVS = [["GREAT", div.gt, 0, 0, 640, 200], ["SWELL", div.sw, 652, 0, 656, 200], ["PEDAL", div.pd, 0, 210, 300, 244], ["COUPLERS · TREMULANTS", div.cp.concat(div.other.filter(isStop)), 312, 210, 230, 244]];
   for (const [name, ids, x, y, w, h] of DIVS) { if (!ids.length) continue; r = sec(t3, name, x, y, w, h); r.className = "stops"; ids.forEach(id => r.appendChild(stop(id))); }
   const rest = div.other.filter(id => !isStop(id));
   if (rest.length)
   {
     //  two columns: the dials, and the choosers (temperament, building) stacked beside them
-    r = sec(t3, "WIND · VOICING · THE BUILDING", 554, 232, 754, 222);
+    r = ks (sec(t3, "WIND · VOICING · THE BUILDING", 554, 210, 754, 244), 68);
     r.style.flexWrap = "nowrap"; r.style.alignItems = "flex-start";
-    const dials = document.createElement("div"); dials.className = "row"; dials.style.width = "380px"; dials.style.rowGap = "4px";
-    const sels = document.createElement("div"); sels.style.cssText = "display:flex;flex-direction:column;gap:14px;margin-top:6px";
-    rest.forEach(id => (S.byId[id].kind === K.CHOICE ? sels : dials).appendChild(auto(id)));
+    const dials = document.createElement("div"); dials.className = "row"; dials.style.width = "420px"; dials.style.rowGap = "4px"; dials.style.columnGap = "4px";
+    const sels = document.createElement("div"); sels.style.cssText = "display:flex;flex-direction:row;gap:14px;margin:4px 0 0 12px;align-items:flex-start";
+    rest.forEach(id => { const c = auto(id); if (S.byId[id].kind === K.CHOICE) { const g = c.querySelector(".seg"); if (g) g.classList.add("vert"); sels.appendChild(c); } else dials.appendChild(c); });
     r.appendChild(dials); r.appendChild(sels);
   }
   if (!pp.length) t3.innerHTML = '<div style="padding:40px;font:700 14px Segoe UI;color:#6a7c78">The pipe organ is still in surgery.</div>';
@@ -476,12 +485,15 @@ function buildChain () {
   const c = el("chain"); c.innerHTML = "";
   const mon = document.createElement("div"); mon.id = "mon"; mon.innerHTML = '<canvas id="moncv" width="300" height="150"></canvas><img class="monframe" src="decals/od-monitor.png" alt="">';
   c.appendChild(mon);
-  let r = sec(c, "LESLIE 122  ·  ROTOR CABINET"); r.parentNode.style.width = "412px";
-  r.appendChild(toggle("leslie", "LESLIE")); r.appendChild(selector("leslie_speed", "SPEED")); r.appendChild(toggle("leslie_wheel", "MOD WHEEL"));
+  let r = ks (sec(c, "LESLIE 122  ·  ROTOR CABINET"), 66); r.parentNode.style.width = "306px";
+  const col = document.createElement("div"); col.className = "lescol";
+  const two = document.createElement("div"); two.className = "lestwo";
+  two.appendChild(toggle("leslie", "LESLIE")); two.appendChild(toggle("leslie_wheel", "MOD WHEEL"));
+  col.appendChild(two); col.appendChild(selector("leslie_speed", "SPEED")); r.appendChild(col);
   r.appendChild(knob("leslie_bal", "DRUM ↔ HORN")); r.appendChild(knob("leslie_mics", "MIC SPREAD"));
-  r = sec(c, "PREAMP  ·  OUTPUT"); r.parentNode.style.flex = "1";
+  r = ks (sec(c, "PREAMP  ·  OUTPUT"), 66); r.parentNode.style.flex = "1";
   r.appendChild(knob("drive", "DRIVE")); r.appendChild(knob("tone", "TONE")); r.appendChild(knob("swell", "SWELL")); r.appendChild(knob("volume", "VOLUME")); r.appendChild(knob("trim", "PATCH LEVEL"));
-  r = sec(c, "SPRING REVERB"); r.parentNode.style.width = "222px";
+  r = ks (sec(c, "SPRING REVERB"), 66); r.parentNode.style.width = "266px";
   r.appendChild(knob("spring", "MIX")); r.appendChild(knob("spring_dwell", "DWELL")); r.appendChild(knob("spring_tone", "TONE"));
 }
 
