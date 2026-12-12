@@ -48,9 +48,9 @@ html,body{margin:0;height:100%;background:#0c1414;color:var(--ink);font:12px "Se
 .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 /* ---- syringe drawbars */
 .bars{display:flex;gap:6px;align-items:flex-start}
-.bar{width:30px;display:flex;flex-direction:column;align-items:center;cursor:ns-resize;position:relative}
+.bar{width:30px;display:flex;flex-direction:column;align-items:center;cursor:ns-resize;position:relative;--y0:6px;--dy:23px;--bh:200px;--bw:22px}
 .bar .cap{font:700 9px "Segoe UI";color:#3a4a47;height:14px;white-space:nowrap}
-.bar .barrel{width:22px;height:200px;border:1px solid #9aa9a6;border-radius:3px 3px 6px 6px;background:linear-gradient(90deg,#ffffffd0,#e6eeec 45%,#cfdcd8);
+.bar .barrel{width:var(--bw);height:var(--bh);border:1px solid #9aa9a6;border-radius:3px 3px 6px 6px;background:linear-gradient(90deg,#ffffffd0,#e6eeec 45%,#cfdcd8);
   position:relative;overflow:hidden}
 .bar .tick{position:absolute;left:0;width:7px;border-top:1px solid #7f908c}
 .bar .tick.big{width:11px}
@@ -114,6 +114,51 @@ html,body{margin:0;height:100%;background:#0c1414;color:var(--ink);font:12px "Se
 #dlg .it{padding:4px 8px;cursor:pointer;border-radius:3px;font:600 12px "Segoe UI"}
 #dlg .it:hover{background:#d6ece4}
 #dlg input{font:600 13px Consolas;padding:4px;width:220px}
+/* ---- the decals (Source/ui/decals, made from assets/organ-donor-decals/BRIEF.md). Switched on only once they have
+   loaded: without them the rules above are the whole panel. */
+.knob .dial{position:relative;width:52px;height:52px}
+.knob .dial svg{position:absolute;left:0;top:0}
+.gface,.gnd,.monframe,.splat{display:none}
+.decals #deck{background:url(decals/od-ground.png) 0 0/512px 512px repeat}
+.decals #hdr{background:url(decals/od-scrubs.png) 0 0/auto 74px repeat-x}
+.decals #logo{font-size:0;letter-spacing:0;color:transparent}
+.decals #logo .cross,.decals #logo .drop{display:none}
+.decals #logo:before{content:"";display:block;width:213px;height:40px;margin:2px 0 3px;background:url(decals/od-wordmark.png) 0 0/100% 100% no-repeat}
+.decals #logo small{margin-top:0}
+.decals .tray{background:none;box-shadow:none}
+/* the layout uses 1308 x 452 of the 1336 x 470 tray from its corner: centre it, so the rim shows all round */
+.decals .tray>*{margin:9px 0 0 14px}
+.decals .tray:before{content:"";position:absolute;left:-6px;top:-6px;right:-6px;bottom:-6px;border:34px solid transparent;
+  border-image:url(decals/od-tray.png) 40 fill stretch;filter:drop-shadow(0 3px 5px #0005);pointer-events:none}
+.decals .sec{border:none;background:none;z-index:0}
+.decals .sec:before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;border:26px solid transparent;
+  border-image:url(decals/od-plate.png) 52 fill stretch;filter:drop-shadow(0 1px 2px #0004);pointer-events:none}
+.decals .sec>h3{left:24px;top:3px;padding:3px 12px 2px;color:#24302d;background:url(decals/od-tape.png) 0 0/100% 100% no-repeat}
+.decals .sec>h3:before{display:none}
+.decals .bar{--y0:18.2px;--dy:20px;--bh:216px;--bw:24px}
+.decals .bar .barrel{border:none;border-radius:0;background:none;overflow:visible}
+.decals .bar .barrel:after{content:"";position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;
+  background:url(decals/od-syringe.png) 0 0/100% 100% no-repeat}
+.decals .bar .tick{display:none}
+.decals .bar .tn{left:auto;right:4px;z-index:3;color:#56706a}
+.decals .bar .fill{left:3.2px;right:3.2px;opacity:.85}
+.decals .bar .plunger{left:0;width:24px;height:9px;border-radius:0;box-shadow:none;z-index:1;background:url(decals/od-plunger.png) 0 0/100% 100% no-repeat}
+.decals .knob .gface{display:block;position:absolute;left:0;top:0;width:52px;height:52px;filter:drop-shadow(0 2px 2px #0004)}
+.decals .knob .gnd{display:block;position:absolute;left:4px;top:4px;width:44px;height:44px;pointer-events:none}
+.decals .knob .face,.decals .knob .nd,.decals .knob .pivot{display:none}
+.decals .knob .arc{stroke-width:2;opacity:.75}
+.decals .ftab{box-shadow:none;filter:drop-shadow(0 3px 2px #0005)}
+.decals .ftab.on{filter:drop-shadow(0 1px 1px #0005)}
+.decals .ftab.c0{background:url(decals/od-tab-cream.png) 0 0/100% 100% no-repeat}
+.decals .ftab.c1{background:url(decals/od-tab-red.png) 0 0/100% 100% no-repeat}
+.decals .ftab.c2{background:url(decals/od-tab-beige.png) 0 0/100% 100% no-repeat}
+.decals .ftab.c3{background:url(decals/od-tab-black.png) 0 0/100% 100% no-repeat}
+.decals .stop .kn{border:none;border-radius:50%;padding:6px;background:url(decals/od-stop.png) 0 0/100% 100% no-repeat;box-shadow:0 3px 4px #0005}
+.decals .stop.reed .kn{background-image:url(decals/od-stop-reed.png)}
+.decals .stop.on .kn{box-shadow:0 7px 9px #0006,0 0 0 2px var(--blood)}
+.decals #mon{border:none;border-radius:8px;box-shadow:inset 0 0 18px #000,0 2px 6px #0005}
+.decals .monframe{display:block;position:absolute;left:0;top:0;width:300px;height:150px;pointer-events:none}
+.decals .splat{display:block;position:absolute;pointer-events:none;opacity:.9;z-index:5}
 /* ---- the case notes: what the organ is, on a chart clipped to the tray */
 .notes{position:absolute;background:#fffef6;border:1px solid #d9d4bf;border-top:14px solid var(--scrub);border-radius:3px;
   padding:10px 14px;font:13px/1.45 "Segoe Print","Segoe UI",sans-serif;color:#2b3532;box-shadow:0 2px 5px #0002}
@@ -163,6 +208,10 @@ const NB = (() => {
 })();
 const K = { LIN:0, CHOICE:1, HZ:2, DB:3, PCT:4, SEC:5, INT:6, BIPOL:7, BAR:8 };
 const S = { byId: {}, v: {}, ui: {}, factory: [], user: [], prog: 0, organ: 0, scope: null, placed: new Set() };
+//  the decals: on once their pictures have loaded. SY is the syringe's geometry in px, the same numbers as the CSS
+//  variables --y0/--dy/--bh of .bar: drawn barrel (y0, dy, h), where the fill starts (ftop), the plunger's height (ph).
+const DEC = { on: false };
+const SY = { y0: 6, dy: 23, h: 200, ftop: 0, ph: 10 };
 
 /* ------------------------------------------------------------------------------------------------ MIDI learn (shared) */
 var MLUI = (function () {
@@ -235,15 +284,19 @@ function drag (elm, id, perPx, step) {
 function knob (id, label) {
   const p = S.byId[id]; if (!p) return document.createElement("div"); S.placed.add(id);
   const d = document.createElement("div"); d.className = "knob";
-  d.innerHTML = `<svg viewBox="-30 -30 60 60"><circle r="25" fill="#eef3f1" stroke="#9aa9a6" stroke-width="1.5"/>
-    <circle r="19" fill="url(#gk)" stroke="#6f807c"/><path class="arc" fill="none" stroke="#a8242a" stroke-width="3" stroke-linecap="round"/>
-    <line class="nd" x1="0" y1="0" x2="0" y2="-17" stroke="#16211f" stroke-width="2.4" stroke-linecap="round"/><circle r="3" fill="#16211f"/></svg>
+  d.innerHTML = `<div class="dial"><img class="gface" src="decals/od-gauge.png" alt="">
+    <svg viewBox="-30 -30 60 60"><circle class="face" r="25" fill="#eef3f1" stroke="#9aa9a6" stroke-width="1.5"/>
+    <circle class="face" r="19" fill="url(#gk)" stroke="#6f807c"/><path class="arc" fill="none" stroke="#a8242a" stroke-width="3" stroke-linecap="round"/>
+    <line class="nd" x1="0" y1="0" x2="0" y2="-17" stroke="#16211f" stroke-width="2.4" stroke-linecap="round"/><circle class="pivot" r="3" fill="#16211f"/></svg>
+    <img class="gnd" src="decals/od-needle.png" alt=""></div>
     <div class="vv"></div><div class="lbl">${label || p.name}</div>`;
-  const arc = d.querySelector(".arc"), nd = d.querySelector(".nd"), vv = d.querySelector(".vv");
+  const arc = d.querySelector(".arc"), nd = d.querySelector(".nd"), vv = d.querySelector(".vv"), gnd = d.querySelector(".gnd");
   bind(id, v => {
     const u = (v - p.lo) / (p.hi - p.lo), a = -135 + 270 * u;
     nd.setAttribute("transform", `rotate(${a})`);
-    const a0 = (-135 - 90) * Math.PI / 180, a1 = (a - 90) * Math.PI / 180, r = 22.5;
+    gnd.style.transform = `rotate(${a}deg)`;
+    //  on the gauge decal the value arc runs just inside its tick ring
+    const a0 = (-135 - 90) * Math.PI / 180, a1 = (a - 90) * Math.PI / 180, r = DEC.on ? 18 : 22.5;
     const big = (a + 135) > 180 ? 1 : 0;
     arc.setAttribute("d", u < 0.004 ? "" : `M ${r * Math.cos(a0)} ${r * Math.sin(a0)} A ${r} ${r} 0 ${big} 1 ${r * Math.cos(a1)} ${r * Math.sin(a1)}`);
     vv.textContent = fmt(p, v);
@@ -277,13 +330,14 @@ const BAR_COL = ["f-brown", "f-brown", "f-white", "f-white", "f-black", "f-white
 function syringe (id, cap, col) {
   const p = S.byId[id]; if (!p) return document.createElement("div"); S.placed.add(id);
   const d = document.createElement("div"); d.className = "bar " + (col || "f-white");
-  let ticks = ""; for (let i = 0; i <= 8; ++i) { const y = 6 + i * 23; ticks += `<div class="tick ${i % 2 ? "" : "big"}" style="top:${y}px"></div>${i ? `<div class="tn" style="top:${y}px">${i}</div>` : ""}`; }
+  //  the marks sit where the CSS (--y0, --dy) puts them, the same numbers as SY, which also places the fill and the plunger
+  let ticks = ""; for (let i = 0; i <= 8; ++i) { const y = `calc(var(--y0) + var(--dy) * ${i})`; ticks += `<div class="tick ${i % 2 ? "" : "big"}" style="top:${y}"></div>${i ? `<div class="tn" style="top:${y}">${i}</div>` : ""}`; }
   d.innerHTML = `<div class="cap">${cap}</div><div class="barrel">${ticks}<div class="fill"></div><div class="plunger"></div></div><div class="val"></div>`;
   const fill = d.querySelector(".fill"), pl = d.querySelector(".plunger"), val = d.querySelector(".val");
-  bind(id, v => { const y = 6 + v * 23; fill.style.height = y + "px"; pl.style.top = (y - 5) + "px"; val.textContent = Math.round(v); });
+  bind(id, v => { const y = SY.y0 + v * SY.dy; fill.style.top = SY.ftop + "px"; fill.style.height = (y - SY.ftop) + "px"; pl.style.top = (y - SY.ph / 2) + "px"; val.textContent = Math.round(v); });
   const barrel = d.querySelector(".barrel");
   //  the plunger goes where you put it: click or drag on the barrel
-  const at = ev => { const r = barrel.getBoundingClientRect(); const sc = r.height / 200; set(id, Math.round(((ev.clientY - r.top) / sc - 6) / 23), true); };
+  const at = ev => { const r = barrel.getBoundingClientRect(); const sc = r.height / SY.h; set(id, Math.round(((ev.clientY - r.top) / sc - SY.y0) / SY.dy), true); };
   barrel.addEventListener("pointerdown", e => { if (e.button !== 0) return; barrel.setPointerCapture(e.pointerId); at(e);
     const mv = ev => at(ev), up = () => { barrel.removeEventListener("pointermove", mv); barrel.removeEventListener("pointerup", up); };
     barrel.addEventListener("pointermove", mv); barrel.addEventListener("pointerup", up); });
@@ -321,6 +375,12 @@ function notes (parent, x, y, w, h, title, text) {
   Object.assign(n.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
   n.innerHTML = `<b>${title}</b>${text}`; parent.appendChild(n);
 }
+//  a drop of blood on the tray: decoration only, placed where no control is, and shown only with the decals
+function splat (parent, n, x, y, size, turn) {
+  const s = document.createElement("img"); s.className = "splat"; s.alt = ""; s.src = `decals/od-splatter-${n}.png`;
+  Object.assign(s.style, { left: x + "px", top: y + "px", width: size + "px", height: size + "px", transform: `rotate(${turn || 0}deg)` });
+  parent.appendChild(s);
+}
 function sec (parent, title, x, y, w, h) {
   const s = document.createElement("div"); s.className = "sec";
   if (x != null) Object.assign(s.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
@@ -356,6 +416,7 @@ function buildTrays () {
   r.appendChild(knob("click", "KEY CLICK")); r.appendChild(knob("leak", "LEAKAGE")); r.appendChild(knob("age", "AGE"));
   r = sec(t0, "KEYBOARDS", 532, 302, 776, 150);
   r.appendChild(selector("split", "SPLIT")); r.appendChild(knob("split_key", "SPLIT KEY")); r.appendChild(knob("transpose", "TRANSPOSE")); r.appendChild(knob("bend_range", "BEND"));
+  splat(t0, 4, 390, 380, 70, 0); splat(t0, 1, 1230, 395, 34, 30);
 
   // FARFISA
   const t1 = el("t1"); t1.innerHTML = "";
@@ -371,6 +432,7 @@ function buildTrays () {
     "Twelve oscillators at the top of the keyboard, every octave below them a flip-flop dividing by two: all the C's share one heart. " +
     "Each tab voices the same square waves through its own fixed filter, so a flute is round at the top and buzzy at the bottom, as it was. " +
     "The vibrato moves the twelve masters, so the whole organ wobbles together. Strings and reeds are meant to cut.");
+  splat(t1, 2, 1210, 60, 52, -20);
 
   // VOX
   const t2 = el("t2"); t2.innerHTML = "";
@@ -382,6 +444,7 @@ function buildTrays () {
   r.appendChild(toggle("vx_vib", "VIBRATO")); r.appendChild(knob("keypop", "KEY POP")); r.appendChild(knob("c_lower", "LOWER FLUTE")); r.appendChild(knob("c_pedal", "PEDAL BASS"));
   r = sec(t2, "KEYBOARDS", 676, 0, 632, 150);
   ["split", "split_key", "transpose", "bend_range"].forEach(id => r.appendChild(S.byId[id].kind === K.CHOICE ? selector(id) : knob(id)));
+  splat(t2, 3, 860, 250, 90, -8); splat(t2, 5, 1190, 190, 44, 0);
 
   // PIPES - from the table: every pp_ stop is a drawknob, every other pp_ parameter a dial or a selector
   const t3 = el("t3"); t3.innerHTML = "";
@@ -413,7 +476,7 @@ function buildTrays () {
 
 function buildChain () {
   const c = el("chain"); c.innerHTML = "";
-  const mon = document.createElement("div"); mon.id = "mon"; mon.innerHTML = '<canvas id="moncv" width="300" height="150"></canvas>';
+  const mon = document.createElement("div"); mon.id = "mon"; mon.innerHTML = '<canvas id="moncv" width="300" height="150"></canvas><img class="monframe" src="decals/od-monitor.png" alt="">';
   c.appendChild(mon);
   let r = sec(c, "LESLIE 122  ·  ROTOR CABINET"); r.parentNode.style.width = "412px";
   r.appendChild(toggle("leslie", "LESLIE")); r.appendChild(selector("leslie_speed", "SPEED")); r.appendChild(toggle("leslie_wheel", "MOD WHEEL"));
@@ -468,11 +531,11 @@ function drawMonitor () {
   g.fillText("HORN", 104, 30); g.fillText("DRUM", 104, 102);
   g.font = "700 22px Consolas"; g.fillText(Math.round(o.hornHz * 60), 104, 56); g.fillText(Math.round(o.drumHz * 60), 104, 128);
   g.font = "700 8px Consolas"; g.fillStyle = "#5fae92"; g.fillText("RPM", 160, 56); g.fillText("RPM", 160, 128);
-  // the pulse: the output level as a trace
+  // the pulse: the output level as a trace (kept inside the monitor frame's 12 px housing)
   HIST.push(o.peak || 0); while (HIST.length > 60) HIST.shift();
   g.strokeStyle = "#ffb347"; g.beginPath();
-  HIST.forEach((p, i) => { const x = 190 + i * 1.75, y = 140 - Math.min(1, p) * 120; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
-  g.fillStyle = "#ffb347"; g.font = "700 8px Consolas"; g.fillText("OUTPUT", 192, 12);
+  HIST.forEach((p, i) => { const x = 190 + i * 1.55, y = 132 - Math.min(1, p) * 104; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+  g.fillStyle = "#ffb347"; g.font = "700 8px Consolas"; g.fillText("OUTPUT", 192, 24);
 }
 function drawScanner () {
   const cv = el("scancv"); if (!cv) return;
@@ -596,8 +659,20 @@ function fit () { const d = el("deck"), s = Math.min(innerWidth / 1360, innerHei
 addEventListener("resize", fit);
 //  the knob's face, shared
 document.body.insertAdjacentHTML("beforeend", '<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="gk" cx="40%" cy="35%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c8d3d0"/></radialGradient></defs></svg>');
+//  the decals: switch them on once one has loaded, then redraw every control in their geometry. The syringe's glass is
+//  1 : 9 with its nine long marks every 100 px from 91 px, so at 24 x 216 they fall every 20 px from 18.2 px; the
+//  glass inside starts below the flange at 7.6 px.
+(function () {
+  const im = new Image();
+  im.onload = () => {
+    DEC.on = true; Object.assign(SY, { y0: 18.2, dy: 20, h: 216, ftop: 7.6, ph: 9 });
+    document.body.classList.add("decals");
+    for (const id in S.byId) if (id !== "organ") set(id, S.v[id], false);
+  };
+  im.src = "decals/od-ground.png";
+})();
 //  for probes and debugging: the state lives in this closure
-window.__OD = { S, set, showOrgan, drawMonitor };
+window.__OD = { S, set, showOrgan, drawMonitor, DEC, SY };
 //  a reload the editor never saw must not leave the processor believing an old ack
 NB.send({ k: "hello" });
 </script>

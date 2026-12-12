@@ -31,6 +31,24 @@ namespace
             {
                 if (path == "/" || path == "/index.html" || path == "/ui.html") return uiResource();
                 if (path == "/bwfx-rack.js") return bwfxResource();
+                //  the panel's decals (Source/ui/decals/*.png), looked up by their own file name
+                if (path.startsWith ("/decals/"))
+                {
+                    const auto file = path.fromLastOccurrenceOf ("/", false, false);
+                    for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
+                        if (file == BinaryData::originalFilenames[i])
+                        {
+                            int size = 0;
+                            if (const char* data = BinaryData::getNamedResource (BinaryData::namedResourceList[i], size))
+                            {
+                                juce::WebBrowserComponent::Resource r;
+                                r.data.resize ((size_t) size);
+                                std::memcpy (r.data.data(), data, (size_t) size);
+                                r.mimeType = "image/png";
+                                return r;
+                            }
+                        }
+                }
                 return std::nullopt;
             })
             .withEventListener ("od", [&p] (juce::var payload) { p.handleUiMessage (payload); });

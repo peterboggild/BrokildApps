@@ -4,7 +4,7 @@ project(OrganDonor VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus that day's build number.
 # Re-run cmake -S . -B <dir> after bumping or it does not take.
-set(OD_BUILD_ID "261211.2")
+set(OD_BUILD_ID "261212.1")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -45,12 +45,18 @@ juce_add_plugin(OrganDonor
 
 juce_generate_juce_header(OrganDonor)
 
+# The panel's decals. A GLOB is read when CMake configures: re-run cmake -S . -B <dir> after adding one.
+file(GLOB OD_DECALS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Source/ui/decals/*.png")
+list(LENGTH OD_DECALS OD_DECAL_COUNT)
+message(STATUS "Organ Donor: ${OD_DECAL_COUNT} decals")
+
 juce_add_binary_data(OrganDonorAssets
     HEADER_NAME BinaryData.h
     NAMESPACE BinaryData
     SOURCES
         Source/ui/ui.html
-        "${BWFX_DIR}/ui/bwfx-rack.js")
+        "${BWFX_DIR}/ui/bwfx-rack.js"
+        ${OD_DECALS})
 
 set(OD_ENGINE_SOURCES
     Source/Engine.cpp
