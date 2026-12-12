@@ -1,0 +1,23 @@
+{
+  "slug": "organ-donor",
+  "name": "Organ Donor (VST3)",
+  "description": "Four organs in one instrument: a tonewheel organ in the Hammond tradition, the Farfisa and Vox transistor combo organs of the sixties, and a pipe organ in a room you choose. All of them synthesised and none of it sampled, each making its sound the way the original did, from sine wheels on one shaft to air through pipes. A Leslie of its own, a valve preamp and a spring reverb, and 57 patches, from the 888 trio to wild, gritty and atmospheric soundstages built with the Brokild World FX rack. The panel is an operating theatre: syringes for drawbars, gauges for dials, a heart monitor for the Leslie.",
+  "status": "live",
+  "url": "vst3-apps/organ-donor/index.html",
+  "icon": "atom",
+  "cta": "Get the plugin →",
+  "preview": "assets/app-previews/organ-donor.jpg",
+  "note": "Windows VST3 + standalone · build 261212.5 · free download · tonewheel, Farfisa, Vox and pipes · 57 patches · quick guide included.",
+  "tags": [
+    "vst3",
+    "synth"
+  ],
+  "downloads": [
+    {
+      "name": "Organ-Donor-VST3-win64.zip",
+      "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Organ-Donor-VST3-win64.zip",
+      "bytes": 12761830,
+      "sha256": "7ad5c87546b77f3c66bc540499c6909b77d3675d8c041849a92d426902987584"
+    }
+  ]
+}

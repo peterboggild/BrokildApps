@@ -37,12 +37,13 @@ files:
 
 | App | Folder | What it does |
 |-----|--------|--------------|
-| The Brokild Collection (all 14) | [`vst3-apps/collection`](vst3-apps/collection) | The instruments and effects that are finished and meant to be used. Eight instruments and six effects for Windows, with their manuals and their… |
+| The Brokild Collection (all 15) | [`vst3-apps/collection`](vst3-apps/collection) | The instruments and effects that are finished and meant to be used. Nine instruments and six effects for Windows, with their manuals and their… |
 | The Beetmachine Collection (all 4) | [`vst3-apps/beetmachine-collection`](vst3-apps/beetmachine-collection) | The drums: a kick, a snare and the hats and cymbals, every hit synthesised and no samples anywhere, and Beetmachine, the kit that plays all three. |
 | Beetmachine (VST3) | [`vst3-apps/beetmachine`](vst3-apps/beetmachine) | The kit that plays the three drum synthesisers. Eight slots, each empty or holding a real Kickstart, Snare Tactics or Hats Off, and a click on a slot… |
 | Kickstart (VST3) | [`vst3-apps/kickstart`](vst3-apps/kickstart) | A kick drum synthesiser: no samples, every hit synthesised. Acoustic kicks, the classic drum machines, and gabber, hardstyle, dubstep, techno rumble… |
 | Snare Tactics (VST3) | [`vst3-apps/snare-tactics`](vst3-apps/snare-tactics) | A snare drum synthesiser: no samples, every hit synthesised. Studio snares, the classic drum machines, and snares for techno, dub, industrial and… |
 | Hats Off (VST3) | [`vst3-apps/hats-off`](vst3-apps/hats-off) | A hi-hat and cymbal synthesiser: no samples, every hit synthesised. Studio hats, rides, crashes and a china, the drum machines' circuit cymbals, and… |
+| Organ Donor (VST3) | [`vst3-apps/organ-donor`](vst3-apps/organ-donor) | Four organs in one instrument: a tonewheel organ in the Hammond tradition, the Farfisa and Vox transistor combo organs of the sixties, and a pipe… |
 | Gravity Well (VST3) | [`vst3-apps/gravity-well`](vst3-apps/gravity-well) | Gravity Well covers a huge sonic ground, capable of classic analog to wild and aggressive modern sounds. |
 | 1984 (VST3) | [`vst3-apps/1984`](vst3-apps/1984) | A vintage analog polysynth built the way the big ones were: eight voices, each of two complete ranks with their own oscillator, resonant high-pass… |
 | Thirty Thousand Years (VST3) | [`vst3-apps/thirty-thousand-years`](vst3-apps/thirty-thousand-years) | Four ways of making sound, all running at once and exciting one another: analogue weight, a wavetable and phase-modulation voice, granular and… |
@@ -50,6 +51,7 @@ files:
 | Magneto Transport (VST3) | [`vst3-apps/magneto-transport`](vst3-apps/magneto-transport) | A tape echo in which nothing is faked: no wow LFO, no saturation curve, no noise generator. |
 | DrumEQ (VST3) | [`vst3-apps/drumeq`](vst3-apps/drumeq) | EQ and compression for every mic of an acoustic rock or metal kit: kick in and out, snare top and bottom, three toms, hi-hat, ride, room and… |
 | Rite of Passage (VST3) | [`vst3-apps/rite-of-passage`](vst3-apps/rite-of-passage) | A transition processor: one slider is the journey, and the landing is a separate thing you fire. |
+| Rite of Passage 2 (VST3) | [`vst3-apps/rite-of-passage-2`](vst3-apps/rite-of-passage-2) | The simple transition plugin. The bars of your loop are the transition (in Tidespor: select the bars and press L), and the plugin shows the same… |
 | Battlestar Overdrive (VST3) | [`vst3-apps/battlestar-overdrive`](vst3-apps/battlestar-overdrive) | An overdrive, and a tribute: named after Max Christensen's Copenhagen solo project and built with his blessing. |
 | Clone Wars (VST3) | [`vst3-apps/clone-wars`](vst3-apps/clone-wars) | Sixteen detuned oscillators in two armies of eight, crossfaded by a single fader — THE WAR — which can be set to take up to five minutes to cross. |
 | Black Rider (VST3) | [`vst3-apps/black-rider`](vst3-apps/black-rider) | An analogue monosynth sitting between the MS-20 and the Moog. Two oscillators you can push into instability, drift and injection-lock, and one filter… |
