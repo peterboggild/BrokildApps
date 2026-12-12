@@ -7,7 +7,7 @@
   "icon": "atom",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/organ-donor.jpg",
-  "note": "Windows VST3 + standalone · build 261212.6 · free download · tonewheel, Farfisa, Vox and pipes · 57 patches · quick guide included.",
+  "note": "Windows VST3 + standalone · build 261212.7 · free download · tonewheel, Farfisa, Vox and pipes · 57 patches · quick guide included.",
   "tags": [
     "vst3",
     "synth"
@@ -16,8 +16,8 @@
     {
       "name": "Organ-Donor-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Organ-Donor-VST3-win64.zip",
-      "bytes": 12765150,
-      "sha256": "953d7ca2a714147c3bdad37156a79a4c881b602e21f7227ca388dca48d505dd8"
+      "bytes": 12767642,
+      "sha256": "2807117705a02372b71a5e6d19e5954a216175bedbaaeb4134587db41eff09b1"
     }
   ]
 }

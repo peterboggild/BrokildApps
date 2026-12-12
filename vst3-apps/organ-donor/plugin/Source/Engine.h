@@ -159,6 +159,8 @@ private:
     // where each held key went: (manual << 8 | sounding note) + 1, and to which organ; 0 = not held
     int  held[16][128] = {};
     int  heldOrgan[16][128] = {};
+    float heldVel[16][128] = {};          // how hard each held key was struck (TRANSPOSE re-strikes held keys)
+    void retuneHeld();
     std::vector<float> up, lo, pd, mono, tmpL, tmpR;
     float expr = 1.0f, bend = 0.0f;
     int   wheelSpeed = -1;                 // -1 not moved since the speed parameter last changed

@@ -478,6 +478,17 @@ int main()
         check (py < 0.79, "the probe tone is above the ceiling's knee", py, 0.79);
     }
 
+    head ("TRANSPOSE moves a held key at once (owner, 2026-12-12: it waited for the next key)");
+    {
+        Engine e; fresh (e, cleanTW ({ { P_u3, 8 } }));
+        auto y = renderMono (e, 1.6, { { 0.0, [] (Engine& en) { en.noteOn (0, 57, 0.8f); } },
+                                       { 0.8, [] (Engine& en) { en.setParam (P_transpose, 12); } } });
+        const size_t n = (size_t) (0.4 * FS), a0 = (size_t) (0.3 * FS), a1 = (size_t) (1.15 * FS);
+        const double before = amp (y, a0, n, 220) / (amp (y, a0, n, 440) + 1e-12), after = amp (y, a1, n, 440) / (amp (y, a1, n, 220) + 1e-12);
+        std::printf ("     a held A3: 220 Hz over 440 Hz before %.1f dB, 440 over 220 after TRANSPOSE +12 %.1f dB\n", db (before), db (after));
+        check (before > 10 && after > 10, "a held key did not move with TRANSPOSE", db (after), 10);
+    }
+
 #ifndef OD_NO_PIPES
     head ("PIPES (Fable's bench, the quick run)");
     {

@@ -1,4 +1,4 @@
-ORGAN DONOR  -  build 261212.6
+ORGAN DONOR  -  build 261212.7
 Brokild  -  four organs in one instrument for Windows (VST3 + standalone)
 
 

@@ -45,3 +45,8 @@ Proposed (Claude recommends 1 + 3, 2 as an option):
   channel-2 note, then lit).
 - Items 1 and 2 above: answered by this (KEY POP does move the sound; it was the lower/pedal controls that could not
   be reached). A three-way split and a layer stay proposals.
+
+## Done in 261212.7
+
+- TRANSPOSE moves the keys already held (owner: "it doesnt do it until i let go of the knob" - it was applied only when
+  a key went down). `Engine::retuneHeld` re-strikes held keys at the new pitch; bench check (a held A3 moves to 440 Hz).

@@ -58,7 +58,21 @@ void Engine::setParam (int idx, float v)
     v = clampf (v, kSpecs[idx].lo, kSpecs[idx].hi);
     if (kSpecs[idx].kind == OD_KIND_CHOICE || kSpecs[idx].kind == OD_KIND_INT || kSpecs[idx].kind == OD_KIND_BAR)
         v = std::round (v);
-    if (vals[idx] != v) { vals[idx] = v; dirty = true; }
+    if (vals[idx] != v)
+    {
+        vals[idx] = v; dirty = true;
+        //  a key held while TRANSPOSE turns moves with it, as the knob is turned, not only at the next key
+        if (idx == P_transpose) retuneHeld();
+    }
+}
+
+void Engine::retuneHeld()
+{
+    struct K { int ch, note; float vel; };
+    std::vector<K> keys;
+    for (int ch = 0; ch < 16; ++ch) for (int n = 0; n < 128; ++n) if (held[ch][n]) keys.push_back ({ ch, n, heldVel[ch][n] });
+    for (auto& k : keys) noteOff (k.ch, k.note);
+    for (auto& k : keys) noteOn (k.ch, k.note, k.vel > 0 ? k.vel : 0.8f);
 }
 
 int Engine::route (int ch, int note, int& manual) const
@@ -93,6 +107,7 @@ void Engine::noteOn (int ch, int note, float vel)
     sendOn (tw, combo, pipes, organ, m, n, vel);
     held[ch][note] = ((m << 8) | n) + 1;
     heldOrgan[ch][note] = organ;
+    heldVel[ch][note] = vel;
 }
 
 void Engine::noteOff (int ch, int note)
