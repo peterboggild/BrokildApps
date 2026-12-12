@@ -16,3 +16,15 @@ Read from the code (not yet measured):
 Proposed: measure each control on VOX in the bench (a control that moves nothing fails); grey out or explain
 LOWER FLUTE / PEDAL BASS while nothing reaches those manuals (or offer SPLIT beside them); make KEY POP audible over
 its range.
+
+## 2. One MIDI keyboard cannot reach the lower and pedal sounds without knowing SPLIT (2026-12-12, awaiting go)
+
+The owner: organs are played from a MIDI keyboard or MIDI files, not pedals; is the keyboard player limited?
+How it is now (`Engine::route`): MIDI channel 1 = upper, 2 = lower, 3 = pedal; one keyboard reaches lower OR pedal only
+through SPLIT (below SPLIT KEY), so at most two of the three, and nothing on the panel says so.
+Proposed (Claude recommends 1 + 3, 2 as an option):
+1. A three-way split: pedal at the bottom, lower in the middle, upper on top (two split keys).
+2. A layer: the lower manual (or the pedal, an octave down) played with the upper on every note, like a bass coupler.
+3. The panel says it: LOWER FLUTE / PEDAL BASS greyed while nothing reaches those manuals, with a hint naming SPLIT
+   and MIDI channels 2 and 3.
+4. Some factory patches with SPLIT on, so the full layout is there from the first note.
