@@ -163,10 +163,6 @@ html,body{margin:0;height:100%;background:#0c1414;color:var(--ink);font:12px "Se
 .decals #mon{border:none;border-radius:8px;box-shadow:inset 0 0 18px #000,0 2px 6px #0005}
 .decals .monframe{display:block;position:absolute;left:0;top:0;width:300px;height:150px;pointer-events:none}
 .decals .splat{display:block;position:absolute;pointer-events:none;opacity:.9;z-index:5}
-/* ---- the case notes: what the organ is, on a chart clipped to the tray */
-.notes{position:absolute;background:#fffef6;border:1px solid #d9d4bf;border-top:14px solid var(--scrub);border-radius:3px;
-  padding:10px 14px;font:13px/1.45 "Segoe Print","Segoe UI",sans-serif;color:#2b3532;box-shadow:0 2px 5px #0002}
-.notes b{font:800 9.5px "Segoe UI";letter-spacing:2px;color:var(--blood);display:block;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -374,11 +370,6 @@ function stop (id) {
   MLUI.attach(d, id, p.name);
   return d;
 }
-function notes (parent, x, y, w, h, title, text) {
-  const n = document.createElement("div"); n.className = "notes";
-  Object.assign(n.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
-  n.innerHTML = `<b>${title}</b>${text}`; parent.appendChild(n);
-}
 //  a drop of blood on the tray: decoration only, placed where no control is, and shown only with the decals
 function splat (parent, n, x, y, size, turn) {
   const s = document.createElement("img"); s.className = "splat"; s.alt = ""; s.src = `decals/od-splatter-${n}.png`;
@@ -439,10 +430,6 @@ function buildTrays () {
   r.appendChild(knob("c_lower", "LOWER FLUTE")); r.appendChild(knob("c_pedal", "PEDAL BASS")); r.appendChild(knob("keypop", "KEY POP"));
   r = sec(t1, "KEYBOARDS", 652, 162, 656, 150);
   ["split", "split_key", "transpose", "bend_range"].forEach(id => r.appendChild(S.byId[id].kind === K.CHOICE ? selector(id) : knob(id)));
-  notes(t1, 0, 324, 1308, 122, "CASE NOTES  ·  FARFISA COMPACT, ITALY, 1964",
-    "Twelve oscillators at the top of the keyboard, every octave below them a flip-flop dividing by two: all the C's share one heart. " +
-    "Each tab voices the same square waves through its own fixed filter, so a flute is round at the top and buzzy at the bottom, as it was. " +
-    "The vibrato moves the twelve masters, so the whole organ wobbles together. Strings and reeds are meant to cut.");
   splat(t1, 2, 1210, 60, 52, -20);
 
   // VOX

@@ -4,7 +4,7 @@ project(OrganDonor VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus that day's build number.
 # Re-run cmake -S . -B <dir> after bumping or it does not take.
-set(OD_BUILD_ID "261212.2")
+set(OD_BUILD_ID "261212.3")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

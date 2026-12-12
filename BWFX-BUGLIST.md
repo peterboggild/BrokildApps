@@ -961,7 +961,7 @@ DARK DRONE...) still arms and shows its knobs in a host that does not consume th
 general sentence says it does nothing there. The fragment marks this per character; the native
 panel should too - or would get it for free from the recommendation above.
 
-## ECHO in TAPE mode never stops from feedback ~50 — FOUND 2026-12-12, AWAITING GO
+## ECHO in TAPE mode never stops from feedback ~50 — FOUND 2026-12-12, TO FIX (Peter: "some time"); MARKED ON THE KNOB
 
 Found while building Organ Donor's WILD / GRITTY / ATMOSPHERIC patches (Organ Donor `test/tapeprobe.cpp`): half a
 second of noise into the ECHO alone (mix 30, time 300 ms), then silence, level 8-9 s and 11-12 s after.
@@ -980,3 +980,7 @@ CLEAN only gets there at ~80. A player who sets "55 % feedback" on a tape echo g
 synth that carries the rack. Probably the TAPE path's make-up gain or saturation pushes the loop gain over one. Worth a
 look; either the TAPE loop gain is brought in line with CLEAN, or the knob says where runaway starts.
 Organ Donor's patches keep TAPE feedback at 40 or below until then.
+
+**Peter, 2026-12-12:** mark the knob now, fix the loop later. Done: a red mark on ECHO's FEEDBACK slider (45 in TAPE, 75 in
+CLEAN, it moves with CHARACTER; `RUNAWAY` table in `ui/bwfx-rack.js`, with a tooltip). Every synth gets it on its next
+rebuild; Organ Donor has it from 261212.3. When the TAPE loop gain is fixed, move or drop the mark.

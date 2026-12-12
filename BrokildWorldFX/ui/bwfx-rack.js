@@ -319,7 +319,8 @@
     ".bwfx-row label{grid-area:lab;font-size:10.5px;letter-spacing:.1em;color:#93a1a8}",
     ".bwfx-row output{grid-area:out;font:600 11px ui-monospace,Menlo,monospace;color:var(--fxc);",
     " text-shadow:0 0 6px var(--fxglow);}",
-    ".bwfx-row .bwfx-c{grid-area:ctl;width:100%}",
+    ".bwfx-row .bwfx-c{grid-area:ctl;width:100%;position:relative}",
+    ".bwfx-runaway{position:absolute;top:2px;width:3px;height:14px;margin-left:-1.5px;border-radius:1px;background:#e0353b;box-shadow:0 0 4px #e0353b;pointer-events:none}",
     ".bwfx-row input[type=range]{width:100%;accent-color:var(--fxc);height:18px}",
     ".bwfx-row select{width:100%;background:#10161b;color:#cfd8dc;border:1px solid #2a3a44;border-radius:6px;",
     " font:11px system-ui,sans-serif;padding:4px 6px}",
@@ -744,6 +745,7 @@
     //  empty. It lived in renderSpectra() by mistake, which runs AFTER
     //  this and wiped what this had just filled.
     MODROWS = [];
+    RUNMARKS = [];
     if (!listEl) return;
     listEl.innerHTML = "";
     state.order.forEach(function (id, idx) {
@@ -950,6 +952,11 @@
           //  number shows where the macros have put it
           MODROWS.push({ row: row, out: out, input: inp, pd: pd, dest: id + "." + pd.id,
                          base: function () { return parseFloat(inp.value); } });
+          if (RUNAWAY[id + "." + pd.id]) {
+            var mark = document.createElement("span"); mark.className = "bwfx-runaway";
+            row.querySelector(".bwfx-c").appendChild(mark);
+            RUNMARKS.push({ el: mark, input: inp, id: id, pd: pd, fn: RUNAWAY[id + "." + pd.id] });
+          }
           inp.addEventListener("input", function () {
             var nv = parseFloat(inp.value);
             if (driveOwned(id + "." + pd.id, nv, pd.lo, pd.hi)) return;   // owned: the macro moves
@@ -980,6 +987,7 @@
 
       listEl.appendChild(mod);
     });
+    drawRunaway();
     if (mixIn) {
       mixIn.value = Math.round(state.mix * 100);
       mixOut.textContent = Math.round(state.mix * 100) + " %";
@@ -997,6 +1005,7 @@
     var ms = state.modules[id];
     if (!ms) return;
     ms.p[pd.id] = v;
+    drawRunaway();
     if (send) send({ op: "set", m: id, p: pd.id, v: v });
     var cr = CUSTOM_REDRAW[id];
     if (cr && cr.on[pd.id]) cr.fn();
@@ -1045,6 +1054,24 @@
   /*  Every modulated row repaints its number. Called when a macro moves and
      after every state adoption, so automation shows up too. */
   var MODROWS = [];
+
+  /*  Where a control turns into a runaway, marked on its slider. ECHO's FEEDBACK: measured 2026-12-12 (Organ Donor
+     test/tapeprobe.cpp) - in TAPE mode the repeats stop dying away from about 45 and sustain for ever from ~50; CLEAN
+     holds out to about 75-80. TO BE FIXED IN BWFX (BWFX-BUGLIST, "ECHO in TAPE mode never stops"): when the TAPE loop
+     gain is brought in line with CLEAN, move or drop this mark. */
+  var RUNAWAY = {
+    "delay.feedback": function (ms) { return Math.round(ms.p.character || 0) === 1 ? 45 : 75; }
+  };
+  var RUNMARKS = [];
+  function drawRunaway() {
+    RUNMARKS.forEach(function (m) {
+      var ms = state.modules[m.id]; if (!ms) return;
+      var at = m.fn(ms), f = (at - m.pd.lo) / (m.pd.hi - m.pd.lo);
+      m.el.style.left = "calc(8px + (100% - 16px) * " + f.toFixed(4) + ")";
+      m.input.title = "From about " + at + " the repeats no longer die away" +
+        (Math.round(ms.p.character || 0) === 1 ? " (TAPE runs away much earlier than CLEAN)" : "");
+    });
+  }
   function drawModValues() {
     /*  RACK MIX first: it is a destination like any other, and it is the
         one macro 5 ships assigned to, so leaving it on its base value made
