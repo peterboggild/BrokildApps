@@ -399,6 +399,7 @@ void OrganDonorAudioProcessor::emitScope()
     o->setProperty ("drumHz", les.drumHz());
     o->setProperty ("scan", engine.scannerState().position());
     o->setProperty ("peak", engine.outputPeak());
+    o->setProperty ("reached", engine.manualsReached());
     emitToUi ("scope", juce::var (o));
 }
 

@@ -72,6 +72,24 @@ const check = (ok, what) => { ++checks; if (!ok) { ++fails; console.log('  FAIL 
   check(lit > 200, 'the monitor drew nothing (' + lit + ' lit pixels)');
   if (shots) { await pg.evaluate(() => window.__OD.set('organ', 0, false)); await pg.screenshot({ path: path.join(shots, 'panel-organ0.png') }); }
 
+  console.log('-- what cannot be heard right now is greyed, with the reason (owner, 2026-12-12)');
+  const gated = id => pg.evaluate(i => { const e = window.__OD.S.els[i]; return !!e && e.every(d => d.classList.contains('gated')) && e.every(d => d.title.length > 10); }, id);
+  const live = id => pg.evaluate(i => { const e = window.__OD.S.els[i]; return !!e && e.every(d => !d.classList.contains('gated')); }, id);
+  await pg.evaluate(() => { window.__OD.set('organ', 0, false); window.__OD.set('split', 0, false); window.__OD.set('perc', 0, false); window.__FEED('scope', { horn: 0, drum: 0, scan: 0, peak: 0, reached: 1 }); });
+  check(await gated('l3') && await gated('p16') && await gated('vib_lo'), 'tonewheel, one keyboard: the lower and pedal drawbars and VIBRATO LOWER are greyed with a reason');
+  check(await live('u3') && await live('u1'), 'the upper drawbars are not greyed');
+  check(await gated('perc_vol') && await gated('split_key'), 'PERC VOLUME greyed while PERCUSSION is off; SPLIT KEY while SPLIT is off');
+  await pg.evaluate(() => window.__OD.set('split', 1, false));
+  check(await live('l3') && await live('split_key') && await gated('p16'), 'SPLIT = LOWER wakes the lower drawbars and SPLIT KEY; the pedal stays greyed');
+  await pg.evaluate(() => { window.__OD.set('split', 0, false); window.__FEED('scope', { horn: 0, drum: 0, scan: 0, peak: 0, reached: 5 }); });
+  check(await gated('l3') && await live('p16'), 'notes on MIDI channel 3 (the pedal reached) wake the pedal drawbars');
+  await pg.evaluate(() => { window.__OD.set('organ', 3, false); window.__FEED('scope', { horn: 0, drum: 0, scan: 0, peak: 0, reached: 1 }); window.__OD.set('pp_cp_sw_gt', 0, false); });
+  check(await gated('bend_range') && await gated('pp_sw_oboe8') && await gated('pp_swellbox') && await gated('pp_pd_subbass16'), 'pipes, one keyboard: BEND, the Swell (uncoupled) and the Pedal are greyed');
+  check(await live('pp_gt_princ8'), 'the Great is not greyed');
+  await pg.evaluate(() => window.__OD.set('pp_cp_sw_gt', 1, false));
+  check(await live('pp_sw_oboe8') && await live('pp_swellbox'), 'SWELL TO GREAT wakes the Swell stops and the swell box');
+  await pg.evaluate(() => { window.__OD.set('pp_cp_sw_gt', 0, false); window.__OD.set('organ', 0, false); });
+
   console.log(`\n${checks} checks, ${fails} failed - ${fails ? 'FAILURES' : 'ALL CLEAR'}`);
   await br.close();
   process.exit(fails ? 1 : 0);

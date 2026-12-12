@@ -89,6 +89,7 @@ void Engine::noteOn (int ch, int note, float vel)
     if (held[ch][note]) noteOff (ch, note);
     if (dirty) applyParams();
     int m; const int n = route (ch, note, m);
+    reached.fetch_or (1 << m, std::memory_order_relaxed);
     sendOn (tw, combo, pipes, organ, m, n, vel);
     held[ch][note] = ((m << 8) | n) + 1;
     heldOrgan[ch][note] = organ;

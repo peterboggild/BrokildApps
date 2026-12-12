@@ -4,7 +4,7 @@ project(OrganDonor VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus that day's build number.
 # Re-run cmake -S . -B <dir> after bumping or it does not take.
-set(OD_BUILD_ID "261212.5")
+set(OD_BUILD_ID "261212.6")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -106,6 +106,14 @@ if(MSVC)
     target_compile_definitions(odtest PRIVATE _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS NOMINMAX)
     # every Engine is a local in the bench's main and MSVC gives main one frame for all of them (~330 KB each)
     target_link_options(odtest PRIVATE /STACK:33554432)
+endif()
+
+# Every control on every organ moves the sound (owner, 2026-12-12); "one keyboard" lists what a single keyboard cannot reach.
+add_executable(odknobs test/knobaudit.cpp ${OD_ENGINE_SOURCES})
+target_include_directories(odknobs PRIVATE Source)
+if(MSVC)
+    target_compile_options(odknobs PRIVATE /fp:precise /wd4244 /wd4305)
+    target_compile_definitions(odknobs PRIVATE _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS NOMINMAX)
 endif()
 
 # The host harness: the REAL wrapper - parameters, buses, MIDI, state - with no DAW, no audio device and no window.

@@ -35,6 +35,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check(pk > 0.005, 'organ ' + o + ' did not sound from the panel');
     await wait(600);
   }
+  // greyed until reached (owner, 2026-12-12): the lower drawbars wake when the engine has played the lower manual
+  await pg.evaluate(() => { window.__OD.set('organ', 0, true); window.__OD.set('split', 0, true); });
+  await wait(400);
+  const g0 = await pg.evaluate(() => window.__OD.S.els.l3.every(d => d.classList.contains('gated')));
+  await pg.evaluate(() => window.__JUCE__.backend.emitEvent('od', { k: 'n', n: 48, on: true, ch: 2 }));
+  await wait(700);
+  await pg.evaluate(() => window.__JUCE__.backend.emitEvent('od', { k: 'n', n: 48, on: false, ch: 2 }));
+  const g1 = await pg.evaluate(() => window.__OD.S.els.l3.every(d => d.classList.contains('gated')));
+  console.log('     LOWER 8\' greyed before the lower manual was played: ' + g0 + ', after: ' + g1);
+  check(g0 && !g1, 'the lower drawbars were not greyed until the lower manual was played (MIDI channel 2)');
   await pg.evaluate(() => window.__JUCE__.backend.emitEvent('od', { k: 'factory', i: 12 }));
   await wait(600);
   const org = await pg.evaluate(() => window.__OD.S.v.organ);

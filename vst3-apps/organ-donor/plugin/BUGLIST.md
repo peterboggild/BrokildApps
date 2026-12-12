@@ -28,3 +28,20 @@ Proposed (Claude recommends 1 + 3, 2 as an option):
 3. The panel says it: LOWER FLUTE / PEDAL BASS greyed while nothing reaches those manuals, with a hint naming SPLIT
    and MIDI channels 2 and 3.
 4. Some factory patches with SPLIT on, so the full layout is there from the first note.
+
+## Done in 261212.6 (owner, 2026-12-12: "go through all knobs and check that they work on all keyboards ... fix them, and republish"; "greying out anything that for the moment is not active ... is a great plan")
+
+- `test/knobaudit.cpp` (target `odknobs`): every control each organ's tab and the shared chain show, set to its ends
+  (choices: each value), on a fresh engine, against the patch as it was. With all three manuals played: no control
+  dead on any organ (BEND on PIPES excepted by design: a pipe organ does not bend). From one keyboard on channel 1:
+  37 controls cannot be heard (lower and pedal drawbars, VIBRATO LOWER, LOWER/PEDAL LEVEL, the Swell and Pedal
+  stops, the pedal couplers, SWELL TREMULANT, SWELL BOX).
+- The panel greys what cannot be heard right now, with the reason as its tooltip: the lower/pedal controls until
+  SPLIT or MIDI channel 2/3 reaches that manual (the engine reports what it has played, `manualsReached()`), the
+  Swell on PIPES unless SWELL TO GREAT couples it, SPLIT KEY with SPLIT off, the percussion settings with PERCUSSION
+  off, the scanner mode with no scanner vibrato, VIBRATO SPEED with the Farfisa vibrato off, the Leslie settings with
+  the Leslie off, the spring's DWELL/TONE at mix 0, the tremulant settings with no tremulant, BEND on PIPES. A greyed
+  control can still be set ahead. Checks: uiprobe 18, livecheck 7 (the real standalone: LOWER 8' greyed until a
+  channel-2 note, then lit).
+- Items 1 and 2 above: answered by this (KEY POP does move the sound; it was the lower/pedal controls that could not
+  be reached). A three-way split and a layer stay proposals.

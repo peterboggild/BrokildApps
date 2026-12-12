@@ -7,6 +7,7 @@
     Every value is in its own units (lo..hi); the host's 0..1 mapping is the processor's business.                   */
 
 #include "od_common.h"
+#include <atomic>
 #include "od_tonewheel.h"
 #include "od_combo.h"
 #include "od_fx.h"
@@ -134,6 +135,9 @@ public:
     const Leslie& leslieState() const { return leslie; }
     const Scanner& scannerState() const { return scanner; }
     float outputPeak() const { return peak; }
+    /** which manuals have been played since the plug-in started: bit 0 upper, 1 lower, 2 pedal (the panel greys what no
+        note reaches) */
+    int manualsReached() const { return reached.load (std::memory_order_relaxed); }
     double sampleRate() const { return fs; }
 
 private:
@@ -164,6 +168,7 @@ private:
     float exprSet = -1;
     float toneZ[2] = {}, toneA = 0;
     float peak = 0;
+    std::atomic<int> reached { 0 };
 };
 
 } // namespace od
