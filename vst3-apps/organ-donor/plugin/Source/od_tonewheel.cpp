@@ -118,6 +118,9 @@ void Tonewheel::setParams (const ToneParams& p)
     rampStep = (float) (1.0 / std::max (1.0, rampMs * 1e-3 * fs));
     pedalRampStep = std::min (rampStep, (float) (1.0 / std::max (1.0, 0.8e-3 * fs)));
     ageNow = clampf (P.age, 0, 1);
+    //  a dirty contact crackles while it moves: worn contacts (AGE), heard only as much as the contacts are heard
+    //  (KEY CLICK) - at KEY CLICK 0 the keys are silent whatever the wear (the owner, 2026-12-12: clicks at 0)
+    crackle = ageNow * clampf (P.click, 0, 1);
     for (int w = 1; w <= NWHEELS; ++w) levelNow[w] = taper[w] * (float) dbToGain (2.5 * ageNow * scatter[w]);
     const float lk = clampf (P.leak, 0, 1);
     xtPartner = 0.012f * lk;              // compartment partner, -38 dB at full LEAK
@@ -239,8 +242,8 @@ void Tonewheel::render (float* upper, float* lower, float* pedal, int n)
                     else if (c.gate > c.target) c.gate = std::max (c.target, c.gate - step);
                     float g = c.gate;
                     if (g <= 0) continue;
-                    if (g < 1 && ageNow > 0)     // a dirty contact crackles while it moves
-                        g = clampf (g + ageNow * 0.25f * (float) rng.bip() * g * (1 - g) * 4, 0, 1);
+                    if (g < 1 && crackle > 0)    // a dirty contact crackles while it moves
+                        g = clampf (g + crackle * 0.25f * (float) rng.bip() * g * (1 - g) * 4, 0, 1);
                     if (m == UPPER && b == 8)    // the 1' contact keys the percussion
                         percSum += g * wheel[wmap[UPPER][note][P.perc3rd ? 4 : 3]];
                     const int w = wmap[m][note][b];

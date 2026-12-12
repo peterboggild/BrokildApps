@@ -133,7 +133,11 @@ html,body{margin:0;height:100%;background:#0c1414;color:var(--ink);font:12px "Se
 .decals .sec{border:none;background:none;z-index:0}
 .decals .sec:before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;border:26px solid transparent;
   border-image:url(decals/od-plate.png) 52 fill stretch;filter:drop-shadow(0 1px 2px #0004);pointer-events:none}
-.decals .sec>h3{left:24px;top:3px;padding:3px 12px 2px;color:#24302d;background:url(decals/od-tape.png) 0 0/100% 100% no-repeat}
+/* the section names are written on the tape by hand, in marker, stuck on the plate below its steel edge (the owner, 2026-12-12) */
+.decals .sec{padding-top:28px}
+.decals .sec>h3{left:24px;top:7px;padding:2px 12px 1px;color:#1c2230;font:700 12.5px "Ink Free","Segoe Print","Comic Sans MS",cursive;
+  letter-spacing:.6px;background:url(decals/od-tape.png) 0 0/100% 100% no-repeat;
+  transform:translate(var(--tx,0px),var(--ty,0px)) rotate(var(--tilt,0deg));transform-origin:30% 60%}
 .decals .sec>h3:before{display:none}
 .decals .bar{--y0:18.2px;--dy:20px;--bh:216px;--bw:24px}
 .decals .bar .barrel{border:none;border-radius:0;background:none;overflow:visible}
@@ -385,6 +389,13 @@ function sec (parent, title, x, y, w, h) {
   const s = document.createElement("div"); s.className = "sec";
   if (x != null) Object.assign(s.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
   s.innerHTML = `<h3>${title}</h3>`;
+  //  the tape was stuck on by hand: each strip a little askew, the same way every time (from its title); a few straight
+  let seed = 2166136261; for (const ch of title) seed = Math.imul (seed ^ ch.charCodeAt (0), 16777619);
+  const u = k => ((seed >>> k) & 255) / 255;
+  const h3 = s.firstChild;
+  h3.style.setProperty ("--tilt", (u (0) < 0.25 ? 0 : (u (8) - 0.5) * 5).toFixed (2) + "deg");
+  h3.style.setProperty ("--tx", Math.round ((u (16) - 0.5) * 8) + "px");
+  h3.style.setProperty ("--ty", Math.round ((u (24) - 0.5) * 3) + "px");
   const r = document.createElement("div"); r.className = "row"; s.appendChild(r);
   parent.appendChild(s);
   return r;
@@ -614,10 +625,10 @@ el("lcd").onclick = () => {
 };
 el("save").onclick = () => {
   const dlg = el("dlg");
-  const used = new Set(S.user.map(u => u.slot)); let free = 32; while (used.has(free) && free < 199) ++free;
+  const used = new Set(S.user.map(u => u.slot)); let free = 64; while (used.has(free) && free < 199) ++free;
   dlg.innerHTML = `<h4>SAVE THE PATIENT</h4><div style="display:flex;gap:8px;align-items:center;margin:8px 0">
     NAME <input id="svn" value="${(el("lcdn").textContent || "").replace(/^\d+\s+/, "")}"> SLOT <input id="svs" style="width:60px" value="${free}"></div>
-    <div style="font:600 11px Segoe UI;color:#506360;margin-bottom:8px">Slots 32-199 are yours (00-31 belong to the organ). A slot already in use is replaced.</div>
+    <div style="font:600 11px Segoe UI;color:#506360;margin-bottom:8px">Slots 64-199 are yours (the organ's own are numbered from 00). A slot already in use is replaced.</div>
     <div class="hbtn" id="svok" style="display:inline-block">SAVE</div> <div class="hbtn" id="svx" style="display:inline-block">CANCEL</div>`;
   el("veil").classList.add("on");
   el("svok").onclick = () => { const s = +el("svs").value, n = el("svn").value.trim() || "USER";
@@ -641,7 +652,7 @@ NB.on("initialState", st => {
   S.factory = st.factory || [];
   el("buildid").textContent = "BROKILD · BUILD " + (st.build || "-");
   const fi = S.factory.findIndex(f => f.name === st.patch);
-  if (st.patchSlot >= 32) showPatch("YOURS", String(st.patchSlot).padStart(3, "0") + "  " + st.patch);
+  if (st.patchSlot >= 0) showPatch("YOURS", String(st.patchSlot).padStart(3, "0") + "  " + st.patch);
   else if (fi >= 0) { S.prog = fi; S.cur = { kind: "f", i: fi }; showPatch(S.factory[fi].group, String(fi).padStart(2, "0") + "  " + st.patch); }
   else showPatch("PATIENT", st.patch || "-");
   buildOrganTabs(); buildTrays(); buildChain(); buildOrphans(); buildKeys();

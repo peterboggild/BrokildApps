@@ -124,10 +124,16 @@ void OrganDonorAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
 
     //  the shared rack, after the instrument
     bwfx_juce::pushMacros (bwfxRack, apvts);
-    bwfxRack.setBpm (120.0f);
+    //  the whole transport, so a pattern (the KIERANATOR) locks to the bar while the host plays; 120 BPM without one
+    double bpm = 120.0, ppq = -1.0; bool rolling = false;
     if (auto* ph = getPlayHead())
         if (auto p = ph->getPosition())
-            if (auto bpm = p->getBpm()) bwfxRack.setBpm ((float) *bpm);
+        {
+            if (auto b = p->getBpm()) bpm = *b;
+            if (auto q = p->getPpqPosition()) ppq = *q;
+            rolling = p->getIsPlaying();
+        }
+    bwfxRack.setTransport (bpm, ppq, rolling && ppq >= 0.0);
     bwfxRack.process (L, R, n);
 }
 
@@ -155,8 +161,8 @@ void OrganDonorAudioProcessor::applyFactory (int i)
     std::vector<float> v ((size_t) NUM_PARAMS);
     od::applyFactory (i, v.data());
     for (int k = 0; k < NUM_PARAMS; ++k) setParamById (ids[k], v[(size_t) k], false);
-    //  a patch load CLEARS the rack - the fleet rule
-    bwfxRack.fromJson ("");
+    //  a patch load sets the rack: its own (the WILD, GRITTY and ATMOSPHERIC patches) or an empty one - the fleet rule
+    bwfxRack.fromJson (od::factoryRack (i));
     patchName = factoryName (i);
     patchSlot = -1;
     currentProgram = i;
@@ -240,6 +246,9 @@ void OrganDonorAudioProcessor::applyPatchJson (const juce::String& json, const j
     emitBwfx();
 }
 
+//  the factory has slots 00-55 and room to grow; yours start at 64 (they started at 32 before the 56 factory patches)
+static constexpr int kFirstUserSlot = 64;
+
 static int slotOfFile (const juce::File& f)
 {
     const auto v = juce::JSON::parse (f.loadFileAsString());
@@ -253,7 +262,7 @@ static int slotOfFile (const juce::File& f)
 
 void OrganDonorAudioProcessor::presetSave (const juce::String& name, int slot)
 {
-    if (slot < 32 || slot > 199) { notice ("choose a slot from 32 to 199"); return; }
+    if (slot < kFirstUserSlot || slot > 199) { notice ("choose a slot from " + juce::String (kFirstUserSlot) + " to 199"); return; }
     auto dir = presetFolderOrDefault();
     dir.createDirectory();
     for (const auto& e : juce::RangedDirectoryIterator (dir, false, "*.json"))
@@ -269,7 +278,7 @@ void OrganDonorAudioProcessor::presetSave (const juce::String& name, int slot)
 //  Clearing a slot never destroys a patch: its file goes into a "Deleted" folder the scan does not look into.
 void OrganDonorAudioProcessor::presetDelete (int slot)
 {
-    if (slot < 32 || slot > 199) return;
+    if (slot < kFirstUserSlot || slot > 199) return;
     auto dir = presetFolderOrDefault();
     int moved = 0;
     for (const auto& e : juce::RangedDirectoryIterator (dir, false, "*.json"))

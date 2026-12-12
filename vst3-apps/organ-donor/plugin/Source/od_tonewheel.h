@@ -93,7 +93,7 @@ private:
     float barGain[NUM_MANUALS][9] = {}, barNow[NUM_MANUALS][9] = {}, load[NUM_MANUALS] = { 1, 1, 1 };
     float percEnv = 0, percDecay = 1, percGain = 0, percGainNow = 0;
     int   upperDown = 0;
-    float rampStep = 1.f, pedalRampStep = 1.f, ageNow = 0;
+    float rampStep = 1.f, pedalRampStep = 1.f, ageNow = 0, crackle = 0;
     float xtPartner = 0, xtNeighbour = 0, bgLeak = 0, leakEnv = 0;
     Rng   rng { 0xB3B3B3u };
     float noiseLp = 0;
