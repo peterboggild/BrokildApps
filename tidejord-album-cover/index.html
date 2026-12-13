@@ -126,6 +126,15 @@ input[type=password] { background: #121317; color: var(--text); border: 1px soli
 .busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10,10,12,0.35); z-index: 10; }
 .busy-box { background: #2b2d34; color: #fff; padding: 10px 18px; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
 
+/* the Edit panel: floats over the viewer, so the 3D view updates beside it */
+.adj-panel { position: absolute; left: 14px; top: 14px; width: 300px; background: rgba(28,29,34,0.96); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; z-index: 12; box-shadow: 0 8px 30px rgba(0,0,0,0.5); max-height: calc(100% - 28px); overflow-y: auto; }
+.adj-head { display: flex; justify-content: space-between; align-items: center; cursor: move; margin-bottom: 4px; user-select: none; }
+.adj-panel .row { grid-template-columns: 86px 1fr; }
+.adj-panel .slider .val { width: 40px; }
+.adj-panel h4 { margin: 12px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--acc); font-weight: 600; }
+.adj-ch { margin-bottom: 6px; }
+.curve { display: block; margin: 0 auto; touch-action: none; cursor: crosshair; }
+
 </style>
 </head>
 <body>
@@ -135,9 +144,9 @@ input[type=password] { background: #121317; color: var(--text); border: 1px soli
   <div id="loading">Loading Album Cover Maker…</div>
   <div id="hud"></div>
   <div id="rec" hidden><span class="dot"></span> REC</div>
-  <div id="build">Album Cover Maker · build 2026-12-13 09:07</div>
+  <div id="build">Album Cover Maker · build 2026-12-13 09:14</div>
 </main>
 
-<script src="app.js?v=2026-12-13%2009%3A07"></script>
+<script src="app.js?v=2026-12-13%2009%3A14"></script>
 </body>
 </html>
