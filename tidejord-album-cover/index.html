@@ -24,8 +24,11 @@ body { display: grid; grid-template-columns: var(--pw, 470px) 6px minmax(0, 1fr)
 #rec .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #fff; margin-right: 4px; animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: 0.2; } }
 
-details.sec { border-bottom: 1px solid var(--line); padding: 2px 0 8px; }
-details.sec > summary { cursor: pointer; list-style: none; font-weight: 650; font-size: 14px; padding: 10px 0 6px; letter-spacing: 0.02em; color: #f2efe8; }
+details.sec { padding: 0 0 6px; }
+/* each section title sits on a coloured band, so it is easy to find in a long panel */
+details.sec > summary { cursor: pointer; list-style: none; font-weight: 650; font-size: 14px; padding: 8px 10px; margin: 8px 0 4px; letter-spacing: 0.02em; color: #f6ecd6;
+  background: linear-gradient(90deg, #3d3220, #2a2620 70%, #24252a); border-radius: 6px; border-left: 3px solid var(--acc); user-select: none; }
+details.sec > summary:hover { background: linear-gradient(90deg, #4a3c25, #322c23 70%, #282930); }
 details.sec > summary::before { content: '▸'; display: inline-block; width: 16px; color: var(--acc); transition: transform 0.15s; }
 details.sec[open] > summary::before { transform: rotate(90deg); }
 .sec-body h4 { margin: 14px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--acc); font-weight: 600; }
@@ -186,6 +189,12 @@ input[type=password] { background: #121317; color: var(--text); border: 1px soli
 .room-song.cur { border-color: var(--acc); color: #f6e2b5; }
 .room-len { color: var(--dim); font-variant-numeric: tabular-nums; }
 
+#sec-comments > summary { background: linear-gradient(90deg, #1f3550, #1d2733 70%, #23262c); border-left-color: var(--acc2); color: #cfe3ff; margin-top: 0; }
+#sec-comments > summary:hover { background: linear-gradient(90deg, #26405f, #212d3a 70%, #262a31); }
+
+.vinyl-top-box { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 6px 0 10px; }
+.vinyl-top { width: min(100%, 280px); aspect-ratio: 1; display: block; }
+
 </style>
 </head>
 <body>
@@ -195,9 +204,9 @@ input[type=password] { background: #121317; color: var(--text); border: 1px soli
   <div id="loading">Loading Album Cover Maker…</div>
   <div id="hud"></div>
   <div id="rec" hidden><span class="dot"></span> REC</div>
-  <div id="build">Album Cover Maker · build 2026-12-13 11:15</div>
+  <div id="build">Album Cover Maker · build 2026-12-13 11:22</div>
 </main>
 
-<script src="app.js?v=2026-12-13%2011%3A15"></script>
+<script src="app.js?v=2026-12-13%2011%3A22"></script>
 </body>
 </html>
