@@ -195,6 +195,35 @@ input[type=password] { background: #121317; color: var(--text); border: 1px soli
 .vinyl-top-box { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 6px 0 10px; }
 .vinyl-top { width: min(100%, 280px); aspect-ratio: 1; display: block; }
 
+/* ---- phone: the 3D view on top, the albums and comments under it, nothing to edit */
+body.phone { grid-template-columns: minmax(0, 1fr); grid-template-rows: 48vh minmax(0, 1fr); grid-template-rows: 48dvh minmax(0, 1fr); height: 100dvh; font-size: 15px; }
+body.phone #split { display: none; }
+body.phone #view { grid-row: 1; height: 100%; }
+body.phone #panel { grid-row: 2; height: 100%; padding: 6px 14px 40px; border-top: 1px solid var(--line); }
+body.phone #build, body.phone #hud { display: none; }
+body.phone details.sec > summary { font-size: 16px; padding: 11px 12px; }
+body.phone .covers { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+body.phone .cover-name { font-size: 13px; }
+body.phone textarea, body.phone input { font-size: 16px; }   /* 16 px or iPhones zoom in when you type */
+body.phone .comment-text { font-size: 15px; }
+body.phone #panel button { min-height: 40px; }
+body.phone .btnrow button { padding: 8px 16px; font-size: 15px; }
+body.phone .comment-del { min-height: 0; padding: 4px 10px; }
+body.phone .player { top: 8px; }
+.ph-login { padding: 8px 2px; display: flex; flex-direction: column; gap: 12px; }
+.ph-login h3 { margin: 6px 0 0; font-size: 18px; }
+.ph-names { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+body.phone #panel .ph-names button { min-height: 56px; font-size: 17px; border-radius: 10px; background: #26272d; color: var(--text); border: 1px solid #3a3c44; }
+.ph-names button.on { background: #4a3c22; border-color: var(--acc); color: #fff3d8; font-weight: 650; }
+body.phone .ph-login input { flex: none; height: 54px; font-size: 18px; padding: 0 14px; border-radius: 10px; background: #111216; color: var(--text); border: 1px solid #3a3c44; }
+body.phone #panel .ph-go { height: 56px; font-size: 18px; font-weight: 650; border-radius: 10px; background: var(--acc); color: #1a1407; border: 0; }
+.ph-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; color: var(--dim); }
+@media (orientation: landscape) {
+  body.phone { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: 100dvh; }
+  body.phone #view { grid-row: 1; grid-column: 1; }
+  body.phone #panel { grid-row: 1; grid-column: 2; border-top: 0; border-left: 1px solid var(--line); }
+}
+
 </style>
 </head>
 <body>
@@ -204,9 +233,9 @@ input[type=password] { background: #121317; color: var(--text); border: 1px soli
   <div id="loading">Loading Album Cover Maker…</div>
   <div id="hud"></div>
   <div id="rec" hidden><span class="dot"></span> REC</div>
-  <div id="build">Album Cover Maker · build 2026-12-13 11:22</div>
+  <div id="build">Album Cover Maker · build 2026-12-13 11:27</div>
 </main>
 
-<script src="app.js?v=2026-12-13%2011%3A22"></script>
+<script src="app.js?v=2026-12-13%2011%3A27"></script>
 </body>
 </html>
