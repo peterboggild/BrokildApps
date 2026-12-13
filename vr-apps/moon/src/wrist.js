@@ -27,8 +27,8 @@
  *   wrist.pass(on)                every render pass: shown only in the pass that draws the cabin
  *   wrist.x()                     X pressed: true if it was for the panel (the chapters page), then do nothing else */
 import * as THREE from 'three';
-import { settings, DEFS } from './settings.js?v=41';
-import { CHAPTERS } from './progress.js?v=41';
+import { settings, DEFS } from './settings.js?v=42';
+import { CHAPTERS } from './progress.js?v=42';
 
 export const fmtGET = s => { const n = s < 0, a = Math.abs(s), h = Math.floor(a / 3600), m = Math.floor(a % 3600 / 60), x = Math.floor(a % 60);
   return (n ? '-' : '') + h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
@@ -72,6 +72,7 @@ export function makeWrist(keys = Object.keys(DEFS)) {
   /* above the controller, tipped towards your eyes */
   mesh.position.set(0, 0.13, -0.06); mesh.rotation.set(-0.85, 0, 0);
   let last = 0, cursor = 0, chap = -1, renderer = null, lastNow = 0;
+  let picked = false, armed = 0;         /* on the chapters page: the stick has chosen; X pressed once (until when) */
   const stick = { y: 0, x: 0 };
   const cards = { left: makeKeyCard('left'), right: makeKeyCard('right') };
   const PAGE_ORDER = ['status', 'settings', 'chapters'];
@@ -82,7 +83,7 @@ export function makeWrist(keys = Object.keys(DEFS)) {
       if (!w.on) { w.on = true; w.page = 'status'; }
       else { const i = PAGE_ORDER.indexOf(w.page); if (i < PAGE_ORDER.length - 1) w.page = PAGE_ORDER[i + 1]; else w.on = false; }
       if (w.page === 'chapters' && w.on) openChapters();
-      last = 0;
+      armed = 0; last = 0;
     },
     toggle() { w.press(); },
     show(on) { if (on !== w.on || w.page !== 'status') { w.on = on; w.page = 'status'; last = 0; } },
@@ -90,9 +91,15 @@ export function makeWrist(keys = Object.keys(DEFS)) {
     get capturesStick() { return w.on && (w.page === 'settings' || w.page === 'chapters'); },
     attach(ctl, r) { if (r) renderer = r; ctl.grips.left.add(mesh); ctl.grips.left.add(cards.left.mesh); ctl.grips.right.add(cards.right.mesh); },
     pass(on) { mesh.visible = !!on && w.on; for (const h in cards) cards[h].mesh.visible = !!on && cards[h].k > 0.01 && !(h === 'left' && w.on); },
-    /* X: on the chapters page, go to the chosen point (or leave VR); true when it was for the panel */
+    /* X: on the chapters page, go to the chosen point (or leave VR); true when it was for the panel. Going takes a
+     * choice with the stick and then X twice: the owner, meaning to come back in from the outside view with the page
+     * still open, was sent to the start of his own chapter. With nothing chosen X only closes the page and does what
+     * it always does. */
     x() {
       if (!w.on || w.page !== 'chapters') return false;
+      if (!picked) { w.on = false; return false; }
+      if (performance.now() > armed) { armed = performance.now() + 4000; last = 0; return true; }
+      armed = 0;
       const list = loadChapters();
       if (chap >= list.length) { w.on = false; const s = renderer && renderer.xr.getSession(); if (s) s.end(); return true; }
       const ch = list[chap], st = ch.starts[ch.pick] || ['', ''];
@@ -107,8 +114,8 @@ export function makeWrist(keys = Object.keys(DEFS)) {
         if (ex && ex !== stick.x) { settings.step(keys[cursor], ex); last = 0; }
       } else {
         const list = loadChapters(), n = list.length + 1;
-        if (ey && ey !== stick.y) { chap = (chap + ey + n) % n; last = 0; }
-        if (ex && ex !== stick.x && chap < list.length) { const ch = list[chap]; ch.pick = (ch.pick + ex + ch.starts.length) % ch.starts.length; last = 0; }
+        if (ey && ey !== stick.y) { chap = (chap + ey + n) % n; picked = true; armed = 0; last = 0; }
+        if (ex && ex !== stick.x && chap < list.length) { const ch = list[chap]; ch.pick = (ch.pick + ex + ch.starts.length) % ch.starts.length; picked = true; armed = 0; last = 0; }
       }
       stick.y = Math.abs(y) < 0.3 ? 0 : ey || stick.y; stick.x = Math.abs(x) < 0.3 ? 0 : ex || stick.x;
     },
@@ -138,7 +145,7 @@ export function makeWrist(keys = Object.keys(DEFS)) {
       if (w.page === 'chapters') {
         const list = loadChapters();
         text('Chapters', 24, 36, '#f2f0e8', true);
-        y += 30; text('left stick: up/down chapter, left/right where in it;  X: go;  Y: close', 24, 19, '#8d8a82');
+        y += 30; text('left stick: up/down chapter, left/right where in it;  X twice: go;  Y: close', 24, 19, '#8d8a82');
         y += 4;
         const row = (label, i, here) => {
           y += 29;
@@ -153,8 +160,8 @@ export function makeWrist(keys = Object.keys(DEFS)) {
         if (chap < list.length) {
           const ch = list[chap], st = ch.starts[ch.pick] || ['', ''];
           g.textAlign = 'center'; text((ch.starts.length > 1 ? '<  ' : '') + st[1] + (ch.starts.length > 1 ? '  >' : ''), W / 2, 22, '#e8e6df', true);
-          y += 30; text('X: go there  (' + (ch.pick + 1) + ' of ' + ch.starts.length + ')', W / 2, 18, '#f0d070'); g.textAlign = 'left';
-        } else { g.textAlign = 'center'; text('X: out of VR, to this page’s start (Continue keeps your place)', W / 2, 19, '#e8e6df'); g.textAlign = 'left'; }
+          y += 30; text(performance.now() < armed ? 'X again: go there now  (Y: not now)' : picked ? 'X, and X again: go there  (' + (ch.pick + 1) + ' of ' + ch.starts.length + ')' : 'choose with the stick  (X now only closes this)', W / 2, 18, performance.now() < armed ? '#f0a060' : '#f0d070'); g.textAlign = 'left';
+        } else { g.textAlign = 'center'; text(performance.now() < armed ? 'X again: leave VR now' : 'X, and X again: out of VR (Continue keeps your place)', W / 2, 19, '#e8e6df'); g.textAlign = 'left'; }
         tex.needsUpdate = true; return;
       }
       text(info.chapter || '', 24, 26, '#9aa3ad', true);
@@ -189,6 +196,7 @@ export function makeWrist(keys = Object.keys(DEFS)) {
     }
   };
   function openChapters() {
+    picked = false; armed = 0;
     const list = loadChapters();
     if (chap < 0 || chap > list.length) chap = Math.max(0, list.findIndex(ch => ch.page === herePage()));
   }

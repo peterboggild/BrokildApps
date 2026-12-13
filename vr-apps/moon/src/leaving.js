@@ -11,24 +11,24 @@
  *
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)  ?cheat */
 import * as THREE from 'three';
-import { state as ascentState } from './ascent.js?v=41';
+import { state as ascentState } from './ascent.js?v=42';
 import { loadMoon } from './moon.js?v=4';
 import { makeSky } from './extras.js?v=5';
-import { makeLunarFlight, GETL } from './lunar-space.js?v=41';
-import { makeLeaving, GETT } from './leaving-space.js?v=41';
-import { LM } from './lm-model.js?v=41';
-import { makeCabin } from './cabin.js?v=41';
-import { makeLaunchSound } from './launch-sound.js?v=41';
-import { makeRadio, combineRadios } from './radio.js?v=41';
-import { makeClock } from './clock.js?v=41';
-import { makeChatter } from './chatter.js?v=41';
-import { handOnCrew } from './crew-life.js?v=41';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
-import { createHand, makeControllers } from './hands.js?v=41';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
-import { makeFloaters } from './floaters.js?v=41';
+import { makeLunarFlight, GETL } from './lunar-space.js?v=42';
+import { makeLeaving, GETT } from './leaving-space.js?v=42';
+import { LM } from './lm-model.js?v=42';
+import { makeCabin } from './cabin.js?v=42';
+import { makeLaunchSound } from './launch-sound.js?v=42';
+import { makeRadio, combineRadios } from './radio.js?v=42';
+import { makeClock } from './clock.js?v=42';
+import { makeChatter } from './chatter.js?v=42';
+import { handOnCrew } from './crew-life.js?v=42';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=42';
+import { createHand, makeControllers } from './hands.js?v=42';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=42';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=42';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=42';
+import { makeFloaters } from './floaters.js?v=42';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);

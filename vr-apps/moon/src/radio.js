@@ -5,7 +5,7 @@
  * crewmates beside you: wider band, from their side). The voices are the Windows voices for now; the owner's own
  * recordings replace them file for file (assets/script/voice/<id>.ogg). */
 
-export async function makeRadio(ctx, out, scriptUrl) {
+export async function makeRadio(ctx, out, scriptUrl, { oneAtATime = false } = {}) {
   const script = await (await fetch(scriptUrl)).json();
   const base = new URL('voice/', scriptUrl).href;
   const lines = script.lines.map(l => ({ ...l, buf: null, played: false }));
@@ -77,14 +77,34 @@ export async function makeRadio(ctx, out, scriptUrl) {
       l.played = true;
       const late = t - l.t;
       if (warp > 1 || late > 1.2) continue;
-      play(l, late > 0.15 ? late : 0);
+      if (oneAtATime) wait4(l, 0); else play(l, late > 0.15 ? late : 0);
     }
   }
   /* the lines for an event (boarding, the White Room, seated), each after its delay */
   let speaking = null;
   function cue(name, wait = 0) {
-    for (const l of lines) if (l.cue === name) setTimeout(() => { play(l, 0); speaking = { l, until: performance.now() + (l.dur + 0.5) * 1000 }; }, ((l.delay || 0) + wait) * 1000);
+    for (const l of lines) if (l.cue === name) {
+      if (oneAtATime) wait4(l, (l.delay || 0) + wait);
+      else setTimeout(() => { play(l, 0); speaking = { l, until: performance.now() + (l.dur + 0.5) * 1000 }; }, ((l.delay || 0) + wait) * 1000);
+    }
   }
+  /* One at a time: a line due waits its turn. In real time the lines follow one another, and one that has waited
+   * twenty seconds is let go; with time running fast the events outrun the talk, so when the channel is free only
+   * the newest of those waiting is said. pump(warp): every frame. clear(): after a jump in time. */
+  let queue = [], quietAt = 0;
+  function wait4(l, delay) { queue.push({ l, due: performance.now() + delay * 1000 }); }
+  function pump(warp) {
+    const now = performance.now();
+    if (!queue.length) return;
+    if (busyFor() > 0) { quietAt = now + 350; return; }
+    if (now < quietAt) return;
+    let due = queue.filter(q => q.due <= now).sort((a, b) => a.due - b.due);
+    due = warp > 1 ? due.slice(-1) : due.filter(q => now - q.due < 20000);
+    const next = due[0];
+    queue = queue.filter(q => q.due > now || (warp <= 1 && due.includes(q) && q !== next));
+    if (next) { play(next.l, 0); speaking = { l: next.l, until: now + (next.l.dur + 0.5) * 1000 }; }
+  }
+  function clear() { queue = []; }
   /* timed lines that no longer apply (what they speak of has happened already) */
   function drop(ids) { for (const l of lines) if (ids.includes(l.id)) l.off = true; }
   /* seconds until whoever is speaking now has finished (0: nobody is) */
@@ -98,6 +118,7 @@ export async function makeRadio(ctx, out, scriptUrl) {
   /* the line being heard now, for subtitles */
   function current(t) {
     if (speaking && performance.now() < speaking.until) return speaking.l;
+    if (oneAtATime) return null;
     for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; if (typeof l.t === 'number' && t >= l.t && t < l.t + l.dur + 0.4) return l; }
     return null;
   }
@@ -108,7 +129,7 @@ export async function makeRadio(ctx, out, scriptUrl) {
     m.a.getFloatTimeDomainData(m.buf); let e = 0; for (let i = 0; i < m.buf.length; i++) e += m.buf[i] * m.buf[i];
     return Math.sqrt(e / m.buf.length);
   }
-  return { update, current, cue, say, lines, talking, level, drop, busyFor };
+  return { update, current, cue, say, lines, talking, level, drop, busyFor, pump, clear, get waiting() { return queue.length; } };
 }
 
 /* several radios as one, for the crew's faces: who is talking on any of them, and how loud */

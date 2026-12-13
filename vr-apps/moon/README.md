@@ -730,3 +730,12 @@ radio lost and found. Chapter 12: the drogues, the three mains, the sea. Voices:
 (`en01` to `en18`) and `splash.json` (`sp01` to `sp10`). Pictures: `tools/shot-entry.cjs "t=1086000&out&od=30" out.png`,
 `tools/shot-splash.cjs "t=1086559&out&od=80" out.png` (the sky needs a second to be worked out: the first frames
 after loading have none). Test: `test/entry.test.cjs <folder> [11|12]`.
+
+## Chapters 11 and 12, after the owner's first run of them
+
+- The Service Module parts and drifts away (`setSM` in `src/entry.js`), a metre a second, turning, with thruster puffs and loose scraps; its line is aimed so that it comes into your forward window as the capsule swings round.
+- The Command Module has an aft heat shield (`src/vehicle.js`, all chapters), silvery until the entry chars it (`setChar`).
+- The wrist panel's chapters page (all chapters): going takes a choice with the stick and then X twice; with nothing chosen X only closes the page and does its usual thing. One X on that page used to restart the chapter.
+- Radio in chapters 11 and 12 says one line at a time (`oneAtATime` in `src/radio.js`); at ten times only the newest waiting line is said.
+- The sea is a slope picture made at load, laid over the water at several sizes with mipmaps, out to 250 km.
+- A splash at touchdown: spray, mist, foam, sound and a knock in the controllers (`setSplash`).

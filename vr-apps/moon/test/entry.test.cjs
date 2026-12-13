@@ -58,9 +58,35 @@ async function chapter11(b) {
   ok('the radio is lost for some minutes in the fire', fl.bo[0] > 10 && fl.bo[0] < 60 && fl.bo[1] - fl.bo[0] > 150 && fl.bo[1] - fl.bo[0] < 300, `from ${fl.bo[0].toFixed(0)} s to ${fl.bo[1].toFixed(0)} s`);
   ok('down in the morning: the Sun low at the entry, well up at the splash, a quarter of an hour after', Math.abs(fl.sun0 - 8) < 1 && fl.sun1 > 20 && fl.sun1 < 40 && fl.splash > 700 && fl.splash < 1020 && Math.abs(fl.vs - 8.5) < 0.6, `Sun ${fl.sun0.toFixed(0)} to ${fl.sun1.toFixed(0)} degrees; the sea at ${fl.splash.toFixed(0)} s, ${fl.vs.toFixed(1)} m/s`);
   /* the Service Module is cast off */
-  await go(p, -fl.sep - 3); await until(p, -fl.sep + 3);
+  await go(p, -fl.sep - 3); await frames(p, 2); const before = await p.evaluate(() => __entry.smSeen().m); await until(p, -fl.sep + 5);
   const sep = await now(p);
-  ok('the Service Module is cast off: the Command Module alone', sep.sm === 0 && !!(await p.evaluate(() => __entry.S.cues.sep)) && /alone/.test(sep.now), JSON.stringify(sep));
+  const near = await p.evaluate(() => ({ cue: !!__entry.S.cues.sep, sm: __entry.smSeen(), shield: !!__entry.vehicle.parts.cm.getObjectByName('heatShield') }));
+  ok('the Service Module is cast off: it parts and is still there, a few metres further off', near.cue && /alone/.test(sep.now) && near.sm.shown && near.sm.m > before + 1.5 && near.sm.m < 30, before + ' m -> ' + JSON.stringify(near));
+  ok('the Command Module has its heat shield', near.shield);
+  await go(p, -fl.sep + 120); await frames(p, 4);
+  const far = await p.evaluate(() => __entry.smSeen());
+  ok('two minutes on it has drifted off, into your forward window', far.shown && far.m > 90 && far.m < 160 && Math.abs(far.yaw) < 8 && far.pitch > 10 && far.pitch < 35, JSON.stringify(far));
+  /* X with the chapters page left open must not start the chapter over */
+  const tap = async (hand, id) => { await p.evaluate(([h, id]) => { __dev.controllers[h].updateButtonValue(id, 1); }, [hand, id]); await frames(p, 3); await p.evaluate(([h, id]) => { __dev.controllers[h].updateButtonValue(id, 0); }, [hand, id]); await frames(p, 3); };
+  await p.evaluate(() => { __entry.S.running = false; window.__stay = 1; });
+  for (let k = 0; k < 3; k++) await tap('left', 'y-button');
+  const pg = await p.evaluate(() => [__entry.wrist.on, __entry.wrist.page]);
+  await tap('left', 'x-button'); await p.waitForFunction(() => __entry.OUT.on, null, { timeout: 60000 });
+  for (let k = 0; k < 3; k++) await tap('left', 'y-button');
+  await tap('left', 'x-button'); await p.waitForFunction(() => !__entry.OUT.on, null, { timeout: 60000 });
+  const x1 = await p.evaluate(() => ({ stay: window.__stay, on: __entry.wrist.on, t: +(__entry.S.t - __entry.GETE.ei).toFixed(0) }));
+  ok('X with the chapters page open (nothing chosen) only closes it and goes out, or back in: no restart', pg[1] === 'chapters' && x1.stay === 1 && !x1.on, JSON.stringify([pg, x1]));
+  for (let k = 0; k < 3; k++) await tap('left', 'y-button');
+  await p.evaluate(() => __dev.controllers.left.updateAxes('thumbstick', 0, 1)); await frames(p, 3); await p.evaluate(() => __dev.controllers.left.updateAxes('thumbstick', 0, 0)); await frames(p, 3);
+  await tap('left', 'x-button'); await frames(p, 3);
+  const x2 = await p.evaluate(() => ({ stay: window.__stay, on: __entry.wrist.on }));
+  ok('with a chapter chosen, one X only asks', x2.stay === 1 && x2.on, JSON.stringify(x2));
+  await tap('left', 'y-button');
+  /* the fire at ten times: one voice at a time */
+  await go(p, -2); await p.evaluate(() => { __entry.S.warp = 10; });
+  const talk = await p.evaluate(() => new Promise(res => { let most = 0, said = new Set(), n = 0; const look = () => { const r = __entry.radio; let k = 0; for (const w of ['CAPCOM', 'CMP', 'LMP']) { const t = r.talking(w); if (t) { k++; said.add(t.line.id); } } most = Math.max(most, k); n++;
+    if (__entry.S.t < __entry.GETE.ei + 200 && n < 20000) { if (__entry.S.warp !== 10) __entry.S.warp = 10; setTimeout(look, 100); } else res({ most, said: [...said], waiting: r.waiting }); }; look(); }));
+  ok('through the fire at ten times: never two voices at once, and the talk keeps up', talk.most === 1 && talk.said.length >= 3 && talk.waiting <= 8, JSON.stringify(talk));
   /* fast forward to the air, and real time from a minute before it */
   await go(p, -300); await p.evaluate(() => __entry.clock.faster(__entry.S)); const w0 = await p.evaluate(() => __entry.S.warp);
   await until(p, -58);
@@ -150,6 +176,13 @@ async function chapter12(b) {
   await go(p, G.splash - 4); await p.waitForFunction(() => __entry.S.cues.splash, null, { timeout: 600000 }); await frames(p, 2);
   const sp = await now(p);
   ok('splashdown', sp.alt < 2 && sp.sea && /sea/.test(sp.now), JSON.stringify(sp));
+  ok('a splash goes up round the capsule', await p.evaluate(() => __entry.splashFx.visible && __entry.splashU.uS.value >= 0 && __entry.splashU.uS.value < 8));
+  const es = await eyes(p);
+  ok('in the splash: both eyes drawn', es.every(v => v > 20 && v < 250), es.map(v => v.toFixed(0)).join(' / '));
+  await p.evaluate(() => { __entry.OUT.want = true; }); await p.waitForFunction(() => __entry.OUT.on, null, { timeout: 60000 });
+  await go(p, G.splash + 1); await until(p, G.splash + 1.4); await frames(p, 2);
+  if (outDir) await p.screenshot({ path: path.join(outDir, 'splash-splash.png') });
+  await p.evaluate(() => { __entry.OUT.want = false; }); await p.waitForFunction(() => !__entry.OUT.on, null, { timeout: 60000 });
   await until(p, G.splash + 10);
   const sea = await now(p), e2 = await eyes(p), seaV = await p.evaluate(() => ({ stable: !!__entry.S.cues.stable, mains: __entry.mains.filter(g => g.visible).length, vis: __entry.chutes.visible }));
   ok('on the sea: upright, the parachutes gone', sea.noseUp > 0.9 && !seaV.vis && seaV.stable && sea.speed < 10, JSON.stringify({ noseUp: sea.noseUp }) + ' ' + JSON.stringify(seaV));

@@ -7,8 +7,8 @@
  * spacecraft. Heights below follow the pad (pad.js) with the stage lengths a little compressed to fit the eye height.
  * The Commander's eye point is EYE_OFF in this frame. */
 import * as THREE from 'three';
-import { makeLM } from './lm-model.js?v=41';
-import { EYE_H, SUN, EVENTS } from './ascent.js?v=41';
+import { makeLM } from './lm-model.js?v=42';
+import { EYE_H, SUN, EVENTS } from './ascent.js?v=42';
 
 export const STACK = {
   base: 8.5, sicTop: 50.5, skirtTop: 54.5, siiTop: 75, sivbAft: 80.5, sivbTop: 91.2, iuTop: 92.1, slaTop: 100.6,
@@ -273,6 +273,22 @@ export function makeVehicle(renderer) {
     probeRod.position.y = 0.55; probe.add(probeRod); }
   const RING_H = cmY1 + 0.35;                 /* the CM's docking ring, the top of its tunnel (CSM frame) */
   const rim = new THREE.Mesh(new THREE.TorusGeometry(cmR0 + 0.005, 0.025, 6, 64), mylar); rim.rotation.x = Math.PI / 2; rim.position.y = cmY0; cm.add(rim);
+  /* the aft heat shield: the capsule's bottom, a shallow dome (a sphere of 4.7 m radius) under the rim. It starts in
+   * its silvery covering; the entry chars it brown (setChar, 0 to 1; the other chapters leave it as it is) */
+  const shieldMat = Std({ color: 0xa9adb3, metalness: 0.75, roughness: 0.42, envMap: env, envMapIntensity: 0.8, side: THREE.DoubleSide });
+  {
+    const RS = 4.7, th = Math.asin(cmR0 / RS), geo = new THREE.SphereGeometry(RS, 64, 12, 0, Math.PI * 2, Math.PI - th, th), p = geo.attributes.position, col = new Float32Array(p.count * 3);
+    let seed = 31; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const ring = Array.from({ length: 13 }, () => 0.86 + 0.2 * rnd()), sector = Array.from({ length: 64 }, () => 0.9 + 0.14 * rnd());
+    for (let i = 0; i < p.count; i++) { const k = ring[Math.floor(i / 65)] * sector[(i % 65) % 64]; col.set([k, k, k], i * 3); }     /* panels, not one flat colour */
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); shieldMat.vertexColors = true;
+    const shield = new THREE.Mesh(geo, shieldMat); shield.position.y = cmY0 + RS * Math.cos(th); shield.name = 'heatShield'; cm.add(shield);
+    /* and the Service Module's forward bulkhead, hollow to take the shield (seen when the two have parted) */
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(RS + 0.04, 48, 8, 0, Math.PI * 2, Math.PI - th, th), Std({ color: 0x6d6f73, metalness: 0.55, roughness: 0.6, envMap: env, envMapIntensity: 0.4, side: THREE.DoubleSide }));
+    dish.position.y = shield.position.y - 0.02; csm.add(dish);
+  }
+  const SILVER = new THREE.Color(0xa9adb3), CHAR = new THREE.Color(0x3a2418);
+  function setChar(k) { shieldMat.color.copy(SILVER).lerp(CHAR, k); shieldMat.metalness = 0.75 - 0.7 * k; shieldMat.roughness = 0.42 + 0.5 * k; shieldMat.envMapIntensity = 0.8 - 0.65 * k; }
   /* windows, where the cabin's are: dark glass that mirrors the sky */
   const glass = Std({ color: 0x050608, metalness: 0.6, roughness: 0.04, envMap: env, envMapIntensity: 1.2 });
   const frameM = L({ color: 0x55585c });
@@ -408,7 +424,7 @@ export function makeVehicle(renderer) {
   const HARD_DIST = LM_TOP - (2 * CSM_C.y - RING_H);
   /* the probe's rod: 1 out (capture), 0 drawn in (hard docked); it slides down into the tunnel */
   function setProbe(k) { probeRod.position.y = 0.55 - (1 - k) * (DOCK_DIST - HARD_DIST); probeRod.visible = k > 0.02; }
-  return { group: g, lights, update, space, csmInSivb, DOCK_DIST, HARD_DIST, setProbe, LM_REST, parts, env, lm };
+  return { group: g, lights, update, space, csmInSivb, DOCK_DIST, HARD_DIST, setProbe, LM_REST, parts, env, lm, setChar, SM_MID: new THREE.Vector3(0, (Y(S.smTop) + Y(S.slaTop)) / 2, 0), SM_TOP: Y(S.smTop) };
 }
 
 /* The Lunar Module is lm-model.js (stage 5's detailed model; the same frame and interface as the stand-in it
