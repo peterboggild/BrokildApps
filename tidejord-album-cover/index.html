@@ -176,6 +176,16 @@ input[type=password] { background: #121317; color: var(--text); border: 1px soli
 .pl-list button.cur { color: var(--acc); }
 .pl-n { color: var(--dim); width: 12px; text-align: right; }
 
+/* the record player */
+.room-exit { position: absolute; left: 14px; top: 12px; z-index: 11; background: rgba(16,17,20,0.62); border-color: rgba(255,255,255,0.12); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.tt-hint { position: absolute; z-index: 12; pointer-events: none; background: rgba(16,17,20,0.82); color: #fff; padding: 4px 10px; border-radius: 12px; font-size: 12px; white-space: nowrap; }
+.tt-hint[hidden] { display: none; }
+.room-songs { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
+.room-song { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; background: none; border: 1px solid transparent; border-radius: 6px; color: var(--text); font: inherit; text-align: left; padding: 6px 8px; cursor: pointer; }
+.room-song:hover { background: #24262c; }
+.room-song.cur { border-color: var(--acc); color: #f6e2b5; }
+.room-len { color: var(--dim); font-variant-numeric: tabular-nums; }
+
 </style>
 </head>
 <body>
@@ -185,9 +195,9 @@ input[type=password] { background: #121317; color: var(--text); border: 1px soli
   <div id="loading">Loading Album Cover Maker…</div>
   <div id="hud"></div>
   <div id="rec" hidden><span class="dot"></span> REC</div>
-  <div id="build">Album Cover Maker · build 2026-12-13 10:26</div>
+  <div id="build">Album Cover Maker · build 2026-12-13 10:53</div>
 </main>
 
-<script src="app.js?v=2026-12-13%2010%3A26"></script>
+<script src="app.js?v=2026-12-13%2010%3A53"></script>
 </body>
 </html>
