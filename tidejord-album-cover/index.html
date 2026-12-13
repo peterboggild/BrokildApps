@@ -135,6 +135,11 @@ input[type=password] { background: #121317; color: var(--text); border: 1px soli
 .adj-ch { margin-bottom: 6px; }
 .curve { display: block; margin: 0 auto; touch-action: none; cursor: crosshair; }
 
+.lib-item { position: relative; cursor: pointer; }
+.lib-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,0.6); color: #fff; cursor: pointer; opacity: 0; font-size: 11px; }
+.lib-item:hover .lib-del { opacity: 1; }
+.modal-box .album-head h3 { margin: 0; }
+
 </style>
 </head>
 <body>
@@ -144,9 +149,9 @@ input[type=password] { background: #121317; color: var(--text); border: 1px soli
   <div id="loading">Loading Album Cover Maker…</div>
   <div id="hud"></div>
   <div id="rec" hidden><span class="dot"></span> REC</div>
-  <div id="build">Album Cover Maker · build 2026-12-13 09:14</div>
+  <div id="build">Album Cover Maker · build 2026-12-13 09:25</div>
 </main>
 
-<script src="app.js?v=2026-12-13%2009%3A14"></script>
+<script src="app.js?v=2026-12-13%2009%3A25"></script>
 </body>
 </html>
