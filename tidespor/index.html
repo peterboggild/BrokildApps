@@ -8,18 +8,20 @@
 <title>Tidespor, Tidemix and Tidesnip</title>
 <link rel="icon" href="tidespor.png">
 <style>
-  :root { color-scheme: dark; --bg: #121417; --panel: #1b1f24; --line: #2a3038; --text: #e8eaed; --dim: #9aa3ad; --spor: #f59e1b; --mix: #3aa9e0; --snip: #3ccf6e; }
+  :root { color-scheme: dark; --bg: #121417; --panel: #1b1f24; --line: #2a3038; --text: #e8eaed; --dim: #9aa3ad; --spor: #f59e1b; --mix: #3aa9e0; --snip: #3ccf6e; --cover: #c58cff; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
   main { max-width: 1120px; margin: 0 auto; padding: 48px 24px 64px; }
   h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: 0.01em; }
   .lead { margin: 0 0 32px; color: var(--dim); max-width: 720px; }
-  .pair { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 36px; }
+  .pair { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 36px; }
+  @media (max-width: 1180px) { .pair { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 900px) { .pair { grid-template-columns: 1fr; } }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
   .card.spor { border-top: 3px solid var(--spor); }
   .card.mix { border-top: 3px solid var(--mix); }
   .card.snip { border-top: 3px solid var(--snip); }
+  .card.cover { border-top: 3px solid var(--cover); }
   .card header { display: flex; align-items: center; gap: 16px; }
   .card header img { width: 72px; height: 72px; border-radius: 16px; }
   .card h2 { margin: 0; font-size: 24px; }
@@ -32,6 +34,7 @@
   .spor .btn { background: var(--spor); }
   .mix .btn { background: var(--mix); }
   .snip .btn { background: var(--snip); }
+  .cover .btn { background: var(--cover); }
   .btn:hover { filter: brightness(1.08); }
   .meta { color: var(--dim); font-size: 13px; }
   .meta code { font-size: 11px; word-break: break-all; }
@@ -50,7 +53,7 @@
 <body>
 <main>
   <h1>Tidespor, Tidemix and Tidesnip</h1>
-  <p class="lead">Three programs for the band's music. Tidespor is the DAW you record, edit and mix in, on Windows. Tidemix is the DAW viewer: it opens in the browser, anywhere, for listening to a mix, balancing it and leaving comments. They already work together, and they will grow closer. Tidesnip is the small audio editor beside them, in the browser too: cut, trim, fade, convert a file. All are works in progress.</p>
+  <p class="lead">Three programs for the band's music. Tidespor is the DAW you record, edit and mix in, on Windows. Tidemix is the DAW viewer: it opens in the browser, anywhere, for listening to a mix, balancing it and leaving comments. They already work together, and they will grow closer. Tidesnip is the small audio editor beside them, in the browser too: cut, trim, fade, convert a file. Album Cover Maker shows the album as a real LP in 3D, so the band can look at the cover designs and try their own. All are works in progress.</p>
 
   <div class="pair">
     <section class="card spor">
@@ -99,6 +102,22 @@
       </ul>
       <a class="btn" href="https://peterboggild.github.io/BrokildApps/tidesnip/">Open Tidesnip</a>
       <div class="meta">Press <kbd>?</kbd> in it for the shortcuts</div>
+    </section>
+
+    <section class="card cover">
+      <header>
+        <img src="albumcover.svg" alt="">
+        <div><h2>Album Cover Maker</h2><p class="role">The cover in 3D · in the browser</p></div>
+      </header>
+      <p>See the album as a real LP: sleeve, gatefold, vinyl and labels, on a table or in a studio, with the record you can pull out.</p>
+      <ul class="grow">
+        <li>The band's saved albums open with the band password</li>
+        <li>Change a design and save it for the others; every version is kept</li>
+        <li>Your own images, vinyl colours and labels</li>
+        <li>Pictures, PDF and video of the mockup</li>
+      </ul>
+      <a class="btn" href="https://peterboggild.github.io/BrokildApps/tidejord-album-cover/">Open Album Cover Maker</a>
+      <div class="meta">Chrome, Edge or Safari, on a computer</div>
     </section>
   </div>
 
