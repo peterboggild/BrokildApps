@@ -224,6 +224,11 @@ body.phone #panel .ph-go { height: 56px; font-size: 18px; font-weight: 650; bord
   body.phone #panel { grid-row: 1; grid-column: 2; border-top: 0; border-left: 1px solid var(--line); }
 }
 
+/* a line left by a save: "Peter made changes: …" */
+.comment.change { opacity: 0.85; }
+.comment.change .comment-text { font-style: italic; color: var(--dim); }
+.comment.change .comment-text b { font-style: normal; color: var(--acc); }
+
 </style>
 </head>
 <body>
@@ -233,9 +238,9 @@ body.phone #panel .ph-go { height: 56px; font-size: 18px; font-weight: 650; bord
   <div id="loading">Loading Album Cover Maker…</div>
   <div id="hud"></div>
   <div id="rec" hidden><span class="dot"></span> REC</div>
-  <div id="build">Album Cover Maker · build 2026-12-13 12:54</div>
+  <div id="build">Album Cover Maker · build 2026-12-13 12:56</div>
 </main>
 
-<script src="app.js?v=2026-12-13%2012%3A54"></script>
+<script src="app.js?v=2026-12-13%2012%3A56"></script>
 </body>
 </html>
