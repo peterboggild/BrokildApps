@@ -13,23 +13,23 @@
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)  ?cheat  ?eva=s (outside, s metres
  *      along the rail, for pictures) */
 import * as THREE from 'three';
-import { state as ascentState, SUN, RE } from './ascent.js?v=41';
-import { NORMAL, W_EARTH, R_MOON } from './space.js?v=41';
-import { where, GETH } from './home-space.js?v=41';
-import { makeOutside } from './earth.js?v=41';
-import { makeCabin } from './cabin.js?v=41';
-import { makeLaunchSound } from './launch-sound.js?v=41';
-import { makeRadio, combineRadios } from './radio.js?v=41';
-import { makeClock } from './clock.js?v=41';
-import { makeChatter } from './chatter.js?v=41';
-import { handOnCrew } from './crew-life.js?v=41';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=41';
-import { createHand, makeControllers } from './hands.js?v=41';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=41';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=41';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=41';
-import { makeFloaters } from './floaters.js?v=41';
-import { makeProcedure } from './procedure.js?v=41';
+import { state as ascentState, SUN, RE } from './ascent.js?v=44';
+import { NORMAL, W_EARTH, R_MOON } from './space.js?v=44';
+import { where, GETH } from './home-space.js?v=44';
+import { makeOutside } from './earth.js?v=44';
+import { makeCabin } from './cabin.js?v=44';
+import { makeLaunchSound } from './launch-sound.js?v=44';
+import { makeRadio, combineRadios } from './radio.js?v=44';
+import { makeClock } from './clock.js?v=44';
+import { makeChatter } from './chatter.js?v=44';
+import { handOnCrew } from './crew-life.js?v=44';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=44';
+import { createHand, makeControllers } from './hands.js?v=44';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=44';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=44';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=44';
+import { makeFloaters } from './floaters.js?v=44';
+import { makeProcedure } from './procedure.js?v=44';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);

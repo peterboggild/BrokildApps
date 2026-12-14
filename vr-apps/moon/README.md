@@ -456,6 +456,18 @@ knees, facing the cabin, along the porch, feet first down the ladder, the drop f
   says so. One line at a time; the words are shown too. The voices are the Windows voices for now.
 - Test: `test/egress.test.cjs`.
 
+## Split Rock, the boulder of Station 6 (`src/split-rock.js`)
+
+The great split boulder of the famous photograph (AS17-140-21496, Harrison Schmitt beside it, 13 December 1972),
+where it really lies: at the foot of the North Massif, about 3.1 km north (a little east) of the LM and 75 m up a slope
+of 18 degrees, as the Apollo Lunar Surface Journal gives Station 6 (the mapped latitude and longitude, 20.297 N,
+30.796 E, come out a little high on this terrain, so the point is brought down the line towards the LM to 76 m
+above the valley floor). From the LM it is a dark knob with its shadow on the slope under the North Massif; by rover,
+on foot or with the long jumps you can go and stand beside it. Made in code: two halves of a 10 m block cut by the
+same plane, the crack running down the slope so you look into it from below; four smaller fragments and rubble round
+its foot; its own shadow (as the flag's and the rover's); you cannot walk into it. No mission at it (the owner: "there
+doesn't have to be a quest"). Test: `test/splitrock.test.cjs`.
+
 ## The flag and the rover (`src/surface-ops.js`, `src/flag.js`, `src/rover.js`)
 
 What there is to do once you are both down (chapter 6 only).

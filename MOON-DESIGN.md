@@ -1073,6 +1073,16 @@ not otherwise (25° from the middle of the view, head pitched down), their size 
 stick in the descent is easy to find in the dark of the cabin, and the 5 cm of hand travel for full tilt; X as the
 one "go" button everywhere.
 
+### 12.29 Split Rock (14 December 2026)
+
+The owner sent the photograph of Harrison Schmitt beside the split boulder of Station 6: "shouldn't this boulder be
+there somehow? Can you integrate this in a realistic and authentic way? There doesn't have to be a quest, but you
+could position it in visible distance from landing site." Put where it really is, not nearer: 3.09 km from the LM
+at a bearing of 12 degrees, 75 m up, on a slope of 18 degrees (the Journal: 3.1 km, about 76 m, slopes of 11 to 20
+degrees round the boulder). At that distance it is small from the LM (about a fifth of a degree), but there, with its
+shadow, on the massif's foot; the honest alternative, moving it nearer, would not be where it was. Not done: the
+boulder's track down the North Massif (seen from orbit, not from the ground), the other Station 6 and 7 rocks.
+
 ## 13. Testing
 
 - As the other VR apps: serve the repository root, open `/vr-apps/moon/?flat`, Playwright with Chromium and
