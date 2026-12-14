@@ -116,6 +116,15 @@ no chokes. Beetmachine's own palm button on the slot does both.
 
 ---
 
+## 9. Beetmachine: SAVE KIT / LOAD KIT (Peter, 2026-12-12) - AWAITING GO
+
+"i can save Beetmachine patches, but there is no folder for it?" Beetmachine has no save of its own: the SAVE in a
+slot is the drum's (Kickstart, Snare Tactics, Hats Off) and writes that one drum to its own folder
+(Documents\Brokild patches\Kickstart etc., made at the first save). A whole kit, eight slots, lives only in the DAW
+project. Proposed: SAVE KIT / LOAD KIT on Beetmachine's panel, a kit file (each slot's drum and its state, the
+levels, outputs and chokes, the BWFX rack) in Documents\Brokild patches\Beetmachine, listed beside the 24 factory
+kits. In Tidespor the proposed "user instrument" (Beetmachine with its effects) would cover the chain as well.
+
 ## SHIPPED
 
 - **Beetmachine 260926.2** (2026-09-26): a slot selected for the SECOND time showed "SLOT n IS EMPTY"

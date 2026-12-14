@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Organ Donor - Quick Guide</title>
+<style>
+  /* Organ Donor's quick guide: two A4 pages until the full manual comes. Printed by Chrome
+     (--print-to-pdf); the colours are the panel's: scrub green, white enamel, a little red. */
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10.2pt/1.45 "Segoe UI", Arial, sans-serif; color: #16211f; }
+  .page { width: 210mm; height: 297mm; padding: 14mm 15mm 16mm; position: relative; overflow: hidden; page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .band { background: #2c5d52; color: #f3f6f4; margin: -14mm -15mm 7mm; padding: 9mm 15mm 7mm; }
+  .band h1 { margin: 0; font: 900 30pt/1 "Arial Black", "Segoe UI Black", sans-serif; letter-spacing: .04em; }
+  .band h1 b { color: #e0474d; }
+  .band p { margin: 2mm 0 0; font: 600 8.6pt/1.4 "Segoe UI"; letter-spacing: .28em; color: #cfe6dd; text-transform: uppercase; }
+  h2 { font: 800 10pt/1.2 "Segoe UI"; letter-spacing: .2em; text-transform: uppercase; color: #2c5d52; margin: 5mm 0 1.6mm;
+       border-bottom: 1.2pt solid #a8242a; padding-bottom: 1mm; }
+  p { margin: 0 0 2mm; }
+  img { width: 100%; display: block; border: 1px solid #c9d4d1; border-radius: 2mm; }
+  .cap { font-size: 8.4pt; color: #506360; margin: 1.2mm 0 3mm; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.2pt; margin: 1mm 0 2mm; }
+  td { padding: 1.1mm 1.5mm; border-bottom: .6pt solid #d6e0dd; vertical-align: top; }
+  td:first-child { font-weight: 700; width: 30%; color: #2c5d52; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7mm; }
+  .folio { position: absolute; left: 15mm; right: 15mm; bottom: 8mm; font: 600 7.6pt "Segoe UI"; letter-spacing: .2em;
+           color: #7d918c; display: flex; justify-content: space-between; text-transform: uppercase; }
+  .note { font-size: 8.6pt; color: #506360; }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="band">
+    <h1><b>+</b>ORGAN DONOR</h1>
+    <p>Quick guide &middot; tonewheel &middot; transistor &middot; pipe &middot; all organs accepted</p>
+  </div>
+  <p>Organ Donor is four organs in one instrument: a <b>tonewheel</b> organ in the Hammond tradition, the two transistor
+     <b>combo</b> organs of the sixties, Farfisa and Vox, and a <b>pipe organ</b>. All of them are synthesised. Nothing is a
+     recording: each organ makes its sound the way the original did, from sine wheels on a shaft, square waves divided
+     down from one top octave, or air through pipes in a room. So a registration change, a key pressed slowly or a chord
+     held while the Leslie speeds up behave as they do on the instrument.</p>
+  <img src="../../img/panel.jpg" alt="The Organ Donor panel" style="width:82%;margin:0 auto">
+  <p class="cap" style="text-align:center">The tonewheel organ: the syringes are the drawbars, the gauges the dials, the monitor shows the Leslie's rotors.</p>
+
+  <h2>The four organs</h2>
+  <table>
+    <tr><td>TONEWHEEL</td><td>91 wheels geared as on the Hammond, nine drawbars for each manual and two for the pedals.
+      Percussion (second or third harmonic, soft or normal, fast or slow), the scanner vibrato and chorus V1-V3, C1-C3,
+      key click from the contacts, leakage between wheels, and AGE for a worn organ.</td></tr>
+    <tr><td>FARFISA</td><td>The Compact's nine voice tabs on divide-down square waves, the MELLOW-BRIGHT balance and a light
+      or heavy vibrato. The lower manual plays a flute, the pedals a flute bass.</td></tr>
+    <tr><td>VOX</td><td>The Continental's drawbars 16', 8', 4' and IV, and the two tone drawbars, sine and square, which set
+      the colour of everything that sounds.</td></tr>
+    <tr><td>PIPES</td><td>27 stops on three divisions: GREAT, SWELL (in its box) and PEDAL. Couplers, two tremulants, wind
+      sag, speech and wind noise, five temperaments and four buildings from a chamber to a cathedral.</td></tr>
+  </table>
+
+  <h2>After the organ</h2>
+  <p>The tonewheel and the combos go through a valve preamp (<b>DRIVE</b>), a Leslie 122 of Organ Donor's own (slow, fast or
+     stopped, the balance of drum and horn, the spread of its two microphones), <b>TONE</b>, <b>EXPRESSION</b> (the swell
+     pedal, before the preamp, so it also cleans up the drive), <b>VOLUME</b>, <b>PATCH LEVEL</b> and a spring reverb. The
+     pipe organ has its own room and its own swell box; of this chain only VOLUME acts on it.</p>
+  <div class="folio"><span>Organ Donor &middot; quick guide</span><span>1</span></div>
+</div>
+
+<div class="page">
+  <h2>Playing it</h2>
+  <table>
+    <tr><td>Upper manual</td><td>MIDI channel 1 (the Great on the pipe organ)</td></tr>
+    <tr><td>Lower manual</td><td>MIDI channel 2 (the Swell)</td></tr>
+    <tr><td>Pedals</td><td>MIDI channel 3</td></tr>
+    <tr><td>SPLIT</td><td>With one keyboard: the keys below SPLIT KEY play the lower manual or the pedals.</td></tr>
+    <tr><td>Mod wheel</td><td>Switches the Leslie between slow and fast, like the half-moon switch (MOD WHEEL on).</td></tr>
+    <tr><td>CC11</td><td>EXPRESSION, the swell pedal.</td></tr>
+    <tr><td>Velocity</td><td>Never the level, as on the originals: on the tonewheel it sets how fast the contacts close
+      (the click), on the pipes how much the pipes speak.</td></tr>
+    <tr><td>Computer keys</td><td>Z to M and Q to U play; SPACE switches the Leslie.</td></tr>
+    <tr><td>MIDI learn</td><td>Right-click any control.</td></tr>
+  </table>
+
+  <h2>Patches</h2>
+  <p>Click the display at the top for the list, or step with the arrows. 57 factory patches in seven groups:</p>
+  <div class="cols">
+    <p><b>TONEWHEEL</b> (11) from the 888 TRIO to FULL GOSPEL and WORN OUT. <b>FARFISA</b> (6) and <b>VOX</b> (9),
+       clean and through a cranked amplifier with its spring tank. <b>PIPES</b> (7) from a quiet Gedackt to the full
+       organ and 32 FOOT.</p>
+    <p><b>WILD</b>, <b>GRITTY</b> and <b>ATMOSPHERIC</b> (8 each) build their soundstage with the Brokild World FX rack:
+       loading one of them sets its rack, loading any other patch clears it.</p>
+  </div>
+  <p>SAVE stores your own patches in slots 64-199, in <i>Documents\Brokild patches\Organ Donor</i>.</p>
+  <img src="../../img/chart.jpg" alt="The patch list" style="width:70%;margin:2mm auto 0">
+  <p class="cap" style="text-align:center">The patch list, at the three groups with their own rack.</p>
+
+  <h2>Brokild World FX</h2>
+  <p>The round button at the top right opens the rack every Brokild instrument carries: twelve effects in any order and
+     the SPECTRA characters, five macros a host can automate, and RACK MIX. The red mark on ECHO's FEEDBACK shows where
+     the repeats stop dying away.</p>
+
+  <p class="note">This is a quick guide; the full manual follows. Organ Donor is free, from the curved mind of Professor
+     Brokild, programmed with VScode, ChatGPT and Claude. Use on your own peril, and have fun.
+     Source: github.com/peterboggild/BrokildApps &middot; build 261212.7 &middot; December 2026.</p>
+  <div class="folio"><span>Organ Donor &middot; quick guide</span><span>2</span></div>
+</div>
+
+</body>
+</html>

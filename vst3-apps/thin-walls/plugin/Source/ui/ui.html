@@ -524,6 +524,7 @@ const HINT = {
   def:    ["DEFAULT", "Every parameter back to its factory value. The apartment geometry never changes; only what is in it."],
   save:   ["SAVE", "Write all " + SPECS.length + " parameters to a JSON file in the house patch folder."],
   load:   ["LOAD", "Read a saved file back. Every control and both views follow."],
+  presets:["PRESETS", "Twenty starting points, from a vocal booth to a tiled house. Each places you, two PURE sources fed MAIN L and MAIN R (so the track keeps its stereo image), the rooms' walls, the doors and the furniture. Loading one replaces the placement, the furniture and the levels; the head and the test signal stay."],
   doorbtn:["OPEN / SHUT", "Click to slam the door shut or throw it wide open. The slider beside it holds it anywhere in between."],
   wavload:["LOAD TEST SIGNAL", "Pick a WAV, AIFF, FLAC or MP3 off disk. While it plays it replaces the MAIN pair, both channels, so every source fed from MAIN plays it - which is how you walk the rooms with no DAW running. Sources fed from AUX are untouched."],
   wavplay:["PLAY / STOP", "Loop the loaded file into the MAIN input. Stop it and the host's own MAIN input passes through again."],
@@ -1068,6 +1069,12 @@ function buildControls(){
   const bLoad = mk("button", "b", br); bLoad.type = "button"; bLoad.textContent = "Load";
   hintOn(bLoad, "load");
   bLoad.addEventListener("click", () => NB.send({ k:"presetLoad" }));
+  /*  The factory presets (the owner, 2026-12-12), listed from initialState.factory and loaded by the processor
+      (Source/Presets.cpp): a whole placement with its furniture, so the views follow as after a LOAD. */
+  const pr = mk("div", "btnrow", gv);
+  const sPre = mk("select", "sel", pr); sPre.id = "presetSel"; sPre.style.width = "100%";
+  hintOn(sPre, "presets");
+  sPre.addEventListener("change", () => { const i = parseInt(sPre.value, 10); if (i >= 0) NB.send({ k:"factory", i }); });
 
   const pos = mk("div", "pos", gv);
   readout(pos, "lisx", "YOU X");
@@ -6866,6 +6873,21 @@ function updatePicUI(){
 /* ==================================================================== */
 NB.on("initialState", d => {
   if (!d) return;
+  {   /* the factory presets, grouped */
+    const sel = document.getElementById("presetSel");
+    if (sel && Array.isArray(d.factory)){
+      const keep = sel.value;
+      sel.innerHTML = "";
+      const head = document.createElement("option"); head.value = "-1"; head.textContent = "PRESETS"; sel.appendChild(head);
+      let og = null, grp = "";
+      d.factory.forEach((p, i) => {
+        if (p.group !== grp){ grp = p.group; og = document.createElement("optgroup"); og.label = grp; sel.appendChild(og); }
+        const o = document.createElement("option"); o.value = String(i); o.textContent = String(i + 1).padStart(2, "0") + "  " + p.name;
+        o.title = p.note || ""; og.appendChild(o);
+      });
+      sel.value = keep && sel.querySelector('option[value="' + keep + '"]') ? keep : "-1";
+    }
+  }
   buildId = d.build || "--";
   document.getElementById("buildTag").textContent = buildId;
   for (const p of (d.params || [])){

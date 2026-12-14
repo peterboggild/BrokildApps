@@ -87,7 +87,7 @@ A knife cuts a door in the air of your own living room; through it you see, and 
 | `README.md` | Danish, very detailed, written in the order things were built (newest at the bottom). |
 
 **Cache busting:** `index.html` loads `portal.js?v=N`, and `portal.js` imports every module with the same `?v=N`.
-Raise them all together on every change (currently **v=51**), or the headset keeps old code.
+Raise them all together on every change (currently **v=52**), or the headset keeps old code.
 
 ### 3.2 What the player can do
 
@@ -183,6 +183,11 @@ Nothing below is known to be broken; it simply has not been seen in a headset:
 - 4D room: walking and snap-turn comfort, how the glass reads in stereo, sharpness at the small march resolution.
 - Combat: bug size and visibility (6–8 cm), pace (0.2 m/s), damage; in which fractals reshaping crushes bugs
   (worked in Apollonian, Menger, Hyperbolic; not found in Mandelbox city, Pseudo-Kleinian, Kali temple).
+- **"Uden grænse (forsøg)"** (start-page checkbox, `?space=unbounded`, #159): asks for the experimental WebXR
+  `unbounded` space instead of requiring `local-floor`, to see whether the Quest then skips its boundary prompt
+  (the owner asked why a boundary is needed after a room scan). Undocumented for web pages; native apps opt out with
+  `com.oculus.feature.BOUNDARYLESS_APP`. The floor is found from a `local-floor` space if granted (else guessed from
+  head height) and the origin offset once (`unboundedFloor`). The headset shows "Rumtype: …" for a moment.
 
 ### 3.6 Offered but not built (ask before doing)
 
@@ -200,14 +205,14 @@ Nothing below is known to be broken; it simply has not been seen in a headset:
 #67 outline only after a real step · #68 hands, colour schemes, space flight/warp, band marks · #69 doorway flash,
 Brokild VR page · #70 spaceship · #71 fly by hand, ship collisions, all sound · #72 eased parameters, ship keeps ahead ·
 #73 combat test · #74 fractals sharp again (audio cost) · #75 tesseract, Klein bottle, 4D buttons, door stars,
-cheese bomb.
+cheese bomb · #159 boundary-free experiment.
 
 ## 4. Mutant Rotte Angreb (`vr-apps/tank-ambush/`)
 
 Rats in toy tanks (and helicopters, kamikaze rats, super rats) attack in your own room, hiding behind your real
 furniture (room scan). Files: `game.js` (everything), `models.js` (all models in code), `fx.js` (effects and sound),
 `world.js` (room grid, line of sight, flow fields), `index.html` (Danish start page, loads `game.js?v=YYYYMMDDx`,
-currently `20261120b`; `game.js` imports `models.js?v=…`; bump both when they change).
+currently `20261204a`; `game.js` imports `models.js?v=…`; bump both when they change).
 
 - Difficulty Begynder/Let/Mellem/Svær; rocket crates, heavy rockets, rat traps; room light follows the real room.
 - **The cheese bomb (#75, the panic button):** turns up a little into rounds 6, 8, 10 …; picked up it only goes in the
@@ -215,6 +220,9 @@ currently `20261120b`; `game.js` imports `models.js?v=…`; bump both when they 
   tanks and helicopters within 5 m and rats on foot anywhere in the room make for the cheese and hold fire; then it
   goes off (kills within 1.2 m, damage to 1.9 m, hurts the player within 1.1 m). Code: `CHEESE`, `launchCheese`,
   `updateCheeses`, `lureTargets`, `cheeseBoom`; model `buildCheese`.
+- **"Uden grænse (forsøg)"** (start-page checkbox `optFree`, `?space=unbounded`): the same experiment as in
+  Portalkniven (#159): ask for the WebXR `unbounded` space, find the floor once (`unboundedFloor`), show
+  "Rumtype: …" as a toast. `bounded-floor` was only ever an optional feature and is not used by the game.
 - Flat preview: `?flat&cover` (virtual furniture). Hooks on `window.__tank` (`G`, `tanks`, `startWave`,
   `spawnPickup`, `spawnRunner`, `launchCheese`, `look(x,y,z,yaw,pitch)` …). To start from the menu in a test, set
   `G.inputLock = 0` and press Q.

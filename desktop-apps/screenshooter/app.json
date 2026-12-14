@@ -1,0 +1,21 @@
+{
+  "slug": "screenshooter",
+  "name": "Screenshooter (Windows)",
+  "description": "Hotkey, drag a rectangle, paste. Alt+Shift+S freezes the screen and whatever you drag over is on the clipboard at full resolution, about a tenth of a second after the key. Ctrl+Alt+S opens the shot in its own window first: A for arrows, F for freehand, T for text, all in white with a black contour so they read on any picture. Ctrl+C copies it with the drawing and closes the window.",
+  "status": "live",
+  "url": "desktop-apps/screenshooter/index.html",
+  "icon": "shot",
+  "preview": "assets/app-previews/screenshooter.png",
+  "note": "Windows 10 and 11. Installs for the current user, no administrator rights. Not code-signed, so Windows may ask before the first run.",
+  "tags": [
+    "desktop"
+  ],
+  "downloads": [
+    {
+      "name": "Screenshooter-win64.zip",
+      "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Screenshooter-win64.zip",
+      "bytes": 147002211,
+      "sha256": "\f34dbb5c6ed2489f8d980f993304378aecd3f64cd47afb2283b14b9236af8dfe"
+    }
+  ]
+}

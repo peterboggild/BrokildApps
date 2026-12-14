@@ -75,6 +75,9 @@ $plugins = @(
   # (vst3-apps\gravity-well\plugin), built outside Dropbox like the drums.
   @{ dir = "GravityWell";      name = "Gravity Well";       group = "Brokild collection";
      build = "C:\Users\peter\b\_build\GravityWell\plugin" }
+  # Organ Donor: tonewheel, Farfisa, Vox and pipe organ, all synthesised (vst3-apps\organ-donor\plugin)
+  @{ dir = "OrganDonor";       name = "Organ Donor";        group = "Brokild collection";
+     build = "C:\Users\peter\b\_build\OrganDonor\plugin" }
   # Magneto Transport: the physically modelled tape echo (vst3-apps\magneto-transport\plugin).
   # In Experimental while it is being built; Peter picks its collection after testing.
   # Moving it means quarantining the old copy first (install-fleet never looks in another group).

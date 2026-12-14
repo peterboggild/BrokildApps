@@ -14,6 +14,7 @@ export const DEFS = {
   hand: { label: 'Hand angle', options: [[0, '0 deg (the bare grip)'], [10, '+10 deg'], [17, '+17 deg'], [25, '+25 deg'], [32, '+32 deg']], def: 17 },
   walk: { label: 'Moon walk (comfort)', options: [[1, 'hopping steps'], [0, 'level']], def: 1 },
   body: { label: 'Your own body', options: [[true, 'shown'], [false, 'hidden']], def: true },
+  help: { label: 'Button help', options: [['off', 'off'], ['stuck', 'when I seem stuck'], ['learn', 'show each new button once']], def: 'stuck' },
   text: { label: 'Messages on screen', options: [[0, 'off (only what you must know)'], [1, 'on: hints and radio text']], def: 0 }
 };
 const KEY = 'moon-settings';

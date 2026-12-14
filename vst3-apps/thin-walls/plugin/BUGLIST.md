@@ -447,3 +447,16 @@ Then extend `doorwalk.cpp`, which already has the machinery: a diagonal crossing
 brush past the jamb for (a), and a four-source walk printing `pathsDropped` for (b).
 A teleport is a large single-window HF spike, so the probe's existing artefact metric
 will catch (a) the moment the path provokes it.
+
+## 11. THE ROOM LEANS RIGHT IN THE HIGHS — FOUND 2026-12-12, AWAITING GO
+
+Found while measuring the factory presets (`test/presetprobe.cpp --center`): the SAME signal into MAIN L and MAIN R,
+the pair symmetric about the listener, comes out 1.1-2.0 dB louder in the RIGHT ear above ~1.5 kHz (first-difference
+energy) in the small and large rooms, 0.4-0.6 dB in the hall, and 0.1-0.6 dB broadband. One source dead ahead with
+early reflections and reverb at -24 dB is balanced to 0.01 dB, so the head and the direct sound are symmetric; the
+lean is in the reflections and the late field. Part is physics (each room's two side walls differ: a party wall and a
+door on one side, an outer wall on the other), but the nearly symmetric hall still leans 0.4-0.6 dB, which points at
+the late field (its eight HRTF directions or the FDN's output taps not quite balanced). To settle: a probe with the
+listener in the middle of the GIANT room facing +x and facing -x - a fault of the field leans to the same EAR both
+ways, a fault of the geometry turns with the listener. The presets are judged by the spread (L alone minus R alone),
+which the lean cancels out of.

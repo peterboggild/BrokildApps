@@ -4,7 +4,7 @@ project(ThinWalls VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus that day's build number. Bump it AND re-run
 # `cmake -S . -B build` or it will not take.
-set(TW_BUILD_ID "261012.5")
+set(TW_BUILD_ID "261212.1")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -63,6 +63,8 @@ target_sources(ThinWalls
         Source/LateRays.cpp
         Source/Fdtd.cpp
         Source/HrtfSofa.cpp
+        Source/Specs.cpp
+        Source/Presets.cpp
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp)
 

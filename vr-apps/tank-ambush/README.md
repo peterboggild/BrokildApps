@@ -16,6 +16,12 @@ No build step: open `index.html` over HTTPS (GitHub Pages) in the Quest browser.
 | `fx.js` | Particles, debris and the synthesised sound. |
 | `vendor/` | three.js r170 (MIT), bundled so the page has no CDN dependency. |
 
+## Without a boundary (experiment)
+Start-page checkbox "Uden grænse (forsøg)" (or `?space=unbounded`): the session asks for the experimental WebXR
+`unbounded` space instead of requiring `local-floor`, to see whether the Quest then skips its boundary prompt.
+The floor comes from a `local-floor` space if granted (else guessed from head height); the headset shows
+"Rumtype: …" for a few seconds. Untested in a headset. Without the box nothing changes.
+
 ## How the room is used
 
 1. `mesh-detection` (or `plane-detection` as a fallback) delivers the Space Setup scan.

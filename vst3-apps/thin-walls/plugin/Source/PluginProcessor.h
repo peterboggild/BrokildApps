@@ -5,25 +5,11 @@
 #include "OfflineRender.h"
 #include <map>
 #include "Engine.h"
+#include "Specs.h"
 #include <string>
 #include <vector>
 
 //==============================================================================
-/*  One row per host parameter. The APVTS layout, processBlock's read, the
-    initial-state push and the panel are all walked from this ONE table (the
-    Hairfryer pattern), so the read-order bug cannot be expressed. Built once at
-    start-up because four sources repeat eight rows each. */
-struct PSpec
-{
-    std::string id;
-    std::string name;
-    float       def;
-    bool        stepped;        // a choice, not a continuous value
-    int         steps;          // number of choices when stepped
-    std::string choices;        // pipe separated names, or empty
-};
-
-const std::vector<PSpec>& twSpecs();
 
 //==============================================================================
 class ThinWallsAudioProcessor : public juce::AudioProcessor,

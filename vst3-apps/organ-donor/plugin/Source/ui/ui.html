@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Organ Donor</title>
+<style>
+/* ORGAN DONOR - the panel. A pure view: the processor owns every value; this page draws what it is told and sends
+   {k:"p", id, v} back. The look is an operating theatre: scrub green, white enamel, steel, a heart monitor, a little red.
+   Built from the parameter table the processor sends (initialState), so no parameter can be missing from it.          */
+:root{
+  --scrub:#2c5d52; --scrub2:#3d7a6b; --mint:#d6ece4; --enamel:#f3f6f4; --steel:#b9c3c1; --steel2:#8e9a98; --ink:#16211f;
+  --blood:#a8242a; --blood2:#c8343a; --phos:#36e0a4; --phos2:#0d3b2c; --amber:#ffb347; --mon:#071512;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0c1414;color:var(--ink);font:12px "Segoe UI",Arial,sans-serif;user-select:none;overflow:hidden}
+#deck{--ks:52px;position:absolute;left:0;top:0;width:1360px;height:860px;transform-origin:0 0;
+  background:linear-gradient(180deg,#dfe7e4,#cdd7d4);overflow:hidden}
+/* ---- header: the chart */
+#hdr{position:absolute;left:0;top:0;width:1360px;height:74px;background:linear-gradient(180deg,var(--scrub2),var(--scrub));
+  box-shadow:0 2px 6px #0006;display:flex;align-items:center;gap:14px;padding:0 16px;color:var(--enamel)}
+#logo{position:relative;font:900 30px "Segoe UI Black","Arial Black",sans-serif;letter-spacing:3px;color:var(--enamel);white-space:nowrap}
+#logo small{display:block;font:600 9px "Segoe UI",sans-serif;letter-spacing:3.5px;color:#cfe6dd;margin-top:-4px}
+#logo .drop{position:absolute;width:7px;height:9px;background:var(--blood2);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+  transform:rotate(180deg);box-shadow:inset 1px -1px 0 #ff8a8a55}
+#logo .d1{right:-10px;top:6px} #logo .d2{right:-18px;top:17px;width:4px;height:5px} #logo .d3{left:84px;top:34px;width:3px;height:4px;opacity:.8}
+.cross{display:inline-block;width:20px;height:20px;position:relative;margin-right:2px}
+.cross:before,.cross:after{content:"";position:absolute;background:var(--blood2);border-radius:1px}
+.cross:before{left:7px;top:1px;width:6px;height:18px}.cross:after{left:1px;top:7px;width:18px;height:6px}
+#organs{display:flex;gap:4px;margin-left:10px}
+.otab{padding:8px 14px;border-radius:4px 4px 0 0;background:#24493f;color:#bfe0d4;font:700 11px "Segoe UI";letter-spacing:2px;cursor:pointer;
+  border:1px solid #1a3a32;border-bottom:none;transform:translateY(12px)}
+.otab.on{background:var(--enamel);color:var(--scrub);box-shadow:0 -2px 0 var(--blood2) inset}
+#chart{margin-left:auto;display:flex;align-items:center;gap:6px}
+#lcd{width:300px;height:44px;background:var(--mon);border:2px solid #0a2a22;border-radius:4px;color:var(--phos);
+  font:600 15px Consolas,monospace;padding:4px 10px;box-shadow:inset 0 0 12px #000;cursor:pointer;overflow:hidden}
+#lcd .g{font-size:9px;letter-spacing:2px;color:#5fae92}
+.hbtn{background:var(--enamel);color:var(--scrub);border:1px solid #9bb;border-radius:3px;padding:5px 8px;font:700 10px "Segoe UI";letter-spacing:1px;cursor:pointer}
+.hbtn:hover{background:#fff}
+.hbtn.red{background:var(--blood);color:#fff;border-color:#7a1a1e}
+#bwfx{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7fe6d6,#0f7d74 70%);border:2px solid #0b4c46;cursor:pointer}
+/* ---- the tray: one per organ */
+.tray{position:absolute;left:12px;top:86px;width:1336px;height:470px;background:var(--enamel);border-radius:6px;
+  box-shadow:0 1px 0 #fff inset,0 3px 10px #0004;padding:12px 14px;display:none}
+.tray.on{display:block}
+.sec{position:absolute;border:1px solid #c9d4d1;border-radius:5px;background:linear-gradient(180deg,#fbfdfc,#eef3f1);padding:22px 8px 8px}
+.sec>h3{position:absolute;left:8px;top:4px;margin:0;font:800 9.5px "Segoe UI";letter-spacing:2.2px;color:var(--scrub)}
+.sec>h3:before{content:"";display:inline-block;width:6px;height:6px;background:var(--blood2);border-radius:50%;margin-right:5px;vertical-align:1px}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+/* ---- syringe drawbars */
+.bars{display:flex;gap:6px;align-items:flex-start}
+.bar{width:30px;display:flex;flex-direction:column;align-items:center;cursor:ns-resize;position:relative;--y0:6px;--dy:23px;--bh:200px;--bw:22px}
+.bar .cap{font:700 9px "Segoe UI";color:#3a4a47;height:14px;white-space:nowrap}
+.bar .barrel{width:var(--bw);height:var(--bh);border:1px solid #9aa9a6;border-radius:3px 3px 6px 6px;background:linear-gradient(90deg,#ffffffd0,#e6eeec 45%,#cfdcd8);
+  position:relative;overflow:hidden}
+.bar .tick{position:absolute;left:0;width:7px;border-top:1px solid #7f908c}
+.bar .tick.big{width:11px}
+.bar .tn{position:absolute;left:12px;font:600 7.5px Consolas;color:#6f807c;transform:translateY(-5px)}
+.bar .fill{position:absolute;left:2px;right:2px;top:0;border-radius:0 0 3px 3px;opacity:.9}
+.bar .plunger{position:absolute;left:-3px;width:28px;height:10px;border-radius:2px;background:linear-gradient(180deg,#3b3b3b,#151515);box-shadow:0 1px 2px #0008}
+.bar .val{font:700 12px Consolas;color:var(--ink);margin-top:4px}
+.f-brown .fill{background:linear-gradient(90deg,#7a3a1a,#a35a2c)} .f-white .fill{background:linear-gradient(90deg,#d9d2c8,#f6f2ea);border:1px solid #c8c0b2}
+.f-black .fill{background:linear-gradient(90deg,#1b1b1b,#3a3a3a)} .f-red .fill{background:linear-gradient(90deg,var(--blood),var(--blood2))}
+/* ---- dials (medical gauges) */
+.knob{width:calc(var(--ks) + 12px);display:flex;flex-direction:column;align-items:center;cursor:ns-resize}
+.knob svg{width:var(--ks);height:var(--ks);overflow:visible}
+.knob .lbl{font:700 8.5px "Segoe UI";font-size:calc(6px + var(--ks) * .05);letter-spacing:1px;color:#3a4a47;text-align:center;line-height:1.1;margin-top:1px;height:20px}
+.knob .vv{font:600 9.5px Consolas;font-size:calc(7px + var(--ks) * .05);color:var(--scrub)}
+/* the Leslie's switches: LESLIE and MOD WHEEL side by side, the speed below them (the owner, 2026-12-12) */
+.lescol{display:flex;flex-direction:column;align-items:center;gap:8px}
+.lestwo{display:flex;gap:4px}
+/* ---- switches and selectors */
+.sw{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px}
+.sw .lbl{font:700 8.5px "Segoe UI";letter-spacing:1px;color:#3a4a47;text-align:center}
+.seg{display:flex;border:1px solid #8fa29e;border-radius:4px;overflow:hidden;background:#fff}
+.seg div{padding:4px 7px;font:700 9.5px "Segoe UI";letter-spacing:.5px;color:#506360;cursor:pointer;border-right:1px solid #d3dcda;white-space:nowrap}
+/* a chooser stood on end (the pipes' TEMPERAMENT and BUILDING), so the dials beside it get the room */
+.seg.vert{flex-direction:column;min-width:112px}
+.seg.vert div{border-right:none;border-bottom:1px solid #d3dcda;text-align:center}
+.seg.vert div:last-child{border-bottom:none}
+.seg div:last-child{border-right:none}
+.seg div.on{background:var(--scrub);color:#fff}
+.toggle{width:44px;height:22px;border-radius:11px;background:#c5d0cd;position:relative;cursor:pointer;border:1px solid #8fa29e}
+.toggle:after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0005;transition:left .08s}
+.toggle.on{background:var(--blood2)} .toggle.on:after{left:24px}
+/* ---- Farfisa tabs */
+.tabs{display:flex;gap:6px}
+.ftab{width:62px;height:96px;border-radius:5px 5px 9px 9px;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;
+  padding:6px 3px;font:800 9px "Segoe UI";letter-spacing:.4px;text-align:center;line-height:1.15;box-shadow:0 3px 0 #0004,inset 0 1px 0 #fff8;transition:transform .05s}
+.ftab.on{transform:translateY(6px);box-shadow:0 1px 0 #0004,inset 0 2px 4px #0003}
+.ftab.c0{background:#f1ede4;color:#222}.ftab.c1{background:#c62b2b;color:#fff}.ftab.c2{background:#e6ddc9;color:#222}.ftab.c3{background:#202020;color:#eee}
+.ftab .led{position:absolute;left:50%;top:9px;margin-left:-4px;width:8px;height:8px;border-radius:50%;background:#444;box-shadow:inset 0 1px 1px #0008}
+.ftab.on .led{background:var(--phos);box-shadow:0 0 6px var(--phos)}
+/* ---- pipe stops (drawknobs) */
+.stops{display:flex;flex-wrap:wrap;gap:8px}
+.stop{width:64px;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.stop .kn{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#ebe3d2 55%,#bfb39a);
+  border:3px solid #6b4a2a;box-shadow:0 3px 4px #0006;display:flex;align-items:center;justify-content:center;
+  font:700 6.6px Georgia,serif;letter-spacing:-.1px;color:#3a2a1a;text-align:center;line-height:1.05;padding:2px;transition:transform .06s}
+.stop.on .kn{transform:scale(1.13);box-shadow:0 7px 9px #0006;border-color:var(--blood)}
+.stop .ft{font:700 8px Georgia,serif;color:#55473a;margin-top:4px;text-align:center}
+.stop.reed .kn{border-color:#8a1f22;background:radial-gradient(circle at 40% 35%,#fff,#f0dede 55%,#c9a3a3)}
+/* ---- the chain strip and the monitor */
+#chain{position:absolute;left:12px;top:566px;width:1336px;height:150px;display:flex;gap:10px}
+#chain .sec{position:relative;height:150px}
+#chain .row{gap:6px;flex-wrap:nowrap}
+#mon{position:relative;width:300px;height:150px;background:var(--mon);border-radius:6px;border:3px solid #263a35;box-shadow:inset 0 0 18px #000}
+#mon canvas{position:absolute;left:0;top:0}
+/* ---- keyboard */
+#kbd{position:absolute;left:12px;top:726px;width:1336px;height:122px;background:#1d2826;border-radius:6px;padding:8px;display:flex;gap:10px}
+#keys{position:relative;flex:1;height:106px}
+.wk{position:absolute;top:0;height:104px;background:linear-gradient(180deg,#fff,#eef2f0);border:1px solid #889;border-radius:0 0 4px 4px;cursor:pointer}
+.bk{position:absolute;top:0;height:64px;background:linear-gradient(180deg,#333,#0d0d0d);border-radius:0 0 3px 3px;z-index:2;cursor:pointer}
+.wk.down{background:#d6ece4}.bk.down{background:var(--scrub2)}
+#kbside{width:150px;color:#cfe6dd;font:700 9px "Segoe UI";letter-spacing:1.5px;display:flex;flex-direction:column;gap:6px}
+.gated{opacity:.3;filter:grayscale(1)}
+.gated:hover{opacity:.55}
+#hint{position:absolute;right:20px;bottom:12px;font:600 9px Consolas;color:#7d918c}
+/* ---- modal */
+#veil{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:50}
+#veil.on{display:flex}
+#dlg{width:520px;max-height:640px;background:var(--enamel);border-radius:6px;padding:14px;overflow:auto;box-shadow:0 10px 30px #000a}
+#dlg h4{margin:4px 0 6px;font:800 10px "Segoe UI";letter-spacing:2px;color:var(--scrub)}
+#dlg .it{padding:4px 8px;cursor:pointer;border-radius:3px;font:600 12px "Segoe UI"}
+#dlg .it:hover{background:#d6ece4}
+#dlg input{font:600 13px Consolas;padding:4px;width:220px}
+/* ---- the decals (Source/ui/decals, made from assets/organ-donor-decals/BRIEF.md). Switched on only once they have
+   loaded: without them the rules above are the whole panel. */
+.knob .dial{position:relative;width:var(--ks);height:var(--ks)}
+.knob .dial svg{position:absolute;left:0;top:0}
+.gface,.gnd,.monframe,.splat{display:none}
+.decals #deck{background:url(decals/od-ground.png) 0 0/512px 512px repeat}
+.decals #hdr{background:url(decals/od-scrubs.png) 0 0/auto 74px repeat-x}
+.decals #logo{font-size:0;letter-spacing:0;color:transparent}
+.decals #logo .cross,.decals #logo .drop{display:none}
+.decals #logo:before{content:"";display:block;width:213px;height:40px;margin:2px 0 3px;background:url(decals/od-wordmark.png) 0 0/100% 100% no-repeat}
+.decals #logo small{margin-top:0}
+.decals .tray{background:none;box-shadow:none}
+/* the layout uses 1308 x 452 of the 1336 x 470 tray from its corner: centre it, so the rim shows all round */
+.decals .tray>*{margin:9px 0 0 14px}
+.decals .tray:before{content:"";position:absolute;left:-6px;top:-6px;right:-6px;bottom:-6px;border:34px solid transparent;
+  border-image:url(decals/od-tray.png) 40 fill stretch;filter:drop-shadow(0 3px 5px #0005);pointer-events:none}
+.decals .sec{border:none;background:none;z-index:0}
+.decals .sec:before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;border:26px solid transparent;
+  border-image:url(decals/od-plate.png) 52 fill stretch;filter:drop-shadow(0 1px 2px #0004);pointer-events:none}
+/* the section names are written on the tape by hand, in marker, stuck on the plate below its steel edge (the owner, 2026-12-12) */
+.decals .sec{padding-top:28px}
+.decals .sec>h3{left:24px;top:7px;padding:2px 12px 1px;color:#1c2230;font:700 12.5px "Ink Free","Segoe Print","Comic Sans MS",cursive;
+  letter-spacing:.6px;background:url(decals/od-tape.png) 0 0/100% 100% no-repeat;
+  transform:translate(var(--tx,0px),var(--ty,0px)) rotate(var(--tilt,0deg));transform-origin:30% 60%}
+.decals .sec>h3:before{display:none}
+.decals .bar{--y0:18.2px;--dy:20px;--bh:216px;--bw:24px}
+.decals .bar .barrel{border:none;border-radius:0;background:none;overflow:visible}
+.decals .bar .barrel:after{content:"";position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;
+  background:url(decals/od-syringe.png) 0 0/100% 100% no-repeat}
+.decals .bar .tick{display:none}
+.decals .bar .tn{left:auto;right:4px;z-index:3;color:#56706a}
+.decals .bar .fill{left:3.2px;right:3.2px;opacity:.85}
+.decals .bar .plunger{left:0;width:24px;height:9px;border-radius:0;box-shadow:none;z-index:1;background:url(decals/od-plunger.png) 0 0/100% 100% no-repeat}
+.decals .knob .gface{display:block;position:absolute;left:0;top:0;width:var(--ks);height:var(--ks);filter:drop-shadow(0 2px 2px #0004)}
+.decals .knob .gnd{display:block;position:absolute;left:calc(var(--ks) * .077);top:calc(var(--ks) * .077);width:calc(var(--ks) * .846);height:calc(var(--ks) * .846);pointer-events:none}
+.decals .knob .face,.decals .knob .nd,.decals .knob .pivot{display:none}
+.decals .knob .arc{stroke-width:2;opacity:.75}
+.decals .ftab{box-shadow:none;filter:drop-shadow(0 3px 2px #0005)}
+.decals .ftab.on{filter:drop-shadow(0 1px 1px #0005)}
+.decals .ftab.c0{background:url(decals/od-tab-cream.png) 0 0/100% 100% no-repeat}
+.decals .ftab.c1{background:url(decals/od-tab-red.png) 0 0/100% 100% no-repeat}
+.decals .ftab.c2{background:url(decals/od-tab-beige.png) 0 0/100% 100% no-repeat}
+.decals .ftab.c3{background:url(decals/od-tab-black.png) 0 0/100% 100% no-repeat}
+.decals .stop .kn{border:none;border-radius:50%;padding:6px;background:url(decals/od-stop.png) 0 0/100% 100% no-repeat;box-shadow:0 3px 4px #0005}
+.decals .stop.reed .kn{background-image:url(decals/od-stop-reed.png)}
+.decals .stop.on .kn{box-shadow:0 7px 9px #0006,0 0 0 2px var(--blood)}
+.decals #mon{border:none;border-radius:8px;box-shadow:inset 0 0 18px #000,0 2px 6px #0005}
+.decals .monframe{display:block;position:absolute;left:0;top:0;width:300px;height:150px;pointer-events:none}
+.decals .splat{display:block;position:absolute;pointer-events:none;opacity:.9;z-index:5}
+</style>
+</head>
+<body>
+<div id="deck">
+  <div id="hdr">
+    <div id="logo"><span class="cross"></span>ORGAN DONOR<small>TONEWHEEL  ·  TRANSISTOR  ·  PIPE  ·  ALL ORGANS ACCEPTED</small>
+      <span class="drop d1"></span><span class="drop d2"></span><span class="drop d3"></span></div>
+    <div id="organs"></div>
+    <div id="chart">
+      <div class="hbtn" id="prev">◀</div>
+      <div id="lcd"><div class="g" id="lcdg">PATIENT</div><div id="lcdn">-</div></div>
+      <div class="hbtn" id="next">▶</div>
+      <div class="hbtn" id="save">SAVE</div>
+      <div class="hbtn red" id="panic">PANIC</div>
+      <div id="bwfx" data-bwfx-open title="Brokild World FX"></div>
+    </div>
+  </div>
+
+  <div class="tray" id="t0"></div>
+  <div class="tray" id="t1"></div>
+  <div class="tray" id="t2"></div>
+  <div class="tray" id="t3"></div>
+
+  <div id="chain"></div>
+
+  <div id="kbd">
+    <div id="kbside">
+      <div>PLAY ON</div><div class="seg" id="kbch"><div data-c="1" class="on">UPPER</div><div data-c="2">LOWER</div><div data-c="3">PEDAL</div></div>
+      <div style="margin-top:4px">KEYS  Z-M / Q-U  ·  SPACE = LESLIE</div>
+      <div id="buildid" style="color:#5f7c74;margin-top:auto">BROKILD · BUILD -</div>
+    </div>
+    <div id="keys"></div>
+  </div>
+</div>
+<div id="veil"><div id="dlg"></div></div>
+
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const NB = (() => {
+  const send = m => { try { window.__JUCE__.backend.emitEvent("od", m); } catch (e) {} };
+  return { send, on (n, f) { try { window.__JUCE__.backend.addEventListener(n, f); } catch (e) {} } };
+})();
+const K = { LIN:0, CHOICE:1, HZ:2, DB:3, PCT:4, SEC:5, INT:6, BIPOL:7, BAR:8 };
+const S = { byId: {}, v: {}, ui: {}, factory: [], user: [], prog: 0, organ: 0, scope: null, placed: new Set(), els: {}, reached: 0 };
+/* every control's element(s), so a control that cannot be heard right now can be greyed (gate() below) */
+function reg (id, d) { (S.els[id] = S.els[id] || []).push(d); }
+//  the decals: on once their pictures have loaded. SY is the syringe's geometry in px, the same numbers as the CSS
+//  variables --y0/--dy/--bh of .bar: drawn barrel (y0, dy, h), where the fill starts (ftop), the plunger's height (ph).
+const DEC = { on: false };
+const SY = { y0: 6, dy: 23, h: 200, ftop: 0, ph: 10 };
+
+/* ------------------------------------------------------------------------------------------------ MIDI learn (shared) */
+var MLUI = (function () {
+  var B = null, MAP = {}, LEARNING = "", ITEMS = [], grabbed = null;
+  function paint() { ITEMS.forEach(function (it) { it.el.classList.toggle("ml-learning", it.id === LEARNING);
+      if (MAP[it.id] !== undefined) { it.el.setAttribute("data-cc", "CC " + MAP[it.id]); if (getComputedStyle(it.el).position === "static") it.el.style.position = "relative"; } else it.el.removeAttribute("data-cc"); }); }
+  function release() { if (grabbed) { B.send({ k: "g", id: grabbed, on: false }); grabbed = null; } }
+  function menu(id, label, e) {
+    var old = document.getElementById("ml-menu"); if (old) old.remove();
+    var m = document.createElement("div"); m.id = "ml-menu";
+    m.style.cssText = "position:fixed;z-index:99999;background:#1b1b1e;border:1px solid #666;border-radius:4px;padding:3px;font:700 10px Arial,sans-serif;letter-spacing:1px;color:#e9e7df;box-shadow:0 4px 14px #000a;left:" + e.clientX + "px;top:" + e.clientY + "px";
+    function item(t, f) { var b = document.createElement("div"); b.textContent = t; b.style.cssText = "padding:6px 12px;cursor:pointer;white-space:nowrap";
+      b.onpointerenter = function () { b.style.background = "#35353a"; }; b.onpointerleave = function () { b.style.background = ""; }; b.onclick = function () { m.remove(); f(); }; m.appendChild(b); }
+    var cc = MAP[id];
+    item(LEARNING === id ? "CANCEL MIDI LEARN" : "MIDI LEARN" + (cc !== undefined ? "  (now CC " + cc + ")" : ""), function () { B.send({ k: "learn", id: id, on: LEARNING !== id }); });
+    if (cc !== undefined) item("CLEAR MIDI CC " + cc, function () { B.send({ k: "unlearn", id: id }); });
+    document.body.appendChild(m);
+    setTimeout(function () { document.addEventListener("pointerdown", function c(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener("pointerdown", c, true); } }, true); }, 0);
+  }
+  return {
+    init: function (bridge) { B = bridge; var st = document.createElement("style");
+      st.textContent = ".ml-learning{outline:2px solid #ff9f1c !important;outline-offset:1px;animation:mlp 1s infinite}[data-cc]::after{content:attr(data-cc);position:absolute;right:-2px;top:-5px;font:700 8px Arial,sans-serif;color:#ff9f1c;pointer-events:none;text-shadow:0 0 3px #000}@keyframes mlp{50%{outline-color:transparent}}";
+      document.head.appendChild(st);
+      B.on("ccmap", function (d) { MAP = (d && d.map) || {}; LEARNING = (d && d.learn) || ""; paint(); });
+      addEventListener("pointerup", release, true); addEventListener("pointercancel", release, true); },
+    attach: function (el, id, label) { if (!el || !B) return; ITEMS.push({ el: el, id: id });
+      el.addEventListener("contextmenu", function (e) { e.preventDefault(); e.stopPropagation(); menu(id, label, e); });
+      el.addEventListener("pointerdown", function (e) { if (e.button !== 0) return; release(); grabbed = id; B.send({ k: "g", id: id, on: true }); }, true); paint(); }
+  };
+})();
+MLUI.init({ send: m => NB.send(m), on: (n, f) => NB.on(n, f) });
+
+/* ------------------------------------------------------------------------------------------------ values */
+function choices (p) { return (p.choices || "OFF|ON").split("|"); }
+function fmt (p, v) {
+  switch (p.kind) {
+    case K.PCT: return Math.round(v * 100) + "%";
+    case K.DB: return (v > 0 ? "+" : "") + v.toFixed(1) + " dB";
+    case K.HZ: return v.toFixed(2) + " Hz";
+    case K.BIPOL: return (v > 0 ? "+" : "") + Math.round(v * 100) + "%";
+    case K.INT: case K.BAR: return String(Math.round(v));
+    case K.CHOICE: return choices(p)[Math.round(v)] || "";
+    default: return v.toFixed(2);
+  }
+}
+function set (id, v, send) {
+  const p = S.byId[id]; if (!p) return;
+  v = Math.min(p.hi, Math.max(p.lo, v));
+  if (p.kind === K.CHOICE || p.kind === K.INT || p.kind === K.BAR) v = Math.round(v);
+  S.v[id] = v;
+  for (const f of (S.ui[id] || [])) f(v);
+  if (send) NB.send({ k: "p", id, v });
+  if (id === "organ") showOrgan(v);
+  gate();
+}
+/* Grey out what cannot be heard right now (owner, 2026-12-12: "greying out anything that for the moment is not active
+   or can affect the sound"). A control stays usable (it can be set ahead); its tooltip says what wakes it up. The
+   lower and pedal manuals are reached by SPLIT or by MIDI channels 2 and 3 (S.reached: what the engine has played). */
+function gate () {
+  if (!S.byId.organ) return;
+  const v = id => S.v[id] ?? 0, org = Math.round(v("organ")), split = Math.round(v("split"));
+  const lower = split === 1 || (S.reached & 2) !== 0, pedal = split === 2 || (S.reached & 4) !== 0;
+  const LO = "The lower manual: not played yet. Set SPLIT to LOWER (keys below SPLIT KEY), or send MIDI channel 2.";
+  const PD = "The pedals: not played yet. Set SPLIT to PEDAL (keys below SPLIT KEY), or send MIDI channel 3.";
+  const why = {};
+  const off = (ids, text) => ids.forEach(id => { if (!(id in why)) why[id] = text; });
+  if (!lower) off(["l1","l2","l3","l4","l5","l6","l7","l8","l9","vib_lo","c_lower"], LO);
+  if (!pedal) off(["p16","p8","c_pedal","pp_cp_gt_pd","pp_cp_sw_pd"], PD);
+  if (split === 0) off(["split_key"], "Acts when SPLIT is LOWER or PEDAL.");
+  if (v("perc") < 0.5) off(["perc_vol","perc_dec","perc_harm"], "Acts when PERCUSSION is on.");
+  if (v("vib_up") < 0.5 && (v("vib_lo") < 0.5 || !lower)) off(["vib_mode"], "Acts when the scanner vibrato is on for a manual that is played (UPPER, or LOWER).");
+  if (v("ff_vib") < 0.5) off(["ff_vib_rate"], "Acts when FARFISA VIBRATO is LIGHT or HEAVY.");
+  if (v("leslie") < 0.5) off(["leslie_speed","leslie_wheel","leslie_bal","leslie_mics"], "Acts when the LESLIE is on.");
+  if (v("spring") <= 0) off(["spring_dwell","spring_tone"], "Acts when the SPRING REVERB mix is above 0.");
+  if (org === 3) {
+    off(["bend_range"], "A pipe organ does not bend: BEND acts on the tonewheel, Farfisa and Vox.");
+    const coupled = v("pp_cp_sw_gt") > 0.5 || (v("pp_cp_sw_pd") > 0.5 && pedal);
+    const swell = Object.keys(S.byId).filter(id => /^pp_sw_/.test(id)).concat(["pp_swellbox"]);
+    if (!lower && !coupled) off(swell, "The Swell is the lower manual: not played yet. Couple it with SWELL TO GREAT, set SPLIT to LOWER, or send MIDI channel 2.");
+    if (!pedal) off(Object.keys(S.byId).filter(id => /^pp_pd_/.test(id)), PD);
+    if (v("pp_sw_trem") < 0.5 && v("pp_gt_trem") < 0.5) off(["pp_trem_rate","pp_trem_depth"], "Acts when a TREMULANT is on.");
+  }
+  for (const id in S.els) for (const d of S.els[id]) {
+    const g = id in why;
+    if (g !== d.classList.contains("gated")) d.classList.toggle("gated", g);
+    if (g) { d.title = why[id]; d.dataset.gtitle = "1"; } else if (d.dataset.gtitle) { d.title = ""; delete d.dataset.gtitle; }
+  }
+}
+function bind (id, f) { (S.ui[id] = S.ui[id] || []).push(f); f(S.v[id]); }
+function drag (elm, id, perPx, step) {
+  elm.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); elm.setPointerCapture(e.pointerId);
+    const y0 = e.clientY, v0 = S.v[id];
+    const mv = ev => { const p = S.byId[id]; const d = (y0 - ev.clientY) * perPx * (ev.shiftKey ? 0.2 : 1) * (p.hi - p.lo); set(id, v0 + d, true); };
+    const up = () => { elm.removeEventListener("pointermove", mv); elm.removeEventListener("pointerup", up); };
+    elm.addEventListener("pointermove", mv); elm.addEventListener("pointerup", up);
+  });
+  elm.addEventListener("dblclick", () => set(id, S.byId[id].def, true));
+  elm.addEventListener("wheel", e => { e.preventDefault(); const p = S.byId[id]; set(id, S.v[id] + (e.deltaY < 0 ? 1 : -1) * (step || (p.hi - p.lo) / 50), true); }, { passive: false });
+}
+
+/* ------------------------------------------------------------------------------------------------ controls */
+function knob (id, label) {
+  const p = S.byId[id]; if (!p) return document.createElement("div"); S.placed.add(id);
+  const d = document.createElement("div"); d.className = "knob";
+  d.innerHTML = `<div class="dial"><img class="gface" src="decals/od-gauge.png" alt="">
+    <svg viewBox="-30 -30 60 60"><circle class="face" r="25" fill="#eef3f1" stroke="#9aa9a6" stroke-width="1.5"/>
+    <circle class="face" r="19" fill="url(#gk)" stroke="#6f807c"/><path class="arc" fill="none" stroke="#a8242a" stroke-width="3" stroke-linecap="round"/>
+    <line class="nd" x1="0" y1="0" x2="0" y2="-17" stroke="#16211f" stroke-width="2.4" stroke-linecap="round"/><circle class="pivot" r="3" fill="#16211f"/></svg>
+    <img class="gnd" src="decals/od-needle.png" alt=""></div>
+    <div class="vv"></div><div class="lbl">${label || p.name}</div>`;
+  const arc = d.querySelector(".arc"), nd = d.querySelector(".nd"), vv = d.querySelector(".vv"), gnd = d.querySelector(".gnd");
+  bind(id, v => {
+    const u = (v - p.lo) / (p.hi - p.lo), a = -135 + 270 * u;
+    nd.setAttribute("transform", `rotate(${a})`);
+    gnd.style.transform = `rotate(${a}deg)`;
+    //  on the gauge decal the value arc runs just inside its tick ring
+    const a0 = (-135 - 90) * Math.PI / 180, a1 = (a - 90) * Math.PI / 180, r = DEC.on ? 18 : 22.5;
+    const big = (a + 135) > 180 ? 1 : 0;
+    arc.setAttribute("d", u < 0.004 ? "" : `M ${r * Math.cos(a0)} ${r * Math.sin(a0)} A ${r} ${r} 0 ${big} 1 ${r * Math.cos(a1)} ${r * Math.sin(a1)}`);
+    vv.textContent = fmt(p, v);
+  });
+  drag(d, id, 1 / 160, p.kind === K.INT ? 1 : null);
+  MLUI.attach(d, id, label || p.name); reg(id, d);
+  return d;
+}
+function selector (id, label) {
+  const p = S.byId[id]; if (!p) return document.createElement("div"); S.placed.add(id);
+  const d = document.createElement("div"); d.className = "sw";
+  const seg = document.createElement("div"); seg.className = "seg";
+  choices(p).forEach((c, i) => { const b = document.createElement("div"); b.textContent = c; b.onclick = () => set(id, i, true); seg.appendChild(b); });
+  d.appendChild(seg);
+  const l = document.createElement("div"); l.className = "lbl"; l.textContent = label || p.name; d.appendChild(l);
+  bind(id, v => [...seg.children].forEach((b, i) => b.classList.toggle("on", i === Math.round(v))));
+  MLUI.attach(d, id, label || p.name); reg(id, d);
+  return d;
+}
+function toggle (id, label) {
+  const p = S.byId[id]; if (!p) return document.createElement("div"); S.placed.add(id);
+  const d = document.createElement("div"); d.className = "sw";
+  const t = document.createElement("div"); t.className = "toggle"; t.onclick = () => set(id, S.v[id] > 0.5 ? 0 : 1, true);
+  d.appendChild(t);
+  const l = document.createElement("div"); l.className = "lbl"; l.textContent = label || p.name; d.appendChild(l);
+  bind(id, v => t.classList.toggle("on", v > 0.5));
+  MLUI.attach(d, id, label || p.name); reg(id, d);
+  return d;
+}
+const BAR_COL = ["f-brown", "f-brown", "f-white", "f-white", "f-black", "f-white", "f-black", "f-black", "f-white"];
+function syringe (id, cap, col) {
+  const p = S.byId[id]; if (!p) return document.createElement("div"); S.placed.add(id);
+  const d = document.createElement("div"); d.className = "bar " + (col || "f-white");
+  //  the marks sit where the CSS (--y0, --dy) puts them, the same numbers as SY, which also places the fill and the plunger
+  let ticks = ""; for (let i = 0; i <= 8; ++i) { const y = `calc(var(--y0) + var(--dy) * ${i})`; ticks += `<div class="tick ${i % 2 ? "" : "big"}" style="top:${y}"></div>${i ? `<div class="tn" style="top:${y}">${i}</div>` : ""}`; }
+  d.innerHTML = `<div class="cap">${cap}</div><div class="barrel">${ticks}<div class="fill"></div><div class="plunger"></div></div><div class="val"></div>`;
+  const fill = d.querySelector(".fill"), pl = d.querySelector(".plunger"), val = d.querySelector(".val");
+  bind(id, v => { const y = SY.y0 + v * SY.dy; fill.style.top = SY.ftop + "px"; fill.style.height = (y - SY.ftop) + "px"; pl.style.top = (y - SY.ph / 2) + "px"; val.textContent = Math.round(v); });
+  const barrel = d.querySelector(".barrel");
+  //  the plunger goes where you put it: click or drag on the barrel
+  const at = ev => { const r = barrel.getBoundingClientRect(); const sc = r.height / SY.h; set(id, Math.round(((ev.clientY - r.top) / sc - SY.y0) / SY.dy), true); };
+  barrel.addEventListener("pointerdown", e => { if (e.button !== 0) return; barrel.setPointerCapture(e.pointerId); at(e);
+    const mv = ev => at(ev), up = () => { barrel.removeEventListener("pointermove", mv); barrel.removeEventListener("pointerup", up); };
+    barrel.addEventListener("pointermove", mv); barrel.addEventListener("pointerup", up); });
+  d.addEventListener("wheel", e => { e.preventDefault(); set(id, S.v[id] + (e.deltaY < 0 ? -1 : 1), true); }, { passive: false });
+  d.addEventListener("dblclick", () => set(id, 0, true));
+  MLUI.attach(d, id, p.name); reg(id, d);
+  return d;
+}
+function ftab (id, i) {
+  const p = S.byId[id]; if (!p) return document.createElement("div"); S.placed.add(id);
+  const d = document.createElement("div"); d.className = "ftab c" + [0, 1, 0, 2, 3, 1, 0, 1, 2][i];
+  d.style.position = "relative";
+  d.innerHTML = `<span class="led"></span>${p.name.replace(" ", "<br>")}`;
+  d.onclick = () => set(id, S.v[id] > 0.5 ? 0 : 1, true);
+  bind(id, v => d.classList.toggle("on", v > 0.5));
+  MLUI.attach(d, id, p.name); reg(id, d);
+  return d;
+}
+function stop (id) {
+  const p = S.byId[id]; if (!p) return document.createElement("div"); S.placed.add(id);
+  const d = document.createElement("div"); d.className = "stop" + (/TRUMPET|OBOE|POSAUNE|TROMPETTE/.test(p.name) ? " reed" : "");
+  const m = p.name.match(/^(GT|SW|PED)\s+(.*?)\s*([0-9][0-9 \/]*|I+V?|III|IV)?$/);
+  const nm = m ? m[2] : p.name, ft = m && m[3] ? m[3] : "";
+  //  a long name gets smaller type rather than a break in the middle of the word
+  const longest = Math.max(...nm.split(" ").map(w => w.length));
+  const fs = longest > 9 ? 5.3 : longest > 8 ? 5.8 : longest > 7 ? 6.2 : 6.6;
+  d.innerHTML = `<div class="kn" style="font-size:${fs}px">${nm}</div><div class="ft">${ft}</div>`;
+  d.onclick = () => set(id, S.v[id] > 0.5 ? 0 : 1, true);
+  bind(id, v => d.classList.toggle("on", v > 0.5));
+  MLUI.attach(d, id, p.name); reg(id, d);
+  return d;
+}
+//  a drop of blood on the tray: decoration only, placed where no control is, and shown only with the decals
+function splat (parent, n, x, y, size, turn) {
+  const s = document.createElement("img"); s.className = "splat"; s.alt = ""; s.src = `decals/od-splatter-${n}.png`;
+  Object.assign(s.style, { left: x + "px", top: y + "px", width: size + "px", height: size + "px", transform: `rotate(${turn || 0}deg)` });
+  parent.appendChild(s);
+}
+//  the dials of a section, at this size (px): the panels have room for more than the 52 px they started with
+function ks (r, px) { r.parentNode.style.setProperty ("--ks", px + "px"); return r; }
+function sec (parent, title, x, y, w, h) {
+  const s = document.createElement("div"); s.className = "sec";
+  if (x != null) Object.assign(s.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+  s.innerHTML = `<h3>${title}</h3>`;
+  //  the tape was stuck on by hand: each strip a little askew, the same way every time (from its title); a few straight
+  let seed = 2166136261; for (const ch of title) seed = Math.imul (seed ^ ch.charCodeAt (0), 16777619);
+  const u = k => ((seed >>> k) & 255) / 255;
+  const h3 = s.firstChild;
+  h3.style.setProperty ("--tilt", (u (0) < 0.25 ? 0 : (u (8) - 0.5) * 5).toFixed (2) + "deg");
+  h3.style.setProperty ("--tx", Math.round ((u (16) - 0.5) * 8) + "px");
+  h3.style.setProperty ("--ty", Math.round ((u (24) - 0.5) * 3) + "px");
+  const r = document.createElement("div"); r.className = "row"; s.appendChild(r);
+  parent.appendChild(s);
+  return r;
+}
+function auto (id) {   // the right control for a parameter's kind
+  const p = S.byId[id]; if (!p) return document.createElement("div");
+  if (p.kind === K.BAR) return syringe(id, p.name.replace(/^(UPPER|LOWER|PEDAL|VOX) /, ""), "f-white");
+  if (p.kind === K.CHOICE) return choices(p).length === 2 && /^OFF\|ON$/.test(p.choices) ? toggle(id) : selector(id);
+  return knob(id);
+}
+
+/* ------------------------------------------------------------------------------------------------ the trays */
+function buildTrays () {
+  // TONEWHEEL
+  const t0 = el("t0"); t0.innerHTML = "";
+  let r = sec(t0, "UPPER MANUAL  ·  DRAWBARS", 0, 0, 350, 290); r.className = "bars";
+  const FT = ["16'", "5⅓'", "8'", "4'", "2⅔'", "2'", "1⅗'", "1⅓'", "1'"];
+  for (let b = 0; b < 9; ++b) r.appendChild(syringe("u" + (b + 1), FT[b], BAR_COL[b]));
+  r = sec(t0, "LOWER MANUAL  ·  DRAWBARS", 362, 0, 350, 290); r.className = "bars";
+  for (let b = 0; b < 9; ++b) r.appendChild(syringe("l" + (b + 1), FT[b], BAR_COL[b]));
+  r = sec(t0, "PEDAL", 724, 0, 96, 290); r.className = "bars";
+  r.appendChild(syringe("p16", "16'", "f-brown")); r.appendChild(syringe("p8", "8'", "f-brown"));
+  r = sec(t0, "PERCUSSION  ·  UPPER", 832, 0, 476, 112);
+  r.appendChild(toggle("perc", "PERCUSSION")); r.appendChild(selector("perc_vol", "VOLUME")); r.appendChild(selector("perc_dec", "DECAY")); r.appendChild(selector("perc_harm", "HARMONIC"));
+  r = sec(t0, "VIBRATO SCANNER", 832, 122, 476, 168);
+  r.appendChild(selector("vib_mode", "V1 · V2 · V3 · C1 · C2 · C3")); r.appendChild(toggle("vib_up", "UPPER")); r.appendChild(toggle("vib_lo", "LOWER"));
+  const sc = document.createElement("canvas"); sc.id = "scancv"; sc.width = 440; sc.height = 50; sc.style.cssText = "width:440px;height:50px;margin-top:4px"; r.appendChild(sc);
+  r = ks (sec(t0, "THE GENERATOR  ·  CONTACTS · LEAKAGE · WEAR", 0, 302, 520, 150), 76);
+  r.appendChild(knob("click", "KEY CLICK")); r.appendChild(knob("leak", "LEAKAGE")); r.appendChild(knob("age", "AGE"));
+  r = ks (sec(t0, "KEYBOARDS", 532, 302, 776, 150), 76);
+  r.appendChild(selector("split", "SPLIT")); r.appendChild(knob("split_key", "SPLIT KEY")); r.appendChild(knob("transpose", "TRANSPOSE")); r.appendChild(knob("bend_range", "BEND"));
+  splat(t0, 4, 390, 380, 70, 0); splat(t0, 1, 1230, 395, 34, 30);
+
+  // FARFISA
+  const t1 = el("t1"); t1.innerHTML = "";
+  r = sec(t1, "VOICE TABS", 0, 0, 640, 150); r.className = "tabs";
+  for (let t = 0; t < 9; ++t) r.appendChild(ftab("ff_t" + t, t));
+  r = ks (sec(t1, "BALANCE  ·  VIBRATO", 652, 0, 656, 150), 76);
+  r.appendChild(knob("ff_bright", "MELLOW ↔ BRIGHT")); r.appendChild(selector("ff_vib", "VIBRATO")); r.appendChild(knob("ff_vib_rate", "VIBRATO SPEED"));
+  r = ks (sec(t1, "LOWER  ·  PEDAL  ·  KEYING", 0, 162, 640, 150), 76);
+  r.appendChild(knob("c_lower", "LOWER FLUTE")); r.appendChild(knob("c_pedal", "PEDAL BASS")); r.appendChild(knob("keypop", "KEY POP"));
+  r = ks (sec(t1, "KEYBOARDS", 652, 162, 656, 150), 76);
+  ["split", "split_key", "transpose", "bend_range"].forEach(id => r.appendChild(S.byId[id].kind === K.CHOICE ? selector(id) : knob(id)));
+  splat(t1, 2, 1210, 60, 52, -20);
+
+  // VOX
+  const t2 = el("t2"); t2.innerHTML = "";
+  r = sec(t2, "DRAWBARS  ·  FOOTAGE", 0, 0, 220, 290); r.className = "bars";
+  [["vx_16", "16'"], ["vx_8", "8'"], ["vx_4", "4'"], ["vx_iv", "IV"]].forEach(([id, c]) => r.appendChild(syringe(id, c, "f-black")));
+  r = sec(t2, "TONE", 232, 0, 120, 290); r.className = "bars";
+  r.appendChild(syringe("vx_sine", "∿", "f-white")); r.appendChild(syringe("vx_square", "⊓", "f-red"));
+  r = ks (sec(t2, "VIBRATO  ·  KEYING", 364, 0, 300, 290), 76);
+  r.appendChild(toggle("vx_vib", "VIBRATO")); r.appendChild(knob("keypop", "KEY POP")); r.appendChild(knob("c_lower", "LOWER FLUTE")); r.appendChild(knob("c_pedal", "PEDAL BASS"));
+  r = ks (sec(t2, "KEYBOARDS", 676, 0, 632, 150), 76);
+  ["split", "split_key", "transpose", "bend_range"].forEach(id => r.appendChild(S.byId[id].kind === K.CHOICE ? selector(id) : knob(id)));
+  splat(t2, 3, 860, 250, 90, -8); splat(t2, 5, 1190, 190, 44, 0);
+
+  // PIPES - from the table: every pp_ stop is a drawknob, every other pp_ parameter a dial or a selector
+  const t3 = el("t3"); t3.innerHTML = "";
+  const pp = Object.keys(S.byId).filter(id => id.startsWith("pp_"));
+  const isStop = id => S.byId[id].kind === K.CHOICE && S.byId[id].choices === "OFF|ON";
+  const div = { gt: [], sw: [], pd: [], cp: [], other: [] };
+  for (const id of pp) {
+    if (isStop(id)) { const k = id.split("_")[1]; (div[k] || div.other).push(id); }
+    else div.other.push(id);
+  }
+  //  the tremulants live with the couplers, whatever division their id names
+  const trem = id => /trem/.test(id);
+  for (const k of ["gt", "sw", "pd"]) { const t = div[k].filter(trem); div[k] = div[k].filter(id => !trem(id)); div.cp = div.cp.concat(t); }
+  const DIVS = [["GREAT", div.gt, 0, 0, 640, 200], ["SWELL", div.sw, 652, 0, 656, 200], ["PEDAL", div.pd, 0, 210, 300, 244], ["COUPLERS · TREMULANTS", div.cp.concat(div.other.filter(isStop)), 312, 210, 230, 244]];
+  for (const [name, ids, x, y, w, h] of DIVS) { if (!ids.length) continue; r = sec(t3, name, x, y, w, h); r.className = "stops"; ids.forEach(id => r.appendChild(stop(id))); }
+  const rest = div.other.filter(id => !isStop(id));
+  if (rest.length)
+  {
+    //  two columns: the dials, and the choosers (temperament, building) stacked beside them
+    r = ks (sec(t3, "WIND · VOICING · THE BUILDING", 554, 210, 754, 244), 68);
+    r.style.flexWrap = "nowrap"; r.style.alignItems = "flex-start";
+    const dials = document.createElement("div"); dials.className = "row"; dials.style.width = "420px"; dials.style.rowGap = "4px"; dials.style.columnGap = "4px";
+    const sels = document.createElement("div"); sels.style.cssText = "display:flex;flex-direction:row;gap:14px;margin:4px 0 0 12px;align-items:flex-start";
+    rest.forEach(id => { const c = auto(id); if (S.byId[id].kind === K.CHOICE) { const g = c.querySelector(".seg"); if (g) g.classList.add("vert"); sels.appendChild(c); } else dials.appendChild(c); });
+    r.appendChild(dials); r.appendChild(sels);
+  }
+  if (!pp.length) t3.innerHTML = '<div style="padding:40px;font:700 14px Segoe UI;color:#6a7c78">The pipe organ is still in surgery.</div>';
+}
+
+function buildChain () {
+  const c = el("chain"); c.innerHTML = "";
+  const mon = document.createElement("div"); mon.id = "mon"; mon.innerHTML = '<canvas id="moncv" width="300" height="150"></canvas><img class="monframe" src="decals/od-monitor.png" alt="">';
+  c.appendChild(mon);
+  let r = ks (sec(c, "LESLIE 122  ·  ROTOR CABINET"), 66); r.parentNode.style.width = "306px";
+  const col = document.createElement("div"); col.className = "lescol";
+  const two = document.createElement("div"); two.className = "lestwo";
+  two.appendChild(toggle("leslie", "LESLIE")); two.appendChild(toggle("leslie_wheel", "MOD WHEEL"));
+  col.appendChild(two); col.appendChild(selector("leslie_speed", "SPEED")); r.appendChild(col);
+  r.appendChild(knob("leslie_bal", "DRUM ↔ HORN")); r.appendChild(knob("leslie_mics", "MIC SPREAD"));
+  r = ks (sec(c, "PREAMP  ·  OUTPUT"), 66); r.parentNode.style.flex = "1";
+  r.appendChild(knob("drive", "DRIVE")); r.appendChild(knob("tone", "TONE")); r.appendChild(knob("swell", "EXPRESSION")); r.appendChild(knob("volume", "VOLUME")); r.appendChild(knob("trim", "PATCH LEVEL"));
+  r = ks (sec(c, "SPRING REVERB"), 66); r.parentNode.style.width = "266px";
+  r.appendChild(knob("spring", "MIX")); r.appendChild(knob("spring_dwell", "DWELL")); r.appendChild(knob("spring_tone", "TONE"));
+}
+
+/* anything the layout did not place still gets a control: a parameter can never be invisible */
+function buildOrphans () {
+  const orphans = Object.keys(S.byId).filter(id => !S.placed.has(id) && id !== "organ");
+  if (!orphans.length) return;
+  const t = el("t" + 3);
+  const r = sec(t, "MORE", 1144, 0, 164, 222);
+  orphans.forEach(id => r.appendChild(auto(id)));
+}
+
+function buildOrganTabs () {
+  const o = el("organs"); o.innerHTML = "";
+  choices(S.byId.organ).forEach((n, i) => { const b = document.createElement("div"); b.className = "otab"; b.textContent = n; b.onclick = () => set("organ", i, true); o.appendChild(b); });
+  bind("organ", v => [...o.children].forEach((b, i) => b.classList.toggle("on", i === Math.round(v))));
+}
+function showOrgan (v) {
+  setTimeout(gate, 0);
+  S.organ = Math.round(v);
+  for (let i = 0; i < 4; ++i) el("t" + i).classList.toggle("on", i === S.organ);
+  el("chain").style.opacity = S.organ === 3 ? 0.4 : 1;   // PIPES has no preamp and no Leslie
+  el("chain").title = S.organ === 3 ? "The pipe organ has no preamp and no Leslie: only VOLUME acts on it" : "";
+}
+
+/* ------------------------------------------------------------------------------------------------ the monitor */
+const HIST = [];
+function drawMonitor () {
+  const cv = el("moncv"); if (!cv) return;
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, o = S.scope || { horn: 0, drum: 0, hornHz: 0, drumHz: 0, peak: 0 };
+  g.clearRect(0, 0, W, H);
+  // grid
+  g.strokeStyle = "#0f3a2d"; g.lineWidth = 1;
+  for (let x = 0; x < W; x += 15) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y < H; y += 15) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  // the rotors from above: drum (large) and horn (the double horn)
+  const rot = (cx, cy, r, a, horn) => {
+    g.strokeStyle = "#36e0a488"; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = "#36e0a4"; g.lineWidth = horn ? 3 : 2;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); g.stroke();
+    if (horn) { g.globalAlpha = 0.35; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - r * Math.cos(a), cy - r * Math.sin(a)); g.stroke(); g.globalAlpha = 1; }
+    g.lineWidth = 1;
+  };
+  rot(60, 52, 32, o.horn, true); rot(60, 112, 24, o.drum, false);
+  g.fillStyle = "#36e0a4"; g.font = "700 9px Consolas";
+  g.fillText("HORN", 104, 30); g.fillText("DRUM", 104, 102);
+  g.font = "700 22px Consolas"; g.fillText(Math.round(o.hornHz * 60), 104, 56); g.fillText(Math.round(o.drumHz * 60), 104, 128);
+  g.font = "700 8px Consolas"; g.fillStyle = "#5fae92"; g.fillText("RPM", 160, 56); g.fillText("RPM", 160, 128);
+  // the pulse: the output level as a trace (kept inside the monitor frame's 12 px housing)
+  HIST.push(o.peak || 0); while (HIST.length > 60) HIST.shift();
+  g.strokeStyle = "#ffb347"; g.beginPath();
+  HIST.forEach((p, i) => { const x = 190 + i * 1.55, y = 132 - Math.min(1, p) * 104; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+  g.fillStyle = "#ffb347"; g.font = "700 8px Consolas"; g.fillText("OUTPUT", 192, 24);
+}
+function drawScanner () {
+  const cv = el("scancv"); if (!cv) return;
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = "#e9efed"; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9; ++i) { const x = 20 + i * (W - 40) / 8; g.fillStyle = "#8e9a98"; g.fillRect(x - 3, 14, 6, 22); }
+  const pos = S.scope ? S.scope.scan : 0, mode = S.v.vib_mode || 0, depth = [0.33, 0.62, 1, 0.33, 0.62, 1][mode];
+  const x = 20 + (depth > 0 ? pos / depth : 0) * (W - 40);
+  g.fillStyle = "#a8242a"; g.beginPath(); g.arc(x, 25, 7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#506360"; g.font = "700 8px Segoe UI"; g.fillText("THE SCANNER'S ROTOR OVER THE NINE TAPS OF THE DELAY LINE", 20, 47);
+}
+
+/* ------------------------------------------------------------------------------------------------ keyboard */
+function buildKeys () {
+  const k = el("keys"); k.innerHTML = "";
+  const lo = 36, hi = 96, W = k.clientWidth || 1160;
+  const whites = []; for (let n = lo; n <= hi; ++n) if (![1, 3, 6, 8, 10].includes(n % 12)) whites.push(n);
+  const ww = W / whites.length;
+  const keyEl = {};
+  whites.forEach((n, i) => { const d = document.createElement("div"); d.className = "wk"; d.style.left = (i * ww) + "px"; d.style.width = (ww - 1) + "px"; d.dataset.n = n; k.appendChild(d); keyEl[n] = d; });
+  for (let n = lo; n <= hi; ++n) if ([1, 3, 6, 8, 10].includes(n % 12)) {
+    const i = whites.indexOf(n - 1); const d = document.createElement("div"); d.className = "bk";
+    d.style.left = ((i + 1) * ww - ww * 0.3) + "px"; d.style.width = (ww * 0.6) + "px"; d.dataset.n = n; k.appendChild(d); keyEl[n] = d;
+  }
+  S.keyEl = keyEl;
+  let down = null;
+  const press = n => { if (down === n) return; if (down != null) note(down, false); down = n; if (n != null) note(n, true); };
+  k.addEventListener("pointerdown", e => { const t = e.target.closest("[data-n]"); if (!t) return; k.setPointerCapture(e.pointerId); press(+t.dataset.n); });
+  k.addEventListener("pointermove", e => { if (down == null) return; const t = document.elementFromPoint(e.clientX, e.clientY); if (t && t.dataset && t.dataset.n) press(+t.dataset.n); });
+  const end = () => press(null);
+  k.addEventListener("pointerup", end); k.addEventListener("pointercancel", end);
+}
+S.kbch = 1;
+function note (n, on) {
+  NB.send({ k: "n", n, on, ch: S.kbch });
+  if (S.keyEl && S.keyEl[n]) S.keyEl[n].classList.toggle("down", on);
+}
+el("kbch").addEventListener("click", e => { const c = e.target.dataset.c; if (!c) return; S.kbch = +c; [...el("kbch").children].forEach(b => b.classList.toggle("on", b.dataset.c === c)); });
+const QW = "zsxdcvgbhnjmq2w3er5t6y7u";
+const held = new Set();
+let wheelFast = false;
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); if (e.repeat) return; wheelFast = !wheelFast; NB.send({ k: "wheel", fast: wheelFast }); return; }
+  const i = QW.indexOf(e.key.toLowerCase()); if (i < 0 || e.repeat || e.ctrlKey || e.metaKey) return;
+  const n = 48 + i; if (held.has(n)) return; held.add(n); note(n, true);
+});
+addEventListener("keyup", e => { const i = QW.indexOf(e.key.toLowerCase()); if (i < 0) return; const n = 48 + i; if (held.delete(n)) note(n, false); });
+//  a window that loses focus never sees the keyup: let go of every key it holds
+addEventListener("blur", () => { for (const n of held) note(n, false); held.clear(); });
+
+/* ------------------------------------------------------------------------------------------------ patches */
+function showPatch (group, name) { el("lcdg").textContent = group; el("lcdn").textContent = name; }
+function allPatches () {
+  const f = S.factory.map(p => ({ kind: "f", i: p.i, name: p.name, group: p.group }));
+  const u = S.user.slice().sort((a, b) => a.slot - b.slot).map(p => ({ kind: "u", path: p.path, name: p.name, group: "YOURS", slot: p.slot }));
+  return f.concat(u);
+}
+function loadPatch (p) {
+  if (p.kind === "f") { NB.send({ k: "factory", i: p.i }); S.prog = p.i; showPatch(p.group, String(p.i).padStart(2, "0") + "  " + p.name); }
+  else { NB.send({ k: "patchLoad", path: p.path }); showPatch("YOURS", String(p.slot).padStart(3, "0") + "  " + p.name); }
+  S.cur = p;
+}
+function step (d) { const all = allPatches(); if (!all.length) return; let i = S.cur ? all.findIndex(p => p.kind === S.cur.kind && (p.kind === "f" ? p.i === S.cur.i : p.path === S.cur.path)) : -1; i = (i + d + all.length) % all.length; loadPatch(all[i]); }
+el("prev").onclick = () => step(-1); el("next").onclick = () => step(1);
+el("lcd").onclick = () => {
+  const dlg = el("dlg"); dlg.innerHTML = "";
+  let grp = "";
+  for (const p of allPatches()) {
+    if (p.group !== grp) { grp = p.group; const h = document.createElement("h4"); h.textContent = grp; dlg.appendChild(h); }
+    const it = document.createElement("div"); it.className = "it"; it.textContent = (p.kind === "f" ? String(p.i).padStart(2, "0") : String(p.slot).padStart(3, "0")) + "   " + p.name;
+    it.onclick = () => { loadPatch(p); el("veil").classList.remove("on"); }; dlg.appendChild(it);
+  }
+  el("veil").classList.add("on");
+};
+el("save").onclick = () => {
+  const dlg = el("dlg");
+  const used = new Set(S.user.map(u => u.slot)); let free = 64; while (used.has(free) && free < 199) ++free;
+  dlg.innerHTML = `<h4>SAVE THE PATIENT</h4><div style="display:flex;gap:8px;align-items:center;margin:8px 0">
+    NAME <input id="svn" value="${(el("lcdn").textContent || "").replace(/^\d+\s+/, "")}"> SLOT <input id="svs" style="width:60px" value="${free}"></div>
+    <div style="font:600 11px Segoe UI;color:#506360;margin-bottom:8px">Slots 64-199 are yours (the organ's own are numbered from 00). A slot already in use is replaced.</div>
+    <div class="hbtn" id="svok" style="display:inline-block">SAVE</div> <div class="hbtn" id="svx" style="display:inline-block">CANCEL</div>`;
+  el("veil").classList.add("on");
+  el("svok").onclick = () => { const s = +el("svs").value, n = el("svn").value.trim() || "USER";
+    NB.send({ k: "patchSave", name: n, slot: s }); showPatch("YOURS", String(s).padStart(3, "0") + "  " + n); el("veil").classList.remove("on"); };
+  el("svx").onclick = () => el("veil").classList.remove("on");
+};
+el("veil").addEventListener("pointerdown", e => { if (e.target === el("veil")) el("veil").classList.remove("on"); });
+el("panic").onclick = () => NB.send({ k: "panic" });
+
+/* ------------------------------------------------------------------------------------------------ world fx */
+(function () {
+  const s = document.createElement("script"); s.src = "bwfx-rack.js";
+  s.onload = () => { try { BWFX.attach({ send: m => NB.send(Object.assign({ k: "bwfx" }, m)) }); } catch (e) {} };
+  document.head.appendChild(s);
+})();
+
+/* ------------------------------------------------------------------------------------------------ the native side */
+NB.on("initialState", st => {
+  S.byId = {}; S.v = {}; S.ui = {}; S.placed = new Set();
+  for (const p of (st.params || [])) { S.byId[p.id] = p; S.v[p.id] = p.v; }
+  S.factory = st.factory || [];
+  el("buildid").textContent = "BROKILD · BUILD " + (st.build || "-");
+  const fi = S.factory.findIndex(f => f.name === st.patch);
+  if (st.patchSlot >= 0) showPatch("YOURS", String(st.patchSlot).padStart(3, "0") + "  " + st.patch);
+  else if (fi >= 0) { S.prog = fi; S.cur = { kind: "f", i: fi }; showPatch(S.factory[fi].group, String(fi).padStart(2, "0") + "  " + st.patch); }
+  else showPatch("PATIENT", st.patch || "-");
+  buildOrganTabs(); buildTrays(); buildChain(); buildOrphans(); buildKeys();
+  showOrgan(S.v.organ || 0);
+  fit();
+  NB.send({ k: "ready" });
+});
+NB.on("hostParam", o => { for (const id in o) if (id in S.byId) set(id, o[id], false); });
+NB.on("scope", o => { S.scope = o; drawMonitor(); if (S.organ === 0) drawScanner(); if ((o.reached | 0) !== S.reached) { S.reached = o.reached | 0; gate(); } });
+NB.on("patchTree", t => { S.user = Array.isArray(t) ? t : []; });
+NB.on("notice", m => { S.lastNotice = String(m); });
+NB.on("bwfx", st => { try { BWFX.onState(st); } catch (e) {} });
+
+function fit () { const d = el("deck"), s = Math.min(innerWidth / 1360, innerHeight / 860); d.style.transform = `scale(${s})`; }
+addEventListener("resize", fit);
+//  the knob's face, shared
+document.body.insertAdjacentHTML("beforeend", '<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="gk" cx="40%" cy="35%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c8d3d0"/></radialGradient></defs></svg>');
+//  the decals: switch them on once one has loaded, then redraw every control in their geometry. The syringe's glass is
+//  1 : 9 with its nine long marks every 100 px from 91 px, so at 24 x 216 they fall every 20 px from 18.2 px; the
+//  glass inside starts below the flange at 7.6 px.
+(function () {
+  const im = new Image();
+  im.onload = () => {
+    DEC.on = true; Object.assign(SY, { y0: 18.2, dy: 20, h: 216, ftop: 7.6, ph: 9 });
+    document.body.classList.add("decals");
+    for (const id in S.byId) if (id !== "organ") set(id, S.v[id], false);
+  };
+  im.src = "decals/od-ground.png";
+})();
+//  for probes and debugging: the state lives in this closure
+window.__OD = { S, set, showOrgan, drawMonitor, DEC, SY };
+//  a reload the editor never saw must not leave the processor believing an old ack
+NB.send({ k: "hello" });
+</script>
+</body>
+</html>

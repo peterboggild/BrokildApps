@@ -22,7 +22,7 @@
  *   sea.splash(t)                       the moment of the splash (foam, dye)
  * Frame: the capsule at the origin; the sea's own frame is x, y across the water, z up (sea.axes). */
 import * as THREE from 'three';
-import { SKY_GLSL, DISPLAY } from './earth.js?v=43';
+import { SKY_GLSL, DISPLAY } from './earth.js?v=45';
 
 const RE = 6371000, G = 9.81;
 /* the waves: [wavelength m, slope amplitude (a k), direction (radians from the wind)] */

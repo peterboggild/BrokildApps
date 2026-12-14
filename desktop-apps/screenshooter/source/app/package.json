@@ -1,0 +1,8 @@
+{
+  "name": "screenshooter",
+  "productName": "Screenshooter",
+  "version": "1.0.0",
+  "description": "Hotkey, drag a rectangle, paste.",
+  "main": "main.js",
+  "author": "Peter Boggild"
+}

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Screenshooter</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #202124; user-select: none; font: 12px/1 Segoe UI, sans-serif; color: #ddd; }
+  #wrap { position: absolute; left: 0; top: 0; right: 0; bottom: 30px; display: flex; align-items: center; justify-content: center; }
+  #cv { display: block; cursor: default; }
+  body.arrow #cv, body.free #cv { cursor: crosshair; }
+  body.text #cv { cursor: text; }
+  #fontInfo { margin-left: 6px; color: #aaa; display: none; }
+  body.text #fontInfo { display: inline; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 6px; box-sizing: border-box; background: #2b2c2f; border-top: 1px solid #3c3d40; white-space: nowrap; }
+  .b { padding: 4px 7px; border-radius: 3px; cursor: pointer; }
+  .b:hover { background: #3a3b3f; }
+  .b.on { background: #c62828; color: #fff; }
+  kbd { font: inherit; font-weight: 600; color: #fff; }
+  #msg { position: absolute; left: 50%; top: calc(50% - 15px); transform: translate(-50%, -50%); padding: 10px 22px; border-radius: 6px; background: rgba(0,0,0,0.72); color: #fff; font: 600 22px/1 Segoe UI, sans-serif; opacity: 0; transition: opacity .06s; pointer-events: none; }
+  #msg.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<div id="bar">
+  <span class="b" id="tArrow"><kbd>A</kbd> Arrow</span>
+  <span class="b" id="tFree"><kbd>F</kbd> Freehand</span>
+  <span class="b" id="tText"><kbd>T</kbd> Text</span>
+  <span class="b" id="tUndo"><kbd>Ctrl+Z</kbd> Undo</span>
+  <span class="b" id="tCopy"><kbd>Ctrl+C</kbd> Copy</span>
+  <span id="fontInfo"></span>
+</div>
+<div id="msg">Copied</div>
+<script>
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const msg = document.getElementById('msg');
+  let base = null, scale = 1, tool = '', strokes = [], cur = null, msgTimer = 0;
+
+  window.shot.onImage(async (m) => {
+    scale = m.scale || 1;
+    base = new Image();
+    base.src = m.src;
+    try { await base.decode(); } catch (e) {}
+    cv.width = base.naturalWidth; cv.height = base.naturalHeight;
+    fit();
+    redraw();
+    window.shot.editorReady();
+  });
+
+  // Shown at its own size where it fits, scaled down where it does not.
+  function fit() {
+    if (!base) return;
+    const w = cv.width / scale, h = cv.height / scale;
+    const k = Math.min(1, innerWidth / w, (innerHeight - 30) / h);
+    cv.style.width = (w * k) + 'px'; cv.style.height = (h * k) + 'px';
+  }
+  addEventListener('resize', fit);
+
+  function setTool(t) {
+    commitText();
+    tool = tool === t ? '' : t;
+    document.body.className = tool;
+    document.getElementById('tArrow').classList.toggle('on', tool === 'arrow');
+    document.getElementById('tFree').classList.toggle('on', tool === 'free');
+    document.getElementById('tText').classList.toggle('on', tool === 'text');
+    showFont();
+  }
+
+  // Text: white letters with a black contour. Up/Down changes the font,
+  // the mouse wheel the size; both act on the text being written and on the next.
+  const FONTS = [
+    ['Segoe UI', 'bold'], ['Arial Black', ''], ['Impact', ''], ['Comic Sans MS', 'bold'],
+    ['Georgia', 'bold'], ['Consolas', 'bold'], ['Segoe Script', 'bold'], ['Times New Roman', 'bold'],
+  ];
+  let fontIdx = +(localStorage.getItem('fontIdx') || 0) % FONTS.length;
+  let textSize = +(localStorage.getItem('textSize') || 26);   // in screen pixels
+  let caretOn = true;
+  const fontCss = (i, size) => `${FONTS[i][1]} ${size}px "${FONTS[i][0]}"`.trim();
+  function showFont() {
+    document.getElementById('fontInfo').textContent = `Font: ${FONTS[fontIdx][0]}, ${textSize}px  (Up/Down font, wheel size, Esc done)`;
+  }
+  function setFont(d) {
+    fontIdx = (fontIdx + d + FONTS.length) % FONTS.length;
+    localStorage.setItem('fontIdx', fontIdx);
+    if (cur && cur.t === 'text') cur.font = fontIdx;
+    showFont(); redraw();
+  }
+  function setSize(d) {
+    textSize = Math.max(8, Math.min(200, Math.round(textSize * (d > 0 ? 1.12 : 1 / 1.12))));
+    localStorage.setItem('textSize', textSize);
+    if (cur && cur.t === 'text') cur.size = textSize;
+    showFont(); redraw();
+  }
+  function drawText(s, caret) {
+    const size = s.size * scale, lh = size * 1.2;
+    ctx.font = fontCss(s.font, size);
+    ctx.textBaseline = 'top'; ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+    ctx.lineWidth = Math.max(2 * C(), size * 0.16);
+    ctx.strokeStyle = '#000'; ctx.fillStyle = '#fff';
+    s.lines.forEach((l, i) => { ctx.strokeText(l, s.x, s.y + i * lh); });
+    s.lines.forEach((l, i) => { ctx.fillText(l, s.x, s.y + i * lh); });
+    if (caret) {
+      const last = s.lines.length - 1;
+      const x = s.x + ctx.measureText(s.lines[last]).width + size * 0.05, y = s.y + last * lh;
+      ctx.fillStyle = '#000'; ctx.fillRect(x - scale, y - scale, 4 * scale, size + 2 * scale);
+      ctx.fillStyle = '#fff'; ctx.fillRect(x, y, 2 * scale, size);
+    }
+  }
+  function commitText() {
+    if (cur && cur.t === 'text') {
+      if (cur.lines.join('').trim()) strokes.push(cur);
+      cur = null; redraw();
+    }
+  }
+  setInterval(() => { if (cur && cur.t === 'text') { caretOn = !caretOn; redraw(); } }, 530);
+  cv.addEventListener('wheel', (e) => {
+    if (tool !== 'text') return;
+    e.preventDefault(); setSize(e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+
+  // White line with a black contour; widths in image pixels.
+  const W = () => 4 * scale, C = () => 2 * scale;
+
+  function drawFree(pts) {
+    if (pts.length === 1) pts = [pts[0], { x: pts[0].x + 0.01, y: pts[0].y }];
+    const path = new Path2D();
+    path.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
+      path.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+    }
+    path.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#000'; ctx.lineWidth = W() + 2 * C(); ctx.stroke(path);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = W(); ctx.stroke(path);
+  }
+
+  function drawArrow(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    if (len < 1) return;
+    const ux = dx / len, uy = dy / len;
+    const hl = Math.min(len, 18 * scale), hw = 8 * scale;
+    const bx = b.x - ux * hl, by = b.y - uy * hl;
+    const shaft = new Path2D();
+    shaft.moveTo(a.x, a.y); shaft.lineTo(b.x - ux * hl * 0.6, b.y - uy * hl * 0.6);
+    const head = new Path2D();
+    head.moveTo(b.x, b.y);
+    head.lineTo(bx - uy * hw, by + ux * hw);
+    head.lineTo(bx + uy * hw, by - ux * hw);
+    head.closePath();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#000'; ctx.fillStyle = '#000';
+    ctx.lineWidth = W() + 2 * C(); ctx.stroke(shaft);
+    ctx.lineWidth = 2 * C(); ctx.stroke(head); ctx.fill(head);
+    ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff';
+    ctx.lineWidth = W(); ctx.stroke(shaft);
+    ctx.fill(head);
+  }
+
+  function drawStroke(s, live) {
+    if (s.t === 'arrow') drawArrow(s.a, s.b);
+    else if (s.t === 'text') drawText(s, live && caretOn);
+    else drawFree(s.pts);
+  }
+
+  function redraw() {
+    if (!base) return;
+    ctx.drawImage(base, 0, 0);
+    for (const s of strokes) drawStroke(s, false);
+    if (cur) drawStroke(cur, true);
+  }
+
+  function pos(e) {
+    const r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height };
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !tool) return;
+    const p = pos(e);
+    if (tool === 'text') {
+      // Click places the text with its first line centred on the pointer.
+      commitText();
+      cur = { t: 'text', x: p.x, y: p.y - textSize * scale * 0.6, lines: [''], font: fontIdx, size: textSize };
+      caretOn = true; redraw();
+      return;
+    }
+    try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    cur = tool === 'arrow' ? { t: 'arrow', a: p, b: p } : { t: 'free', pts: [p] };
+    redraw();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!cur || cur.t === 'text') return;
+    const p = pos(e);
+    if (cur.t === 'arrow') cur.b = p; else cur.pts.push(p);
+    redraw();
+  });
+  const end = () => {
+    if (!cur || cur.t === 'text') return;
+    const keep = cur.t === 'free' || Math.hypot(cur.b.x - cur.a.x, cur.b.y - cur.a.y) > 3 * scale;
+    if (keep) strokes.push(cur);
+    cur = null; redraw();
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+
+  function undo() { if (cur && cur.t === 'text') cur = null; else strokes.pop(); redraw(); }
+  function copy() { commitText(); redraw(); window.shot.copy(cv.toDataURL('image/png')); }
+  window.shot.onCopied((ok) => {
+    msg.textContent = ok ? 'Copied' : 'Copy failed';
+    msg.style.color = ok ? '#fff' : '#ff8a80';
+    msg.classList.add('show');
+    clearTimeout(msgTimer);
+    msgTimer = ok ? setTimeout(() => window.shot.close(), 300) : setTimeout(() => msg.classList.remove('show'), 1200);
+  });
+
+  document.getElementById('tArrow').onclick = () => setTool('arrow');
+  document.getElementById('tFree').onclick = () => setTool('free');
+  document.getElementById('tText').onclick = () => setTool('text');
+  document.getElementById('tUndo').onclick = undo;
+  document.getElementById('tCopy').onclick = copy;
+
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (tool === 'text' && (k === 'arrowup' || k === 'arrowdown')) { e.preventDefault(); setFont(k === 'arrowup' ? -1 : 1); return; }
+    if (cur && cur.t === 'text' && !(e.ctrlKey && !e.altKey && (k === 'c' || k === 'z'))) {
+      // Typing. AltGr arrives as Ctrl+Alt, so those keys (@, {, [, ...) are text too.
+      const L = cur.lines;
+      if (k === 'escape') commitText();
+      else if (k === 'enter') L.push('');
+      else if (k === 'backspace') { if (L[L.length - 1]) L[L.length - 1] = L[L.length - 1].slice(0, -1); else if (L.length > 1) L.pop(); }
+      else if (e.key.length === 1 && (!e.ctrlKey || e.altKey)) L[L.length - 1] += e.key;
+      else return;
+      e.preventDefault(); caretOn = true; redraw();
+      return;
+    }
+    if (e.ctrlKey && k === 'c') { e.preventDefault(); copy(); }
+    else if (e.ctrlKey && k === 'z') { e.preventDefault(); undo(); }
+    else if (!e.ctrlKey && !e.altKey && k === 'a') setTool('arrow');
+    else if (!e.ctrlKey && !e.altKey && k === 'f') setTool('free');
+    else if (!e.ctrlKey && !e.altKey && k === 't') setTool('text');
+    else if (k === 'escape') { if (cur) { cur = null; redraw(); } else window.shot.close(); }
+  });
+
+  // For the self-test.
+  window.__ed = { strokes: () => strokes.length, tool: () => tool, size: () => [cv.width, cv.height], font: () => FONTS[fontIdx][0], last: () => strokes[strokes.length - 1] };
+</script>
+</body>
+</html>

@@ -98,6 +98,7 @@
           <span>Begynder: rotterne er mildere (halv skade, langsommere, dårligere sigte, færre, kamikaze-rotter først fra runde 4) — og du får halve point. Mellem og Svær: rotterne rammer hårdere, sigter bedre, skyder hurtigere, er flere og tåler mere — og du får 1,5 / 2 gange point.</span>
         </label>
         <label><input type="checkbox" id="optRings"> Vis røde sigteringe <span>(en hjælp til at sigte; raketterne styrer en smule mod fjenden alligevel)</span></label>
+        <label><input type="checkbox" id="optFree"> Uden grænse (forsøg) <span>(beder brillen om et rum uden grænse; måske spørger den så ikke efter en grænse — ikke afprøvet. Brillen viser kort, hvilken rumtype den gav)</span></label>
         <label>Rumlys
           <select id="optLight">
             <option value="auto" selected>Auto (headsettets gæt, hvis det har et)</option>
@@ -189,9 +190,11 @@
       d.addEventListener('change', () => localStorage.setItem('tankAmbushDiff', d.value));
       l.value = localStorage.getItem('tankAmbushLightMode') || 'auto';
       r.addEventListener('change', () => localStorage.setItem('tankAmbushRings', r.checked ? '1' : '0'));
+      const fr = document.getElementById('optFree'); fr.checked = q.get('space') === 'unbounded' || localStorage.getItem('tankAmbushFree') === '1';
+      fr.addEventListener('change', () => localStorage.setItem('tankAmbushFree', fr.checked ? '1' : '0'));
       l.addEventListener('change', () => { localStorage.setItem('tankAmbushLightMode', l.value); localStorage.removeItem('tankAmbushLight'); });
     } catch (_) { /* lager blokeret: standardværdier */ }
   </script>
-  <script type="module" src="game.js?v=20261120b"></script>
+  <script type="module" src="game.js?v=20261204a"></script>
 </body>
 </html>

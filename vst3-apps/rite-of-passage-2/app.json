@@ -1,0 +1,23 @@
+{
+  "slug": "rite-of-passage-2",
+  "name": "Rite of Passage 2 (VST3)",
+  "description": "The simple transition plugin. The bars of your loop are the transition (in Tidespor: select the bars and press L), and the plugin shows the same bars. Each of the eighteen effects of Rite of Passage is a row: switch on the ones you want, draw where each one works, and give it a START and an END; across its range it travels from the one to the other. Fade from dry into the effects at the beginning and back out at the end. Outside the transition it does nothing at all.",
+  "status": "live",
+  "url": "vst3-apps/rite-of-passage-2/index.html",
+  "icon": "device",
+  "cta": "Get the plugin →",
+  "preview": "assets/app-previews/rite-of-passage-2.jpg",
+  "note": "Windows VST3 · build 261210.2 · free download · 2.4 MB · 18 transition effects, made for Tidespor.",
+  "tags": [
+    "vst3",
+    "effect"
+  ],
+  "downloads": [
+    {
+      "name": "Rite-of-Passage-2-VST3-win64.zip",
+      "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Rite-of-Passage-2-VST3-win64.zip",
+      "bytes": 2530867,
+      "sha256": "c3c27f104ca2ad311f94b379e72b75e2511f4c9fa0eb7385f331424e6c9aa345"
+    }
+  ]
+}

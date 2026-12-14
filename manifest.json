@@ -29,6 +29,11 @@
       "id": "tool",
       "name": "Tool",
       "description": "Utilities for working with audio — editing, converting and tidying files rather than making sound."
+    },
+    {
+      "id": "desktop",
+      "name": "Windows app",
+      "description": "Programs you download and install on a Windows PC."
     }
   ],
   "apps": [
@@ -38,6 +43,7 @@
     "vst3-apps/kickstart",
     "vst3-apps/snare-tactics",
     "vst3-apps/hats-off",
+    "vst3-apps/organ-donor",
     "vst3-apps/gravity-well",
     "vst3-apps/1984",
     "vst3-apps/thirty-thousand-years",
@@ -45,6 +51,7 @@
     "vst3-apps/magneto-transport",
     "vst3-apps/drumeq",
     "vst3-apps/rite-of-passage",
+    "vst3-apps/rite-of-passage-2",
     "vst3-apps/battlestar-overdrive",
     "vst3-apps/clone-wars",
     "vst3-apps/black-rider",
@@ -63,6 +70,7 @@
     "music-apps/sound-wizard",
     "music-apps/note-words",
     "music-apps/snip",
+    "desktop-apps/screenshooter",
     "health-apps/sleep-noise"
   ]
 }
