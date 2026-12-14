@@ -9,26 +9,27 @@
 import * as THREE from 'three';
 import { loadMoon } from './moon.js?v=4';
 import { makeSky, makeRocks, makeRail } from './extras.js?v=5';
-import { makeLMModel } from './vehicle.js?v=45';
-import { PAD_DROP } from './descent-space.js?v=45';
-import { makeLMShadow } from './lm-shadow.js?v=45';
+import { makeLMModel } from './vehicle.js?v=46';
+import { PAD_DROP } from './descent-space.js?v=46';
+import { makeLMShadow } from './lm-shadow.js?v=46';
 import { makePrints } from './prints.js?v=4';
 import { makeSuitSound } from './sound.js?v=3';
 import { makeGround } from './ground.js?v=3';
-import { makeControllers, createHand } from './hands.js?v=45';
-import { makeCoach } from './coach.js?v=45';
-import { makeWrist, makeToast, makeCard } from './wrist.js?v=45';
-import { makeLMCabin, LMC } from './lm-cabin.js?v=45';
-import { makeEVASuit, suitEnvironment, makeHelmetView } from './eva-suit.js?v=45';
-import { makeLMP, makeFigureShadow, makeDust } from './lmp.js?v=45';
-import { makeSurfaceOps } from './surface-ops.js?v=45';
-import { makeConsole } from './finale.js?v=45';
-import { makeMoonRadio } from './moon-radio.js?v=45';
-import { LM } from './lm-model.js?v=45';
-import { makeEgress } from './egress.js?v=45';
-import { settleLM } from './lm-model.js?v=45';
-import { settings, applyCommon } from './settings.js?v=45';
-import { continueLink, autoEnter, saveProgress, loadProgress } from './progress.js?v=45';
+import { makeControllers, createHand } from './hands.js?v=46';
+import { makeCoach } from './coach.js?v=46';
+import { makeWrist, makeToast, makeCard } from './wrist.js?v=46';
+import { makeLMCabin, LMC } from './lm-cabin.js?v=46';
+import { makeEVASuit, suitEnvironment, makeHelmetView } from './eva-suit.js?v=46';
+import { makeLMP, makeFigureShadow, makeDust } from './lmp.js?v=46';
+import { makeSurfaceOps } from './surface-ops.js?v=46';
+import { makeSplitRock } from './split-rock.js?v=46';
+import { makeConsole } from './finale.js?v=46';
+import { makeMoonRadio } from './moon-radio.js?v=46';
+import { LM } from './lm-model.js?v=46';
+import { makeEgress } from './egress.js?v=46';
+import { settleLM } from './lm-model.js?v=46';
+import { settings, applyCommon } from './settings.js?v=46';
+import { continueLink, autoEnter, saveProgress, loadProgress } from './progress.js?v=46';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -131,6 +132,7 @@ function clearOf(x, z, body = BODY) {
     _cl.set(lmModel.position.x + _cl.x * c + _cl.z * sn, 0, lmModel.position.z - _cl.x * sn + _cl.z * c);
   }
   if (ops && body <= BODY && !ops.driving) pushOut(_cl, ops.R.x, ops.R.z, 1.15 + body);          /* the rover, parked */
+  if (splitRock) for (const [bx, bz, br] of splitRock.solids) if (Math.abs(_cl.x - bx) < 12 && Math.abs(_cl.z - bz) < 12) pushOut(_cl, bx, bz, br + body);   /* Split Rock */
   if (ops) for (const [bx, bz, br] of ops.solids) if (Math.abs(_cl.x - bx) < 4 && Math.abs(_cl.z - bz) < 4) pushOut(_cl, bx, bz, br + body);   /* the boulders at station 1 */
   if (lmp && lmp.on && ['pad', 'off', 'roam'].includes(lmp.S.phase)) { const bx = _cl.x, bz = _cl.z; pushOut(_cl, lmp.S.pos.x, lmp.S.pos.z, 0.45 + BODY); if (bx !== _cl.x || bz !== _cl.z) mradio.bump(); }
   return _cl;
@@ -249,7 +251,7 @@ let finaleOn = false, finaleFade = 0, rigLift = 0, lmDescent = null, lmBaseY = 0
 const clipAsc = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), clipDesc = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
 /* the LM's shadow: whole while it stands; once the ascent stage is off, two (the descent stage's, which stays, and
  * the ascent stage's, which runs off down-Sun as it climbs) */
-let shAsc = null, shDesc = null, lmSplit = false;
+let shAsc = null, shDesc = null, lmSplit = false, splitRock = null;
 const shadowVis = v => { lmShadow.mesh.visible = v && !lmSplit; if (shAsc) shAsc.mesh.visible = shDesc.mesh.visible = v && lmSplit; };
 /* The cut between the stages, in the LM's own frame: it stands a little tilted on the ground, and a level cut took a
  * wedge of the descent stage's deck up with the ascent stage (the "floor boards" in the film: owner's headset test). */
@@ -579,6 +581,7 @@ function render() {
     if (me) { me.visible = nearOn && close && !egress.active; meShadow.mesh.visible = me.visible; }
     if (lmp) { lmp.fig.visible = nearOn && close && lmp.on; lmp.extras.visible = lmp.fig.visible; }
     if (ops) ops.group.visible = nearOn && close;
+    if (splitRock) splitRock.group.visible = splitRock.shadow.mesh.visible = nearOn && close;
   };
   lastShow = show;
   /* the LM's cabin, seen from inside and through the open hatch: its own pass with its own lights (they would
@@ -853,6 +856,8 @@ async function start() {
     /* the Lunar Module Pilot, who follows you down and moves about in front of the LM (lmp.js) */
     lmp = makeLMP({ moon, model: m, env, renderer, sun, mirror: cubeRT.texture, voice: k => mradio.cue(k), cabinLmp: lmc.lmp, shade: p => lmShadow.lit(p), get prints() { return prints; }, get toast() { return toast; } });
     scene.add(lmp.fig, lmp.extras);
+    /* Split Rock, the boulder of Station 6, where it lies at the foot of the North Massif (split-rock.js) */
+    splitRock = makeSplitRock({ moon, renderer, sun, makeShadow: makeFigureShadow }); scene.add(splitRock.group, splitRock.shadow.mesh);
     /* the flag and the rover (surface-ops.js): chapter 6 only */
     if (CH6 || Q.has('egress')) {
       ops = makeSurfaceOps({ moon, renderer, sun, env, model: m, lmp, radio: mradio, get toast() { return toast; }, rig, camera, S, makeShadow: makeFigureShadow, makeDust,
@@ -934,7 +939,7 @@ document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click'
 start().catch(e => { console.error(e); if ($('err')) { $('err').textContent = 'Could not start: ' + e.message; } });
 
 /* test hooks */
-window.__moon = { get coach() { return coach; }, S, setView, afterFrame: null, filmPass: () => filmPass(lastShow), filmRT, lift: a => liftModel(a), get shadows() { return { split: lmSplit, asc: !!shAsc && shAsc.mesh.visible, desc: !!shDesc && shDesc.mesh.visible, whole: !!lmShadow && lmShadow.mesh.visible }; }, get lmShadow() { return lmShadow; }, get ghost() { return meGhost; }, get egress() { return egress; }, get lmc() { return lmc; }, get lmp() { return lmp; }, get refl() { return reflCount; }, radio: mradio, atLadder, get ops() { return ops; }, get finale() { return finaleOn; }, con, get lmDescent() { return lmDescent; }, get lmModel() { return lmModel; }, clipAsc, clipDesc, clearOf(x, z) { const p = clearOf(x, z); return [p.x, p.z]; }, helm, get me() { return me; }, get lm() { return lmModel; }, hands, EH, get toast() { return toast; }, get moon() { return moon; }, renderer, camera, rig,
+window.__moon = { get coach() { return coach; }, get splitRock() { return splitRock; }, S, setView, afterFrame: null, filmPass: () => filmPass(lastShow), filmRT, lift: a => liftModel(a), get shadows() { return { split: lmSplit, asc: !!shAsc && shAsc.mesh.visible, desc: !!shDesc && shDesc.mesh.visible, whole: !!lmShadow && lmShadow.mesh.visible }; }, get lmShadow() { return lmShadow; }, get ghost() { return meGhost; }, get egress() { return egress; }, get lmc() { return lmc; }, get lmp() { return lmp; }, get refl() { return reflCount; }, radio: mradio, atLadder, get ops() { return ops; }, get finale() { return finaleOn; }, con, get lmDescent() { return lmDescent; }, get lmModel() { return lmModel; }, clipAsc, clipDesc, clearOf(x, z) { const p = clearOf(x, z); return [p.x, p.z]; }, helm, get me() { return me; }, get lm() { return lmModel; }, hands, EH, get toast() { return toast; }, get moon() { return moon; }, renderer, camera, rig,
   setSun(deg) { S.sunOffset = deg; moon.setSunOffset(deg); },
   look(yaw, pitch) { S.yaw = yaw; S.pitch = pitch; },
   stand(x, z, headingDeg) { S.pos.set(x, 0, z); if (headingDeg !== undefined) S.heading = headingDeg * Math.PI / 180; },

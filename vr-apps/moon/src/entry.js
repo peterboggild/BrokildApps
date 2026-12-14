@@ -13,26 +13,26 @@
  *
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)  ?cheat */
 import * as THREE from 'three';
-import { state as ascentState, SUN, RE } from './ascent.js?v=45';
-import { NORMAL, W_EARTH, R_MOON } from './space.js?v=45';
-import { where as coastWhere, GETH } from './home-space.js?v=45';
-import { makeEntry, GETE } from './entry-space.js?v=45';
-import { makeOutside } from './earth.js?v=45';
-import { makeSea, makeSpray } from './sea.js?v=45';
-import { makeChutes } from './chutes.js?v=45';
-import { makeCabin } from './cabin.js?v=45';
-import { makeLaunchSound } from './launch-sound.js?v=45';
-import { makeRadio, combineRadios } from './radio.js?v=45';
-import { makeClock } from './clock.js?v=45';
-import { makeChatter } from './chatter.js?v=45';
-import { handOnCrew } from './crew-life.js?v=45';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=45';
-import { createHand, makeControllers } from './hands.js?v=45';
-import { makeCoach } from './coach.js?v=45';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=45';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=45';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=45';
-import { makeFloaters } from './floaters.js?v=45';
+import { state as ascentState, SUN, RE } from './ascent.js?v=46';
+import { NORMAL, W_EARTH, R_MOON } from './space.js?v=46';
+import { where as coastWhere, GETH } from './home-space.js?v=46';
+import { makeEntry, GETE } from './entry-space.js?v=46';
+import { makeOutside } from './earth.js?v=46';
+import { makeSea, makeSpray } from './sea.js?v=46';
+import { makeChutes } from './chutes.js?v=46';
+import { makeCabin } from './cabin.js?v=46';
+import { makeLaunchSound } from './launch-sound.js?v=46';
+import { makeRadio, combineRadios } from './radio.js?v=46';
+import { makeClock } from './clock.js?v=46';
+import { makeChatter } from './chatter.js?v=46';
+import { handOnCrew } from './crew-life.js?v=46';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=46';
+import { createHand, makeControllers } from './hands.js?v=46';
+import { makeCoach } from './coach.js?v=46';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=46';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=46';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=46';
+import { makeFloaters } from './floaters.js?v=46';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);

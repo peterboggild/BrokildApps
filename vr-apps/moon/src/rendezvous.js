@@ -14,25 +14,25 @@
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)
  *      ?float=z (floating on the tunnel's axis at cabin z, for pictures) */
 import * as THREE from 'three';
-import { state as ascentState } from './ascent.js?v=45';
+import { state as ascentState } from './ascent.js?v=46';
 import { loadMoon } from './moon.js?v=4';
 import { makeSky } from './extras.js?v=5';
-import { makeLunarFlight, GETL, MU_M } from './lunar-space.js?v=45';
-import { makeCabin } from './cabin.js?v=45';
-import { makeLMCabin, LMC } from './lm-cabin.js?v=45';
-import { LM } from './lm-model.js?v=45';
+import { makeLunarFlight, GETL, MU_M } from './lunar-space.js?v=46';
+import { makeCabin } from './cabin.js?v=46';
+import { makeLMCabin, LMC } from './lm-cabin.js?v=46';
+import { LM } from './lm-model.js?v=46';
 const AS_Y = LM.AS_Y;
-import { makeLaunchSound } from './launch-sound.js?v=45';
-import { makeRadio, combineRadios } from './radio.js?v=45';
-import { makeClock } from './clock.js?v=45';
-import { makeChatter } from './chatter.js?v=45';
-import { handOnCrew } from './crew-life.js?v=45';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=45';
-import { createHand, makeControllers } from './hands.js?v=45';
-import { makeCoach } from './coach.js?v=45';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=45';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=45';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=45';
+import { makeLaunchSound } from './launch-sound.js?v=46';
+import { makeRadio, combineRadios } from './radio.js?v=46';
+import { makeClock } from './clock.js?v=46';
+import { makeChatter } from './chatter.js?v=46';
+import { handOnCrew } from './crew-life.js?v=46';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=46';
+import { createHand, makeControllers } from './hands.js?v=46';
+import { makeCoach } from './coach.js?v=46';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=46';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=46';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=46';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);

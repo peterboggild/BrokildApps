@@ -19,7 +19,7 @@
  * Buttons: 'X', 'Y', 'A', 'B', 'grip' (either hand's grip or trigger), 'R grip', 'L stick', 'R stick'.
  * Add coach.mesh to the head; show it only in the cabin pass (coach.pass(on)). */
 import * as THREE from 'three';
-import { settings } from './settings.js?v=45';
+import { settings } from './settings.js?v=46';
 
 const KEY = 'moon-coach-learnt';
 let learnt = {};
