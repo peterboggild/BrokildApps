@@ -18,8 +18,8 @@
  * Everything is in the LM's own frame (lm-model.js: y up from the engine bell, +z forward), carried to the site by the
  * model's matrix. */
 import * as THREE from 'three';
-import { LM } from './lm-model.js?v=41';
-import { LMC } from './lm-cabin.js?v=41';
+import { LM } from './lm-model.js?v=42';
+import { LMC } from './lm-cabin.js?v=42';
 
 const G_MOON = 1.62;
 

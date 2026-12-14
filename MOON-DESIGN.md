@@ -1073,6 +1073,20 @@ not otherwise (25° from the middle of the view, head pitched down), their size 
 stick in the descent is easy to find in the dark of the cabin, and the 5 cm of hand travel for full tilt; X as the
 one "go" button everywhere.
 
+### 12.27 Find this button (29 November 2026)
+
+The owner, after 12.26: "a mode where, if there is something important to do with the controllers, the timeline
+stops and a text checks that you have found the button ... with a map of the controllers ... if you sit long enough
+in the car without getting out, a card says press this button and highlights it ... the program guesses when you need
+to see a map of the buttons". Asked for an assessment first (medium: a card, a pause, a list of about fifteen moments,
+a timer each, a setting), then "make it as an extra pull request after the buttons".
+
+Built as `src/coach.js` (see the README). Choices made here, for him to judge in the headset: the default is "when I
+seem stuck"; the waits are guesses (25 to 60 s); the clock is not stopped but set to real time, x1 (the owner's
+change: "set the time to x1 when the card comes up, then there is usually time enough"); the launch has no moment (nothing to press in the couch); in the descent the stick is
+offered only in "show each new button once" (taking over is optional). Pressing the lit button anywhere counts as found: the card checks you know the button, the press then does
+what it always does there.
+
 ## 13. Testing
 
 - As the other VR apps: serve the repository root, open `/vr-apps/moon/?flat`, Playwright with Chromium and

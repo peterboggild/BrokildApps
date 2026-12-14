@@ -27,8 +27,8 @@
  *   wrist.pass(on)                every render pass: shown only in the pass that draws the cabin
  *   wrist.x()                     X pressed: true if it was for the panel (the chapters page), then do nothing else */
 import * as THREE from 'three';
-import { settings, DEFS } from './settings.js?v=41';
-import { CHAPTERS } from './progress.js?v=41';
+import { settings, DEFS } from './settings.js?v=42';
+import { CHAPTERS } from './progress.js?v=42';
 
 export const fmtGET = s => { const n = s < 0, a = Math.abs(s), h = Math.floor(a / 3600), m = Math.floor(a % 3600 / 60), x = Math.floor(a % 60);
   return (n ? '-' : '') + h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
@@ -126,9 +126,10 @@ export function makeWrist(keys = Object.keys(DEFS)) {
         text('Settings', 24, 36, '#f2f0e8', true);
         y += 34; text('left stick: up/down choose, left/right change;  Y: on to the chapters', 24, 19, '#8d8a82');
         y += 10;
+        const rh = Math.min(52, (H - 140) / keys.length);       /* rows closer together when a chapter offers many */
         keys.forEach((k, i) => {
-          y += 52;
-          if (i === cursor) { g.fillStyle = 'rgba(240,208,112,0.16)'; g.fillRect(12, y - 34, W - 24, 46); }
+          y += rh;
+          if (i === cursor) { g.fillStyle = 'rgba(240,208,112,0.16)'; g.fillRect(12, y - 34, W - 24, Math.min(46, rh - 2)); }
           text(DEFS[k].label, 24, 23, i === cursor ? '#f0d070' : '#9aa3ad', i === cursor);
           g.textAlign = 'right'; text((i === cursor ? '<  ' : '') + settings.text(k) + (i === cursor ? '  >' : ''), W - 24, 24, '#e8e6df', true); g.textAlign = 'left';
         });
