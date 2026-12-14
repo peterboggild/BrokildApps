@@ -13,24 +13,24 @@
  * URL: ?t= (GET, seconds)  ?yaw= &pitch=  ?still  ?shot  ?out (&od= &oa= &oe=)  ?cheat  ?eva=s (outside, s metres
  *      along the rail, for pictures) */
 import * as THREE from 'three';
-import { state as ascentState, SUN, RE } from './ascent.js?v=42';
-import { NORMAL, W_EARTH, R_MOON } from './space.js?v=42';
-import { where, GETH } from './home-space.js?v=42';
-import { makeOutside } from './earth.js?v=42';
-import { makeCabin } from './cabin.js?v=42';
-import { makeLaunchSound } from './launch-sound.js?v=42';
-import { makeRadio, combineRadios } from './radio.js?v=42';
-import { makeClock } from './clock.js?v=42';
-import { makeChatter } from './chatter.js?v=42';
-import { handOnCrew } from './crew-life.js?v=42';
-import { makeVehicle, EYE_OFF } from './vehicle.js?v=42';
-import { createHand, makeControllers } from './hands.js?v=42';
-import { makeCoach } from './coach.js?v=42';
-import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=42';
-import { saveProgress, offerContinue, autoEnter } from './progress.js?v=42';
-import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=42';
-import { makeFloaters } from './floaters.js?v=42';
-import { makeProcedure } from './procedure.js?v=42';
+import { state as ascentState, SUN, RE } from './ascent.js?v=45';
+import { NORMAL, W_EARTH, R_MOON } from './space.js?v=45';
+import { where, GETH } from './home-space.js?v=45';
+import { makeOutside } from './earth.js?v=45';
+import { makeCabin } from './cabin.js?v=45';
+import { makeLaunchSound } from './launch-sound.js?v=45';
+import { makeRadio, combineRadios } from './radio.js?v=45';
+import { makeClock } from './clock.js?v=45';
+import { makeChatter } from './chatter.js?v=45';
+import { handOnCrew } from './crew-life.js?v=45';
+import { makeVehicle, EYE_OFF } from './vehicle.js?v=45';
+import { createHand, makeControllers } from './hands.js?v=45';
+import { makeCoach } from './coach.js?v=45';
+import { makeWrist, stdKeys, makeToast, makeWarpBadge, makeCard, nextOf, fmtDist, fmtSpeed } from './wrist.js?v=45';
+import { saveProgress, offerContinue, autoEnter } from './progress.js?v=45';
+import { settings, applyCommon, holdsFor, watchRecentre } from './settings.js?v=45';
+import { makeFloaters } from './floaters.js?v=45';
+import { makeProcedure } from './procedure.js?v=45';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);

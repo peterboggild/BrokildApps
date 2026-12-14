@@ -9,7 +9,7 @@ plan.
 taking hold of the attitude controller; a "Not now" sign at the ladder; two pull requests. **Part 1 (§2 to §4: the
 buttons, the key cards, the Y panel with the chapters, the Moon) is built** on the branch
 `claude/sweet-goldberg-44o6nf` (section 12.26 of `MOON-DESIGN.md`, the README's "The buttons" section). Part 2 (§5,
-the finale) is not started.
+the finale) is built on `claude/sweet-goldberg-44o6nf-finale` (12.28 of `MOON-DESIGN.md`).
 
 ## 1. What the owner asked for (his words, lightly trimmed)
 
