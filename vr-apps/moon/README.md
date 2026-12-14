@@ -280,6 +280,17 @@ head pitched down) and a small card fades in over it, listing what its buttons d
 chapter's own button list (`info().keys`: A, B, R... on the right card, X, Y, L... on the left, grips and triggers on
 both).
 
+**Find this button** (`src/coach.js`; owner, 29 November: for when you are stuck or new to VR): a card in front of
+you with the two controllers drawn on it and the button you need lit and pulsing, with a line saying what it does
+("Press X to step off the rover"). Press that button and it says "Found it" and goes; the press does its work too.
+While it is up time runs at real time, x1 (owner: "then there is usually time enough"); it is not stopped. A setting, **Button
+help**: *off*; *when I seem stuck* (the default: a moment shows its card after its own while: half a minute at a
+tunnel, a minute parked on the rover, 25 s at a chapter's end...); *show each new button once* (each moment the
+first time it comes, at once; remembered in the browser, `moon-coach-learnt`). The moments: boarding (1), the tunnel
+(4 and 8), taking the stick (5, only with "show each new button once": flying it is optional), climbing out, the rover
+on and off, the flag, the sample bag (6), the suit switches, the hatch and the cassette (10), and every chapter's end.
+Each chapter names its moments every frame (`coach.need(id, button, text, { stuck, hold })`).
+
 **The panel over your left hand** (`src/wrist.js`) is hidden until you press **Y**: the status (the chapter, where
 you are in it and what comes next with its time, the figures that matter there: heights, distances, speed, fuel;
 the mission clock and the time warp; the buttons; the frame rate in small type). Again: **the settings**
@@ -738,7 +749,29 @@ the rail to the instrument bay in the Service Module's side for the film cassett
 
 One module, `src/entry.js`, on two pages (`<body data-chapter>`); the flight is `src/entry-space.js` (drag and lift
 against an exponential atmosphere, the parachutes). Chapter 11: the Service Module cast off, the fire, 6.7 g, the
-radio lost and found. Chapter 12: the drogues, the three mains, the sea. Voices: `tools/script/entry.json`
+radio lost and found. Chapter 12: the drogues, the three mains, the sea.
+
+**The finale's sea, parachutes and splashdown** (29-30 November, the owner: "issues with realism (graphics mainly) in
+the final stage ... its the finale!"):
+- **The sea** (`src/sea.js`): water in metres out to the horizon (a polar grid round the point under you, bent down
+  with the Earth's curve). Fifteen directional waves from a 150 m swell to 15 cm ripples, each faded out where it is
+  too fine for a pixel and its slope given to the roughness of the Sun's reflection instead: from 20 km the sea is
+  smooth with a broad soft path of light, low down the swell and the chop show. A little noise in the chop so the sum
+  of sines does not read as a pattern. The Sun's glitter (Beckmann), the sky reflected (Fresnel), the deep water's
+  blue, then the air from the same sky table as the sky and the Earth (`SKY_GLSL`, `DISPLAY` from `earth.js`). The
+  pattern stays put as you drift; near you the long waves lift the surface and it writes depth, so the capsule sits
+  in the water.
+- **On the sea** the capsule rides the long waves (height and slope from `sea.heightAt`, `sea.slopeAt`), dips a metre
+  at the splash and comes up, in a ring of spray (`makeSpray`) and foam; the green sea-dye marker spreads round it
+  over the next minute.
+- **The parachutes** (`src/chutes.js`): cloth made in the shader: gores bulging between tapes, a vent, a scalloped
+  skirt; the mains ringsails with slots, orange and white, 25 m; the drogues white ribbon chutes with many slots.
+  Lines from every seam to a confluence, a riser to the capsule; the cluster hangs along the world's up. They open
+  as they did: the drogues snap open; the mains pay out as streamers, fill reefed to a fifth, a half after six
+  seconds, full after ten (overshooting a little each time), then breathe, flutter at the skirt and jostle. Cut away,
+  the drogues fly up and off, emptying. On the sea the mains are let go and settle on the water downwind (the shader
+  lays what would go under the water on it, darker where wet). Lit by the same Sun and sky as the capsule; the Sun
+  shows through the cloth from behind. Voices: `tools/script/entry.json`
 (`en01` to `en18`) and `splash.json` (`sp01` to `sp10`). Pictures: `tools/shot-entry.cjs "t=1086000&out&od=30" out.png`,
 `tools/shot-splash.cjs "t=1086559&out&od=80" out.png` (the sky needs a second to be worked out: the first frames
 after loading have none). Test: `test/entry.test.cjs <folder> [11|12]`.

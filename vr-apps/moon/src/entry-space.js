@@ -16,9 +16,9 @@
  * - The parachutes: the two drogues at 7.3 km, the three mains at 3.2 km, the sea at 8.5 m/s, a little over
  *   thirteen minutes after the interface (Apollo 17: 13 min 21 s).
  * The whole flight is worked out once, as a table. GET = ground elapsed time, seconds from the launch from Earth. */
-import { RE, SUN } from './ascent.js?v=44';
-import { MU } from './space.js?v=44';
-import { where as coast, GETH } from './home-space.js?v=44';
+import { RE, SUN } from './ascent.js?v=46';
+import { MU } from './space.js?v=46';
+import { where as coast, GETH } from './home-space.js?v=46';
 
 export const GETE = { ei: GETH.entry, sep: GETH.entry - 15 * 60 };
 
