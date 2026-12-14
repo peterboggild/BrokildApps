@@ -2,8 +2,7 @@
  *   python -m http.server 8765        (from the repository root)
  *   set NODE_PATH=<dir>\node_modules  (playwright-core)
  *   node vr-apps/moon/test/splitrock.test.cjs [folder for pictures]
- * Checks: it lies where the Journal puts Station 6 (about 3.1 km north of the LM, some 76 m up the North Massif's
- * foot, on a slope of 11 to 20 degrees); it is the size of the real one; you cannot walk into it; it is drawn from
+ * Checks: it lies on the line to Station 6, 700 m out (the owner's choice; the real one is 3.1 km off); it is the size of the real one; you cannot walk into it; it is drawn from
  * close by and from the LM; no errors. */
 const path = require('path');
 const { chromium } = require('playwright-core');
@@ -18,7 +17,7 @@ const ok = (n, c, i = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${i ? '  
   await p.waitForFunction(() => window.__moon && __moon.S.ready && __moon.splitRock, null, { timeout: 300000 });
   const fr = n => p.evaluate(n => new Promise(r => { let k = 0; const f = () => { __moon.afterFrame = () => (++k >= n ? r() : f()); }; f(); }), n);
   const i = await p.evaluate(() => __moon.splitRock.info);
-  ok('where Station 6 is: 3.1 km north (a little east) of the LM, some 76 m up, on the massif\'s foot', i.dist > 3000 && i.dist < 3300 && i.up > 60 && i.up < 90 && i.bearing > 0 && i.bearing < 25 && i.slope > 10 && i.slope < 22, JSON.stringify(i));
+  ok('on the line to Station 6 (a little east of north), 700 m out on the valley floor', Math.abs(i.dist - 700) < 5 && i.bearing > 0 && i.bearing < 25 && i.slope < 12, JSON.stringify(i));
   const sz = await p.evaluate(() => { const o = __moon, g = o.splitRock.group, V = g.position.constructor, v = new V(), mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
     g.updateMatrixWorld(true); g.children[0].traverse(m => { if (!m.isMesh) return; const pa = m.geometry.attributes.position; for (let k = 0; k < pa.count; k += 5) { v.fromBufferAttribute(pa, k).applyMatrix4(m.matrixWorld); [v.x, v.y, v.z].forEach((x, j) => { mn[j] = Math.min(mn[j], x); mx[j] = Math.max(mx[j], x); }); } });
     return mx.map((x, j) => +(x - mn[j]).toFixed(1)); });

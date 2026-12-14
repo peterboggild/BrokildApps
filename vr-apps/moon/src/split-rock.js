@@ -1,11 +1,11 @@
 /* Split Rock: the great boulder of Station 6, at the foot of the North Massif.
  *
  * The owner, 14 December, with the photograph AS17-140-21496 (Harrison Schmitt beside it, 13 December 1972): "this
- * boulder ... shouldn't it be there somehow? ... position it in visible distance from the landing site". It is put
- * where it really lies, not nearer: the crew drove to it on their third moonwalk, about 3.1 km north of the LM and
- * some 70 m up the slope at the massif's foot (Apollo Lunar Surface Journal, Station 6). From the LM it is a dark knob
- * with a long shadow on the slope below the North Massif; on foot, with the long jumps, or by rover you can go and
- * stand beside it as he did.
+ * boulder ... shouldn't it be there somehow? ... position it in visible distance from the landing site". The real one
+ * lies about 3.1 km north of the LM, some 76 m up the slope at the massif's foot (Apollo Lunar Surface Journal,
+ * Station 6): from the LM a speck. At his word ("it may well lie closer, if that helps") it lies on the same line,
+ * 700 m out on the valley floor, under the North Massif as in the photograph: from the LM a plain grey block with its
+ * shadow; on foot, with the long jumps, or by rover you can go and stand beside it as he did.
  *
  * What it is: a block of breccia that rolled down from high on the North Massif (its track is seen from orbit) and
  * broke in five pieces as it came to rest. The largest stood some 6 m high and 10 m long; it is split across by a
@@ -21,6 +21,7 @@ import { makeGeo } from './geo.js?v=3';
 /* where: Station 6 (the Split Boulder), as mapped (the-moon.us, from the traverse maps; ~3.3 km from the LM here,
  * the Journal says 3.1 km) */
 export const STATION6 = { lat: 20.297, lon: 30.796 };
+export const DIST = 700;                    /* metres from the LM (the real one: 3.1 km) */
 
 /* site coordinates (x east, z south, metres from the LM) of a latitude and longitude: Newton on geo.latlon */
 function siteOf(geo, man, lat, lon) {
@@ -59,12 +60,12 @@ function block(size, cuts, seed, detail = 5) {
 
 export function makeSplitRock({ moon, renderer, sun, makeShadow }) {
   const man = moon.manifest, geo = makeGeo(man);
-  /* the mapped point lies a little high on this terrain (139 m above the LM): it is brought down the line towards the
-   * LM to where the Journal puts it, about 76 m above the valley floor, but not nearer than 3.0 km */
+  /* Brought nearer (owner, 14 December: "it may well lie closer, if that helps"): on the line from the LM towards
+   * Station 6, so it lies the way the real one does (under the North Massif, a little east of north), but DIST from
+   * the LM on the valley floor, where it is plainly seen from the LM: about a degree across, with its shadow. */
   let [x0, z0] = siteOf(geo, man, STATION6.lat, STATION6.lon);
   const lmY = moon.heightAt(0, 0);
-  { const d0 = Math.hypot(x0, z0), ux = x0 / d0, uz = z0 / d0;
-    for (let d = d0; d > 3000; d -= 5) { x0 = ux * d; z0 = uz * d; if (moon.heightAt(x0, z0) - lmY <= 76) break; } }
+  { const d0 = Math.hypot(x0, z0); x0 *= DIST / d0; z0 *= DIST / d0; }
   const group = new THREE.Group(), y0 = moon.heightAt(x0, z0);
   group.position.set(x0, y0, z0);
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 0, flatShading: true });
@@ -79,14 +80,14 @@ export function makeSplitRock({ moon, renderer, sun, makeShadow }) {
   };
   /* the great block, 10 m along, 5.5 m up, 7 m through, split across: the same plane cuts both halves, 0.8 m apart */
   const SPLIT = 0.3;
-  const halfA = block([5.4, 3.7, 3.9], [[[1, 0.08, 0.1], -SPLIT / 5.4]], 11);
-  const halfB = block([5.4, 3.7, 3.9], [[[-1, -0.08, -0.1], -SPLIT / 5.4]], 11);
+  const halfA = block([5.4, 3.7, 3.9], [[[1, 0.08, 0.1], -SPLIT / 5.4], [[0, -1, 0], 0.5]], 11);
+  const halfB = block([5.4, 3.7, 3.9], [[[-1, -0.08, -0.1], -SPLIT / 5.4], [[0, -1, 0], 0.5]], 11);
   const big = new THREE.Group(); group.add(big);
   big.rotation.y = downhill + 0.25;                   /* the crack runs down the slope: you see into it from below, as in the photograph */
-  /* standing on the slope: its foot on the ground at its downhill end, the uphill end bedded in */
+  /* resting on its flat underside, at the lowest of the ground under it (on a slope the uphill end is bedded in) */
   { const c = Math.cos(big.rotation.y), sn = Math.sin(big.rotation.y); let lo = 1e9;
     for (const [lx, lz] of [[-4, -3], [4, -3], [-4, 3], [4, 3], [0, 0]]) lo = Math.min(lo, moon.heightAt(x0 + lx * c + lz * sn, z0 - lx * sn + lz * c));
-    big.position.set(0, lo - y0 + 3.7 * 0.78, 0); }
+    big.position.set(0, lo - y0 + 3.7 * 0.5 - 0.35, 0); }       /* (its flat underside a little into the dust) */
   big.add(new THREE.Mesh(halfA, mat), new THREE.Mesh(halfB, mat));
   big.children[1].position.set(0.2, -0.15, 0.1); big.children[1].rotation.set(0.02, 0.04, -0.05);     /* the far half settled a little apart */
   /* the other four pieces, and rubble at their feet */

@@ -1077,10 +1077,11 @@ one "go" button everywhere.
 
 The owner sent the photograph of Harrison Schmitt beside the split boulder of Station 6: "shouldn't this boulder be
 there somehow? Can you integrate this in a realistic and authentic way? There doesn't have to be a quest, but you
-could position it in visible distance from landing site." Put where it really is, not nearer: 3.09 km from the LM
-at a bearing of 12 degrees, 75 m up, on a slope of 18 degrees (the Journal: 3.1 km, about 76 m, slopes of 11 to 20
-degrees round the boulder). At that distance it is small from the LM (about a fifth of a degree), but there, with its
-shadow, on the massif's foot; the honest alternative, moving it nearer, would not be where it was. Not done: the
+could position it in visible distance from landing site." First put where it really is: 3.09 km from the LM at a
+bearing of 12 degrees, 75 m up, on a slope of 18 degrees (the Journal: 3.1 km, about 76 m, slopes of 11 to 20 degrees
+round the boulder); from the LM a fifth of a degree, a speck. Told so, he answered: "it may well lie closer, if that
+helps". Now on the same line, 700 m out on the valley floor: about a degree across from the LM, a pale knob with a dark
+shadow (the low Sun lights its face much as the ground, so it is plain but not loud). Not done: the
 boulder's track down the North Massif (seen from orbit, not from the ground), the other Station 6 and 7 rocks.
 
 ## 13. Testing
