@@ -67,6 +67,9 @@ $plugins = @(
   # Hats Off: the third of the trilogy, the same arrangement (vst3-apps\hats-off\plugin)
   @{ dir = "HatsOff";          name = "Hats Off";           group = "Beetmachine collection";
      build = "C:\Users\peter\b\_build\HatsOff\plugin" }
+  # ATom: the toms, the fourth drum, the same arrangement (vst3-apps\atom\plugin)
+  @{ dir = "ATom";             name = "ATom";               group = "Beetmachine collection";
+     build = "C:\Users\peter\b\_build\ATom\plugin" }
   # Beetmachine: the kit that plays all three - eight slots, each a real instance
   # of one of the drums above, compiled from their own source (vst3-apps\beetmachine\plugin)
   @{ dir = "Beetmachine";      name = "Beetmachine";        group = "Beetmachine collection";
