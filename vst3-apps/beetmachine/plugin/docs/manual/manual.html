@@ -27,8 +27,8 @@
   --dim:    #8e8b83;
   --white:  #e9e4d8;
   --rule:   rgba(255,178,62,.34);
-  /* the three drums, as they are dressed */
-  --d-kick: #c4502e; --d-snare: #8f9a4a; --d-hats: #c9a24a; --d-beet: #ffb23e;
+  /* the four drums, as they are dressed */
+  --d-kick: #c4502e; --d-snare: #8f9a4a; --d-hats: #c9a24a; --d-atom: #9b2b36; --d-beet: #ffb23e;
 }
 
 *{ box-sizing: border-box; }
@@ -160,11 +160,11 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
     <div class="cols" style="align-items:flex-end">
       <div class="c-55">
         <p style="font-size:12.5pt; color:#e3ddd0; margin:0">
-          Eight slots, three drum synthesisers, one kit. No samples.
+          Eight slots, four drum synthesisers, one kit. No samples.
         </p>
       </div>
       <div style="text-align:right">
-        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 260926.9</p>
+        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261215.1</p>
       </div>
     </div>
   </div>
@@ -182,14 +182,14 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
     <hr class="rule" />
     <div class="cols">
       <div class="c-55">
-        <div class="toc"><span class="n">03</span><span class="t">One kit, three drums</span><span class="d">What it is, and the first minute.</span></div>
+        <div class="toc"><span class="n">03</span><span class="t">One kit, four drums</span><span class="d">What it is, and the first minute.</span></div>
         <div class="toc"><span class="n">04</span><span class="t">The slot card</span><span class="d">Everything on one card, top to bottom.</span></div>
         <div class="toc"><span class="n">05</span><span class="t">Notes</span><span class="d">C1, General MIDI, LEARN, layering.</span></div>
         <div class="toc"><span class="n">06</span><span class="t">Chokes</span><span class="d">One hit silencing another.</span></div>
         <div class="toc"><span class="n">07</span><span class="t">Outputs &amp; timing</span><span class="d">MIX, OWN, BOTH, and why it lands on the beat.</span></div>
         <div class="toc"><span class="n">08</span><span class="t">The drum panels</span><span class="d">Each drum&rsquo;s own panel, inside.</span></div>
         <div class="toc"><span class="n">09</span><span class="t">The header</span><span class="d">Kits, notes, master, BWFX, STOP, automation.</span></div>
-        <div class="toc"><span class="n">10</span><span class="t">The kits</span><span class="d">Twenty-four kits, every slot, and their racks.</span></div>
+        <div class="toc"><span class="n">10</span><span class="t">The kits</span><span class="d">Twenty-seven kits, every slot, and their racks.</span></div>
         <div class="toc"><span class="n">12</span><span class="t">The BWFX rack</span><span class="d">FX and SPECTRA, order, macros, what a kit does to it.</span></div>
         <div class="toc"><span class="n">13</span><span class="t">Specifications</span><span class="d">The numbers.</span></div>
       </div>
@@ -197,8 +197,8 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
         <div class="box">
           <h4>IN SHORT</h4>
           <p>Beetmachine is a drum kit. It has eight slots, and each one holds
-          a real copy of one of three Brokild drum synthesisers &mdash;
-          <b>Kickstart</b>, <b>Snare Tactics</b> or <b>Hats Off</b> &mdash;
+          a real copy of one of four Brokild drum synthesisers &mdash;
+          <b>Kickstart</b>, <b>Snare Tactics</b>, <b>Hats Off</b> or <b>ATom</b> &mdash;
           or nothing at all.</p>
           <p>Click a slot and that drum&rsquo;s own full panel opens underneath.
           Nothing is sampled: every hit is synthesised as you play it.</p>
@@ -219,7 +219,7 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
 <section class="page">
   <div class="pad">
     <p class="kick">What it is</p>
-    <h2 class="display">ONE KIT, THREE DRUMS</h2>
+    <h2 class="display">ONE KIT, FOUR DRUMS</h2>
     <hr class="rule" />
     <figure>
       <img class="shot" src="../../../img/strip.jpg" alt="" />
@@ -251,7 +251,7 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
       </div>
     </div>
   </div>
-  <div class="folio"><span>One kit, three drums</span><span class="n">03</span></div>
+  <div class="folio"><span>One kit, four drums</span><span class="n">03</span></div>
 </section>
 
 <!-- ============================================  4  THE SLOT CARD  ====== -->
@@ -272,7 +272,7 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
         <div>
           <div class="knob"><h3>NUMBER &amp; TYPE</h3>
             <p>The slot&rsquo;s number, and what it holds: <b>EMPTY</b>,
-            <b>KICKSTART</b>, <b>SNARE TACTICS</b> or <b>HATS OFF</b>.</p></div>
+            <b>KICKSTART</b>, <b>SNARE TACTICS</b>, <b>HATS OFF</b> or <b>ATOM</b>.</p></div>
           <div class="knob"><h3>PRESET &nbsp;&lt; &gt;</h3>
             <p>The drum&rsquo;s own factory presets. The arrows step through
             them; the name opens the list.</p></div>
@@ -419,9 +419,9 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
       <div>
         <div class="box">
           <h4>EVERY SLOT ON THE SAME SAMPLE</h4>
-          <p>The three drums have different built-in latencies: at 48 kHz,
-          Kickstart <b>95</b> samples, Snare Tactics <b>95</b>, Hats Off
-          <b>103</b>.</p>
+          <p>The four drums have different built-in latencies: at 48 kHz,
+          Kickstart <b>95</b> samples, Snare Tactics <b>95</b>, ATom <b>95</b>,
+          Hats Off <b>103</b>.</p>
           <p>Beetmachine delays the quicker ones to match, so drums played
           together land on the same sample, and it tells the host its latency
           so the host can compensate.</p>
@@ -465,7 +465,8 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
       <div class="knob"><h3>ONE FAMILY</h3>
         <p><span class="tag" style="--sec:var(--d-kick)">KICKSTART</span> a red-lead steam pile-driver,
         <span class="tag" style="--sec:var(--d-snare)">SNARE TACTICS</span> olive-drab field gear,
-        <span class="tag" style="--sec:var(--d-hats)">HATS OFF</span> a lathe in a cymbal foundry.</p></div>
+        <span class="tag" style="--sec:var(--d-hats)">HATS OFF</span> a lathe in a cymbal foundry,
+        <span class="tag" style="--sec:var(--d-atom)">ATOM</span> a lacquered tom on cast iron.</p></div>
     </div>
   </div>
   <div class="folio"><span>The drum panels</span><span class="n">08</span></div>
@@ -486,7 +487,7 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
       <div class="grid2" style="gap:0 7mm">
         <div>
           <div class="knob"><h3>KIT &nbsp;&lt; &gt;</h3>
-            <p>Twenty-four themed kits. The arrows step through them; the name opens
+            <p>Twenty-seven themed kits. The arrows step through them; the name opens
             the list. The kits are on pages 10 and 11.</p></div>
           <div class="knob"><h3>NOTES</h3>
             <p><b>C1</b> or <b>GM</b>, and <b>CUSTOM</b> once a note has been
@@ -529,7 +530,7 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
 <!-- generated by tools/write-kit-docs.js from src/BeetKits.cpp: edit the kits there -->
 <section class="page">
   <div class="pad">
-    <p class="kick">Twenty-four themed kits</p>
+    <p class="kick">Twenty-seven themed kits</p>
     <h2 class="display">THE KITS</h2>
     <hr class="rule" style="margin-bottom:4mm" />
     <table class="kits">
@@ -547,11 +548,13 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
       <tr><td>LO-FI</td><td>Lo-Fi Dust</td><td>Towel In The Drum</td><td>Lo-Fi Ghost</td><td>Seventies Dead</td><td>Lo-Fi Hat</td><td>Hats In A Room</td><td>Dark Ride 22</td><td>Splash 10</td></tr>
       <tr><td>DUB SPACE<span class="rk">SPACE SPRING</span></td><td>Clean Sub</td><td>Felt Beater</td><td>Roots Rim Shot</td><td>Steppers</td><td>Roots Hi-Hat</td><td>Dub Hat Echo</td><td>Skank Hat</td><td>Space Cymbal</td></tr>
       <tr><td>DNB ROLLER<span class="rk">STRIP</span></td><td>909 Classic</td><td>Clean Sub</td><td>DnB Snare</td><td>Amen Chop</td><td>Studio Hi-Hat 14</td><td>Loose Hat</td><td>Sizzle Ride</td><td>Crash 18</td></tr>
+      <tr><td>DNB NEURO<span class="rk">GRIT + STRIP</span></td><td>Dubstep Punch</td><td>Hard Techno</td><td>DnB Snare</td><td>Metal Shop</td><td>Hard Techno Hat</td><td>Rolling Open Hat</td><td>Metal Plate</td><td>China 18</td></tr>
+      <tr><td>AMEN BREAKS<span class="rk">GRIT + STRIP</span></td><td>MPC60 Thump</td><td>Kit In A Room</td><td>Amen Chop</td><td>MPC60 Break</td><td>SP-1200 Hat</td><td>Loose Hat</td><td>Jazz Ride 20</td><td>Crash 16</td></tr>
     </table>
     <p style="margin-top:4mm; font-size:9.4pt">Slots 1&ndash;2 are Kickstart,
-    3&ndash;4 Snare Tactics and 5&ndash;8 Hats Off in every kit, and every name
-    is one of that drum&rsquo;s own presets. The open hat in slot 6 is choked by
-    the closed hat in slot 5; in LO-FI the splash is also choked by the ride.</p>
+    3&ndash;4 Snare Tactics and 5&ndash;8 Hats Off, and every name is one of that
+    drum&rsquo;s own presets. The kits with toms put ATom in slots 2, 4 and 7.
+    The open hat in slot 6 is choked by the closed hat in slot 5.</p>
   </div>
   <div class="folio"><span>The kits</span><span class="n">10</span></div>
 </section>
@@ -565,8 +568,6 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
     <table class="kits">
       <colgroup><col style="width:27mm" /><col /><col /><col /><col /><col /><col /><col /><col /></colgroup>
       <tr><th>Kit</th><th>1 kick</th><th>2 kick</th><th>3 snare</th><th>4 snare</th><th>5 hat</th><th>6 open hat</th><th>7</th><th>8</th></tr>
-      <tr><td>DNB NEURO<span class="rk">GRIT + STRIP</span></td><td>Dubstep Punch</td><td>Hard Techno</td><td>DnB Snare</td><td>Metal Shop</td><td>Hard Techno Hat</td><td>Rolling Open Hat</td><td>Metal Plate</td><td>China 18</td></tr>
-      <tr><td>AMEN BREAKS<span class="rk">GRIT + STRIP</span></td><td>MPC60 Thump</td><td>Kit In A Room</td><td>Amen Chop</td><td>MPC60 Break</td><td>SP-1200 Hat</td><td>Loose Hat</td><td>Jazz Ride 20</td><td>Crash 16</td></tr>
       <tr><td>BIG BEAT<span class="rk">STRIP + SPACE ROOM</span></td><td>Rock Kick</td><td>Studio Kick</td><td>Piccolo Funk</td><td>Loose Garage</td><td>Studio Hi-Hat 14</td><td>Loose Hat</td><td>Sizzle Ride</td><td>Crash 18</td></tr>
       <tr><td>DOOM<span class="rk">SPACE HALL</span></td><td>Rock Kick</td><td>Kit In A Room</td><td>Big Eighties</td><td>Rock Rim Shot</td><td>Loose Hat</td><td>Hats In A Room</td><td>Dark Ride 22</td><td>China 18</td></tr>
       <tr><td>BLACK METAL</td><td>Studio Kick</td><td>Studio Kick</td><td>Piccolo Funk</td><td>Rock Rim Shot</td><td>Studio Hi-Hat 14</td><td>Loose Hat</td><td>China 18</td><td>Crash 18</td></tr>
@@ -577,9 +578,12 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
       <tr><td>DOWNTEMPO<span class="rk">GRIT + SPACE PLATE</span></td><td>CR-78</td><td>Felt Beater</td><td>CR-78</td><td>Space Echo Clap</td><td>CR-78 Hat</td><td>Hats In A Room</td><td>606 Hats</td><td>Space Cymbal</td></tr>
       <tr><td>DUB TECHNO<span class="rk">SPACE HALL</span></td><td>House Thump</td><td>Techno Rumble</td><td>Dub Techno Space</td><td>Minimal Rim</td><td>Dub Techno Hat</td><td>Rolling Open Hat</td><td>Detroit Ride</td><td>Space Cymbal</td></tr>
       <tr><td>HARD TECHNO<span class="rk">TUBE + STRIP</span></td><td>Hard Techno</td><td>Techno Rumble</td><td>Techno Crush</td><td>Warehouse Clap</td><td>Hard Techno Hat</td><td>Rolling Open Hat</td><td>Warehouse Ride</td><td>Crash 18</td></tr>
+      <tr><td>ROCK TOMS<span class="rk">SPACE HALL</span></td><td>Rock Kick</td><td>ATom 10"<span class="rk" style="color:#d2784a">Rock Toms</span></td><td>Studio Snare</td><td>ATom 13"<span class="rk" style="color:#d2784a">Rock Toms</span></td><td>Studio Hi-Hat 14</td><td>Loose Hat</td><td>ATom 16" floor<span class="rk" style="color:#d2784a">Rock Toms</span></td><td>Crash 16</td></tr>
+      <tr><td>808 TOMS</td><td>808 Boom</td><td>ATom 10"<span class="rk" style="color:#d2784a">808 Toms</span></td><td>808 Snare</td><td>ATom 13"<span class="rk" style="color:#d2784a">808 Toms</span></td><td>808 Closed Hat</td><td>808 Open Hat</td><td>ATom 16" floor<span class="rk" style="color:#d2784a">808 Toms</span></td><td>808 Cymbal</td></tr>
+      <tr><td>SIMMONS<span class="rk">SPACE HALL</span></td><td>LinnDrum</td><td>ATom 10"<span class="rk" style="color:#d2784a">Simmons SDS-V</span></td><td>Simmons SDS-V</td><td>ATom 13"<span class="rk" style="color:#d2784a">Simmons SDS-V</span></td><td>909 Closed Hat</td><td>909 Open Hat</td><td>ATom 16" floor<span class="rk" style="color:#d2784a">Simmons SDS-V</span></td><td>909 Crash</td></tr>
     </table>
     <p style="margin-top:4mm; font-size:9.4pt">A kit sets sounds, levels, pans,
-    chokes and the <b>BWFX rack</b> &mdash; never notes or routing. The thirteen kits
+    chokes and the <b>BWFX rack</b> &mdash; never notes or routing. The fifteen kits
     with an effect named under them bring their own rack, and every other kit loads
     with an empty one, the way a patch sets the rack on every Brokild synth. The
     later kits also turn a few of each drum&rsquo;s own controls after its preset
@@ -612,7 +616,7 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
           runs top to bottom, so a crusher before a room is a different sound
           from a room before a crusher.</p></div>
         <div class="knob"><h3>A KIT SETS IT</h3>
-          <p>Twenty-four kits, and thirteen bring a rack of their own; the
+          <p>Twenty-seven kits, and fifteen bring a rack of their own; the
           rest load with an empty one. Your project remembers the rack as you
           left it.</p></div>
         <div class="knob"><h3>ON THE MIX ONLY</h3>
@@ -639,13 +643,13 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
           <tr><td>Format</td><td>Windows VST3, 64-bit, and a standalone application</td></tr>
           <tr><td>Type</td><td>Instrument / Drum. MIDI in; a stereo mix plus eight stereo slot outputs</td></tr>
           <tr><td>Sound</td><td>Fully synthesised. No samples</td></tr>
-          <tr><td>Slots</td><td>Eight. Each empty, Kickstart, Snare Tactics or Hats Off</td></tr>
-          <tr><td>Kits</td><td>24 themed kits, 13 with their own BWFX rack</td></tr>
+          <tr><td>Slots</td><td>Eight. Each empty, Kickstart, Snare Tactics, Hats Off or ATom</td></tr>
+          <tr><td>Kits</td><td>27 themed kits, 15 with their own BWFX rack</td></tr>
           <tr><td>Notes</td><td>C1 row, General MIDI row, or any note per slot</td></tr>
           <tr><td>Host parameters</td><td>Level, pan and mute per slot, Master, BWFX macros 1&ndash;5</td></tr>
           <tr><td>Licence</td><td>AGPLv3. Source at github.com/peterboggild/BrokildApps</td></tr>
           <tr><td>Price</td><td>Free</td></tr>
-          <tr><td>Build</td><td class="num">260926.9</td></tr>
+          <tr><td>Build</td><td class="num">261215.1</td></tr>
         </table>
       </div>
       <div>
@@ -655,10 +659,10 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
           <tr><td>Full kit, all eight hit on every 16th</td><td class="num">40&ndash;46 % of one core</td></tr>
           <tr><td>Choke fade</td><td class="num">3 ms</td></tr>
           <tr><td>Latency at 48 kHz</td><td class="num">103 samples</td></tr>
-          <tr><td>Kickstart &middot; Snare Tactics &middot; Hats Off</td><td class="num">95 &middot; 95 &middot; 103</td></tr>
+          <tr><td>Kickstart &middot; Snare Tactics &middot; ATom &middot; Hats Off</td><td class="num">95 &middot; 95 &middot; 95 &middot; 103</td></tr>
         </table>
         <p style="margin-top:4mm; font-size:8.6pt; color:var(--dim)">
-          The CPU of a full kit is the three drums&rsquo; own cost, not
+          The CPU of a full kit is the drums&rsquo; own cost, not
           Beetmachine&rsquo;s. Every slot is aligned to the slowest drum, and the
           latency is reported to the host.</p>
       </div>
@@ -689,7 +693,7 @@ table.kits td:first-child{ font: 900 8.6pt/1.25 "Segoe UI Black","Arial Black",s
         <p class="display" style="font-size:14pt">BROKILD</p>
         <p style="font-size:9.2pt; color:var(--dim); margin-top:2.5mm">
           Free, and free to pass on.<br>peterboggild.github.io/BrokildApps</p>
-        <p class="mono" style="margin-top:6mm; color:var(--amber); letter-spacing:.14em">BUILD 260926.9 &middot; WINDOWS VST3</p>
+        <p class="mono" style="margin-top:6mm; color:var(--amber); letter-spacing:.14em">BUILD 261215.1 &middot; WINDOWS VST3</p>
       </div>
     </div>
   </div>

@@ -15,7 +15,7 @@ const kits = [];
 const kitRe = /\{\s*"([^"]+)",\s*\{((?:\s*\{[^{}]*\},?)+)\s*\}\s*(?:,\s*R"\((.*?)\)")?\s*\}/gs;
 let m;
 while ((m = kitRe.exec(body)) !== null) {
-  const slots = [...m[2].matchAll(/\{\s*(KICK|SNARE|HATS|EMPTY),\s*"([^"]*)",\s*([-0-9.f]+),\s*([-0-9.f]+),\s*([A-Z0-9|]+)(?:,\s*"([^"]*)")?\s*\}/g)]
+  const slots = [...m[2].matchAll(/\{\s*(KICK|SNARE|HATS|TOM|EMPTY),\s*"([^"]*)",\s*([-0-9.f]+),\s*([-0-9.f]+),\s*([A-Z0-9|]+)(?:,\s*"([^"]*)")?\s*\}/g)]
     .map(s => ({ type: s[1], preset: s[2], choke: s[5], tweaks: s[6] || '' }));
   if (slots.length !== 8) throw new Error('kit ' + m[1] + ': ' + slots.length + ' slots parsed');
   kits.push({ name: m[1], slots, rack: m[3] ? JSON.parse(m[3]) : null });
@@ -58,8 +58,15 @@ function onceOrDone(s, a, b, file) { return s.indexOf(b) >= 0 && s.indexOf(a) < 
 // ---- the manual: two kit pages ---------------------------------------------------------
 edit('plugin/docs/manual/manual.html', s => {
   const half = Math.ceil(N / 2);
+  //  an ATom slot names its drum too: its TOM switch is a tweak, "tom=N"
+  const TOMS = ['10"', '12"', '13"', '14"', '16" floor', '18" floor'];
+  const cell = x => {
+    if (x.type !== 'TOM') return esc(x.preset);
+    const t = /tom=(\d)/.exec(x.tweaks);
+    return 'ATom ' + (t ? TOMS[+t[1]] : 'tom') + '<span class="rk" style="color:#d2784a">' + esc(x.preset) + '</span>';
+  };
   const row = k => '      <tr><td>' + esc(k.name) + (k.rack ? '<span class="rk">' + rackText(k) + '</span>' : '') + '</td>' +
-    k.slots.map(x => '<td>' + esc(x.preset) + '</td>').join('') + '</tr>\n';
+    k.slots.map(x => '<td>' + cell(x) + '</td>').join('') + '</tr>\n';
   const table = list =>
     '    <table class="kits">\n' +
     '      <colgroup><col style="width:27mm" /><col /><col /><col /><col /><col /><col /><col /><col /></colgroup>\n' +
@@ -72,9 +79,9 @@ edit('plugin/docs/manual/manual.html', s => {
     '    <p class="kick">' + NWc + ' themed kits</p>\n    <h2 class="display">THE KITS</h2>\n' +
     '    <hr class="rule" style="margin-bottom:4mm" />\n' + table(kits.slice(0, half)) +
     '    <p style="margin-top:4mm; font-size:9.4pt">Slots 1&ndash;2 are Kickstart,\n' +
-    '    3&ndash;4 Snare Tactics and 5&ndash;8 Hats Off in every kit, and every name\n' +
-    '    is one of that drum&rsquo;s own presets. The open hat in slot 6 is choked by\n' +
-    '    the closed hat in slot 5; in LO-FI the splash is also choked by the ride.</p>\n' +
+    '    3&ndash;4 Snare Tactics and 5&ndash;8 Hats Off, and every name is one of that\n' +
+    '    drum&rsquo;s own presets. The kits with toms put ATom in slots 2, 4 and 7.\n' +
+    '    The open hat in slot 6 is choked by the closed hat in slot 5.</p>\n' +
     '  </div>\n  <div class="folio"><span>The kits</span><span class="n">10</span></div>\n</section>\n\n' +
     '<!-- ==============================================  11  THE KITS, CONTINUED  ====== -->\n' +
     '<section class="page">\n  <div class="pad">\n' +
@@ -150,11 +157,17 @@ edit('plugin/docs/manual/manual.html', s => {
 });
 
 // ---- the landing page -------------------------------------------------------------------------
+const TOMNAME = ['10"', '12"', '13"', '14"', '16"', '18"'];
+const li = x => {
+  if (x.type !== 'TOM') return esc(x.preset);
+  const t = /tom=(\d)/.exec(x.tweaks);
+  return esc(x.preset) + ' ' + (t ? TOMNAME[+t[1]] : '');
+};
 edit('index.html', s => {
   const cards = kits.map(k =>
     '      <div class="bank"><h4>' + esc(k.name) + '</h4><ul>\n        ' +
-    k.slots.slice(0, 4).map(x => '<li>' + esc(x.preset) + '</li>').join('') + '\n        ' +
-    k.slots.slice(4).map(x => '<li>' + esc(x.preset) + '</li>').join('') + '</ul>' +
+    k.slots.slice(0, 4).map(x => '<li>' + li(x) + '</li>').join('') + '\n        ' +
+    k.slots.slice(4).map(x => '<li>' + li(x) + '</li>').join('') + '</ul>' +
     (k.rack ? '<p class="rk">BWFX: ' + rackText(k) + '</p>' : '') + '</div>\n').join('');
   s = between(s, '    <div class="banks five">', '  </div>\n</section>',
     '    <div class="banks five">\n' + cards + '    </div>\n\n' +

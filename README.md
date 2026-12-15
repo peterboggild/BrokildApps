@@ -38,11 +38,12 @@ files:
 | App | Folder | What it does |
 |-----|--------|--------------|
 | The Brokild Collection (all 15) | [`vst3-apps/collection`](vst3-apps/collection) | The instruments and effects that are finished and meant to be used. Nine instruments and six effects for Windows, with their manuals and their… |
-| The Beetmachine Collection (all 4) | [`vst3-apps/beetmachine-collection`](vst3-apps/beetmachine-collection) | The drums: a kick, a snare and the hats and cymbals, every hit synthesised and no samples anywhere, and Beetmachine, the kit that plays all three. |
-| Beetmachine (VST3) | [`vst3-apps/beetmachine`](vst3-apps/beetmachine) | The kit that plays the three drum synthesisers. Eight slots, each empty or holding a real Kickstart, Snare Tactics or Hats Off, and a click on a slot… |
+| The Beetmachine Collection (all 5) | [`vst3-apps/beetmachine-collection`](vst3-apps/beetmachine-collection) | The drums: a kick, a snare, the hats and cymbals and the toms, every hit synthesised and no samples anywhere, and Beetmachine, the kit that plays all… |
+| Beetmachine (VST3) | [`vst3-apps/beetmachine`](vst3-apps/beetmachine) | The kit that plays the four drum synthesisers. Eight slots, each empty or holding a real Kickstart, Snare Tactics, Hats Off or ATom, and a click on a… |
 | Kickstart (VST3) | [`vst3-apps/kickstart`](vst3-apps/kickstart) | A kick drum synthesiser: no samples, every hit synthesised. Acoustic kicks, the classic drum machines, and gabber, hardstyle, dubstep, techno rumble… |
 | Snare Tactics (VST3) | [`vst3-apps/snare-tactics`](vst3-apps/snare-tactics) | A snare drum synthesiser: no samples, every hit synthesised. Studio snares, the classic drum machines, and snares for techno, dub, industrial and… |
 | Hats Off (VST3) | [`vst3-apps/hats-off`](vst3-apps/hats-off) | A hi-hat and cymbal synthesiser: no samples, every hit synthesised. Studio hats, rides, crashes and a china, the drum machines' circuit cymbals, and… |
+| ATom (VST3) | [`vst3-apps/atom`](vst3-apps/atom) | A tom-tom synthesiser: no samples, every hit synthesised. A tom is two heads on a shell with the air between them, and ATom solves that on every hit… |
 | Organ Donor (VST3) | [`vst3-apps/organ-donor`](vst3-apps/organ-donor) | Four organs in one instrument: a tonewheel organ in the Hammond tradition, the Farfisa and Vox transistor combo organs of the sixties, and a pipe… |
 | Gravity Well (VST3) | [`vst3-apps/gravity-well`](vst3-apps/gravity-well) | Gravity Well covers a huge sonic ground, capable of classic analog to wild and aggressive modern sounds. |
 | 1984 (VST3) | [`vst3-apps/1984`](vst3-apps/1984) | A vintage analog polysynth built the way the big ones were: eight voices, each of two complete ranks with their own oscillator, resonant high-pass… |

@@ -137,8 +137,10 @@ $probe = Join-Path $work "verify"
 [System.IO.Compression.ZipFile]::ExtractToDirectory($out, $probe)
 $bad = 0
 foreach ($m in $manifest) {
+    # match the plug-in's OWN file name: matching the path matched every file
+    # once the archive's root folder carried a plug-in's name (Beetmachine)
     $dll = Get-ChildItem (Join-Path $probe $inner) -Recurse -File -Filter "*.vst3" |
-           Where-Object { $_.FullName -like ("*" + $m.Name + "*") } | Select-Object -First 1
+           Where-Object { $_.Name -eq ($m.Name + ".vst3") } | Select-Object -First 1
     if (-not $dll) { Write-Output ("  MISSING FROM ARCHIVE: " + $m.Name); $bad++; continue }
     if ((Get-FileHash $dll.FullName -Algorithm SHA256).Hash -ne $m.Hash) {
         Write-Output ("  HASH MISMATCH: " + $m.Name); $bad++

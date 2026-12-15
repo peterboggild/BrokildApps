@@ -1,0 +1,23 @@
+{
+  "slug": "atom",
+  "name": "ATom (VST3)",
+  "description": "A tom-tom synthesiser: no samples, every hit synthesised. A tom is two heads on a shell with the air between them, and ATom solves that on every hit, so the bloom, the note falling as it rings and the long sustain of two heads tuned alike come from the physics. Six drums in one instance, from a 10-inch rack tom to an 18-inch floor tom: studio, rock and jazz toms, the dead seventies, the gated eighties, the 808, 909 and Simmons, dub and industrial. A tempo-synced dub echo, four drives from Battlestar Overdrive and twenty-five presets in six banks. The fourth drum of the Beetmachine collection, after Kickstart, Snare Tactics and Hats Off.",
+  "status": "live",
+  "url": "vst3-apps/atom/index.html",
+  "icon": "device",
+  "cta": "Get the plugin →",
+  "preview": "assets/app-previews/atom.jpg",
+  "note": "Windows VST3 + standalone · build 261215.1 · free download · 32 controls · six drums, 10\" to 18\" floor · two coupled heads · dub echo + 4 Battlestar drives · 25 presets · manual included.",
+  "tags": [
+    "vst3",
+    "synth"
+  ],
+  "downloads": [
+    {
+      "name": "ATom-VST3-win64.zip",
+      "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/ATom-VST3-win64.zip",
+      "bytes": 11545162,
+      "sha256": "37970077411fc16c337ff040218027809b4d48547665ecff25c20ccc2523cc30"
+    }
+  ]
+}
