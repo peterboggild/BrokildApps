@@ -125,6 +125,29 @@ project. Proposed: SAVE KIT / LOAD KIT on Beetmachine's panel, a kit file (each 
 levels, outputs and chokes, the BWFX rack) in Documents\Brokild patches\Beetmachine, listed beside the 24 factory
 kits. In Tidespor the proposed "user instrument" (Beetmachine with its effects) would cover the chain as well.
 
+## 10. ATom: match a recorded tom (Peter, 2026-12-15: "If i had recording of real toms, could you tune ATom to match?") - AWAITING RECORDINGS AND GO
+
+Doable, by measurement and a fit, not by ear: Claude cannot listen, but it can
+analyse audio numerically and run the fit.
+
+1. **Recordings wanted:** each tom dry, close-mic'd (no room), 24-bit WAV, one
+   hit per file, several velocities, centre and near the edge, a rim shot; the
+   drum sizes and, if known, the reso tuning. An overhead take as a bonus.
+2. **Measure each hit:** the modes (high-resolution, e.g. matrix pencil on the
+   first second): the coupled (0,1) pair's two frequencies, levels and decay
+   times; the overtones' ratios, levels and decays; the pitch glide against
+   level; the stick's spectrum over the first ms; shell lines; any noise.
+3. **Fit ATom's knobs** (TUNE, RESO, BLOOM, DECAY, RING, STRIKE, STICK, SHELL,
+   DROP/BEND, SPREAD) by minimising a multi-resolution spectral and band-envelope
+   distance to the recordings. This gets the character close with the model as
+   it is.
+4. **If that is not close enough, the model learns from the drum** rather than
+   the knobs: a "measured" set where the overtone ratios, levels and decays come
+   from the recording instead of the Bessel table (structurally a new preset
+   type, the same modal engine). Limits: nonlinear head behaviour beyond the
+   glide, and the mic and room in the recording.
+5. Judge: bench numbers against the recording, then Peter's ear.
+
 ## SHIPPED
 
 - **Beetmachine 260926.2** (2026-09-26): a slot selected for the SECOND time showed "SLOT n IS EMPTY"
