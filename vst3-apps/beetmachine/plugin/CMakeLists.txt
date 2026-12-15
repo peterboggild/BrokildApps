@@ -4,7 +4,7 @@ project(Beetmachine VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus that day's build number. Bump it AND re-run
 # `cmake -S . -B <dir>` or it will not take.
-set(BEET_BUILD_ID "260926.9")
+set(BEET_BUILD_ID "261215.1")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,7 +27,7 @@ endif()
 add_subdirectory(${BWFX_DIR} bwfx)
 
 # ---------------------------------------------------------------------------
-# The three drums, compiled from THEIR OWN source folders - no copies. A fix to
+# The four drums, compiled from THEIR OWN source folders - no copies. A fix to
 # Kickstart reaches Beetmachine on its next build. Each slot holds a real
 # instance of the drum's processor and shows the drum's own editor.
 # ---------------------------------------------------------------------------
@@ -35,9 +35,10 @@ set(DRUMS "${CMAKE_CURRENT_SOURCE_DIR}/../..")
 set(KS "${DRUMS}/kickstart/plugin")
 set(ST "${DRUMS}/snare-tactics/plugin")
 set(HO "${DRUMS}/hats-off/plugin")
+set(AT "${DRUMS}/atom/plugin")
 
 # Their build ids, read from their own CMakeLists so they never go stale here.
-foreach(pair "KS;${KS}" "ST;${ST}" "HO;${HO}")
+foreach(pair "KS;${KS}" "ST;${ST}" "HO;${HO}" "AT;${AT}")
     list(GET pair 0 tag)
     list(GET pair 1 dir)
     file(STRINGS "${dir}/CMakeLists.txt" line REGEX "set\\(${tag}_BUILD_ID")
@@ -52,7 +53,9 @@ set(DRUM_SOURCES
     ${ST}/engine/st_engine.cpp  ${ST}/engine/st_presets.cpp
     ${ST}/src/PluginProcessor.cpp ${ST}/src/PluginEditor.cpp
     ${HO}/engine/ho_engine.cpp  ${HO}/engine/ho_presets.cpp
-    ${HO}/src/PluginProcessor.cpp ${HO}/src/PluginEditor.cpp)
+    ${HO}/src/PluginProcessor.cpp ${HO}/src/PluginEditor.cpp
+    ${AT}/engine/at_engine.cpp  ${AT}/engine/at_presets.cpp
+    ${AT}/src/PluginProcessor.cpp ${AT}/src/PluginEditor.cpp)
 
 # Three things are named the same in all three drums and would collide at
 # link: the plug-in entry point, and two panel helper classes (HitPad,
@@ -61,7 +64,7 @@ set(DRUM_SOURCES
 # Each is renamed per drum, in that drum's own files only. Nothing in the
 # drums' source changes, and the standalone drums build exactly as before.
 # A new global name added to a drum's panel shows up here as a link error.
-foreach(pair "ks;${KS}" "st;${ST}" "ho;${HO}")
+foreach(pair "ks;${KS}" "st;${ST}" "ho;${HO}" "at;${AT}")
     list(GET pair 0 tag)
     list(GET pair 1 dir)
     set_source_files_properties(${dir}/src/PluginProcessor.cpp ${dir}/src/PluginEditor.cpp PROPERTIES COMPILE_DEFINITIONS
@@ -123,7 +126,8 @@ target_compile_definitions(Beetmachine PUBLIC
     BEET_BUILD_ID="${BEET_BUILD_ID}"
     KS_BUILD_ID="${KS_BUILD_ID}"
     ST_BUILD_ID="${ST_BUILD_ID}"
-    HO_BUILD_ID="${HO_BUILD_ID}")
+    HO_BUILD_ID="${HO_BUILD_ID}"
+    AT_BUILD_ID="${AT_BUILD_ID}")
 
 target_link_libraries(Beetmachine
     PRIVATE

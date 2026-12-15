@@ -1,10 +1,11 @@
 #include "BeetProcessor.h"
 #include "BeetEditor.h"
 
-// The three drums, from their own source folders.
+// The four drums, from their own source folders.
 #include "../../../kickstart/plugin/src/PluginProcessor.h"
 #include "../../../snare-tactics/plugin/src/PluginProcessor.h"
 #include "../../../hats-off/plugin/src/PluginProcessor.h"
+#include "../../../atom/plugin/src/PluginProcessor.h"
 
 #ifndef BEET_BUILD_ID
  #define BEET_BUILD_ID "0.0.0"
@@ -84,6 +85,7 @@ std::unique_ptr<juce::AudioProcessor> BeetProcessor::makeDrum (int type) const
         case beet::KICK:  return std::make_unique<KickstartProcessor>();
         case beet::SNARE: return std::make_unique<SnareTacticsProcessor>();
         case beet::HATS:  return std::make_unique<HatsOffProcessor>();
+        case beet::TOM:   return std::make_unique<ATomProcessor>();
         default:          return nullptr;
     }
 }
@@ -183,6 +185,7 @@ void BeetProcessor::setSlotType (int s, int type)
         sl.keys = nullptr;
         if (auto* a = dynamic_cast<SnareTacticsProcessor*> (sl.proc.get())) sl.keys = a->apvts.getRawParameterValue ("keys");
         if (auto* a = dynamic_cast<HatsOffProcessor*> (sl.proc.get()))      sl.keys = a->apvts.getRawParameterValue ("keys");
+        if (auto* a = dynamic_cast<ATomProcessor*> (sl.proc.get()))         sl.keys = a->apvts.getRawParameterValue ("keys");
         resetSlotAudio (s);
     }
     if (old != nullptr)
@@ -211,6 +214,7 @@ juce::String BeetProcessor::slotPresetName (int s) const
     if (auto* k = dynamic_cast<KickstartProcessor*> (slotProcessor (s)))    return k->currentName();
     if (auto* n = dynamic_cast<SnareTacticsProcessor*> (slotProcessor (s))) return n->currentName();
     if (auto* h = dynamic_cast<HatsOffProcessor*> (slotProcessor (s)))      return h->currentName();
+    if (auto* t = dynamic_cast<ATomProcessor*> (slotProcessor (s)))         return t->currentName();
     return {};
 }
 

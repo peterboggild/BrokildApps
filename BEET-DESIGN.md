@@ -157,3 +157,16 @@ ode tools/wire-downloads.js; fetch the public URL and compare sha256.
 7. Card image ssets/app-previews/beetmachine-collection.jpg: add a Beetmachine band; no count as text.
 8. Verify by rendering over HTTP: "The Beetmachine Collection (all 4)", four working links, public sha256.
 9. Stage by naming paths; git fetch first; add a line under "### THE BEETMACHINE COLLECTION" in CLAUDE.md.
+
+## 261215.1 — ATom, the fourth drum
+
+Peter: a tom for the collection, "the eight slots in beetmachine is enough".
+ATom (vst3-apps/atom, ATOM-DESIGN.md) is compiled in from its own folder like
+the other three (`AT` in CMakeLists, renamed `createPluginFilter`/`HitPad`/
+`HitDisplay` per drum as before). `beet::TOM` is APPENDED to `SlotType`, so a
+saved slot keeps its meaning; its dialled note is 60 under GM KIT (ATom plays
+its TOM switch there) and 45 otherwise. Three kits appended (ROCK TOMS, 808
+TOMS, SIMMONS: toms in slots 2, 4, 7, each an ATom with its own `tom=` tweak),
+trims measured by the headroom groove. ATom's latency is 95 like the kick and
+snare, so the aligned latency stays 103 (the hats). beettest 46, beetshot now
+opens an ATom slot twice and after a refill.

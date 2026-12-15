@@ -205,6 +205,34 @@ juce::Font mono (float h)    { return juce::Font (juce::FontOptions ("Consolas",
             headR = inner - 1.0f;
             drawCoatedHead (g, c, headR, glow, glowColour, pad == Pad::Kick ? 31 : 47);
         }
+        else if (pad == Pad::Tom)
+        {
+            //  the shell's lacquered bearing edge just shows outside the hoop:
+            //  a deep wine-red with a sparkle of flake in it
+            const float shellIn = r * 0.94f;
+            drawRing (g, c, shellIn, r, juce::Colour (0xff9b2b36), juce::Colour (0xff3a0b12));
+            juce::Random flake (29);
+            for (int i = 0; i < 60; ++i)
+            {
+                const float a = flake.nextFloat() * juce::MathConstants<float>::twoPi;
+                const float d = shellIn + (r - shellIn) * flake.nextFloat();
+                g.setColour (juce::Colours::white.withAlpha (0.10f + 0.25f * flake.nextFloat()));
+                g.fillEllipse (c.x + std::cos (a) * d, c.y + std::sin (a) * d, 1.0f, 1.0f);
+            }
+            //  the chrome hoop spans exactly the rim-shot zone
+            const float inner = r * zone;
+            const auto warm = juce::Colour (0xffffb020);
+            drawRing (g, c, inner, shellIn,
+                      juce::Colour (0xffe4e8ea).interpolatedWith (warm, 0.35f * glow),
+                      juce::Colour (0xff3c4248).interpolatedWith (warm.darker (0.8f), 0.35f * glow));
+            for (int i = 0; i < 6; ++i)                                    // six tension rods
+            {
+                const float a = juce::MathConstants<float>::twoPi * ((float) i + 0.5f) / 6.0f;
+                drawScrew (g, c.getPointOnCircumference ((inner + shellIn) * 0.5f, a), (shellIn - inner) * 0.32f, a * 1.3f + 0.2f);
+            }
+            headR = inner - 1.0f;
+            drawCoatedHead (g, c, headR, glow, glowColour, 61);
+        }
         else if (pad == Pad::Hats)
         {
             //  bronze: a lathe-turned bow, a raised bell inside `zone`

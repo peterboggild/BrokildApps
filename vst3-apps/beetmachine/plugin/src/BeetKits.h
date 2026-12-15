@@ -11,7 +11,8 @@
 
 namespace beet
 {
-    enum SlotType { EMPTY = 0, KICK, SNARE, HATS, NUM_TYPES };
+    //  appended only: a saved slot is its type's NUMBER, so a new drum goes last
+    enum SlotType { EMPTY = 0, KICK, SNARE, HATS, TOM, NUM_TYPES };
     constexpr int NUM_SLOTS = 8;
 
     enum OutMode { OUT_MIX = 0, OUT_OWN, OUT_BOTH, NUM_OUT_MODES };
@@ -51,8 +52,8 @@ namespace beet
     //  Never positive: a kit is only ever brought down.
     float       kitTrimDb (int index);
 
-    const char* typeName  (int type);   // "EMPTY", "KICKSTART", "SNARE TACTICS", "HATS OFF"
-    const char* typeShort (int type);   // "EMPTY", "KICK", "SNARE", "HATS"
+    const char* typeName  (int type);   // "EMPTY", "KICKSTART", "SNARE TACTICS", "HATS OFF", "ATOM"
+    const char* typeShort (int type);   // "EMPTY", "KICK", "SNARE", "HATS", "TOM"
 
     //  The note each drum is sent so that it plays its DIALLED sound, given
     //  that drum's own KEYS switch (0 FIXED, 1 GM KIT, 2 CHROMATIC). On

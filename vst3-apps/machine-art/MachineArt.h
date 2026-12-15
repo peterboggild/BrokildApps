@@ -54,9 +54,11 @@ namespace machineart
     //    Snare - a chrome hoop that IS the rim-shot zone (from `zone` out)
     //    Hats  - a bronze cymbal, lathe grooves, the bell raised inside `zone`
     //    Stop  - a glossy red head in a chipped yellow-painted ring
+    //    Tom   - a lacquered shell's edge, a chrome hoop that IS the rim-shot
+    //            zone (from `zone` out to the shell), six lugs, a coated head
     //  `glow` (0..1) lights the head in `glowColour` after a hit. `label` is
     //  lettered on the head in dark ink; pass {} for none.
-    enum class Pad { Kick, Snare, Hats, Stop };
+    enum class Pad { Kick, Snare, Hats, Stop, Tom };
     void drawPad (juce::Graphics&, juce::Point<float> centre, float radius, Pad, float glow,
                   juce::Colour glowColour, float zone, const juce::String& label, const juce::Font& font);
 

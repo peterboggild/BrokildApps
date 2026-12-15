@@ -258,6 +258,7 @@ void BeetLook::drawButtonBackground (juce::Graphics& g, juce::Button& b, const j
         if (role == "panic")        kind = machineart::Pad::Stop;
         else if (drum == beet::SNARE) { kind = machineart::Pad::Snare; zone = 0.80f; }   // Snare Tactics' kRimFrom
         else if (drum == beet::HATS)  { kind = machineart::Pad::Hats;  zone = 0.22f; }   // Hats Off's kBellFrom
+        else if (drum == beet::TOM)   { kind = machineart::Pad::Tom;   zone = 0.78f; }   // ATom's kRimFrom
         machineart::drawPad (g, r.getCentre(), d * 0.46f, kind, glow, amber, zone, {}, stencil (12.0f));
         return;
     }

@@ -1,7 +1,7 @@
 #pragma once
 
 // BEETMACHINE - eight slots, each an empty space or a real instance of one of
-// the three Brokild drums (Kickstart, Snare Tactics, Hats Off), compiled from
+// the four Brokild drums (Kickstart, Snare Tactics, Hats Off, ATom), compiled from
 // their own source. Beetmachine feeds each slot MIDI and pulls its audio the
 // way a host would, so every drum sounds and edits exactly as it does alone.
 //

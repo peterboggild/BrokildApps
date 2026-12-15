@@ -181,6 +181,26 @@ int main (int argc, char** argv)
     }                                                        panelFor (0, "state loaded with the window closed");
     for (int s = 0; s < beet::NUM_SLOTS; ++s)                panelFor (s, "every slot in turn");
 
+    //  ATom (261215.1): a tom kit, every tom slot's panel there, and each
+    //  visited TWICE (the second visit is where a stale editor shows)
+    std::printf ("\natom\n");
+    for (int k = 0; k < beet::numKits(); ++k)
+        if (juce::String (beet::kit (k).name) == "ROCK TOMS") p.loadKit (k);
+    check (p.slotType (1) == beet::TOM && p.slotType (3) == beet::TOM && p.slotType (6) == beet::TOM,
+           "the ROCK TOMS kit puts ATom in slots 2, 4 and 7");
+    for (int pass = 0; pass < 2; ++pass)
+        for (int s : { 1, 3, 6 }) panelFor (s, pass == 0 ? "an ATom slot" : "an ATom slot, second visit");
+    {
+        ed->selectSlot (6);
+        auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
+        auto file = dir.getChildFile ("beet-atom.png");
+        file.deleteFile();
+        { juce::FileOutputStream os (file); juce::PNGImageFormat().writeImageToStream (img, os); }
+        std::printf ("  wrote %s\n", file.getFullPathName().toRawUTF8());
+    }
+    p.setSlotType (1, beet::EMPTY); ed->selectSlot (1);
+    p.setSlotType (1, beet::TOM);                            panelFor (1, "an ATom slot emptied and refilled");
+
     ed.reset();
     std::printf ("\n%s\n\n", fails == 0 ? "ALL CLEAR" : "FAILURES");
     return fails == 0 ? 0 : 1;

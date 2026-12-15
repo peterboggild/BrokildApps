@@ -9,12 +9,14 @@ namespace beet
     const char* typeName (int t)
     {
         switch (t) { case KICK: return "KICKSTART"; case SNARE: return "SNARE TACTICS";
-                     case HATS: return "HATS OFF";  default:    return "EMPTY"; }
+                     case HATS: return "HATS OFF";  case TOM:   return "ATOM";
+                     default:   return "EMPTY"; }
     }
     const char* typeShort (int t)
     {
         switch (t) { case KICK: return "KICK"; case SNARE: return "SNARE";
-                     case HATS: return "HATS"; default:    return "EMPTY"; }
+                     case HATS: return "HATS"; case TOM:   return "TOM";
+                     default:   return "EMPTY"; }
     }
     int neutralNote (int t, int keys)
     {
@@ -23,6 +25,7 @@ namespace beet
             case KICK:  return 36;                          // Kickstart has no articulations
             case SNARE: return 38;                          // 38 is the plain snare in GM too
             case HATS:  return keys == 1 ? 60 : 42;         // GM: 60 is undefined, i.e. dialled
+            case TOM:   return keys == 1 ? 60 : 45;         // GM: 60 plays TOM; 45 is CHROMATIC's own pitch
             default:    return 60;
         }
     }
@@ -307,6 +310,45 @@ namespace beet
             { HATS,  "Warehouse Ride",   -8.0f,  0.30f, 0 },
             { HATS,  "Crash 18",         -9.0f, -0.30f, 0 } },
           R"({"modules":{"saturation":{"on":1,"p":{"drive":6,"tone":65}},"strip":{"on":1,"p":{"amount":50}}}})" },
+
+        //  --- 261215.1: ATom joins, and three kits with toms. A tom kit keeps
+        //  the kick, the snare, the two hats and the crash where every kit has
+        //  them (slots 1, 3, 5, 6, 8) and puts the three toms in the slots that
+        //  were the second kick, the second snare and the ride: high tom in 2,
+        //  mid tom in 4, floor tom in 7. Each tom is an ATom whose TOM switch
+        //  picks the drum ("tom=0" is the 10", 2 the 13", 4 the 16" floor), and
+        //  they are panned from the drummer's seat, high left to floor right.
+        { "ROCK TOMS",
+          { { KICK,  "Rock Kick",         0.0f,  0.00f, 0 },
+            { TOM,   "Rock Toms",        -2.0f, -0.30f, 0,  "tom=0" },
+            { SNARE, "Studio Snare",     -1.0f,  0.00f, 0 },
+            { TOM,   "Rock Toms",        -2.0f,  0.05f, 0,  "tom=2" },
+            { HATS,  "Studio Hi-Hat 14", -6.0f, -0.25f, 0 },
+            { HATS,  "Loose Hat",        -7.0f, -0.25f, S5 },
+            { TOM,   "Rock Toms",        -1.5f,  0.40f, 0,  "tom=4" },
+            { HATS,  "Crash 16",         -7.0f, -0.35f, 0 } },
+          R"({"modules":{"reverb":{"on":1,"p":{"mix":12,"character":1,"length":120}}}})" },
+
+        { "808 TOMS",
+          { { KICK,  "808 Boom",          0.0f,  0.00f, 0 },
+            { TOM,   "808 Toms",         -2.0f, -0.25f, 0,  "tom=0" },
+            { SNARE, "808 Snare",        -1.0f,  0.00f, 0 },
+            { TOM,   "808 Toms",         -2.0f,  0.05f, 0,  "tom=2" },
+            { HATS,  "808 Closed Hat",   -5.0f, -0.20f, 0 },
+            { HATS,  "808 Open Hat",     -6.0f, -0.20f, S5 },
+            { TOM,   "808 Toms",         -1.5f,  0.35f, 0,  "tom=4" },
+            { HATS,  "808 Cymbal",       -8.0f,  0.30f, 0 } } },
+
+        { "SIMMONS",
+          { { KICK,  "LinnDrum",          0.0f,  0.00f, 0 },
+            { TOM,   "Simmons SDS-V",    -2.0f, -0.30f, 0,  "tom=0" },
+            { SNARE, "Simmons SDS-V",    -1.0f,  0.00f, 0 },
+            { TOM,   "Simmons SDS-V",    -2.0f,  0.05f, 0,  "tom=2" },
+            { HATS,  "909 Closed Hat",   -6.0f, -0.20f, 0 },
+            { HATS,  "909 Open Hat",     -7.0f, -0.20f, S5 },
+            { TOM,   "Simmons SDS-V",    -1.5f,  0.40f, 0,  "tom=4" },
+            { HATS,  "909 Crash",        -8.0f, -0.30f, 0 } },
+          R"({"modules":{"reverb":{"on":1,"p":{"mix":14,"character":1,"length":140}}}})" },
     };
 
     int numKits() { return (int) (sizeof (KITS) / sizeof (KITS[0])); }
@@ -342,6 +384,9 @@ namespace beet
         -2.8f,  // DOWNTEMPO     +1.8
         -2.7f,  // DUB TECHNO    +1.7
         -0.5f,  // HARD TECHNO   -0.5
+        -2.9f,  // ROCK TOMS     +1.9
+        -3.8f,  // 808 TOMS      +2.8
+        -2.9f,  // SIMMONS       +1.9
     };
     static_assert (sizeof (TRIM_DB) / sizeof (TRIM_DB[0]) == sizeof (KITS) / sizeof (KITS[0]),
                    "one trim per kit, in KITS order");

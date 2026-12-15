@@ -24,8 +24,8 @@ namespace
 //==============================================================================
 SlotCard::SlotCard (BeetProcessor& proc, int slot) : p (proc), s (slot)
 {
-    type.addItemList ({ "EMPTY", "KICKSTART", "SNARE TACTICS", "HATS OFF" }, 1);
-    type.setTooltip ("What this slot is: empty (costs nothing), Kickstart, Snare Tactics or Hats Off.");
+    type.addItemList ({ "EMPTY", "KICKSTART", "SNARE TACTICS", "HATS OFF", "ATOM" }, 1);
+    type.setTooltip ("What this slot is: empty (costs nothing), Kickstart, Snare Tactics, Hats Off or ATom (toms; its TOM switch picks the drum).");
     type.onChange = [this] {
         const int t = type.getSelectedId() - 1;
         if (t >= 0 && t != p.slotType (s))
@@ -585,7 +585,7 @@ void BeetEditor::Content::paint (juce::Graphics& g)
         g.setColour (ink.withAlpha (0.7f));
         g.setFont (BeetLook::mono (20.0f));
         g.drawFittedText ("SLOT " + juce::String (ed.selected + 1) + " IS EMPTY\n\n"
-                          "choose KICKSTART, SNARE TACTICS or HATS OFF on its card above,\n"
+                          "choose KICKSTART, SNARE TACTICS, HATS OFF or ATOM on its card above,\n"
                           "and that drum's own panel opens here.",
                           area.toNearestInt().reduced (40), juce::Justification::centred, 5);
     }

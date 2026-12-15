@@ -10,6 +10,7 @@
 #include "../../../kickstart/plugin/src/PluginProcessor.h"
 #include "../../../snare-tactics/plugin/src/PluginProcessor.h"
 #include "../../../hats-off/plugin/src/PluginProcessor.h"
+#include "../../../atom/plugin/src/PluginProcessor.h"
 
 static int fails = 0, checks = 0;
 static void check (bool ok, const juce::String& what, const juce::String& detail = {})
@@ -117,7 +118,7 @@ int main()
             if ((p->slotChokedBy (5) & (1u << 4)) == 0) { allChoked = false; unchoked.add (beet::kit (k).name); }
         }
         check (allChoked, "in every kit the open hat (slot 6) is choked by the closed hat (slot 5)", unchoked.joinIntoString (", "));
-        check (beet::numKits() == 24, "24 kits", juce::String (beet::numKits()));
+        check (beet::numKits() == 27, "27 kits (24, and since 261215.1 three with ATom toms)", juce::String (beet::numKits()));
 
         //  a kit's tweaks land on the drum, in real units, after its preset
         auto realValue = [] (juce::AudioProcessor* d, const juce::String& id) -> float {
@@ -256,8 +257,9 @@ int main()
     {
         auto p = fresh (true);
         maxLat = p->alignedLatency();
-        std::printf ("  latency: kick %d  snare %d  hats %d  -> reported %d samples\n",
-                     p->typeLatency (beet::KICK), p->typeLatency (beet::SNARE), p->typeLatency (beet::HATS), maxLat);
+        std::printf ("  latency: kick %d  snare %d  hats %d  tom %d  -> reported %d samples\n",
+                     p->typeLatency (beet::KICK), p->typeLatency (beet::SNARE), p->typeLatency (beet::HATS),
+                     p->typeLatency (beet::TOM), maxLat);
         check (p->getLatencySamples() == maxLat, "the host is told the aligned latency");
 
         //  each drum type's onset inside Beetmachine must be its onset alone
@@ -268,6 +270,7 @@ int main()
             if (t == beet::KICK)  solo = std::make_unique<KickstartProcessor>();
             if (t == beet::SNARE) solo = std::make_unique<SnareTacticsProcessor>();
             if (t == beet::HATS)  solo = std::make_unique<HatsOffProcessor>();
+            if (t == beet::TOM)   solo = std::make_unique<ATomProcessor>();
             solo->setCurrentProgram (1);
             solo->setPlayConfigDetails (0, 2, SR, BS);
             solo->prepareToPlay (SR, BS);
@@ -281,8 +284,9 @@ int main()
             }
             const int alone = onset (a, 0, 1.0e-4f);
 
-            const int slot = t == beet::KICK ? 0 : t == beet::SNARE ? 2 : 4;
+            const int slot = t == beet::KICK ? 0 : t == beet::SNARE ? 2 : t == beet::HATS ? 4 : 6;
             auto q = fresh (true);
+            if (t == beet::TOM) q->setSlotType (slot, beet::TOM);   // no tom in the default kit
             for (int s = 0; s < 8; ++s) q->setSlotOut (s, beet::OUT_OWN);
             q->setSlotPreset (slot, 1);
             neutral (*q, slot);                // level 0 dB, centre: the check is about TIME, not level
