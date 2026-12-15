@@ -42,6 +42,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l2" href="#if-tidespor-stops-while-recording">If Tidespor stops while recording</a>
 <a class="l1" href="#the-sound-card">The sound card</a>
 <a class="l2" href="#load-and-dropouts">Load and dropouts</a>
+<a class="l2" href="#driver-check">Driver check</a>
 <a class="l2" href="#takes-placed-to-the-sample">Takes placed to the sample</a>
 <a class="l2" href="#inputs">Inputs</a>
 <a class="l2" href="#headphone-mixes">Headphone mixes</a>
@@ -73,6 +74,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l2" href="#selecting">Selecting</a>
 <a class="l2" href="#moving-trimming-fading">Moving, trimming, fading</a>
 <a class="l2" href="#cut-copy-paste">Cut, copy, paste</a>
+<a class="l2" href="#time-a-stretch-of-the-whole-song">Time: a stretch of the whole song</a>
 <a class="l2" href="#the-clip-editor">The clip editor</a>
 <a class="l2" href="#parts">Parts</a>
 <a class="l2" href="#the-loop">The loop</a>
@@ -109,6 +111,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l1" href="#exporting">Exporting</a>
 <a class="l2" href="#the-format">The format</a>
 <a class="l2" href="#what-to-export">What to export</a>
+<a class="l2" href="#render">Render</a>
 <a class="l2" href="#sending-the-song-to-the-band">Sending the song to the band</a>
 <a class="l1" href="#the-assistant">The assistant</a>
 <a class="l2" href="#switching-it-on">Switching it on</a>
@@ -191,7 +194,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>This manual is for Tidespor 0.2.38.</p>
+<p>This manual is for Tidespor 0.2.51.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -292,7 +295,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li><strong>New song</strong> (<kbd>Ctrl+N</kbd>) gives an empty song called Untitled. It is kept safe from the first change, even before you name it.</li>
 <li><strong>Save</strong> (<kbd>Ctrl+S</kbd>), the first time, asks the song's name and where to put it: your Songs folder (<code>Documents\Tidespor\Songs</code>) unless you choose another with Browse…. The song gets its own folder there.</li>
 <li>After that there is nothing to save: <strong>every change is written to disk as you make it</strong>. <kbd>Ctrl+S</kbd> only confirms it.</li>
-<li><strong>Open…</strong> (<kbd>Ctrl+O</kbd>) lists your songs by name, and any unsaved ones. Browse… opens a song from somewhere else.</li>
+<li><strong>Open…</strong> (<kbd>Ctrl+O</kbd>) lists your songs by name, and any unsaved ones. Browse… opens a song from somewhere else. <strong>Recent songs ▸</strong>, right under it, lists the songs you opened lately.</li>
 <li><strong>Save as…</strong> makes a copy, which is then the song you work on. The recordings are not copied a second time on the same disk (both folders share them, taking no extra space), yet each folder is complete on its own.</li>
 <li><strong>Rename…</strong> changes the song's name in Tidespor. Its folder and song file keep the name they had.</li>
 </ul>
@@ -340,6 +343,10 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <div data-block>
 <p>The <strong>Load</strong> row shows how much of each buffer's time the sound engine uses, and counts <strong>dropouts</strong>: buffers that were not ready in time, which can be heard as a click or a gap. The top bar shows a chip when there have been dropouts or the load is over 80 %. Click it, or <em>Clear</em> here, to reset the count.</p>
 <p>If dropouts come back: raise the buffer, freeze heavy tracks (see <a href="#freezing-and-bouncing">Freezing and bouncing</a>), or switch heavy plugins off.</p>
+</div>
+<h2 id="driver-check">Driver check</h2>
+<div data-block>
+<p>Under the sound card's settings, <strong>Driver check</strong> says which driver is really in use (ASIO, or one of Windows' own), and what the driver really does: how many samples it hands Tidespor at a time and how often, measured every second, beside what it claims (its buffer and its reported latency). It says in plain words when something is wrong: not ASIO, a driver that works in bigger pieces than the buffer you chose, or (after the delay test) a round trip far longer than the driver reports. That last one is inside the driver or the sound card: the delay test sends its clicks straight to the driver and records them straight from it, with nothing of the song in between. Tidespor's ASIO host speaks ASIO 2.</p>
 </div>
 <h2 id="takes-placed-to-the-sample">Takes placed to the sample</h2>
 <div data-block>
@@ -414,7 +421,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h2 id="mute-solo-and-polarity">Mute, solo and polarity</h2>
 <div data-block>
 <ul>
-<li><strong>M</strong> mutes a track, <strong>S</strong> solos it (<kbd>M</kbd>, <kbd>S</kbd> for the selected track). While anything is soloed, the top bar says how many; click that to clear every solo.</li>
+<li><strong>M</strong> mutes a track, <strong>S</strong> solos it (<kbd>M</kbd>, <kbd>S</kbd> for the selected track). Soloing a track (or a group) switches every other solo off; hold Shift to solo it as well. While anything is soloed, the top bar says how many; click that to clear every solo.</li>
 <li><strong>Solo-safe</strong>: right-click the S on a mixer strip, or the track's menu. A solo-safe track is heard even when others are soloed (a click track, a reference). Its S is drawn dashed.</li>
 <li><strong>Polarity</strong> (Ø on the mixer strip, or <em>Polarity turned over</em> in the track's menu) turns the signal upside down, for a mic facing the other way, such as a snare's bottom mic. It changes through a moment of silence, so it never clicks.</li>
 </ul>
@@ -435,14 +442,14 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <div data-block>
 <ol>
 <li><strong>Choose its input.</strong> Open the track (double-click its header) and pick the input from its list: a mono input ("In 3") or a stereo pair ("In 1+2"), with the interface's own names. <em>No input</em> records nothing.</li>
-<li><strong>Arm it</strong>: the ● on its header, or <kbd>R</kbd> with the track selected. Arm as many tracks as you like: they all record at once.</li>
+<li><strong>Arm it</strong>: the ● on its header, or <kbd>R</kbd> with the track selected. Arming a track disarms the others, so a take never lands on a track you forgot was armed; hold Shift when you click ● to arm several, and they all record at once.</li>
 <li><strong>Check the level.</strong> An armed track's level strip shows its input, with a peak-hold mark and a clip lamp that lights at full scale and stays lit until you click it. Set the level on the interface, not in Tidespor: the recording is always the raw input.</li>
 </ol>
 </div>
 <h2 id="hearing-yourself">Hearing yourself</h2>
 <div data-block>
 <p>Two settings decide what the player hears.</p>
-<p><strong>On each track</strong> (its open header): <em>Auto</em> plays the input while the track is armed and the song is stopped or recording, and plays the track's clips otherwise. <em>In</em> always plays the input. <em>Off</em> never does.</p>
+<p><strong>On each track</strong> (its open header): <em>Auto</em> plays the input while the track is armed, so you can set its level against the song before a take. While the song plays without recording, an armed track plays its clips too; while recording, only the input (with punch on, the clips play before and after the punch range). Disarmed, the track plays its clips. <em>In</em> always plays the input. <em>Off</em> never does.</p>
 <p><strong>For the whole song</strong>, MONITOR in the top bar decides <em>how</em> the input is heard:</p>
 <ul>
 <li><strong>Direct, with the track's effects</strong> (the usual choice): the input goes through the track's own effects and straight out, past the mix, so no slow plugin elsewhere delays it. A guitarist recording a DI hears it through the amp simulator on the track; the recording is still the dry DI.</li>
@@ -464,7 +471,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 </div>
 <h2 id="loop-recording">Loop recording</h2>
 <div data-block>
-<p>Switch the loop on (the loop button, <kbd>L</kbd>, or click the loop brace in the ruler) and record. Each pass round the loop becomes a take: every full pass, the one under way at Stop as far as it got, and a first pass begun inside the loop from where it began. The passes already recorded stay on screen under the one going on.</p>
+<p>Switch the loop on (the loop button, <kbd>L</kbd>, or click the loop brace in the ruler) and record. Each pass round the loop becomes a take: every full pass, the one under way at Stop as far as it got, and a first pass begun inside the loop from where it began. The passes already recorded stay on screen under the one going on, and ahead of the record head you see the pass just recorded, the one you are recording over.</p>
 </div>
 <h2 id="punch-in-and-out">Punch in and out</h2>
 <div data-block>
@@ -587,6 +594,20 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td><kbd>Ctrl+J</kbd></td><td></td><td>consolidate into one clip (one track)</td></tr>
 </tbody></table>
 <p>Right-click a clip or a range for the same and more (rename, play from here, warp, split here).</p>
+</div>
+<h2 id="time-a-stretch-of-the-whole-song">Time: a stretch of the whole song</h2>
+<div data-block>
+<p>To rearrange the song itself (an extra chorus, a bar taken out, room for a fill) work on time rather than clips. Select the stretch in one of three ways: drag over the tracks and press <kbd>Ctrl+A</kbd> to take it over all of them; <kbd>Shift+drag</kbd> in the bar numbers; or <kbd>Shift+click</kbd> a part in the parts band. With no range, <kbd>Ctrl+A</kbd> selects the part under the playhead.</p>
+<table><thead><tr><th>Key</th><th>What happens</th></tr></thead><tbody>
+<tr><td><kbd>Ctrl+Shift+C</kbd></td><td>copy time: this stretch of every track</td></tr>
+<tr><td><kbd>Ctrl+Shift+X</kbd></td><td>cut time: copied, and taken out of the song; everything after it moves up</td></tr>
+<tr><td><kbd>Ctrl+Shift+V</kbd></td><td>paste time: room made at the start of the range (or at the playhead) and the copied stretch put into it; everything after moves on</td></tr>
+<tr><td><kbd>Ctrl+Shift+D</kbd></td><td>duplicate time: the stretch again right after itself (the copy is then selected, so again for one more)</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>insert time: silence as long as the range, at its start</td></tr>
+<tr><td><kbd>Ctrl+Shift+Delete</kbd></td><td>delete time: taken out; everything after moves up</td></tr>
+</tbody></table>
+<p>These act on every track whatever tracks the range covers, and everything in the song comes along: the clips (one that crosses the edit point is split there), all automation (inserted room keeps the value it had), the parts, later time-signature changes, the loop and punch, comments and the lyrics' timings. A part that was running at the end of a deleted stretch carries on from the cut under its own name, and a time-signature change inside it carries over too. Each is one step of undo. They are in the range's right-click menu too, under <em>Time</em>.</p>
+<p>Work in whole bars: if an edit would leave a part or a time-signature change off its bar line, Tidespor does not make it and says why. A frozen track has to be unfrozen first.</p>
 </div>
 <h2 id="the-clip-editor">The clip editor</h2>
 <div data-block>
@@ -732,7 +753,8 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h2 id="working-with-an-effect">Working with an effect</h2>
 <div data-block>
 <figure class="shot"><a href="shots/effects.jpg" target="_blank"><img src="shots/effects.jpg" alt="The effects of the selected track, beside the browser: 1 on/off · 2 the effect's name (right-click it for its menu) · 3 move, fold, remove" loading="lazy"></a><figcaption>The effects of the selected track, beside the browser: 1 on/off · 2 the effect's name (right-click it for its menu) · 3 move, fold, remove</figcaption></figure>
-<p>An effect's header has its on/off switch (⏻), its name, and buttons to move it, fold it to a narrow strip, and remove it. Double-click the header to fold or open it. A VST3 plugin has <strong>Open window</strong> for its own window, which opens where you left it last time (and at its size, if it can be resized).</p>
+<p>An effect's header has its on/off switch (⏻), its name, and buttons to move it, fold it to a narrow strip, and remove it. Double-click the header to fold or open it. A VST3 plugin shows a <strong>picture of its own window</strong>: click it to open the window, which opens where you left it last time (and at its size, if it can be resized). The picture is taken a moment after the window opens and again as you close it, and is kept with the song; a plugin never opened shows its name instead. (A plugin that draws past Windows may give no picture; it then keeps its name.)</p>
+<p>To the right of the picture are its <strong>Controls</strong>, as Ableton's Configure: the plugin's own knobs you have put on the card, to turn here without opening its window. Click <strong>+ Control</strong> (the plugin's window opens), then turn a knob or a slider in the window: it comes onto the card, and so does each one you turn while the button is lit; click it again when done. Right-click a control on the card for its automation, or <em>Remove from the card</em>. <strong>Controls</strong> folds them away. They are kept with the song, and come along when the plugin is copied.</p>
 <p>Right-click the header for: on/off, its window, copy, paste after it, duplicate, earlier and later in the chain, remove, and <strong>presets</strong>: <em>Save preset…</em> keeps Tidespor's own effect's settings for any song, <em>Load</em> lists them. A VST3 plugin keeps its presets in its own window.</p>
 <p>Right-click a knob of Tidespor's own effects to show its automation, or add a first point at the playhead. An automated knob shows a dot.</p>
 </div>
@@ -757,6 +779,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h2 id="vst3-plugins">VST3 plugins</h2>
 <div data-block>
 <p>Tidespor uses only the plugins you choose: <strong>My plugins</strong>. <em>Settings → Plugins</em> lists every VST3 plugin found on the PC, by maker or by kind. Tick a whole family or single plugins. Only ticked plugins show in the browser and load in songs, so a stray plugin can never slow down or crash a session.</p>
+<p>Plugins are looked for only when you ask. <strong>Look again</strong> looks only at plugins that are new or changed since the last look, as Ableton's rescan does, so it takes seconds; plugins you have removed leave the list (their ticks are kept, for when they come back). <strong>Look at all again</strong> looks at every plugin. Each plugin is looked at on its own, so one that crashes is just left out, and tried again when it changes.</p>
 <figure class="shot"><a href="shots/pluginsettings.jpg" target="_blank"><img src="shots/pluginsettings.jpg" alt="Settings → Plugins: tick the plugins you want" loading="lazy"></a><figcaption>Settings → Plugins: tick the plugins you want</figcaption></figure>
 <p>Plugins are tried out in a separate process when they are found. One that crashes, or hangs for three minutes, is marked bad and left out.</p>
 <p>A plugin's settings are saved in the song (in its <code>plugins</code> folder). If a song is opened on a PC without the plugin, its settings are kept untouched and a placeholder stands in its place (see <a href="#moving-a-song-to-another-pc">Moving a song to another PC</a>).</p>
@@ -831,7 +854,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h2 id="putting-them-on">Putting them on</h2>
 <div data-block>
 <p>Each channel has an <strong>MX</strong> chip in the mixer, off by default. Off means nothing is loaded and the sound passes untouched; a click switches it on.</p>
-<p><strong>Fill in Mixalot</strong> puts the right Mixalot with the right preset on every channel that has none (one already there is not touched). It is in the song menu (the whole song), a group's menu (that group), and the master's menu. The same menus have <em>All Mixalots on</em>, <em>All Mixalots off</em> (their settings are kept) and <em>Remove all Mixalots</em>. Each is one undo step.</p>
+<p><strong>Fill in Mixalot</strong> puts the right Mixalot with the right preset on every channel that has none (one already there is not touched). It is in the song menu under <strong>Mixalot ▸</strong> (the whole song), a group's menu (that group), and the master's menu. The same menus have <em>All Mixalots on</em>, <em>All Mixalots off</em> (their settings are kept) and <em>Remove all Mixalots</em>. Each is one undo step.</p>
 </div>
 <h2 id="setup-all">Setup all</h2>
 <div data-block>
@@ -841,7 +864,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li><strong>The tracks</strong>: each Mixalot on its track's busiest part of the song.</li>
 <li><strong>The groups</strong>, the innermost first, each hearing its tracks as they are now set.</li>
 <li><strong>The balance</strong>: each top-level group's fader set to sit right against the others (none above +6 dB).</li>
-<li><strong>The master</strong>: Mixalot: Master listens to the whole song as it now sounds and sets its glue and its maximiser to the loudness target.</li>
+<li><strong>The master</strong>: Mixalot: Master listens to the whole song as it now sounds and sets its glue and its maximiser to the loudness target. Its compressor works in three bands (a new Mixalot: Master starts that way, and Setup all switches it to three bands unless its compressor padlock is closed), and each band is set on its own: its threshold for a gentle amount of compression on its own loud parts, then its make-up so that band keeps its loudness, so the tone of the mix does not move.</li>
 </ol>
 <p>A window shows the progress. <strong>Stop</strong> keeps what is set so far. <strong>Undo all</strong> puts every Mixalot and fader back to how it was before. A group's menu → <em>Setup this group…</em> does steps 2 and 3 for that group only.</p>
 <figure class="shot"><a href="shots/mixalotcard.jpg" target="_blank"><img src="shots/mixalotcard.jpg" alt="A Mixalot's card among the track's effects" loading="lazy"></a><figcaption>A Mixalot's card among the track's effects</figcaption></figure>
@@ -856,7 +879,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="exporting">Exporting</h1>
 <div data-block>
-<p>Song menu → <strong>Export</strong>. Each export asks for a folder (it opens where the last export went), and is rendered by an engine of its own, so you can keep playing while it works. What is exported is what you hear: VST3 plugins, automation, MIDI instruments and all. It runs to two seconds past the last clip. The Reference group is always left out.</p>
+<p>Song menu → <strong>Export</strong>. Each export asks for a folder (it opens where the last export went), and is rendered by an engine of its own. While it runs, a window over the program shows how far it is and which file is being made; the program waits until it is done. <strong>Cancel</strong> (or <kbd>Esc</kbd>) stops it, and the file being made is not written. What is exported is what you hear: VST3 plugins, automation, MIDI instruments and all. It runs to two seconds past the last clip. The Reference group is always left out.</p>
 </div>
 <h2 id="the-format">The format</h2>
 <div data-block>
@@ -876,6 +899,30 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td><strong>For Tidemix…</strong></td><td>a folder Tidemix opens: a WAV per track (without its Mixalot, with its fader moves in it), and Tidemix's setup file with the groups, faders, pans and every Mixalot. Always 24-bit at the song's rate.</td></tr>
 <tr><td><strong>The click track</strong></td><td><code>&lt;song&gt; - click.wav</code>: a loud click on the first beat of each bar and a softer one on the others, following the time signatures</td></tr>
 </tbody></table>
+</div>
+<h2 id="render">Render</h2>
+<div data-block>
+<p>Song menu → Export → <strong>Render…</strong>, or right-click a track → <strong>Render…</strong>, opens the Render window:</p>
+<table><thead><tr><th>What</th><th>Files</th></tr></thead><tbody>
+<tr><td><strong>Selected tracks</strong></td><td>a file per track, or one file with them together</td></tr>
+<tr><td><strong>All tracks</strong></td><td>a file per track (muted tracks, the Reference group and empty tracks are left out)</td></tr>
+<tr><td><strong>Full mix</strong></td><td>one file, with the master or without it</td></tr>
+</tbody></table>
+<ul>
+<li><strong>Dry</strong> is what a track plays: its comp, warps, stretch, fades, clip gain and transposing (an instrument track: its instrument), without effects, sends, fader or pan.</li>
+<li><strong>Wet</strong> is the track through its own effects (Mixalot and VST3 plugins too), its fader and pan, with their automation. Groups, returns and the master are left out.</li>
+<li><strong>The full mix without the master</strong> leaves out the master's effects and fader; a brickwall at -0.3 dBFS keeps it from clipping. With the master it is the mix as you hear it (solo is switched off for it).</li>
+</ul>
+<p>Every file runs from the song's start, so the files line up when you put them together in another program. One file asks where to save it (Save As, which asks before replacing a file); several ask for a folder and are named after the song and the tracks (two tracks of the same name get a number). The format is the one at the top of the Export menu. Select tracks by clicking their names (Ctrl+click adds one, Shift+click a run).</p>
+<p>What makes a render safe:</p>
+<ul>
+<li>Nothing is ever written inside the song's folder, where its recordings are, except its <em>exports</em> folder.</li>
+<li>A file is written beside its place and moved there only when it is whole, so a stopped render never leaves half a file under the real name.</li>
+<li>If a recording the render needs is missing or shorter than the song says, it stops and names it instead of writing silence.</li>
+<li>A file that would go above full scale in 16 or 24 bits says so (it would clip); 32-bit float keeps it.</li>
+<li>The Reference group's tracks are never rendered, and a solo-safe track never sneaks into another track's file.</li>
+<li>BYPASS is followed, and the Render window says so while it is on.</li>
+</ul>
 <p><strong>Show the export folder</strong> opens it in Windows when an export has finished.</p>
 <p>If BYPASS is on, the export follows it, and the Export menu says so. That is how to send clean tracks to a mix engineer: BYPASS → <em>Mixalot + FX</em>, then <em>Stems…</em> (see <a href="#bypass">BYPASS</a>).</p>
 </div>
@@ -1009,6 +1056,14 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td><kbd>Ctrl + X</kbd></td><td>Cut the clip or the selected range</td></tr>
 <tr><td><kbd>Ctrl + V</kbd></td><td>Paste at the playhead on the selected track</td></tr>
 <tr><td><kbd>Ctrl + D</kbd></td><td>Duplicate the clip or the range, right after it</td></tr>
+<tr><td><kbd>Ctrl + A</kbd></td><td>Select across all tracks: the range's stretch over every track (no range: the part under the playhead)</td></tr>
+<tr><td><kbd>Ctrl + Shift + C</kbd></td><td>Copy time: the range's stretch of the whole song (every track, automation, parts)</td></tr>
+<tr><td><kbd>Ctrl + Shift + X</kbd></td><td>Cut time: copy the stretch and take it out of the song; everything after moves up</td></tr>
+<tr><td><kbd>Ctrl + Shift + V</kbd></td><td>Paste time: make room at the range's start (or the playhead) and put the copied stretch in it</td></tr>
+<tr><td><kbd>Ctrl + Shift + D</kbd></td><td>Duplicate time: the stretch again right after itself; everything after moves on</td></tr>
+<tr><td><kbd>Ctrl + Shift + Delete</kbd></td><td>Delete time: take the stretch out of the song; everything after moves up</td></tr>
+<tr><td><kbd>Ctrl + Shift + Backspace</kbd></td><td>Delete time: take the stretch out of the song; everything after moves up</td></tr>
+<tr><td><kbd>Ctrl + I</kbd></td><td>Insert time: silence as long as the range at its start; everything after moves on</td></tr>
 <tr><td><kbd>Delete</kbd></td><td>Delete the clip, or the selected range on its tracks</td></tr>
 <tr><td><kbd>Ctrl + E</kbd></td><td>Split at the playhead (or at both edges of the range)</td></tr>
 <tr><td><kbd>Ctrl + J</kbd></td><td>Consolidate: the clips of the range joined into one clip (the originals kept as takes)</td></tr>
@@ -1065,6 +1120,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <table><thead><tr><th>Item</th><th>What it does</th></tr></thead><tbody>
 <tr><td>New song</td><td>Ctrl+N: an empty song; Save names it</td></tr>
 <tr><td>Open…</td><td>Ctrl+O: your songs by name</td></tr>
+<tr><td>Recent songs ▸</td><td>no other song opened lately</td></tr>
 <tr><td>Save</td><td>Ctrl+S: it is saved as you work</td></tr>
 <tr><td>Save as…</td><td>a copy, which is then the song open (recordings are linked, not copied again)</td></tr>
 <tr><td>Rename…</td><td></td></tr>
@@ -1080,6 +1136,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>↳ Ableton set…</td><td>Not built yet (planned: tracks, names, colours, groups)</td></tr>
 <tr><td>Export ▸</td><td></td></tr>
 <tr><td>↳ Bit depth and sample rate</td><td>16-bit gets dither (one bit of soft noise), so quiet fades end smoothly; another rate is converted at the end, with nothing folding back from above the new Nyquist</td></tr>
+<tr><td>↳ Render…</td><td>the selected tracks (a file each or one together), every track, or the full mix; dry or wet; with or without the master. Asks where to save</td></tr>
 <tr><td>↳ The mix…</td><td>a WAV of everything you hear (24-bit, 48 kHz (the song's)); asks where to put it</td></tr>
 <tr><td>↳ Stems…</td><td>one WAV per group, each as it sounds in the mix, in the format above</td></tr>
 <tr><td>↳ For Tidemix…</td><td>a folder Tidemix opens: a WAV per track (without its Mixalot, its fader moves baked in) and Tidemix's setup file with the groups, faders, pans and every Mixalot</td></tr>
@@ -1118,6 +1175,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>↳ Mixalot on</td><td></td><td></td></tr>
 <tr><td>↳ Remove Mixalot</td><td>undo brings them back</td><td></td></tr>
 <tr><td>Duplicate track</td><td>level, pan and clips</td><td></td></tr>
+<tr><td>Render…</td><td>this track (or the selected tracks) to a WAV file, dry or wet; asks where to save</td><td></td></tr>
 <tr><td>Bounce to audio track</td><td>rendered with its effects onto a new track; the original is muted</td><td></td></tr>
 <tr><td>Freeze</td><td>plays a rendered copy, so its plugins cost nothing; locked until unfrozen</td><td></td></tr>
 <tr><td>Delete “Kick In”</td><td>its clips and effects too; undo brings it back</td><td></td></tr>
@@ -1148,6 +1206,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>↳ Mixalot on</td><td></td><td></td></tr>
 <tr><td>↳ Remove Mixalot</td><td>undo brings them back</td><td></td></tr>
 <tr><td>Duplicate track</td><td>level, pan and clips</td><td></td></tr>
+<tr><td>Render…</td><td>this track (or the selected tracks) to a WAV file, dry or wet; asks where to save</td><td></td></tr>
 <tr><td>Bounce to audio track</td><td>rendered with its effects onto a new track; the original is muted</td><td></td></tr>
 <tr><td>Freeze</td><td>plays a rendered copy, so its plugins cost nothing; locked until unfrozen</td><td></td></tr>
 <tr><td>Delete “MIDI 1”</td><td>its clips and effects too; undo brings it back</td><td></td></tr>
@@ -1233,6 +1292,14 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>Delete</td><td>the clips in the range are cut back to its edges</td><td><kbd>Del</kbd></td></tr>
 <tr><td>Split at its edges</td><td></td><td><kbd>Ctrl+E</kbd></td></tr>
 <tr><td>Comment on the range…</td><td>on the whole song (several tracks)</td><td></td></tr>
+<tr><td><strong>Time (the whole song, all tracks)</strong></td><td></td><td></td></tr>
+<tr><td>Select across all tracks</td><td></td><td><kbd>Ctrl+A</kbd></td></tr>
+<tr><td>Copy time</td><td>this stretch of every track, with its automation and parts</td><td><kbd>Ctrl+Shift+C</kbd></td></tr>
+<tr><td>Cut time</td><td>copied, and taken out: everything after moves up</td><td><kbd>Ctrl+Shift+X</kbd></td></tr>
+<tr><td>Paste time</td><td>room made here for the copied stretch; everything after moves on</td><td><kbd>Ctrl+Shift+V</kbd></td></tr>
+<tr><td>Duplicate time</td><td>the stretch again right after itself; everything after moves on</td><td><kbd>Ctrl+Shift+D</kbd></td></tr>
+<tr><td>Insert time</td><td>silence as long as the range, here; everything after moves on</td><td><kbd>Ctrl+I</kbd></td></tr>
+<tr><td>Delete time</td><td>taken out of the song; everything after moves up</td><td><kbd>Ctrl+Shift+Del</kbd></td></tr>
 <tr><td>Clear the selection</td><td></td><td><kbd>Esc</kbd></td></tr>
 </tbody></table>
 <h3 id="empty-space-on-a-track">Empty space on a track</h3>
@@ -1294,6 +1361,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>Direct, with the track's effects</td><td>at once, past the mix: no other plugin delays it (its groups' and the master's faders still count)</td><td></td></tr>
 <tr><td>Direct and dry</td><td>the input as it comes, at once</td><td></td></tr>
 <tr><td>Through the mix</td><td>its groups and the master too, waiting for every plugin's delay (Mixalot: Master's look-ahead, ...)</td><td></td></tr>
+<tr><td>Off: the sound card's own monitoring</td><td>Tidespor plays no input: hear yourself through the sound card's direct-monitor knob, with no delay (the song still plays, takes still land in place)</td><td></td></tr>
 </tbody></table>
 <h3 id="an-effect">An effect</h3>
 <p><em>Right-click an effect's header (in Effects or on the strip).</em></p>
