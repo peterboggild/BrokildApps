@@ -731,8 +731,8 @@ void ATomEditor::resized()
     // row 1: HEAD | RESO | KIT and HIT
     const int y1 = 344, h1 = 172;
     layoutKnobs (sec ("HEAD",  kHead,  { 16,   y1, 664, h1 }), { "tune", "drop", "bend", "tension", "decay", "wave", "skin", "ring", "body" });
-    layoutKnobs (sec ("RESO",  kReso,  { 692,  y1, 340, h1 }), { "reso", "bloom", "shell", "buzz" });
-    layoutKnobs (sec ("KIT  -  HIT", kHitC, { 1044, y1, kW - 16 - 1044, h1 }), { "spread", "strike", "stick", "noise" });
+    layoutKnobs (sec ("RESO",  kReso,  { 692,  y1, 340, h1 }), { "reso", "bloom", "overtone", "shell", "buzz" });
+    layoutKnobs (sec ("KIT  -  HIT", kHitC, { 1044, y1, kW - 16 - 1044, h1 }), { "spread", "strike", "stick", "highs", "noise" });
 
     // row 2: ERA | ECHO | TRANSIENT | DRIVE | COMP | OUT
     const int y2 = y1 + h1 + 12, h2 = kH - 16 - y2;

@@ -42,7 +42,12 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 console.log(N + ' kits, ' + nRack + ' with a rack');
 
 const edits = [];
-function edit(file, fn) { const p = path.join(APP, file); const s = fs.readFileSync(p, 'utf8'); const t = fn(s); edits.push([p, s, t]); }
+//  a checkout may give a file Windows line endings (git autocrlf): work in LF, write back in the file's own
+function edit(file, fn) {
+  const p = path.join(APP, file); const raw = fs.readFileSync(p, 'utf8'); const crlf = raw.includes('\r\n');
+  const s = raw.replace(/\r\n/g, '\n'); let t = fn(s); if (crlf && t !== s) t = t.replace(/\n/g, '\r\n');
+  edits.push([p, crlf ? raw : s, t === s ? (crlf ? raw : s) : t]);
+}
 function between(s, a, b, repl, file) {
   const i = s.indexOf(a), j = s.indexOf(b, i + a.length);
   if (i < 0 || j < 0) throw new Error(file + ': anchors not found: ' + a.slice(0, 50) + ' / ' + b.slice(0, 50));

@@ -352,17 +352,17 @@ namespace beet
 
         //  --- 261216.1: FREDEDRUMS, the band's own kit (DRUMS-BUGLIST 10). The three
         //  toms are a TAMA Starclassic Bubinga (One Kit Wonder - Metal), each ATom
-        //  FITTED to the drummer's recording of that tom by atom/plugin/test/fit.cpp:
+        //  FITTED to the drummer's recording of that tom by atom/plugin/test/fit.cpp (261217.1: round 2):
         //  the tweaks are the fit, whole. The kick, snare and cymbals stand in until
         //  their recordings come (Rock Toms kit's).
         { "FREDEDRUMS",
           { { KICK,  "Rock Kick",         0.0f,  0.00f, 0 },
-            { TOM,   "TAMA SCB",         -2.0f, -0.30f, 0,  "tom=0 tune=136.7 spread=3.5 decay=1731 ring=0.314 reso=2.52 bloom=0.653 shell=0.348 strike=0.199 stick=0.313 attack=0.406 sustain=-0.024 room=0.177 comp=0.493 speed=0.428 body=0.817 tension=3.07 level=0.1" },
+            { TOM,   "TAMA SCB",         -2.0f, -0.30f, 0,  "tom=0 tune=137.0 spread=3.5 decay=2130 ring=0.192 reso=-4.26 bloom=0.358 shell=0.676 strike=0.175 stick=0.852 attack=0.665 sustain=0.586 room=0.198 comp=0.675 speed=0.302 body=0.532 tension=2.98 overtone=0.517 highs=0.0931 level=0.0" },
             { SNARE, "Studio Snare",     -1.0f,  0.00f, 0 },
-            { TOM,   "TAMA SCB",         -2.0f,  0.05f, 0,  "tom=1 tune=124.6 spread=3.5 decay=2091 ring=0.437 reso=2.82 bloom=0.623 shell=0.272 strike=0.179 stick=0.300 attack=0.377 sustain=-0.063 room=0.124 comp=0.554 speed=0.294 body=0.823 tension=2.64 level=-0.7" },
+            { TOM,   "TAMA SCB",         -2.0f,  0.05f, 0,  "tom=1 tune=124.8 spread=3.5 decay=2570 ring=0.248 reso=-3.65 bloom=0.383 shell=0.47 strike=0.157 stick=0.766 attack=0.509 sustain=0.49 room=0.153 comp=0.713 speed=0.22 body=0.635 tension=2.39 overtone=0.492 highs=0.104 level=-1.0" },
             { HATS,  "Studio Hi-Hat 14", -6.0f, -0.25f, 0 },
             { HATS,  "Loose Hat",        -7.0f, -0.25f, S5 },
-            { TOM,   "TAMA SCB",         -1.5f,  0.40f, 0,  "tom=4 tune=119.7 spread=3.5 decay=2289 ring=0.441 reso=5.51 bloom=0.585 shell=0.096 strike=0.347 stick=0.545 attack=0.226 sustain=-0.212 room=0.363 comp=0.359 speed=0.546 body=0.823 tension=6.02 level=-1.0" },
+            { TOM,   "TAMA SCB",         -1.5f,  0.40f, 0,  "tom=4 tune=122.1 spread=3.5 decay=2750 ring=0.521 reso=4.32 bloom=0.323 shell=0.0715 strike=0.316 stick=0.796 attack=0.125 sustain=0.171 room=0.534 comp=0.39 speed=0.329 body=0.762 tension=5.29 overtone=0.197 highs=0.129 level=-2.9" },
             { HATS,  "Crash 16",         -7.0f, -0.35f, 0 } } },
     };
 

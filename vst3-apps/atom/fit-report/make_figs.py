@@ -19,7 +19,8 @@ FIG = os.path.join(HERE, "figs")
 os.makedirs(FIG, exist_ok=True)
 SR = 48000
 VELS = [15 + 16 * h for h in range(8)]
-TOMS = [("TOM 1", "f1", 4.0, 0, "10\""), ("TOM 2", "f2", 36.0, 1, "12\""), ("TOM 3", "f3", 68.0, 4, "16\" floor")]
+TOMS = [("TOM 1", "g1", 4.0, 0, "10\""), ("TOM 2", "g2", 36.0, 1, "12\""), ("TOM 3", "g3", 68.0, 4, "16\" floor")]   # round 2
+ROUND1 = {"TOM 1": "f1", "TOM 2": "f2", "TOM 3": "f3"}
 C_REC, C_ATOM, C_ALT = "#1f4e79", "#c8501e", "#7a7a7a"
 
 plt.rcParams.update({"font.size": 9, "axes.titlesize": 9.5, "axes.labelsize": 9, "legend.fontsize": 8,
@@ -92,9 +93,11 @@ def parse_log(run):
     txt = open(os.path.join(FIT_DIR, run, "log.txt")).read()
     m = re.search(r"BEST total ([\d.]+)\s+band ([\d.]+) dB\s+late ([\d.]+) dB\s+early ([\d.]+) dB\s+pitch (\d+) cents", txt)
     gens = [(int(g), float(v)) for g, v in re.findall(r"gen\s+(\d+)\s+best ([\d.]+)", txt)]
+    pm = re.search(r"peaks ([\d.]+) dB\s+attack ([\d.]+) dB", txt)
     params = dict(re.findall(r"(\w+)=([-\d.e]+)", re.search(r"params:(.*)", txt).group(1)))
     return {"total": float(m.group(1)), "band": float(m.group(2)), "late": float(m.group(3)), "early": float(m.group(4)),
-            "cents": int(m.group(5)), "gens": gens, "params": {k: float(v) for k, v in params.items()}}
+            "cents": int(m.group(5)), "gens": gens, "params": {k: float(v) for k, v in params.items()},
+            "peaks": float(pm.group(1)) if pm else None, "attack": float(pm.group(2)) if pm else None}
 
 
 NUM = {"toms": {}, "stages": {}}
@@ -237,28 +240,53 @@ for ti, (name, run, first, drum, size) in enumerate(TOMS):
     def pk(sp, lo_, hi_):
         return float(sp[(f >= lo_) & (f < hi_)].max())
     r11 = 1.0 + 0.5933 * 0.92
-    NUM["toms"][name]["m11_rec_db"] = round(pk(a, f0 * r11 * 0.96, f0 * r11 * 1.04) - pk(a, f0 * 0.95, f0 * 1.05), 1)
-    NUM["toms"][name]["m11_atom_db"] = round(pk(b, f0 * r11 * 0.96, f0 * r11 * 1.04) - pk(b, f0 * 0.95, f0 * 1.05), 1)
+    NUM["toms"][name]["m11_rec_db"] = round(pk(a, f0 * r11 * 0.94, f0 * r11 * 1.06) - pk(a, f0 * 0.95, f0 * 1.05), 1)
+    NUM["toms"][name]["m11_atom_db"] = round(pk(b, f0 * r11 * 0.94, f0 * r11 * 1.06) - pk(b, f0 * 0.95, f0 * 1.05), 1)
     _, eh_r = band_env(rec, 0, 1000, 4000, dur=0.05); _, eh_a = band_env(atom, 0, 1000, 4000, dur=0.05)
     _, el_r = band_env(rec, 0, 40, 250, dur=0.05); _, el_a = band_env(atom, 0, 40, 250, dur=0.05)
     NUM["toms"][name]["attack_hi_minus_lo_rec"] = round(float(eh_r.max() - el_r.max()), 1)
     NUM["toms"][name]["attack_hi_minus_lo_atom"] = round(float(eh_a.max() - el_a.max()), 1)
+    #  the same two numbers for round 1
+    _, b1 = spec_db(ab_hits(ROUND1[name])[7][1], int(0.15 * SR), SR)
+    NUM["toms"][name]["m11_atom_r1_db"] = round(pk(b1, f0 * r11 * 0.94, f0 * r11 * 1.06) - pk(b1, f0 * 0.95, f0 * 1.05), 1)
+    a1 = ab_hits(ROUND1[name])[7][1]
+    _, eh1 = band_env(a1, 0, 1000, 4000, dur=0.05); _, el1 = band_env(a1, 0, 40, 250, dur=0.05)
+    NUM["toms"][name]["attack_hi_minus_lo_r1"] = round(float(eh1.max() - el1.max()), 1)
 ax[0, 0].set_ylabel("level (dB)"); ax[1, 0].set_ylabel("band energy (dB)")
 ax[0, 0].legend(frameon=False)
 fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig_spectra.png")); plt.close(fig)
 
+
+# ---------------------------------------------------------------- 7b. the same picture for round 1
+fig, ax = plt.subplots(2, 3, figsize=(7.2, 4.6))
+for ti, (name, run, first, drum, size) in enumerate(TOMS):
+    rec, atom = ab_hits(ROUND1[name])[7]
+    f, a = spec_db(rec, int(0.15 * SR), SR); _, b = spec_db(atom, int(0.15 * SR), SR)
+    top = a.max()
+    ax[0, ti].plot(f, a - top, color=C_REC, lw=0.8, label="recorded")
+    ax[0, ti].plot(f, b - top, color=C_ATOM, lw=0.8, alpha=0.85, label="ATom")
+    ax[0, ti].set(xlim=(40, 1200), xscale="log", ylim=(-70, 5), title=f"{name}: ring 0.15-1.15 s (fff)", xlabel="frequency (Hz)")
+    for lo_, hi_, c in [(40, 250, 1.0), (1000, 4000, 0.45)]:
+        t1, e1 = band_env(rec, 0, lo_, hi_); t2, e2 = band_env(atom, 0, lo_, hi_)
+        ax[1, ti].plot(t1, e1, color=C_REC, alpha=c, lw=1)
+        ax[1, ti].plot(t2, e2, color=C_ATOM, alpha=c, lw=1, ls="--")
+    ax[1, ti].set(xlabel="time (s)", title=f"{name}: 40-250 Hz and 1-4 kHz")
+ax[0, 0].set_ylabel("level (dB)"); ax[1, 0].set_ylabel("band energy (dB)")
+ax[0, 0].legend(frameon=False)
+fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig_spectra_r1.png")); plt.close(fig)
+
 # ---------------------------------------------------------------- 8. the search: convergence, and the stages
 fig, ax = plt.subplots(figsize=(3.6, 2.5))
 for (name, run, *_), c in zip(TOMS, ["#1f77b4", "#ff7f0e", "#2ca02c"]):
-    g = parse_log(run)["gens"]
+    g = parse_log(ROUND1[name])["gens"]   # round 1: the search from scratch
     ax.plot([a for a, _ in g], [b for _, b in g], color=c, label=name)
 ax.set(xlabel="generation", ylabel="distance D (best so far)")
 ax.legend(frameon=False)
 fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig_search.png")); plt.close(fig)
 
-for run in ["t1-before-tension", "l1", "l2", "d1", "d2", "v1", "v2", "f1", "f2", "f3"]:
+for run in ["t1-before-tension", "l1", "l2", "d1", "d2", "v1", "v2", "f1", "f2", "f3", "g1", "g2", "g3", "g1-narrow", "g2-narrow", "g3-narrow"]:
     L = parse_log(run)
-    NUM["stages"][run] = {k: L[k] for k in ("total", "band", "late", "early", "cents")}
+    NUM["stages"][run] = {k: L[k] for k in ("total", "band", "late", "early", "cents", "peaks", "attack")}
     NUM["stages"][run]["params"] = L["params"]
 json.dump(NUM, open(os.path.join(HERE, "numbers.json"), "w"), indent=1)
 print("figures:", sorted(os.listdir(FIG)))

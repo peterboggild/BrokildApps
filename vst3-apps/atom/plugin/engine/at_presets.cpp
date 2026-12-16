@@ -80,10 +80,12 @@ namespace
     //  fitted per tom by test/fit.cpp; this preset is the three fits as one kit: the 10" is
     //  the high tom, the 12" the mid tom and the 14" the floor tom (GM 50, 48, 45). The
     //  Beetmachine kit FREDEDRUMS carries each tom's own fit.
-    AT_VALUES (vTamaScb, {"level",-0.7f},{"tune",136.7f},{"spread",5.4f},{"drop",0},{"decay",2000},{"ring",0.4f},
-               {"reso",2.7f},{"bloom",0.62f},{"shell",0.25f},{"strike",0.24f},{"stick",0.38f},{"velo",1},
-               {"attack",0.34f},{"sustain",-0.1f},{"room",0.22f},{"comp",0.47f},{"speed",0.42f},
-               {"body",0.82f},{"tension",3.6f})
+    //  261217.1: round 2 (OVERTONE and HIGHS fitted too); each control the median of the three fits,
+    //  SPREAD the least-squares interval for the 10", 12" and 14" (19 and -6 cents from the fits).
+    AT_VALUES (vTamaScb, {"level",-1},{"tune",137.0f},{"spread",5.31f},{"drop",0},{"decay",2570},{"ring",0.248f},
+               {"reso",-3.65f},{"bloom",0.358f},{"shell",0.47f},{"strike",0.175f},{"stick",0.796f},{"velo",1},
+               {"attack",0.509f},{"sustain",0.49f},{"room",0.198f},{"comp",0.675f},{"speed",0.302f},
+               {"body",0.635f},{"tension",2.98f},{"overtone",0.492f},{"highs",0.104f})
 
     AT_VALUES (vInit,    {"level",0.4f})
 

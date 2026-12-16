@@ -498,6 +498,26 @@ int main (int argc, char** argv)
         std::printf ("  RING 0 -> 100: the (1,1) mode at 200-400 ms %.1f -> %.1f dB\n", o0, o1);
         CHECK (o1 - o0 > 15.0, "RING does not keep the overtone ringing");
 
+        //  OVERTONE (261217): the (1,1) mode in its own right, from a centre strike, ringing on
+        Params v0 = c; v0.ring = 0.2f;
+        Params v1 = v0; v1.overtone = 1.0f;
+        const double ov0 = bandPeakDb (one (v0, FS, 1.0, 0), 9600, 19200, 150 * r11, 60);
+        const double ov1 = bandPeakDb (one (v1, FS, 1.0, 0), 9600, 19200, 150 * r11, 60);
+        const double fd1 = bandPeakDb (one (v1, FS, 1.0, 0), 9600, 19200, 150, 60);
+        std::printf ("  OVERTONE 0 -> 100, centre strike: the (1,1) mode at 200-400 ms %.1f -> %.1f dB (fundamental %.1f dB)\n", ov0, ov1, fd1);
+        CHECK (ov1 - ov0 > 20.0 && fd1 - ov1 > 3.0 && fd1 - ov1 < 20.0, "OVERTONE does not bring in a ringing (1,1) mode under the note");
+
+        //  HIGHS (261217): the head's upper modes, 1-5 kHz, for some tens of ms, harder hits more
+        Params hh = c; hh.highs = 1.0f; hh.velo = 1.0f;
+        Params h0 = hh; h0.highs = 0.0f;
+        const auto xh = one (hh, FS, 0.5, 0), x0 = one (h0, FS, 0.5, 0), xs = one (hh, FS, 0.5, 0, 0.3f);
+        const double hiH = bandDb (xh, LAT, 2400, 1000, 4000), hi0 = bandDb (x0, LAT, 2400, 1000, 4000);
+        const double hiL = bandDb (xh, LAT + 9600, 2400, 1000, 4000);
+        const double rel = hiH - bandDb (xh, LAT, 2400, 40, 250), relS = bandDb (xs, LAT, 2400, 1000, 4000) - bandDb (xs, LAT, 2400, 40, 250);
+        std::printf ("  HIGHS 0 -> 100: 1-4 kHz in the first 50 ms %.1f -> %.1f dB, at 200 ms %.1f; against the low band %.1f (hard) / %.1f (soft) dB\n",
+                     hi0, hiH, hiL, rel, relS);
+        CHECK (hiH - hi0 > 15.0 && hiH - hiL > 20.0 && rel - relS > 6.0, "HIGHS does not brighten the attack, fade, and grow with the hit");
+
         double prev = -300; bool mono = true; double h3[3]; int k = 0;
         for (float w : { 0.0f, 0.5f, 1.0f })
         {

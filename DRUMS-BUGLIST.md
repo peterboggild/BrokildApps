@@ -167,12 +167,18 @@ track 9 / 13 / 18 cents, bands 2.7-3.2 dB. Preset TAMA SCB, Beetmachine kit
 FREDEDRUMS (each tom its own fit). Report "Physics and synthesis of tom drums"
 (DTU Science Writer) in `Trommesamples/ATom fit`, sources in `atom/fit-report`.
 
-**Next, awaiting go** (what the first fit missed, measured in the report):
-- 10a. The (1,1) overtone is 30-40 dB too weak on the rack toms (ATom excites it
-  only through STRIKE, which brings every off-centre mode). Give the fit a term for
-  each overtone peak against the fundamental; perhaps a (1,1) level of its own.
-- 10b. The attack is 12-22 dB too dark in 1-4 kHz: a term for the attack's
-  low/high balance; perhaps a brighter or longer STICK.
+**Round 2 shipped 2026-12-17 (ATom and Beetmachine 261217.1, published; Peter: "go ahead with the overtone and
+attack round"):** OVERTONE (the (1,1) mode in its own right) and HIGHS (the head's dense upper modes as
+1-5 kHz band noise), default 0 = bit-identical (162 renders); the fit gained an overtone-peak term and an
+attack-balance term. (1,1) now within 0.1 / 2 dB on the rack toms (was 41 / 30 dB too weak), attack 2-4 dB too
+dark (was 12-22), pitch 10 / 14 / 20 cents. TAMA SCB and FREDEDRUMS on the round-2 fits. The report covers it.
+
+**Next, awaiting go:**
+- 10d. The attack (Peter: where ATom sounds most synthetic). Measured: recorded hits rise over 0.6-1.4 ms and are
+  about twice as noisy in the first 20 ms; ATom rises at once. Model the stick as a force pulse whose length falls
+  with velocity (filtering every mode), a click of a few ms of shaped noise, a cloud of inharmonic upper modes
+  instead of band noise, a bend per mode and energy moving between modes (measure both on the recordings first),
+  and the (1,1) ratio per drum (recorded 1.56 / 1.59 / 1.63, ATom 1.546; TOM 3's (1,1) is 12 dB too strong).
 - 10c. Kick and snare of the same kit (Kickstart, Snare Tactics), into FREDEDRUMS.
 
 ## SHIPPED

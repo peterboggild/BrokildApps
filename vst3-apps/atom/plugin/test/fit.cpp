@@ -162,7 +162,30 @@ Feat features (const std::vector<float>& x, size_t on)
     return F;
 }
 
-struct Score { double total = 0, band = 0, late = 0, early = 0, cents = 0; };
+double kPeakW = 0.15, kAttackW = 0.15;     // ATFIT_ROUND1=1 sets both to 0: the first round's distance
+
+struct Score { double total = 0, band = 0, late = 0, early = 0, cents = 0, peaks = 0, attack = 0; };
+
+//  round 2 (DRUMS-BUGLIST 10a/10b): the average over thousands of cells hid two things, so they get
+//  terms of their own. PEAKS: the four strongest overtone peaks of the recorded ring (above 1.2 x the
+//  fundamental, within 45 dB), each against the fundamental, recorded vs ATom at the same frequency.
+//  ATTACK: the energy between 1 and 4 kHz against 40-250 Hz in the first 0, 10, 20 and 50 ms.
+constexpr size_t kNF = 1 << 16;
+double lateHz (size_t i) { return (double) (i + (size_t) (40.0 * kNF / kSr)) * kSr / (double) kNF; }
+double lateMax (const std::vector<double>& L, double f0, double f1)
+{
+    double m = -1e9;
+    for (size_t i = 0; i < L.size(); ++i) { const double f = lateHz (i); if (f >= f0 && f <= f1) m = std::max (m, L[i]); }
+    return m;
+}
+double bandSum (const std::vector<double>& B, int frame, double lo, double hi)
+{
+    static const auto edges = bandEdges();
+    const int nb = (int) edges.size() - 1;
+    double e = 0;
+    for (int b = 0; b < nb; ++b) if (edges[(size_t) b] >= lo * 0.99 && edges[(size_t) b + 1] <= hi * 1.27) e += std::pow (10.0, B[(size_t) (frame * nb + b)] / 10);
+    return 10 * std::log10 (e + 1e-24);
+}
 
 //  compare: the render gets one level offset per tom (computed over all hits)
 Score compare (const std::vector<Feat>& rec, const std::vector<Feat>& ren, double& offsetOut)
@@ -200,9 +223,36 @@ Score compare (const std::vector<Feat>& rec, const std::vector<Feat>& ren, doubl
         cmp (rec[h].late, ren[h].late, S.late, nL);
         cmp (rec[h].early, ren[h].early, S.early, nE);
         for (int k = 0; k < 5; ++k) { S.cents += std::abs (1200 * std::log2 (ren[h].f0[k] / rec[h].f0[k])); nC += 1; }
+        {
+            const auto& A = rec[h].late; const auto& Bq = ren[h].late;
+            const double f0 = rec[h].f0[4];
+            const double fa = lateMax (A, f0 * 0.97, f0 * 1.03), fb = lateMax (Bq, f0 * 0.97, f0 * 1.03);
+            std::vector<std::pair<double, size_t>> pk;
+            for (size_t i = 2; i + 2 < A.size(); ++i)
+                if (lateHz (i) > 1.2 * f0 && A[i] > fa - 45.0 && A[i] >= A[i - 1] && A[i] >= A[i + 1] && A[i] >= A[i - 2] && A[i] >= A[i + 2])
+                    pk.push_back ({ A[i], i });
+            std::sort (pk.begin(), pk.end(), [] (auto& x, auto& y) { return x.first > y.first; });
+            double acc = 0; int n = 0;
+            for (size_t q = 0; q < pk.size() && q < 4; ++q)
+            {
+                const double f = lateHz (pk[q].second);
+                //  +-6 %: the LEVEL of the overtone is judged here, not its exact place. ATom puts the (1,1)
+                //  at 1.546 x the note; recorded toms at 1.56-1.63. A narrow window made the fit retune
+                //  the whole drum to line the peaks up (TOM 2 went 30 cents sharp).
+                const double ra = pk[q].first - fa, rb = std::max (lateMax (Bq, f * 0.94, f * 1.06), fb - 60.0) - fb;
+                acc += std::abs (ra - rb); ++n;
+            }
+            if (n) { S.peaks += acc / n; }
+            double aa = 0;
+            for (int fr : { 0, 1, 2, 5 })
+                aa += std::abs ((bandSum (rec[h].bands, fr, 1000, 4000) - bandSum (rec[h].bands, fr, 40, 250))
+                              - (bandSum (ren[h].bands, fr, 1000, 4000) - bandSum (ren[h].bands, fr, 40, 250)));
+            S.attack += aa / 4;
+        }
     }
     S.band /= nB; S.late /= nL; S.early /= nE; S.cents /= nC;
-    S.total = S.band + 0.5 * S.late + 0.5 * S.early + 0.04 * std::min (S.cents, 600.0);
+    S.peaks /= (double) rec.size(); S.attack /= (double) rec.size();
+    S.total = S.band + 0.5 * S.late + 0.5 * S.early + 0.04 * std::min (S.cents, 600.0) + kPeakW * S.peaks + kAttackW * S.attack;
     return S;
 }
 
@@ -215,6 +265,7 @@ const Dim kDims[] =
     { "stick", 0.f, 1.f, false }, { "velo", 0.3f, 1.f, false }, { "attack", -1.f, 1.f, false },
     { "sustain", -1.f, 1.f, false }, { "room", 0.f, 0.6f, false }, { "comp", 0.f, 0.8f, false },
     { "speed", 0.f, 1.f, false }, { "body", 0.3f, 1.f, false }, { "tension", 0.f, 12.f, false },
+    { "overtone", 0.f, 1.f, false }, { "highs", 0.f, 1.f, false },
 };
 constexpr int kD = (int) (sizeof (kDims) / sizeof (kDims[0]));
 
@@ -273,6 +324,7 @@ Score evalU (const Job& J, const std::vector<double>& u, double& off, std::vecto
 int main (int argc, char** argv)
 {
     if (argc < 7) { std::printf ("atfit <wav> <first s> <spacing s> <hits> <drum> <outdir> [gens] [seed] [id=v ...]\n"); return 2; }
+    if (std::getenv ("ATFIT_ROUND1")) kPeakW = kAttackW = 0.0;
     int sr = 0; const auto x = readWav (argv[1], sr);
     if (sr != 48000) { std::printf ("expects 48 kHz (got %d)\n", sr); return 2; }
     const double first = std::atof (argv[2]), spacing = std::atof (argv[3]);
@@ -307,6 +359,18 @@ int main (int argc, char** argv)
         for (int d = 0; d < kD; ++d) mean[(size_t) d] = std::clamp (normOf (d, getById (s, kDims[d].id)), 0.0, 1.0);
         const double settled = J.rec.back().f0[4];
         mean[0] = std::clamp (normOf (0, (float) (settled * std::exp2 (s.spread * J.drum / 12.0))), 0.0, 1.0);
+    }
+    //  ATFIT_START=<params.txt of an earlier run>: start from that fit instead (round 2 refines round 1)
+    if (const char* st = std::getenv ("ATFIT_START"))
+    {
+        std::ifstream sf (st); std::string line;
+        while (std::getline (sf, line))
+        {
+            const auto eq = line.find ('='); if (eq == std::string::npos) continue;
+            const std::string id = line.substr (0, eq); const float v = std::stof (line.substr (eq + 1));
+            for (int d = 0; d < kD; ++d) if (id == kDims[d].id) mean[(size_t) d] = std::clamp (normOf (d, v), 0.0, 1.0);
+        }
+        std::printf ("started from %s\n", st);
     }
     for (auto& kv : J.fixed) for (int d = 0; d < kD; ++d) if (kv.first == kDims[d].id) mean[(size_t) d] = normOf (d, kv.second);
 
@@ -347,8 +411,8 @@ int main (int argc, char** argv)
 
     double off = 0; std::vector<std::vector<float>> ren;
     const Score S = evalU (J, best, off, &ren);
-    std::printf ("\nBEST total %.3f  band %.2f dB  late %.2f dB  early %.2f dB  pitch %.0f cents  level offset %+.1f dB\n",
-                 S.total, S.band, S.late, S.early, S.cents, off);
+    std::printf ("\nBEST total %.3f  band %.2f dB  late %.2f dB  early %.2f dB  pitch %.0f cents  peaks %.2f dB  attack %.2f dB  level offset %+.1f dB\n",
+                 S.total, S.band, S.late, S.early, S.cents, S.peaks, S.attack, off);
     const Params P = paramsFor (J, best);
     std::printf ("params:");
     for (int d = 0; d < kD; ++d) std::printf (" %s=%.4g", kDims[d].id, getById (P, kDims[d].id));

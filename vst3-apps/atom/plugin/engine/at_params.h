@@ -74,6 +74,9 @@ struct Params
     float keys    = 1.0f;     // 0 FIXED, 1 GM KIT, 2 CHROMATIC
     // HEAD, appended (261216): how far the head's own tension bends a hit up
     float tension = 0.0f;     // semitones at the hardest hit, ON TOP of the head's built-in 1.5; 0 = ATom before it was a control
+    // appended (261217): fitted to recorded toms (DRUMS-BUGLIST 10a, 10b); 0 = ATom before them
+    float overtone = 0.0f;    // the (1,1) mode in its own right: its level, and a ring as long as the note's
+    float highs   = 0.0f;     // the head's dense upper modes, 1-5 kHz, ringing for a moment after the hit
 };
 
 enum Kind { K_FLOAT = 0, K_CHOICE };
@@ -168,11 +171,15 @@ inline const PSpec* specs()
         //  appended: a saved state is read by ID, and the host's list only grows at the end
         { "tension","Tension", "TENSION","st",  0.0f,  12.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::tension, "HEAD",
           "How far a hard hit stretches the head and pulls its note up, on top of the small bend every head has. It glides back twice as fast as the drum dies away (tension follows the energy), and soft hits barely move. A loose floor tom bends a long way." },
+        { "overtone","Overtone","OVERTONE","%",  0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::overtone, "RESO",
+          "The head's first overtone, the (1,1) mode, in its own right: louder, and ringing as long as the note. A real tom has it whether or not it is struck off-centre; it is the second note you hear in a tom." },
+        { "highs",  "Highs",   "HIGHS",  "%",   0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::highs,   "HIT",
+          "The head's dense upper modes, 1 to 5 kHz, ringing for a moment after the hit; harder hits bring more. The brightness of a real tom's attack, longer than the stick's click." },
     };
     return s;
 }
 
-constexpr int kNumParams = 33;
+constexpr int kNumParams = 35;
 
 enum { ENG_IDLE = 0, ENG_HYPER, ENG_RAZOR, ENG_NOVA, NUM_DRIVE_ENGINES };
 enum { KEYS_FIXED = 0, KEYS_GM, KEYS_CHROMATIC };

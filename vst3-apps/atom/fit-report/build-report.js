@@ -35,14 +35,15 @@ const f1 = (x) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
 const f0d = (x) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(0);
 const f2 = (x) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(2);
 const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
-const RUN = { 1: 'f1', 2: 'f2', 3: 'f3' };
+const RUN = { 1: 'f1', 2: 'f2', 3: 'f3' };          // round 1
+const RUN2 = { 1: 'g1', 2: 'g2', 3: 'g3' };         // round 2
 const DRUM = { 1: 0, 2: 1, 3: 4 };
 const INCH = [10, 12, 13, 14, 16, 18];
 //  the batter frequency ATom plays for a fit, and the heard note (the lower normal mode)
 const batterHz = (k, d) => PAR(k, 'tune') * Math.pow(2, -3.5 * d / 12);   // the fits ran at SPREAD 3.5
 const pairRatio = (reso, bloom) => { const r = Math.pow(2, reso / 6), A = 0.18 * bloom, m = 0.5 * (1 + r) + A, d = 0.5 * (1 - r), q = Math.sqrt(d * d + A * A); return Math.sqrt(m - q); };
-//  the TAMA SCB preset as one kit: TUNE 136.7, SPREAD 5.4, drums 0, 1, 3
-const presetHz = (d) => 136.7 * Math.pow(2, -5.4 * d / 12);
+//  the TAMA SCB preset as one kit: TUNE 137.0, SPREAD 5.31, drums 0, 1, 3 (round 2)
+const presetHz = (d) => 137.0 * Math.pow(2, -5.31 * d / 12);   // TAMA SCB 261217.1
 const cents = (a, b) => 1200 * Math.log2(a / b);
 
 /* ---------- references ---------- */
@@ -63,6 +64,10 @@ const C = (...ids) => ({ type: 'citation', attrs: { items: ids.map(id => ({ id }
 function report() {
   const t1 = TOM(1), t2 = TOM(2), t3 = TOM(3);
   const fin = [1, 2, 3].map(n => ST(RUN[n]));
+  const fin2 = [1, 2, 3].map(n => ST(RUN2[n]));
+  const A = (n) => NUM.attack['TOM ' + n];
+  const rng = (a) => f0d(Math.min(...a)) + '–' + f0d(Math.max(...a));
+  const rng1 = (a) => f1(Math.min(...a)) + '–' + f1(Math.max(...a));
   const heard = [1, 2, 3].map(n => batterHz(RUN[n], DRUM[n]) * pairRatio(PAR(RUN[n], 'reso'), PAR(RUN[n], 'bloom')));
 
   return { type: 'doc', attrs: { references: LIBRARY, style: {
@@ -91,8 +96,9 @@ function report() {
     UL(
       LI(T('The recorded toms settle at '), T(f1(t1.f_settled) + ', ' + f1(t2.f_settled) + ' and ' + f1(t3.f_settled) + ' Hz'), T('. A hard hit starts sharp and glides down: by '), T(f2(t1.glide_st[7]) + ', ' + f2(t2.glide_st[7]) + ' and ' + f2(t3.glide_st[7]) + ' semitones'), T(' on the hardest hit, and almost nothing on the softest. This is the tension of the head rising with its own deflection.')),
       LI(T('ATom as published could not do that: its pitch drop was nearly the same at every velocity. It gained a control, '), T('TENSION', 'bold'), T(', whose bend grows with the strength of the hit and dies away with the energy of the vibration (the square of its amplitude). At 0 it leaves every existing sound unchanged, sample for sample.')),
-      LI(T('After the fit, ATom follows the recorded fundamental within '), T(f0d(fin[0].cents) + ', ' + f0d(fin[1].cents) + ' and ' + f0d(fin[2].cents) + ' cents', 'bold'), T(' on average over the first 400 ms of all eight hits, and its spectrum over time within about '), T(f1(Math.min(...fin.map(x => x.band))) + '–' + f1(Math.max(...fin.map(x => x.band))) + ' dB'), T(' per band and frame.')),
-      LI(T('Two things do not match yet, and the measurement shows why: the first off-centre overtone, the (1,1) mode, is 30–40 dB too weak on the two rack toms, and the attack is 12–22 dB too dark between 1 and 4 kHz. Both are weighted too lightly by the distance the fit minimised (Section '), R('sec-gaps'), T(').')),
+      LI(T('After the first fit, ATom followed the recorded fundamental within '), T(f0d(fin[0].cents) + ', ' + f0d(fin[1].cents) + ' and ' + f0d(fin[2].cents) + ' cents'), T(' on average over the first 400 ms of all eight hits, and its spectrum over time within about '), T(rng1(fin.map(x => x.band)) + ' dB'), T(' per band and frame. But two things were far off: the first off-centre overtone, the (1,1) mode, was 30–40 dB too weak on the rack toms, and the attack 12–22 dB too dark between 1 and 4 kHz.')),
+      LI(T('A second round gave ATom two more controls, '), T('OVERTONE', 'bold'), T(' (the (1,1) mode in its own right) and '), T('HIGHS', 'bold'), T(' (the head’s dense upper modes), and the fit two more terms. The (1,1) mode now lies within '), T(rng([1, 2].map(n => Math.abs(TOM(n).m11_atom_db - TOM(n).m11_rec_db))) + ' dB'), T(' of the recorded rack toms, the attack is '), T(rng([1, 2, 3].map(n => TOM(n).attack_hi_minus_lo_rec - TOM(n).attack_hi_minus_lo_atom)) + ' dB'), T(' too dark instead of 12–22, and the pitch holds at '), T(f0d(fin2[0].cents) + ', ' + f0d(fin2[1].cents) + ' and ' + f0d(fin2[2].cents) + ' cents', 'bold'), T('.')),
+      LI(T('The attack is still where ATom sounds most synthetic, and the measurements say how: a recorded hit rises over '), T(rng1([1, 2, 3].map(n => A(n).rise_rec[7])) + ' ms'), T(' and is about twice as noisy in its first 20 ms; ATom’s rises at once. Section '), R('sec-attack'), T(' measures it and proposes what to model next.')),
       LI(T('The fits are in Beetmachine’s kit '), T('FREDEDRUMS', 'bold'), T(' (each tom its own fit), and as one ATom preset, '), T('TAMA SCB', 'bold'), T('.')),
     ),
 
@@ -158,6 +164,11 @@ function report() {
     P(T('with '), M('v'), T(' the velocity (0 to 1) and '), M('V'), T(' the VELO control. The fundamental pair, Eq. ('), R('eq-pair'), T('), and nine batter overtones are sine oscillators with exponential envelopes; '), M('e(t)'), T(', the fundamental’s envelope normalised to 1 at the hit, drives the pitch:')),
     EQ('s(t) = \\mathrm{DROP}\\cdot g_{\\mathrm{drop}}\\,e^{-t/\\mathrm{BEND}} \\;+\\; 1.5\\,g_v\\,e(t) \\;+\\; \\mathrm{TENSION}\\cdot g_v\\,e(t)^2 \\quad\\text{semitones}.', 'eq-atompitch'),
     P(T('The first term is the electronic toms’ pitch sweep (a Simmons or a Syndrum), nearly the same at every velocity. The second is the small bend every head has, which ATom has always had. The third is new: TENSION, the physics of Eq. ('), R('eq-glide'), T('), scaled by the velocity and following the energy. The stick, the shell, noise, buzz, the room, a transient shaper, drive and a compressor follow, as in Snare Tactics.')),
+    P(T('Round 2 (Section '), R('sec-round2'), T(') added two more. '), T('OVERTONE', 'bold'), T(' (0 to 1) gives the (1,1) mode an amplitude of its own and stretches its decay towards the note’s:')),
+    EQ('a_{11} \\mathrel{+}= 0.4\\,\\mathrm{OVERTONE}, \\qquad \\tau_{11} = \\tau_{11}^{(0)} + \\mathrm{OVERTONE}\\,\\bigl(\\tau_{\\mathrm{body}} - \\tau_{11}^{(0)}\\bigr),', 'eq-overtone'),
+    P(T('where '), M('\\tau_{11}^{(0)}'), T(' is its decay from Eq. ('), R('eq-ring'), T('). '), T('HIGHS', 'bold'), T(' (0 to 1) stands for the hundreds of head modes above the ten ATom tracks, too close together to hear apart: white noise through a 1–5 kHz band, decaying with a time constant of 50 ms (longer on bigger drums) and scaled like the stick:')),
+    EQ('h(t) = 0.3\\,\\mathrm{HIGHS}\\;\\bigl((1-V) + V\\,v^2\\bigr)\\;\\bigl[\\mathrm{BP}_{1\\text{–}5\\,\\mathrm{kHz}}\\,n\\bigr](t)\\;e^{-t/(50\\,\\mathrm{ms}\\sqrt{D/12})}.', 'eq-highs'),
+    P(T('Both are 0 by default, and at 0 every sound made with ATom before is unchanged, sample for sample.')),
 
     H(1, 'The recordings', 'sec-recordings'),
     P(T('Figure '), R('fig-recordings'), T(' shows what each tom does across the eight velocities, measured from the stems; Figure '), R('fig-hit'), T(' one hit in detail. The level rises by about 20 dB from ppp to fff (TOM 1 stops rising at mf: the library’s loudest layers are about equally loud). The pitch at 10 ms rises almost in proportion to the velocity, and two to three times further on the floor tom than on the rack toms. The settled pitch is the same for every hit, to a few hertz.')),
@@ -195,8 +206,8 @@ function report() {
     FIG('search', 'fig-search', 0.55, [T('The search for each tom: the best distance '), M('D'), T(', Eq. ('), R('eq-distance'), T('), so far, against generation.')]),
 
     H(2, 'The parameters', 'sec-params'),
-    P(T('Eighteen controls were free (Table '), R('tab-params'), T('); DROP was held at 0 and VELO at 100 % for the reason in Section '), R('sec-tension-found'), T('. Each tom was fitted as its own drum: TOM 1 as ATom’s 10-inch, TOM 2 as the 12-inch and TOM 3 as the 16-inch floor tom, which sets the drum’s size for its decay and its shell.')),
-    TABLE('tab-params', [T('The fitted controls, their search range and the result for each tom. LEVEL is the offset '), M('\\Delta'), T(' as a control value.')], [
+    P(T('In the first round sixteen controls were free (Table '), R('tab-params'), T('); DROP was held at 0 and VELO at 100 % for the reason in Section '), R('sec-tension-found'), T(', and BEND, though searched, does nothing with DROP at 0. The second round added OVERTONE and HIGHS. Each tom was fitted as its own drum: TOM 1 as ATom’s 10-inch, TOM 2 as the 12-inch and TOM 3 as the 16-inch floor tom, which sets the drum’s size for its decay and its shell.')),
+    TABLE('tab-params', [T('Round 1: the fitted controls, their search range and the result for each tom. LEVEL is the offset '), M('\\Delta'), T(' as a control value.')], [
       ROW(TH('Control'), TH('Range'), TH('TOM 1'), TH('TOM 2'), TH('TOM 3')),
       ...[['tune', 'TUNE (Hz, batter)', '40–420'], ['tension', 'TENSION (st)', '0–12'], ['decay', 'DECAY (ms)', '150–4000'], ['ring', 'RING', '0–1'],
           ['reso', 'RESO (st)', '−7–7'], ['bloom', 'BLOOM', '0–1'], ['strike', 'STRIKE', '0–0.69'], ['stick', 'STICK', '0–1'],
@@ -206,7 +217,7 @@ function report() {
     ]),
     P(T('TUNE is the batter alone. The note heard is the lower normal mode of the pair, Eq. ('), R('eq-pair'), T('), which the fitted RESO and BLOOM place at '), T(heard.map(h => f1(h)).join(', ') + ' Hz'), T(' for the three toms, against '), T(f1(t1.f_settled) + ', ' + f1(t2.f_settled) + ' and ' + f1(t3.f_settled) + ' Hz'), T(' recorded.')),
 
-    H(1, 'What the fit found', 'sec-found'),
+    H(1, 'Round 1: what the fit found', 'sec-found'),
 
     H(2, 'The first fit: a bend that ignores the velocity', 'sec-tension-found'),
     P(T('The first fit of TOM 1, with ATom as published, matched the spectrum well ('), T(f1(ST('t1-before-tension').band) + ' dB'), T(' per band and frame) but missed the pitch by '), T(f0d(ST('t1-before-tension').cents) + ' cents'), T(' on average, all of it in the first 400 ms: soft hits started too sharp and hard ones not sharp enough (Figure '), R('fig-glide'), T('a, grey). ATom’s only way to bend a note was DROP, whose depth changes by little more than a third from the softest hit to the hardest, while the recording bends twenty times further on the hardest hit than on the softest.')),
@@ -222,30 +233,75 @@ function report() {
     P(T('ATom ships TENSION as an addition to the old bend, with 0 as its default, so that every sound made with ATom before stays exactly as it was: all 26 factory presets on three drums at two velocities, 156 renderings, are identical to the published engine sample for sample.')),
 
     H(2, 'The three toms', 'sec-three'),
-    P(T('Table '), R('tab-final'), T(' gives the final fits, and Figures '), R('fig-tracks'), T(' and '), R('fig-spectra'), T(' compare them with the recordings. The pitch tracks agree closely across the velocities; the largest errors are on the hardest hits, where the recorded bend starts a little faster than ATom’s. TENSION came out at '), T(f2(PAR('f1', 'tension')) + ', ' + f2(PAR('f2', 'tension')) + ' and ' + f2(PAR('f3', 'tension')) + ' semitones'), T(': the floor tom’s head is loosest. The fitted ring is longest on the 12-inch, as recorded.')),
-    TABLE('tab-final', [T('The final fit of each tom: the terms of Eq. ('), R('eq-distance'), T('), and the pitch error per hit over the first 400 ms (cents, ppp to fff).')], [
-      ROW(TH('Tom'), TH('D'), TH('Bands (dB)'), TH('Ring (dB)'), TH('Attack (dB)'), TH('Pitch (cents)'), TH('Per hit (cents)')),
-      ...[1, 2, 3].map(n => { const s = ST(RUN[n]); return ROW(TD('TOM ' + n), TD(s.total.toFixed(2)), TD(f2(s.band)), TD(f2(s.late)), TD(f2(s.early)), TD(String(s.cents)), TD(TOM(n).track_err_cents.map(v => v.toFixed(0)).join(' '))); }),
+    P(T('Table '), R('tab-final'), T(' gives the first round’s fits, and Figure '), R('fig-spectra-r1'), T(' compares them with the recordings. The pitch tracks agree closely across the velocities. TENSION came out at '), T(f2(PAR('f1', 'tension')) + ', ' + f2(PAR('f2', 'tension')) + ' and ' + f2(PAR('f3', 'tension')) + ' semitones'), T(': the floor tom’s head is loosest. The fitted ring is longest on the 12-inch, as recorded.')),
+    TABLE('tab-final', [T('Round 1: the fit of each tom, the terms of Eq. ('), R('eq-distance'), T(').')], [
+      ROW(TH('Tom'), TH('D'), TH('Bands (dB)'), TH('Ring (dB)'), TH('Attack (dB)'), TH('Pitch (cents)')),
+      ...[1, 2, 3].map(n => { const s = ST(RUN[n]); return ROW(TD('TOM ' + n), TD(s.total.toFixed(2)), TD(f2(s.band)), TD(f2(s.late)), TD(f2(s.early)), TD(String(s.cents))); }),
     ]),
-    FIG('tracks', 'fig-tracks', 1, [T('The fundamental against time, recorded (solid) and ATom (dashed), for the hits at velocity 15, 47, 79 and 127 (dark to light).')]),
-    FIG('spectra', 'fig-spectra', 1, [T('The hardest hit of each tom. Top: the ring from 150 to 1150 ms, recorded and ATom. Bottom: the energy below 250 Hz (dark) and between 1 and 4 kHz (light) over time, recorded (solid) and ATom (dashed).')]),
+    FIG('spectra_r1', 'fig-spectra-r1', 1, [T('Round 1, the hardest hit of each tom. Top: the ring from 150 to 1150 ms, recorded and ATom. Bottom: the energy below 250 Hz (dark) and between 1 and 4 kHz (light) over time, recorded (solid) and ATom (dashed).')]),
 
-    H(2, 'What does not match yet', 'sec-gaps'),
-    P(T('Figure '), R('fig-spectra'), T(' shows two differences the distance did not remove.')),
+    H(2, 'What round 1 did not match', 'sec-gaps'),
+    P(T('Figure '), R('fig-spectra-r1'), T(' shows two differences the distance did not remove.')),
     UL(
-      LI(T('The (1,1) overtone. ', 'bold'), T('On the recorded rack toms it lies '), T(f0d(-t1.m11_rec_db) + ' and ' + f0d(-t2.m11_rec_db) + ' dB'), T(' under the fundamental; ATom’s lies '), T(f0d(-t1.m11_atom_db) + ' and ' + f0d(-t2.m11_atom_db) + ' dB'), T(' under it. On the floor tom ATom has too much of it ('), T(f0d(-t3.m11_atom_db) + ' against ' + f0d(-t3.m11_rec_db) + ' dB'), T('). In ATom the (1,1) mode is excited only by striking off-centre, and the fit kept STRIKE low because more of it brings in all the other off-centre modes as well. The recorded drums have a strong (1,1) and comparatively weak higher modes.')),
-      LI(T('The attack is too dark. ', 'bold'), T('In the first 50 ms the recorded hits carry '), T(f0d(-t1.attack_hi_minus_lo_rec) + '–' + f0d(-Math.min(t2.attack_hi_minus_lo_rec, t3.attack_hi_minus_lo_rec)) + ' dB'), T(' less energy between 1 and 4 kHz than below 250 Hz; ATom’s carry '), T(f0d(-t1.attack_hi_minus_lo_atom) + '–' + f0d(-Math.min(t2.attack_hi_minus_lo_atom, t3.attack_hi_minus_lo_atom)) + ' dB'), T(' less. The stick is too quiet, or too short.')),
+      LI(T('The (1,1) overtone. ', 'bold'), T('On the recorded rack toms it lies '), T(f0d(-t1.m11_rec_db) + ' and ' + f0d(-t2.m11_rec_db) + ' dB'), T(' under the fundamental; ATom’s lies '), T(f0d(-t1.m11_atom_r1_db) + ' and ' + f0d(-t2.m11_atom_r1_db) + ' dB'), T(' under it. In ATom the (1,1) mode is excited only by striking off-centre, and the fit kept STRIKE low because more of it brings in all the other off-centre modes as well. The recorded drums have a strong (1,1) and comparatively weak higher modes.')),
+      LI(T('The attack is too dark. ', 'bold'), T('In the first 50 ms the recorded hits carry '), T(rng([1, 2, 3].map(n => -TOM(n).attack_hi_minus_lo_rec)) + ' dB'), T(' less energy between 1 and 4 kHz than below 250 Hz; ATom’s carry '), T(rng([1, 2, 3].map(n => -TOM(n).attack_hi_minus_lo_r1)) + ' dB'), T(' less. The stick is too quiet, or too short, and nothing else in ATom reaches up there.')),
     ),
     P(T('Both slipped through for the same reason: the distance, Eq. ('), R('eq-distance'), T('), is an average over thousands of cells, and a single overtone peak or the first few frames of the upper bands are a small part of it. The band spectrogram is dominated by the loud low bands that ring for a second; the ring spectrum by its many bins at the floor. A fit only gets right what its measure weighs.')),
 
+    H(1, 'Round 2: the overtone and the attack', 'sec-round2'),
+    P(T('The second round, asked for after the first report, went after the two gaps. Measured first on the recordings: the (1,1) mode lies 16–25 dB under the fundamental and dies at about the same rate, on soft hits and hard; and the 1–4 kHz band starts 16–34 dB under the low band, brighter on harder hits, and fades over about 50 ms. ATom could do neither: its (1,1) mode comes only with an off-centre strike and dies fast, and above its tenth mode (3.6 times the fundamental, about 500 Hz on TOM 1) it has nothing but the stick’s click of a third of a millisecond. So it gained OVERTONE and HIGHS, Eqs. ('), R('eq-overtone'), T(') and ('), R('eq-highs'), T('), and the distance gained two terms:')),
+    EQ('D_2 = D + 0.15\\,\\bigl\\langle |p^{\\mathrm{rec}}_q - p^{\\mathrm{atom}}_q| \\bigr\\rangle_q + 0.15\\,\\bigl\\langle |\\beta^{\\mathrm{rec}}(t) - \\beta^{\\mathrm{atom}}(t)| \\bigr\\rangle_{t\\,=\\,0,10,20,50\\,\\mathrm{ms}},', 'eq-distance2'),
+    P(T('where '), M('p_q'), T(' is the level of each of the four strongest overtone peaks of the recorded ring (above 1.2 times the fundamental, within 45 dB) against the fundamental, read in ATom’s ring within 6 % of the same frequency, and '), M('\\beta(t)'), T(' the energy between 1 and 4 kHz against 40–250 Hz in the frame at '), M('t'), T('. Each round-2 search started from that tom’s round-1 fit.')),
+    P(T('A lesson came first. With a window of 3 % for the overtone peaks, TOM 2’s fit went sharp: its pitch error rose from '), T(String(ST('f2').cents)), T(' to '), T(String(ST('g2-narrow').cents) + ' cents'), T(', the same on soft hits as on hard. ATom places the (1,1) mode at 1.546 times the note; the recorded TOM 2 has it at '), T(f2(168.8 / t2.f_settled)), T(', and the search had retuned the whole drum to line the two peaks up. The term is meant to judge the overtone’s level, not its exact place, so its window was widened to 6 % and all three toms fitted again.')),
+    TABLE('tab-round2', [T('Round 1 against round 2, the hardest hit of each tom: the terms of Eq. ('), R('eq-distance'), T('), the (1,1) mode against the fundamental in the ring, and the attack’s 1–4 kHz band against 40–250 Hz in the first 50 ms. For TOM 3 the recorded (1,1) mode lies at 1.63 times the note, at the edge of the window, so its value is less certain.')], [
+      ROW(TH('Tom'), TH('Round'), TH('Bands (dB)'), TH('Pitch (cents)'), TH('(1,1) (dB)'), TH('Attack (dB)')),
+      ...[1, 2, 3].flatMap(n => [
+        ROW(TD('TOM ' + n), TD('recorded'), TD(''), TD(''), TD(f1(TOM(n).m11_rec_db)), TD(f1(TOM(n).attack_hi_minus_lo_rec))),
+        ROW(TD(''), TD('1'), TD(f2(ST(RUN[n]).band)), TD(String(ST(RUN[n]).cents)), TD(f1(TOM(n).m11_atom_r1_db)), TD(f1(TOM(n).attack_hi_minus_lo_r1))),
+        ROW(TD(''), TD('2'), TD(f2(ST(RUN2[n]).band)), TD(String(ST(RUN2[n]).cents)), TD(f1(TOM(n).m11_atom_db)), TD(f1(TOM(n).attack_hi_minus_lo_atom))),
+      ]),
+    ]),
+    P(T('The fit set OVERTONE to '), T([1, 2, 3].map(n => f2(PAR(RUN2[n], 'overtone'))).join(', ')), T(' and HIGHS to '), T([1, 2, 3].map(n => f2(PAR(RUN2[n], 'highs'))).join(', ')), T(', and raised STICK on two of the three toms (Table '), R('tab-params2'), T('). The pitch tracks (Figure '), R('fig-tracks'), T(') stay close; the spectra (Figure '), R('fig-spectra'), T(') now carry the (1,1) line and a brighter start.')),
+    TABLE('tab-params2', [T('Round 2: the fitted controls for each tom.')], [
+      ROW(TH('Control'), TH('TOM 1'), TH('TOM 2'), TH('TOM 3')),
+      ...[['tune', 'TUNE (Hz)'], ['tension', 'TENSION (st)'], ['overtone', 'OVERTONE'], ['highs', 'HIGHS'], ['decay', 'DECAY (ms)'], ['ring', 'RING'],
+          ['reso', 'RESO (st)'], ['bloom', 'BLOOM'], ['strike', 'STRIKE'], ['stick', 'STICK'], ['shell', 'SHELL'], ['body', 'BODY'], ['room', 'ROOM'],
+          ['attack', 'ATTACK'], ['sustain', 'SUSTAIN'], ['comp', 'COMP'], ['speed', 'SPEED'], ['level', 'LEVEL (dB)']].map(([id, name]) =>
+        ROW(TD(name), ...[1, 2, 3].map(n => TD(id === 'tune' || id === 'decay' ? f0d(PAR(RUN2[n], id)) : f2(PAR(RUN2[n], id)))))),
+    ]),
+    FIG('tracks', 'fig-tracks', 1, [T('Round 2: the fundamental against time, recorded (solid) and ATom (dashed), for the hits at velocity 15, 47, 79 and 127 (dark to light).')]),
+    FIG('spectra', 'fig-spectra', 1, [T('Round 2, the hardest hit of each tom, as Figure '), R('fig-spectra-r1'), T('.')]),
+
+    H(1, 'The attack', 'sec-attack'),
+    P(T('Listening to round 1, the drummer’s band heard the synthetic sound most in the attack: “both the tone, dynamics and noise/tone/timbre of the drums during and immediately after the hit, and the way the different tones and overtones act together”. The first 50 ms were measured on every hit, recorded and both rounds (Figures '), R('fig-attack-wave'), T(' and '), R('fig-attack'), T(').')),
+    UL(
+      LI(T('Rise. ', 'bold'), T('A recorded hit takes '), T(rng1([1, 2, 3].map(n => A(n).rise_rec[7])) + ' ms'), T(' to rise from 10 % to 90 % of its first peak on the hardest hits; ATom’s rises within a sample. A stick is in contact with the head for a millisecond or more, Eq. ('), R('eq-force'), T('); ATom starts every mode at full amplitude in the same instant.')),
+      LI(T('Shape. ', 'bold'), T('The recorded waveform carries a burst of fast, irregular ripples riding on the first swing of the fundamental for about 4 ms: the stick and the upper modes together. ATom starts with one spike and is smooth after it (Figure '), R('fig-attack-wave'), T(').')),
+      LI(T('Noise. ', 'bold'), T('The spectral flatness of the first 20 ms (1 for white noise, near 0 for a few pure tones) rises with velocity on the recordings, to '), T(rng1([1, 2, 3].map(n => A(n).flat_rec[7]))), T(' on the hardest hits. Round 1 was pure tone (flatness near 0); round 2, with HIGHS, reaches '), T(rng1([1, 2, 3].map(n => A(n).flat_r2[7]))), T(', about half.')),
+      LI(T('Brightness over time. ', 'bold'), T('The recorded spectral centroid starts high on a hard hit and falls over 30–40 ms; on a soft hit it hardly moves. Round 2 follows this better than round 1 but not its shape (Figure '), R('fig-attack'), T(').')),
+    ),
+    FIG('attack_wave', 'fig-attack-wave', 1, [T('The first 30 ms of the hardest hit of each tom, recorded (above) and ATom round 2 (below), each scaled to its own peak. ATom’s loudest moment is the spike it starts with, so the rest of its trace looks small; the recorded hit builds up to its peak over the first milliseconds.')]),
+    FIG('attack', 'fig-attack', 1, [T('Top: the spectral centroid in 5 ms steps over the first 50 ms, softest-but-one (pp, dotted) and hardest (fff, solid) hits. Bottom: the spectral flatness of the first 20 ms against velocity; round 1 is pure tone and lies below the scale.')]),
+    P(T('What makes ATom’s attack synthetic, read from its engine:')),
+    UL(
+      LI(T('Every mode starts at once, in sine phase. ', 'bold'), T('A real force pulse, Eq. ('), R('eq-force'), T('), lasts longer on soft hits and filters what reaches each mode, so loudness and timbre change together; and modes driven by a pulse do not all start at the top of their swing.')),
+      LI(T('The click is a third of a millisecond of noise and a sine blip, ', 'bold'), T('where the recordings show a few milliseconds of rough, high ripples.')),
+      LI(T('Above the tenth mode, only band noise. ', 'bold'), T('A real head has hundreds of modes up there, close together, beating and smearing against each other: the way the overtones “act together”.')),
+      LI(T('All modes bend together. ', 'bold'), T('ATom bends every mode by the same ratio; on a real head each mode’s tension shift differs.')),
+      LI(T('No energy moves between modes. ', 'bold'), T('On a hard hit the head’s nonlinearity spills energy from the low modes into the high ones in the first tens of milliseconds, the “splash”. ATom’s modes are independent.')),
+      LI(T('One overtone ratio for every drum. ', 'bold'), T('ATom puts the (1,1) mode at 1.546 times the note; the recorded toms have it at 1.56, 1.59 and 1.63: the air loading differs from drum to drum.')),
+    ),
+
     H(2, 'From fits to sounds', 'sec-presets'),
-    P(T('Beetmachine’s kit '), T('FREDEDRUMS', 'bold'), T(' holds three ATom instances, each set to its tom’s fit exactly (the values of Table '), R('tab-params'), T(' are carried by the kit as adjustments after the preset loads). The kick, snare and cymbals are stand-ins until they are recorded and fitted the same way. The ATom preset '), T('TAMA SCB', 'bold'), T(' puts the three fits into one instance, where the six drums share every control and are spread by one interval. With TUNE 136.7 Hz and SPREAD 5.4 semitones, the 10-, 12- and 14-inch drums (GM notes 50, 48 and 45) land '), T(f0d(cents(presetHz(0), batterHz('f1', 0))) + ', ' + f0d(cents(presetHz(1), batterHz('f2', 1))) + ' and ' + f0d(cents(presetHz(3), batterHz('f3', 4))) + ' cents'), T(' from the three fitted batter frequencies; the other controls are averages of the three fits, and its level was set by measurement to match the other presets. A recorded kit is tuned drum by drum, and only the kit keeps that.')),
+    P(T('Beetmachine’s kit '), T('FREDEDRUMS', 'bold'), T(' holds three ATom instances, each set to its tom’s round-2 fit exactly (the values of Table '), R('tab-params2'), T(' are carried by the kit as adjustments after the preset loads). The kick, snare and cymbals are stand-ins until they are recorded and fitted the same way. The ATom preset '), T('TAMA SCB', 'bold'), T(' puts the three fits into one instance, where the six drums share every control and are spread by one interval. With TUNE 137.0 Hz and SPREAD 5.31 semitones (the least-squares interval), the 10-, 12- and 14-inch drums (GM notes 50, 48 and 45) land '), T(f0d(cents(presetHz(0), batterHz('g1', 0))) + ', ' + f0d(cents(presetHz(1), batterHz('g2', 1))) + ' and ' + f0d(cents(presetHz(3), batterHz('g3', 4))) + ' cents'), T(' from the three fitted batter frequencies; every other control is the median of the three round-2 fits, and its level was set by measurement to match the other presets. A recorded kit is tuned drum by drum, and only the kit keeps that.')),
 
     H(1, 'What next', 'sec-next'),
     UL(
-      LI(T('Listen. ', 'bold'), T('The file '), T('TAMA SCB toms - recorded then ATom.mp3', 'italic'), T(' plays each recorded hit followed by ATom’s, for all three toms. The ear is the final judge, and it may weigh things differently from Eq. ('), R('eq-distance'), T(').')),
-      LI(T('Weigh what was missed. ', 'bold'), T('Add terms for the level of each overtone peak against the fundamental, and for the attack’s balance between low and high bands, then fit again.')),
-      LI(T('Give the (1,1) mode its own level. ', 'bold'), T('A real head struck slightly off-centre has a strong (1,1) without much of the rest; ATom ties them together through STRIKE. A separate control would let the fit set it.')),
+      LI(T('Listen. ', 'bold'), T('The file '), T('All toms - recorded, round 1, round 2.mp3', 'italic'), T(' plays every hit of the three toms three times: recorded, round 1, round 2. The ear is the final judge, and it may weigh things differently from Eq. ('), R('eq-distance2'), T(').')),
+      LI(T('Model the stick. ', 'bold'), T('Replace the instant start by a force pulse whose length falls with velocity, Eq. ('), R('eq-force'), T('), filtering every mode by its spectrum, and the click by a few milliseconds of shaped noise. Measure the contact time on the recordings first: the rise times above are an estimate of it.')),
+      LI(T('A cloud of upper modes. ', 'bold'), T('Replace HIGHS’ band noise by many inharmonic modes with their own decays, so that they beat and smear like a head’s.')),
+      LI(T('A bend per mode, and energy moving between modes. ', 'bold'), T('Measure on the recordings how each overtone’s frequency moves after a hard hit, and how the upper bands grow in the first tens of milliseconds, before modelling either.')),
+      LI(T('The (1,1) ratio per drum. ', 'bold'), T('Let the overtone’s place follow the drum, as the recordings show.')),
       LI(T('Kick and snare. ', 'bold'), T('The same program can fit Kickstart and Snare Tactics to recordings of the kit’s kick and snare.')),
     ),
 
@@ -260,7 +316,8 @@ function report() {
 }
 
 const FIGS = { modes: 'fig_modes.png', pair: 'fig_pair.png', recordings: 'fig_recordings.png', hit: 'fig_hit.png', search: 'fig_search.png',
-  glide: 'fig_glide.png', tracks: 'fig_tracks.png', spectra: 'fig_spectra.png' };
+  glide: 'fig_glide.png', tracks: 'fig_tracks.png', spectra: 'fig_spectra.png', spectra_r1: 'fig_spectra_r1.png',
+  attack: 'fig_attack.png', attack_wave: 'fig_attack_wave.png' };
 
 module.exports = async (t) => {
   const check = (label, ok, extra) => t.log((ok ? 'PASS ' : 'FAIL ') + label + (extra !== undefined ? '  ' + JSON.stringify(extra) : ''));

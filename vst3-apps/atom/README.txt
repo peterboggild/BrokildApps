@@ -1,7 +1,7 @@
 ATOM - the tom-tom synthesiser (VST3 + standalone)
 ==================================================
 
-Build 261216.1. Free. Every tom is synthesised; there are no samples in it.
+Build 261217.1. Free. Every tom is synthesised; there are no samples in it.
 Six drums in one instance, from a 10-inch rack tom down to an 18-inch floor
 tom.
 
@@ -36,9 +36,9 @@ THE CONTROLS
 ------------
 
     HEAD       TUNE, DROP, BEND, TENSION, DECAY, WAVE, SKIN, RING, BODY
-    RESO       RESO, BLOOM, SHELL, BUZZ
+    RESO       RESO, BLOOM, OVERTONE, SHELL, BUZZ
     KIT        TOM (the six buttons), SPREAD
-    HIT        STRIKE, STICK, NOISE
+    HIT        STRIKE, STICK, HIGHS, NOISE
     ERA        GRIT, ROOM, GATE
     ECHO       ECHO, TIME (synced to the host tempo)
     TRANSIENT  ATTACK, SUSTAIN

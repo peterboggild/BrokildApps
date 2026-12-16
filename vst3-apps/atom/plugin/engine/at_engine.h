@@ -139,6 +139,10 @@ struct Voice
     // buzz
     Svf    bHp, bLp;
     float  bAmp = 0.0f;
+    // highs: the head's dense upper modes (HIGHS)
+    Svf    hHp, hLp;
+    double hE = 0.0, hK = 1.0;
+    float  hAmp = 0.0f, hNorm = 1.0f;
     uint32_t rng = 1;
     // steal
     float  choke = 1.0f, chokeStep = 0.0f;

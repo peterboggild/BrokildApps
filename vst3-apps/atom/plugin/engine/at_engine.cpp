@@ -533,6 +533,18 @@ void Engine::startVoice (int drum, int artic, float vel, float keyMul)
         v.meK[k] = std::exp (-1.0 / (std::max (0.003, tau) * fo));
     }
 
+    //  OVERTONE (261217): a real tom's (1,1) mode is strong and rings about as long as the
+    //  note (measured on recorded toms: 16-25 dB under the fundamental, decaying with it),
+    //  whether or not the stick lands off-centre. Only touched when it is above 0.
+    const float ot = clampf (P.overtone, 0.0f, 1.0f);
+    if (ot > 0.0f)
+    {
+        const double tau1 = tauBody * (0.14 + 0.9 * ring) / std::pow ((double) v.mRatio[1], 0.8);
+        const double tau  = tau1 + ot * (tauBody - tau1);
+        v.meK[1] = std::exp (-1.0 / (std::max (0.003, tau) * fo));
+        v.mAmp[1] += 0.4f * ot;
+    }
+
     // ---- stick and shell ---------------------------------------------------------------
     v.sHp.set (2500.0f, (float) fo, 0.707f);
     v.stK = std::exp (-1.0 / (0.00035 * fo));
@@ -566,6 +578,19 @@ void Engine::startVoice (int drum, int artic, float vel, float keyMul)
         v.bHp.set (2400.0f, (float) fo, 0.707f);
         v.bLp.set (8000.0f, (float) fo, 0.707f);
         v.bAmp *= 0.32f / std::sqrt ((8000.0f - 2400.0f) / (float) (0.5 * fo) / 3.0f) * 0.55f;
+    }
+
+    // ---- HIGHS: the head's dense upper modes, as band noise (261217) ---------------------
+    //  Above the ten modes ATom tracks, a membrane has hundreds, too dense to hear apart; on
+    //  recorded toms their 1-4 kHz band dies over about 50 ms and grows with the hit.
+    v.hAmp = clampf (P.highs, 0.0f, 1.0f) * 0.3f * v.stickVel * v.sizeTrim;
+    if (v.hAmp > 0.0f)
+    {
+        v.hHp.set (1000.0f, (float) fo, 0.707f);
+        v.hLp.set (5000.0f, (float) fo, 0.707f);
+        v.hNorm = 1.0f / std::sqrt ((5000.0f - 1000.0f) / (float) (0.5 * fo) / 3.0f);
+        v.hK = std::exp (-1.0 / (0.05 * std::sqrt ((double) size) * fo));
+        v.hE = 1.0;
     }
 
     v.rng = 0x9E3779B9u * (++hitSeed) ^ 0x2545F491u;
@@ -852,6 +877,13 @@ void Engine::renderOS (const Params& p, float* o4)
 
             float vo = body + stick + noise + buzz;
             float ve = aeN * bodyG + stEnv + (float) v.nE * v.nAmp * 0.5f;
+            if (v.hAmp > 0.0f && v.hE > 1.0e-6)
+            {
+                const float nz = v.hLp.lpOnly (v.hHp.hp (xorshift (v.rng)));
+                vo += nz * v.hNorm * v.hAmp * (float) v.hE;
+                ve += (float) v.hE * v.hAmp * 0.5f;
+                v.hE *= v.hK;
+            }
 
             if (v.chokeStep > 0.0f)
             {
