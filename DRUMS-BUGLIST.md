@@ -125,7 +125,7 @@ project. Proposed: SAVE KIT / LOAD KIT on Beetmachine's panel, a kit file (each 
 levels, outputs and chokes, the BWFX rack) in Documents\Brokild patches\Beetmachine, listed beside the 24 factory
 kits. In Tidespor the proposed "user instrument" (Beetmachine with its effects) would cover the chain as well.
 
-## 10. ATom: match a recorded tom (Peter, 2026-12-15: "If i had recording of real toms, could you tune ATom to match?") - AWAITING RECORDINGS AND GO
+## 10. ATom: match a recorded tom (Peter, 2026-12-15: "If i had recording of real toms, could you tune ATom to match?") - FIRST FIT SHIPPED 261216.1
 
 Doable, by measurement and a fit, not by ear: Claude cannot listen, but it can
 analyse audio numerically and run the fit.
@@ -156,6 +156,24 @@ effects off). Kontakt cannot be told to load the kit from outside, so Peter load
 it once and saves (the Tidespor song QUEUE 24 already waits for); Claude lifts
 Kontakt's state from it. The same run tests whether Kontakt gives notes outside
 Tidespor. Samples are only measured, never shipped. One kit = one drum's character.
+
+**Done 2026-12-16 (ATom and Beetmachine 261216.1, published):** the drummer rendered
+the three TAMA Starclassic Bubinga toms of One Kit Wonder - Metal (8 hits each,
+ppp..fff) into `MUSIC TIDEJORD/Trommesamples`; `atom/plugin/test/fit.cpp` (atfit)
+fits ATom by rendering its engine against each hit (band spectrogram, ring and
+attack spectra, fundamental track; evolution strategy over 18 controls). ATom gained
+TENSION (the bend follows the energy; default 0 = bit-identical). Results: pitch
+track 9 / 13 / 18 cents, bands 2.7-3.2 dB. Preset TAMA SCB, Beetmachine kit
+FREDEDRUMS (each tom its own fit). Report "Physics and synthesis of tom drums"
+(DTU Science Writer) in `Trommesamples/ATom fit`, sources in `atom/fit-report`.
+
+**Next, awaiting go** (what the first fit missed, measured in the report):
+- 10a. The (1,1) overtone is 30-40 dB too weak on the rack toms (ATom excites it
+  only through STRIKE, which brings every off-centre mode). Give the fit a term for
+  each overtone peak against the fundamental; perhaps a (1,1) level of its own.
+- 10b. The attack is 12-22 dB too dark in 1-4 kHz: a term for the attack's
+  low/high balance; perhaps a brighter or longer STICK.
+- 10c. Kick and snare of the same kit (Kickstart, Snare Tactics), into FREDEDRUMS.
 
 ## SHIPPED
 
