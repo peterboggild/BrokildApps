@@ -1,7 +1,7 @@
 ATOM - the tom-tom synthesiser (VST3 + standalone)
 ==================================================
 
-Build 261215.1. Free. Every tom is synthesised; there are no samples in it.
+Build 261216.1. Free. Every tom is synthesised; there are no samples in it.
 Six drums in one instance, from a 10-inch rack tom down to an 18-inch floor
 tom.
 
@@ -35,7 +35,7 @@ WHAT IS IN HERE
 THE CONTROLS
 ------------
 
-    HEAD       TUNE, DROP, BEND, DECAY, WAVE, SKIN, RING, BODY
+    HEAD       TUNE, DROP, BEND, TENSION, DECAY, WAVE, SKIN, RING, BODY
     RESO       RESO, BLOOM, SHELL, BUZZ
     KIT        TOM (the six buttons), SPREAD
     HIT        STRIKE, STICK, NOISE
@@ -65,12 +65,13 @@ three toms each.
 PRESETS
 -------
 
-25 factory presets in six banks, plus Init: ACOUSTIC (studio, rock, jazz,
+26 factory presets in seven banks, plus Init: ACOUSTIC (studio, rock, jazz,
 seventies, concert, floor, mallets, rototoms, a buzzing kit), EIGHTIES
 (gated, big room, in the spirit of the Simmons SDS-V, LinnDrum and DMX),
 MACHINES (in the spirit of the 808, 909, Syndrum and SP-1200), DUB,
-INDUSTRIAL and MODERN. The machine names belong to their makers; the toms
-are synthesised here from scratch.
+INDUSTRIAL, MODERN and FREDEDRUMS (TAMA SCB: a TAMA Starclassic Bubinga kit,
+fitted to recordings of it). The machine and drum names belong to their
+makers; the toms are synthesised here from scratch.
 
 
 LICENCE

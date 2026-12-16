@@ -88,13 +88,8 @@ edit('plugin/docs/manual/manual.html', s => {
     '    <p class="kick">Styles, and the rack</p>\n    <h2 class="display">THE KITS, CONTINUED</h2>\n' +
     '    <hr class="rule" style="margin-bottom:4mm" />\n' + table(kits.slice(half)) +
     '    <p style="margin-top:4mm; font-size:9.4pt">A kit sets sounds, levels, pans,\n' +
-    '    chokes and the <b>BWFX rack</b> &mdash; never notes or routing. The ' + words[nRack] + ' kits\n' +
-    '    with an effect named under them bring their own rack, and every other kit loads\n' +
-    '    with an empty one, the way a patch sets the rack on every Brokild synth. The\n' +
-    '    later kits also turn a few of each drum&rsquo;s own controls after its preset\n' +
-    '    loads: BLACK METAL&rsquo;s two kicks are one drum, short and clicky, tuned a hair\n' +
-    '    apart &mdash; the two feet of a double pedal. Every kit is level-matched: its\n' +
-    '    busiest groove peaks just under full scale with MASTER at 0 dB.</p>\n' +
+    '    chokes and the <b>BWFX rack</b>; the ' + words[nRack] + ' kits with an effect named under them bring\n' +
+    '    their own. FREDEDRUMS gives each tom its own fit to recordings. Every kit is level-matched.</p>\n' +
     '  </div>\n  <div class="folio"><span>The kits</span><span class="n">11</span></div>\n</section>\n\n' +
     //  the rack itself: the standard BWFX rack, the one every Brokild synth wears
     '<!-- ==============================================  12  THE BWFX RACK  ====== -->\n' +

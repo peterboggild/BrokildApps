@@ -487,6 +487,7 @@ void Engine::startVoice (int drum, int artic, float vel, float keyMul)
     //  tension modulation: a hard hit stretches the head and raises its pitch
     //  while it is loud. It follows the amplitude down (a real head's glide).
     v.glide = 1.5f * v.velGain;
+    v.tens  = P.tension * v.velGain;     // TENSION: tension follows the ENERGY, so it glides back twice as fast
 
     // ---- where it is struck -------------------------------------------------------
     const float strike = clampf (P.strike, 0.0f, 1.0f);
@@ -762,7 +763,7 @@ void Engine::renderOS (const Params& p, float* o4)
             float aeN = 0.0f;                     // the fundamental's envelope, 1 at the hit
             for (int m = 0; m < v.nP; ++m) aeN += std::abs (v.aP[m]) * (float) v.eP[m];
             aeN = skin * (aeN / v.aSum) + osc * (float) v.eOsc;
-            const float semis = P.drop * v.dropVel * (float) v.pe + (benchSteady || benchNoGlide ? 0.0f : skin * v.glide * aeN);
+            const float semis = P.drop * v.dropVel * (float) v.pe + (benchSteady || benchNoGlide ? 0.0f : skin * v.glide * aeN + skin * v.tens * aeN * aeN);
             const float f = std::min (v.f0 * std::exp2 (semis / 12.0f), nyq);
             lastPitch = f;
 

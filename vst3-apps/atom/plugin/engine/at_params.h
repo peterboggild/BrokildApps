@@ -72,6 +72,8 @@ struct Params
     float level   = 0.0f;
     float velo    = 0.5f;
     float keys    = 1.0f;     // 0 FIXED, 1 GM KIT, 2 CHROMATIC
+    // HEAD, appended (261216): how far the head's own tension bends a hit up
+    float tension = 0.0f;     // semitones at the hardest hit, ON TOP of the head's built-in 1.5; 0 = ATom before it was a control
 };
 
 enum Kind { K_FLOAT = 0, K_CHOICE };
@@ -163,11 +165,14 @@ inline const PSpec* specs()
         { "keys",   "Keys",    "KEYS",   "",    0.0f,   2.0f,   1.0f,   0.0f, K_CHOICE,
           "FIXED|GM KIT|CHROMATIC", &Params::keys, "OUT",
           "FIXED: every note is TOM. GM KIT: 50 48 47 45 43 41 are the six drums, high to low. CHROMATIC: TOM, A1 (45) at its own pitch." },
+        //  appended: a saved state is read by ID, and the host's list only grows at the end
+        { "tension","Tension", "TENSION","st",  0.0f,  12.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::tension, "HEAD",
+          "How far a hard hit stretches the head and pulls its note up, on top of the small bend every head has. It glides back twice as fast as the drum dies away (tension follows the energy), and soft hits barely move. A loose floor tom bends a long way." },
     };
     return s;
 }
 
-constexpr int kNumParams = 32;
+constexpr int kNumParams = 33;
 
 enum { ENG_IDLE = 0, ENG_HYPER, ENG_RAZOR, ENG_NOVA, NUM_DRIVE_ENGINES };
 enum { KEYS_FIXED = 0, KEYS_GM, KEYS_CHROMATIC };

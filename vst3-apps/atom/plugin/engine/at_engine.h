@@ -113,6 +113,7 @@ struct Voice
     float  f0 = 175.0f;        // the batter's settled frequency for this hit
     double pe = 1.0;           // pitch envelope (DROP)
     float  glide = 0.0f;       // semitones of tension glide at full amplitude
+    float  tens = 0.0f;        // TENSION: more glide, following the energy (amplitude squared)
     // the pair, and the oscillator (shares phase 0)
     double phP[2] {};
     double eP[2] {}, kP[2] {};

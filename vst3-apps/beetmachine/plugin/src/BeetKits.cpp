@@ -349,6 +349,21 @@ namespace beet
             { TOM,   "Simmons SDS-V",    -1.5f,  0.40f, 0,  "tom=4" },
             { HATS,  "909 Crash",        -8.0f, -0.30f, 0 } },
           R"({"modules":{"reverb":{"on":1,"p":{"mix":14,"character":1,"length":140}}}})" },
+
+        //  --- 261216.1: FREDEDRUMS, the band's own kit (DRUMS-BUGLIST 10). The three
+        //  toms are a TAMA Starclassic Bubinga (One Kit Wonder - Metal), each ATom
+        //  FITTED to the drummer's recording of that tom by atom/plugin/test/fit.cpp:
+        //  the tweaks are the fit, whole. The kick, snare and cymbals stand in until
+        //  their recordings come (Rock Toms kit's).
+        { "FREDEDRUMS",
+          { { KICK,  "Rock Kick",         0.0f,  0.00f, 0 },
+            { TOM,   "TAMA SCB",         -2.0f, -0.30f, 0,  "tom=0 tune=136.7 spread=3.5 decay=1731 ring=0.314 reso=2.52 bloom=0.653 shell=0.348 strike=0.199 stick=0.313 attack=0.406 sustain=-0.024 room=0.177 comp=0.493 speed=0.428 body=0.817 tension=3.07 level=0.1" },
+            { SNARE, "Studio Snare",     -1.0f,  0.00f, 0 },
+            { TOM,   "TAMA SCB",         -2.0f,  0.05f, 0,  "tom=1 tune=124.6 spread=3.5 decay=2091 ring=0.437 reso=2.82 bloom=0.623 shell=0.272 strike=0.179 stick=0.300 attack=0.377 sustain=-0.063 room=0.124 comp=0.554 speed=0.294 body=0.823 tension=2.64 level=-0.7" },
+            { HATS,  "Studio Hi-Hat 14", -6.0f, -0.25f, 0 },
+            { HATS,  "Loose Hat",        -7.0f, -0.25f, S5 },
+            { TOM,   "TAMA SCB",         -1.5f,  0.40f, 0,  "tom=4 tune=119.7 spread=3.5 decay=2289 ring=0.441 reso=5.51 bloom=0.585 shell=0.096 strike=0.347 stick=0.545 attack=0.226 sustain=-0.212 room=0.363 comp=0.359 speed=0.546 body=0.823 tension=6.02 level=-1.0" },
+            { HATS,  "Crash 16",         -7.0f, -0.35f, 0 } } },
     };
 
     int numKits() { return (int) (sizeof (KITS) / sizeof (KITS[0])); }
@@ -387,6 +402,7 @@ namespace beet
         -2.9f,  // ROCK TOMS     +1.9
         -3.8f,  // 808 TOMS      +2.8
         -2.9f,  // SIMMONS       +1.9
+        -7.5f,  // FREDEDRUMS    +6.5
     };
     static_assert (sizeof (TRIM_DB) / sizeof (TRIM_DB[0]) == sizeof (KITS) / sizeof (KITS[0]),
                    "one trim per kit, in KITS order");

@@ -75,6 +75,16 @@ namespace
     AT_VALUES (vLofi,    {"level",2.1f},{"tune",170},{"drop",2},{"decay",650},{"ring",0.4f},{"bloom",0.7f},{"shell",0.25f},
                {"stick",0.35f},{"grit",0.4f},{"colour",0.5f},{"room",0.2f},{"comp",0.3f},{"velo",0.8f})
 
+    // ---- FREDEDRUMS: fitted to recordings (DRUMS-BUGLIST 10, 261216) -----------------------
+    //  A TAMA Starclassic Bubinga kit (One Kit Wonder - Metal, the band drummer's render),
+    //  fitted per tom by test/fit.cpp; this preset is the three fits as one kit: the 10" is
+    //  the high tom, the 12" the mid tom and the 14" the floor tom (GM 50, 48, 45). The
+    //  Beetmachine kit FREDEDRUMS carries each tom's own fit.
+    AT_VALUES (vTamaScb, {"level",-0.7f},{"tune",136.7f},{"spread",5.4f},{"drop",0},{"decay",2000},{"ring",0.4f},
+               {"reso",2.7f},{"bloom",0.62f},{"shell",0.25f},{"strike",0.24f},{"stick",0.38f},{"velo",1},
+               {"attack",0.34f},{"sustain",-0.1f},{"room",0.22f},{"comp",0.47f},{"speed",0.42f},
+               {"body",0.82f},{"tension",3.6f})
+
     AT_VALUES (vInit,    {"level",0.4f})
 
 #undef AT_VALUES
@@ -112,6 +122,8 @@ namespace
         { "Metal Shop Toms",   "INDUSTRIAL", "Crushed by SUPERNOVA and squashed flat.", vMetal, AT_N (vMetal) },
         { "Techno Tom",        "MODERN",     "Half machine, half head, clipped.", vTechno, AT_N (vTechno) },
         { "Lo-Fi Toms",        "MODERN",     "Dusty and dark; play them soft.", vLofi, AT_N (vLofi) },
+
+        { "TAMA SCB",          "FREDEDRUMS", "TAMA Starclassic Bubinga, fitted to recordings: hard hits bend up and glide back.", vTamaScb, AT_N (vTamaScb) },
     };
 }
 

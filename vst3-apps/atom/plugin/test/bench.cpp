@@ -519,6 +519,20 @@ int main (int argc, char** argv)
         std::printf ("  a hard hit's tension glide: %.1f Hz in the first 50 ms, %.1f Hz at 1 s (%+.2f st)\n",
                      gE, gL, 12 * std::log2 (gE / gL));
         CHECK (12 * std::log2 (gE / gL) > 0.4 && 12 * std::log2 (gE / gL) < 2.0, "the tension glide is not a real head's");
+
+        //  TENSION (261216): more glide on a hard hit, almost none on a soft one, and back
+        //  faster than the amplitude (tension follows the energy). Fitted to recorded toms.
+        Params tn = gl; tn.tension = 4.0f;
+        const auto th = one (tn, FS, 1.5, 0, 1.0f), ts = one (tn, FS, 1.5, 0, 0.12f);
+        const double hE = domFreq (th, LAT, 2400, 100, 260), hL = domFreq (th, LAT + 48000, 9600, 100, 260);
+        const double sE = domFreq (ts, LAT, 2400, 100, 260), sL = domFreq (ts, LAT + 48000, 9600, 100, 260);
+        const double t3 = domFreq (th, LAT + 14400, 2400, 100, 260), g3 = domFreq (xg, LAT + 14400, 2400, 100, 260);
+        std::printf ("  TENSION 4 st: a hard hit starts %+.2f st up (%.2f without), a soft one %+.2f st; at 300 ms %+.2f st (%+.2f without)\n",
+                     12 * std::log2 (hE / hL), 12 * std::log2 (gE / gL), 12 * std::log2 (sE / sL),
+                     12 * std::log2 (t3 / hL), 12 * std::log2 (g3 / gL));
+        CHECK (12 * std::log2 (hE / hL) > 12 * std::log2 (gE / gL) + 2.0, "TENSION does not bend a hard hit further");
+        CHECK (12 * std::log2 (sE / sL) < 0.5, "TENSION bends a soft hit");
+        CHECK (12 * std::log2 (t3 / hL) < 0.5 * 12 * std::log2 (hE / hL), "TENSION's glide does not settle with the energy");
     }
 
     // ---- 7. the kit: six drums, SPREAD, an even level ----------------------------------------
