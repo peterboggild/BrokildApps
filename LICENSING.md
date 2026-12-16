@@ -29,6 +29,12 @@ In practice, for anyone who wants to use this work:
 
 `Copyright (C) 2026 Peter Bøggild.` Each plug-in's source carries the same.
 
+## Third-party work
+
+`vr-apps/abyssal-garden/` is not ours: it is Maksymilian Dendura's
+[Abyssal Garden](https://github.com/Noniv/abyssal-garden), under its own **MIT** licence (kept in that folder), with
+changes for VR. Our changes there are offered under the same MIT terms.
+
 ## The parts that link no JUCE — MIT as well
 
 Some of this repository has nothing to do with JUCE and is not encumbered by
