@@ -148,6 +148,15 @@ analyse audio numerically and run the fit.
    glide, and the mic and room in the recording.
 5. Judge: bench numbers against the recording, then Peter's ear.
 
+**A source of recordings already on the music PC (Peter, 2026-12-16):** One Kit
+Wonder - Metal in Kontakt 8. Claude can render the toms itself: a small console
+host (like athost) plays MIDI into the Kontakt VST3 and writes one WAV per hit
+(exact velocities, centre/edge/rim, close tom mics only, overheads/rooms and all
+effects off). Kontakt cannot be told to load the kit from outside, so Peter loads
+it once and saves (the Tidespor song QUEUE 24 already waits for); Claude lifts
+Kontakt's state from it. The same run tests whether Kontakt gives notes outside
+Tidespor. Samples are only measured, never shipped. One kit = one drum's character.
+
 ## SHIPPED
 
 - **Beetmachine 260926.2** (2026-09-26): a slot selected for the SECOND time showed "SLOT n IS EMPTY"
