@@ -500,11 +500,11 @@ int main (int argc, char** argv)
 
         //  OVERTONE (261217): the (1,1) mode in its own right, from a centre strike, ringing on
         Params v0 = c; v0.ring = 0.2f;
-        Params v1 = v0; v1.overtone = 1.0f;
+        Params v1 = v0; v1.overtone = 0.5f;          // 261217.4: at 100 % it outlasts the note (checked below)
         const double ov0 = bandPeakDb (one (v0, FS, 1.0, 0), 9600, 19200, 150 * r11, 60);
         const double ov1 = bandPeakDb (one (v1, FS, 1.0, 0), 9600, 19200, 150 * r11, 60);
         const double fd1 = bandPeakDb (one (v1, FS, 1.0, 0), 9600, 19200, 150, 60);
-        std::printf ("  OVERTONE 0 -> 100, centre strike: the (1,1) mode at 200-400 ms %.1f -> %.1f dB (fundamental %.1f dB)\n", ov0, ov1, fd1);
+        std::printf ("  OVERTONE 0 -> 50, centre strike: the (1,1) mode at 200-400 ms %.1f -> %.1f dB (fundamental %.1f dB)\n", ov0, ov1, fd1);
         CHECK (ov1 - ov0 > 20.0 && fd1 - ov1 > 3.0 && fd1 - ov1 < 20.0, "OVERTONE does not bring in a ringing (1,1) mode under the note");
 
         //  HIGHS (261217): the head's upper modes, 1-5 kHz, for some tens of ms, harder hits more
@@ -633,6 +633,27 @@ int main (int argc, char** argv)
         std::printf ("  OT TUNE +100 ct: the (1,1) mode %.1f -> %.1f Hz (%+.0f ct)\n", fA, fB, 1200 * std::log2 (fB / fA));
         CHECK (std::abs (1200 * std::log2 (fB / fA) - 100.0) < 5.0, "OT TUNE does not move the (1,1) mode");
         Engine::benchSteady = false;
+
+        //  261217.4 (DRUMS-BUGLIST 10e): with a contact the hit's noise brightens with the hit, as recorded
+        Params br = head (150, 1500); br.stick = 0.8f; br.highs = 0.3f; br.contact = 2.0f; br.velo = 1.0f;
+        auto bright = [&] (float vel) { const auto x = one (br, FS, 0.2, 0, vel);
+                                        return bandDb (x, LAT, 480, 5000, 20000) - bandDb (x, LAT, 480, 1000, 5000); };
+        const double bS = bright (0.25f), bH = bright (1.0f);
+        Params br0 = br; br0.contact = 0.0f;
+        const auto x0 = one (br0, FS, 0.2, 0, 0.25f), x1 = one (br0, FS, 0.2, 0, 1.0f);
+        const double b0S = bandDb (x0, LAT, 480, 5000, 20000) - bandDb (x0, LAT, 480, 1000, 5000);
+        const double b0H = bandDb (x1, LAT, 480, 5000, 20000) - bandDb (x1, LAT, 480, 1000, 5000);
+        std::printf ("  CONTACT 2 ms: the hit's noise, 5-20 kHz against 1-5 kHz, soft / hard hit %+.1f / %+.1f dB (no contact %+.1f / %+.1f)\n", bS, bH, b0S, b0H);
+        CHECK (bH - bS > 6.0 && std::abs (b0H - b0S) < 2.0, "the hit's noise does not brighten with the hit under CONTACT");
+
+        //  261217.4 (10f): at OVERTONE 100 % the (1,1) mode outlasts the note, as on the recorded toms
+        Params ow = head (150, 1500); ow.ring = 0.4f; ow.overtone = 1.0f;
+        const auto xo = one (ow, FS, 1.6, 0);
+        auto rel = [&] (double a, double b) { const int ia = LAT + (int) (a * FS), ib = LAT + (int) (b * FS);
+                                              return bandPeakDb (xo, ia, ib, 150 * r11, 120) - bandPeakDb (xo, ia, ib, 150, 120); };
+        const double oE = rel (0.10, 0.30), oL = rel (1.0, 1.4);
+        std::printf ("  OVERTONE 100 %%: the (1,1) mode against the note %+.1f dB at 0.1-0.3 s, %+.1f dB at 1.0-1.4 s\n", oE, oL);
+        CHECK (oL - oE > 6.0, "at OVERTONE 100 %% the (1,1) mode does not outlast the note");
     }
 
     // ---- 7. the kit: six drums, SPREAD, an even level ----------------------------------------

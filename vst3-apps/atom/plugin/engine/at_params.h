@@ -177,11 +177,11 @@ inline const PSpec* specs()
         { "tension","Tension", "TENSION","st",  0.0f,  12.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::tension, "HEAD",
           "How far a hard hit stretches the head and pulls its note up, on top of the small bend every head has. It glides back twice as fast as the drum dies away (tension follows the energy), and soft hits barely move. A loose floor tom bends a long way." },
         { "overtone","Overtone","OVERTONE","%",  0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::overtone, "RESO",
-          "The head's first overtone, the (1,1) mode, in its own right: louder, and ringing as long as the note. A real tom has it whether or not it is struck off-centre; it is the second note you hear in a tom." },
+          "The head's first overtone, the (1,1) mode, in its own right: louder, and ringing longer, past the note's own ring at the top of the knob (it moves no air, so it loses less). A real tom has it whether or not it is struck off-centre; it is the second note you hear in a tom, clearest as the drum rings out." },
         { "highs",  "Highs",   "HIGHS",  "%",   0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::highs,   "HIT",
           "The head's dense upper modes, 1 to 5 kHz, ringing for a moment after the hit; harder hits bring more. The brightness of a real tom's attack, longer than the stick's click." },
         { "contact","Contact", "CONTACT","ms",  0.0f,   8.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::contact, "HIT",
-          "How long the stick stays on the head. 0 is an instant tap. A few milliseconds: the hit swells in over that time, the click becomes a short burst of noise, and the head's upper modes are softened. Harder hits are shorter, so they are brighter." },
+          "How long the stick stays on the head. 0 is an instant tap. A few milliseconds: the hit swells in over that time, the click becomes a short burst of noise, and the head's upper modes are softened. A longer contact is a darker one, and harder hits are shorter, so they are brighter." },
         { "split",  "Split",   "SPLIT",  "ct",  0.0f, 100.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::split,   "RESO",
           "A real head is never quite even, so its (1,1) overtone is two notes a few cents apart, and they beat. 0 is one perfect overtone." },
         { "ottune", "Overtone tune","OT TUNE","sct", -100.0f, 150.0f, 0.0f, 0.0f, K_FLOAT, nullptr, &Params::ottune, "RESO",
@@ -193,6 +193,21 @@ inline const PSpec* specs()
 }
 
 constexpr int kNumParams = 39;
+
+//  the SIMPLE view (261217.3): what a basic tom needs. It is a VIEW: the panel hides the rest, but every control
+//  stays in the host and the preset, so switching views never changes the sound.
+inline bool inSimpleView (const char* id)
+{
+    static const char* const kSimple[] = { "tune", "spread", "decay", "ring", "reso", "strike", "stick", "velo",
+                                           "room", "echo", "time", "attack", "drive", "engine", "comp", "level", "keys", "tom" };
+    for (const char* s : kSimple)
+    {
+        const char* a = s; const char* b = id;
+        while (*a && *a == *b) { ++a; ++b; }
+        if (*a == 0 && *b == 0) return true;
+    }
+    return false;
+}
 
 enum { ENG_IDLE = 0, ENG_HYPER, ENG_RAZOR, ENG_NOVA, NUM_DRIVE_ENGINES };
 enum { KEYS_FIXED = 0, KEYS_GM, KEYS_CHROMATIC };

@@ -545,7 +545,11 @@ void Engine::startVoice (int drum, int artic, float vel, float keyMul)
     if (ot > 0.0f)
     {
         const double tau1 = tauBody * (0.14 + 0.9 * ring) / std::pow ((double) v.mRatio[1], 0.8);
-        const double tau  = tau1 + ot * (tauBody - tau1);
+        //  261217.4: up to 2.5 x the note's own ring. The (1,1) mode moves no net air, so it radiates, and
+        //  loses, less than the note: on the recorded toms it outlasts the note (DRUMS-BUGLIST 10f).
+        double tauNote = tauBody;
+        if (pr.n == 2) tauNote = tauBody * pr.decayMul[std::abs (pr.amp[0]) >= std::abs (pr.amp[1]) ? 0 : 1];
+        const double tau  = tau1 + ot * (2.5 * tauNote - tau1);
         v.meK[1] = std::exp (-1.0 / (std::max (0.003, tau) * fo));
         v.mAmp[1] += 0.4f * ot;
     }
@@ -593,6 +597,12 @@ void Engine::startVoice (int drum, int artic, float vel, float keyMul)
         v.stTp = 0.5 * v.tc;
         v.stK = std::exp (-1.0 / v.stTp);
         v.sHp.set (1200.0f, (float) fo, 0.707f);
+        //  261217.4: and a soft, long contact is a dark one. The recorded hits' noise brightens by some 12 dB
+        //  (5-20 kHz against 1-5 kHz) from the softest hit to the hardest, more than the contact time alone
+        //  gives: a harder impact is also a stiffer one. The top of the burst and of HIGHS (the head's upper
+        //  modes, excited by the same contact) follows both.
+        v.noiseTop = (float) std::clamp (contactLpK / (T * 1000.0) * std::pow ((double) vv / 0.5, 0.8), 1500.0, 0.45 * fo);
+        v.sLp.set (v.noiseTop, (float) fo, 0.707f);
     }
 
     // ---- the drum machines' noise ------------------------------------------------------------
@@ -623,8 +633,9 @@ void Engine::startVoice (int drum, int artic, float vel, float keyMul)
     if (v.hAmp > 0.0f)
     {
         v.hHp.set (1000.0f, (float) fo, 0.707f);
-        v.hLp.set (5000.0f, (float) fo, 0.707f);
-        v.hNorm = 1.0f / std::sqrt ((5000.0f - 1000.0f) / (float) (0.5 * fo) / 3.0f);
+        const float top = v.noiseTop > 0.0f ? v.noiseTop : 5000.0f;     // CONTACT sets the top (261217.4)
+        v.hLp.set (top, (float) fo, 0.707f);
+        v.hNorm = 1.0f / std::sqrt ((top - 1000.0f) / (float) (0.5 * fo) / 3.0f);
         v.hK = std::exp (-1.0 / (0.05 * std::sqrt ((double) size) * fo));
         v.hE = 1.0;
     }
@@ -892,7 +903,7 @@ void Engine::renderOS (const Params& p, float* o4)
                     if (v.stTp > 0.0)
                     {
                         se *= (float) (v.t / v.stTp) * 2.7182818f;     // t e^(1 - t/Tp): 1 at the peak
-                        click = 1.1f * nzs * se;
+                        click = 1.1f * v.sLp.lpOnly (nzs) * se;
                     }
                     else click = (0.6f * nzs + 0.7f * sin2pi (v.stPh)) * se;
                     stick = click * (0.5f * v.stickAmt + 0.4f * v.rimAmt) * v.stickVel;   // a tom is hit with less crack than a snare

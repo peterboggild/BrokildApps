@@ -504,6 +504,26 @@ ATomEditor::ATomEditor (ATomProcessor& p)
                               });
     };
 
+    // ---- the view: SIMPLE or ADVANCED -------------------------------------------------
+    for (auto* b : { &simpleBtn, &advBtn })
+    {
+        b->setClickingTogglesState (false);
+        b->setColour (juce::TextButton::buttonOnColourId, kHot);
+        addAndMakeVisible (*b);
+    }
+    simpleBtn.setTooltip ("The controls a basic tom needs. The others keep their settings: switching the view never changes the sound.");
+    advBtn.setTooltip ("Every control.");
+    simpleBtn.onClick = [this] { proc.setAdvancedView (false); applyView(); };
+    advBtn.onClick    = [this] { proc.setAdvancedView (true);  applyView(); };
+    editsBtn.setColour (juce::TextButton::buttonOnColourId, kHot);
+    editsBtn.onClick = [this]
+    {
+        if (proc.hiddenEdits() > 0) proc.resetHidden();
+        else if (proc.canUndoReset()) proc.undoReset();
+        refreshEdits();
+    };
+    addChildComponent (editsBtn);
+
     // ---- the tom: the display, the pad, the six drums ---------------------------
     addAndMakeVisible (display);
     pad.onHit = [this] (float v, int artic) { proc.triggerFromUI (v, artic); };
@@ -533,6 +553,7 @@ ATomEditor::ATomEditor (ATomProcessor& p)
         proc.apvts.addParameterListener (at::specs()[i].id, this);
 
     setSize (kW, kH);
+    applyView();
     rebuildDisplay();
     lastHits = proc.hitCount();
     startTimerHz (30);
@@ -571,6 +592,45 @@ void ATomEditor::stepPreset (int delta)
 }
 
 void ATomEditor::parameterChanged (const juce::String&, float) { dirty = true; }
+
+void ATomEditor::applyView()
+{
+    const bool adv = proc.advancedView();
+    simpleBtn.setToggleState (! adv, juce::dontSendNotification);
+    advBtn.setToggleState (adv, juce::dontSendNotification);
+    editsBtn.setVisible (! adv);
+    shownEdits = -1;
+    refreshEdits();
+    resized();
+    repaint();
+}
+
+void ATomEditor::refreshEdits()
+{
+    const int n = proc.hiddenEdits();
+    const bool undo = n == 0 && proc.canUndoReset();
+    if (n == shownEdits && undo == shownUndo) return;
+    shownEdits = n; shownUndo = undo;
+    if (n > 0)
+    {
+        editsBtn.setButtonText (juce::String (n) + (n == 1 ? " HIDDEN EDIT" : " HIDDEN EDITS"));
+        editsBtn.setTooltip (juce::String (n) + " control" + (n == 1 ? "" : "s") + " hidden in this view "
+                             + (n == 1 ? "differs" : "differ") + " from the sound as it was loaded, and still "
+                             + (n == 1 ? "shapes" : "shape") + " it. Click to put them back as loaded (it can be undone), or open ADVANCED to see them.");
+    }
+    else if (undo)
+    {
+        editsBtn.setButtonText ("UNDO RESET");
+        editsBtn.setTooltip ("Bring back the hidden controls as they were before the reset.");
+    }
+    else
+    {
+        editsBtn.setButtonText ("NO HIDDEN EDITS");
+        editsBtn.setTooltip ("Every control hidden in this view is as the sound was loaded.");
+    }
+    editsBtn.setToggleState (n > 0, juce::dontSendNotification);
+    editsBtn.setEnabled (n > 0 || undo);
+}
 
 void ATomEditor::rebuildDisplay()
 {
@@ -614,6 +674,7 @@ void ATomEditor::timerCallback()
     //  a drum hit from MIDI lights its button for a moment
     if (const int ld = proc.lastDrum(); ld != shownDrum && ld >= 0) shownDrum = ld;
     if (proc.getCurrentProgram() != shownProgram || proc.currentName() != shownName) refreshPresetBox();
+    if (! proc.advancedView() && (ticks == 0 || dirty)) refreshEdits();
     const int h = proc.hitCount();
     if (h != lastHits) { lastHits = h; pad.flash(); }
     pad.decay();
@@ -705,6 +766,17 @@ void ATomEditor::resized()
     prevBtn.setBounds (430, 14, 34, 36);
     nextBtn.setBounds (836, 14, 34, 36);
     saveBtn.setBounds (kW - 180, 16, 76, 32);
+    simpleBtn.setBounds (884, 16, 84, 32);
+    advBtn.setBounds (972, 16, 102, 32);
+    editsBtn.setBounds (1078, 16, 136, 32);
+
+    //  the view: every knob the layout below does not place is hidden
+    const bool adv = proc.advancedView();
+    for (auto& k : knobs)
+    {
+        const bool show = adv || at::inSimpleView (at::specs()[k->spec].id);
+        k->slider.setVisible (show); k->label.setVisible (show);
+    }
     loadBtn.setBounds (kW - 96, 16, 76, 32);
 
     // the tom: the display, the pad, and the six drums under it
@@ -728,8 +800,47 @@ void ATomEditor::resized()
         return r.reduced (8, 0).withTrimmedTop (30).withTrimmedBottom (10);
     };
 
-    // row 1: HEAD | RESO | KIT and HIT
     const int y1 = 344, h1 = 172;
+    if (! adv)
+    {
+        // SIMPLE, row 1: the drum | the hit;  row 2: ROOM | ECHO | ATTACK | DRIVE | COMP | OUT
+        layoutKnobs (sec ("DRUM", kHead, { 16, y1, 966, h1 }), { "tune", "spread", "decay", "ring", "reso" });
+        layoutKnobs (sec ("HIT", kHitC, { 994, y1, kW - 16 - 994, h1 }), { "strike", "stick" });
+        const int y2 = y1 + h1 + 12, h2 = kH - 16 - y2;
+        layoutKnobs (sec ("ROOM", kEra, { 16, y2, 150, h2 }), { "room" });
+        auto echoS = sec ("ECHO", kEcho, { 178, y2, 197, h2 });
+        {
+            auto col = echoS.removeFromRight (100);
+            layoutKnobs (echoS, { "echo" });
+            timeLabel.setBounds (col.removeFromTop (16));
+            col.removeFromTop (8);
+            timeBox.setBounds (col.removeFromTop (30).reduced (4, 0));
+            col.removeFromTop (8);
+            bpmLabel.setBounds (col.removeFromTop (18));
+        }
+        layoutKnobs (sec ("ATTACK", kTrans, { 387, y2, 150, h2 }), { "attack" });
+        auto driveS = sec ("DRIVE", kDrive, { 549, y2, 262, h2 });
+        {
+            auto engineCol = driveS.removeFromLeft (124);
+            engineLabel.setBounds (engineCol.removeFromTop (16));
+            engineCol.removeFromTop (2);
+            const int bh = juce::jmin (26, (engineCol.getHeight() - 6) / at::NUM_DRIVE_ENGINES);
+            for (auto& b : engineBtn) b.setBounds (engineCol.removeFromTop (bh).reduced (4, 2));
+            layoutKnobs (driveS, { "drive" });
+        }
+        layoutKnobs (sec ("COMP", kComp, { 823, y2, 150, h2 }), { "comp" });
+        auto outS = sec ("OUT", kOut, { 985, y2, kW - 16 - 985, h2 });
+        {
+            auto keyRow = outS.removeFromBottom (28);
+            keysLabel.setBounds (keyRow.removeFromLeft (52));
+            keysBox.setBounds (keyRow.reduced (2, 0));
+            outS.removeFromBottom (4);
+            layoutKnobs (outS, { "level", "velo" });
+        }
+        return;
+    }
+
+    // row 1: HEAD | RESO | KIT and HIT
     layoutKnobs (sec ("HEAD",  kHead,  { 16,   y1, 576, h1 }), { "tune", "drop", "bend", "tension", "otbend", "decay", "wave", "skin", "ring", "body" });
     layoutKnobs (sec ("RESO",  kReso,  { 604,  y1, 428, h1 }), { "reso", "bloom", "overtone", "split", "ottune", "shell", "buzz" });
     layoutKnobs (sec ("KIT  -  HIT", kHitC, { 1044, y1, kW - 16 - 1044, h1 }), { "spread", "strike", "stick", "contact", "highs", "noise" });

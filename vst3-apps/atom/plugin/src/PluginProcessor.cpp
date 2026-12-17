@@ -61,6 +61,63 @@ ATomProcessor::ATomProcessor()
         raw[(size_t) i] = apvts.getRawParameterValue (at::specs()[i].id);
     //  a fresh instance IS the Init preset, level and all
     applyParams (at::presetParams (0));
+    reference = at::presetParams (0);
+    //  and opens in the view last chosen (SIMPLE the first time)
+    advanced = rememberView && settings().getBoolValue ("advancedView", false);
+}
+
+juce::PropertiesFile& ATomProcessor::settings()
+{
+    static juce::PropertiesFile f ([]
+    {
+        juce::PropertiesFile::Options o;
+        o.applicationName = "ATom"; o.folderName = "Brokild"; o.filenameSuffix = ".settings";
+        o.osxLibrarySubFolder = "Application Support";
+        return o;
+    }());
+    return f;
+}
+
+void ATomProcessor::setAdvancedView (bool a)
+{
+    advanced = a;
+    if (! rememberView) return;
+    settings().setValue ("advancedView", a);
+    settings().saveIfNeeded();
+}
+
+int ATomProcessor::hiddenEdits() const
+{
+    const auto p = currentParams();
+    int n = 0;
+    for (int i = 0; i < at::kNumParams; ++i)
+    {
+        const auto& s = at::specs()[i];
+        if (at::inSimpleView (s.id)) continue;
+        const float span = std::max (1.0e-6f, s.hi - s.lo);
+        if (std::abs (p.*(s.member) - reference.*(s.member)) > 1.0e-3f * span) ++n;
+    }
+    return n;
+}
+
+void ATomProcessor::resetHidden()
+{
+    beforeReset = currentParams();
+    at::Params p = beforeReset;
+    for (int i = 0; i < at::kNumParams; ++i)
+        if (! at::inSimpleView (at::specs()[i].id)) p.*(at::specs()[i].member) = reference.*(at::specs()[i].member);
+    applyParams (p);
+    undoValid = true;
+}
+
+void ATomProcessor::undoReset()
+{
+    if (! undoValid) return;
+    at::Params p = currentParams();
+    for (int i = 0; i < at::kNumParams; ++i)
+        if (! at::inSimpleView (at::specs()[i].id)) p.*(at::specs()[i].member) = beforeReset.*(at::specs()[i].member);
+    applyParams (p);
+    undoValid = false;
 }
 
 bool ATomProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -96,6 +153,8 @@ void ATomProcessor::setCurrentProgram (int index)
     currentPreset = juce::jlimit (0, at::numPresets() - 1, index);
     presetName = at::preset (currentPreset).name;
     applyParams (at::presetParams (currentPreset));
+    reference = at::presetParams (currentPreset);
+    undoValid = false;
 }
 
 //==============================================================================
@@ -146,6 +205,11 @@ void ATomProcessor::getStateInformation (juce::MemoryBlock& dest)
     auto state = apvts.copyState();
     state.setProperty ("preset", currentPreset, nullptr);
     state.setProperty ("presetName", presetName, nullptr);
+    state.setProperty ("view", advanced ? "advanced" : "simple", nullptr);
+    juce::String ref;
+    for (int i = 0; i < at::kNumParams; ++i)
+        ref << at::specs()[i].id << "=" << juce::String (reference.*(at::specs()[i].member), 6) << ";";
+    state.setProperty ("reference", ref, nullptr);
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, dest);
 }
@@ -159,6 +223,15 @@ void ATomProcessor::setStateInformation (const void* data, int size)
         currentPreset = (int) tree.getProperty ("preset", 0);
         presetName = tree.getProperty ("presetName", at::preset (currentPreset).name).toString();
         apvts.replaceState (tree);
+        //  the view this project was left in (a project from before 261217.3: the view last chosen)
+        if (tree.hasProperty ("view")) advanced = tree.getProperty ("view").toString() == "advanced";
+        //  the sound as it was loaded; a project from before 261217.3 has none, so it is the sound as it is now
+        reference = currentParams();
+        const auto ref = juce::StringArray::fromTokens (tree.getProperty ("reference", "").toString(), ";", "");
+        for (const auto& kv : ref)
+            if (kv.contains ("="))
+                at::setById (reference, kv.upToFirstOccurrenceOf ("=", false, false).toRawUTF8(), kv.fromFirstOccurrenceOf ("=", false, false).getFloatValue());
+        undoValid = false;
     }
 }
 
@@ -180,7 +253,7 @@ bool ATomProcessor::saveUserPatch (const juce::File& f, const juce::String& name
         vals->setProperty (at::specs()[i].id, p.*(at::specs()[i].member));
     obj->setProperty ("params", juce::var (vals));
     const bool ok = f.replaceWithText (juce::JSON::toString (juce::var (obj), false));
-    if (ok) presetName = name;
+    if (ok) { presetName = name; reference = p; undoValid = false; }
     return ok;
 }
 
@@ -196,6 +269,7 @@ bool ATomProcessor::loadUserPatch (const juce::File& f)
         for (const auto& kv : d->getProperties())
             at::setById (p, kv.name.toString().toRawUTF8(), (float) (double) kv.value);
     applyParams (p);
+    reference = p; undoValid = false;
     presetName = v["name"].toString().isNotEmpty() ? v["name"].toString() : f.getFileNameWithoutExtension();
     return true;
 }

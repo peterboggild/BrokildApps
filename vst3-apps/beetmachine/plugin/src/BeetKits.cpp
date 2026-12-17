@@ -352,17 +352,17 @@ namespace beet
 
         //  --- 261216.1: FREDEDRUMS, the band's own kit (DRUMS-BUGLIST 10). The three
         //  toms are a TAMA Starclassic Bubinga (One Kit Wonder - Metal), each ATom
-        //  FITTED to the drummer's recording of that tom by atom/plugin/test/fit.cpp (261217.2: round 3, the attack):
+        //  FITTED to the drummer's recording of that tom by atom/plugin/test/fit.cpp (261217.4: round 3b, the hit's noise and the overtone's ring):
         //  the tweaks are the fit, whole. The kick, snare and cymbals stand in until
         //  their recordings come (Rock Toms kit's).
         { "FREDEDRUMS",
           { { KICK,  "Rock Kick",         0.0f,  0.00f, 0 },
-            { TOM,   "TAMA SCB",         -2.0f, -0.30f, 0,  "tom=0 tune=137.9 spread=3.5 decay=2054 ring=0.358 reso=-1.40 bloom=0.270 shell=0.604 strike=0.195 stick=0.663 attack=0.328 sustain=0.619 room=0.253 comp=0.648 speed=0.281 body=0.505 tension=3.22 overtone=0.580 highs=0.0824 contact=1.47 split=29.3 ottune=33.0 otbend=0.174 level=0.0" },
+            { TOM,   "TAMA SCB",         -2.0f, -0.30f, 0,  "tom=0 tune=139.1 spread=3.5 decay=1981 ring=0.531 reso=-1.40 bloom=0.196 shell=0.439 strike=0.0138 stick=0.600 attack=0.0369 sustain=0.189 room=0.221 comp=0.647 speed=0.213 body=0.547 tension=3.12 overtone=0.394 highs=0.112 contact=1.66 split=22.2 ottune=51.9 otbend=0.120 level=0.0" },
             { SNARE, "Studio Snare",     -1.0f,  0.00f, 0 },
-            { TOM,   "TAMA SCB",         -2.0f,  0.05f, 0,  "tom=1 tune=122.9 spread=3.5 decay=2686 ring=0.503 reso=-2.81 bloom=0.453 shell=0.529 strike=0.225 stick=0.722 attack=0.066 sustain=0.709 room=0.204 comp=0.717 speed=0.062 body=0.596 tension=2.83 overtone=0.438 highs=0.0900 contact=0.35 split=36.7 ottune=61.4 otbend=0.123 level=-1.4" },
+            { TOM,   "TAMA SCB",         -2.0f,  0.05f, 0,  "tom=1 tune=121.9 spread=3.5 decay=2648 ring=0.704 reso=-2.13 bloom=0.516 shell=0.460 strike=0.145 stick=0.488 attack=-0.414 sustain=0.343 room=0.158 comp=0.734 speed=0.006 body=0.751 tension=2.75 overtone=0.198 highs=0.110 contact=2.26 split=13.8 ottune=63.6 otbend=0.153 level=-1.8" },
             { HATS,  "Studio Hi-Hat 14", -6.0f, -0.25f, 0 },
             { HATS,  "Loose Hat",        -7.0f, -0.25f, S5 },
-            { TOM,   "TAMA SCB",         -1.5f,  0.40f, 0,  "tom=4 tune=122.1 spread=3.5 decay=2229 ring=0.673 reso=5.51 bloom=0.249 shell=0.345 strike=0.271 stick=0.521 attack=-0.456 sustain=-0.343 room=0.451 comp=0.514 speed=0.445 body=0.634 tension=6.49 overtone=0.241 highs=0.136 contact=2.44 split=37.2 ottune=53.3 otbend=0.387 level=-1.6" },
+            { TOM,   "TAMA SCB",         -1.5f,  0.40f, 0,  "tom=4 tune=124.4 spread=3.5 decay=2151 ring=0.807 reso=5.23 bloom=0.0754 shell=0.315 strike=0.198 stick=0.349 attack=-0.783 sustain=-0.616 room=0.409 comp=0.473 speed=0.380 body=0.683 tension=6.21 overtone=0.307 highs=0.184 contact=1.77 split=12.0 ottune=67.3 otbend=0.343 level=-1.2" },
             { HATS,  "Crash 16",         -7.0f, -0.35f, 0 } } },
     };
 
@@ -402,7 +402,7 @@ namespace beet
         -2.9f,  // ROCK TOMS     +1.9
         -3.8f,  // 808 TOMS      +2.8
         -2.9f,  // SIMMONS       +1.9
-        -6.6f,  // FREDEDRUMS    +5.6 (261217.2: round-3 toms)
+        -6.2f,  // FREDEDRUMS    +5.2 (261217.4: round-3b toms)
     };
     static_assert (sizeof (TRIM_DB) / sizeof (TRIM_DB[0]) == sizeof (KITS) / sizeof (KITS[0]),
                    "one trim per kit, in KITS order");

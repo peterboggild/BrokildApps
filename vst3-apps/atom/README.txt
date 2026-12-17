@@ -1,7 +1,7 @@
 ATOM - the tom-tom synthesiser (VST3 + standalone)
 ==================================================
 
-Build 261217.2. Free. Every tom is synthesised; there are no samples in it.
+Build 261217.4. Free. Every tom is synthesised; there are no samples in it.
 Six drums in one instance, from a 10-inch rack tom down to an 18-inch floor
 tom.
 
@@ -46,6 +46,11 @@ THE CONTROLS
                DRIVE, COLOUR
     COMP       COMP, SPEED
     OUT        LEVEL, VELO, KEYS
+
+SIMPLE (top right) shows the fourteen controls a basic tom needs, ADVANCED all
+of them. Only the view changes: hidden controls keep their settings. In SIMPLE, a
+lamp counts hidden controls changed since the sound was loaded; click it to put
+them back (click again to undo).
 
 Hover over any control for a one-line explanation. The manual has the rest.
 

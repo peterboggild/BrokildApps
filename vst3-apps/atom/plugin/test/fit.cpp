@@ -118,6 +118,8 @@ struct Feat
     std::vector<double> late, early;
     double f0[5] {};
     std::vector<double> fineHi, fineLo;   // round 3: above 1 kHz and below 300 Hz, 0.5 ms bins, first 15 ms (dB)
+    double bright = 0;                    // round 3b: 5-20 kHz against 1-5 kHz, first 10 ms (dB)
+    double ot[4] {};                      // round 3b: the (1,1) mode against the note, 50-150, 150-350, 350-700, 700-1300 ms (dB)
 };
 
 //  round 3 (DRUMS-BUGLIST 10d): the first 15 ms in fine time steps. Recorded hits swell in over
@@ -184,6 +186,31 @@ Feat features (const std::vector<float>& x, size_t on)
             F.fineLo.push_back (10 * std::log10 (el / kFineN + 1e-24));
         }
     }
+    {
+        //  round 3b (DRUMS-BUGLIST 10e): the hit noise's brightness, recorded hits brighten with the hit
+        const auto m = specDb (x, on, 480, 4096);
+        double hi = 0, mid = 0;
+        for (size_t i = 0; i < m.size(); ++i)
+        {
+            const double f = (double) i * kSr / 4096.0, e = std::pow (10.0, m[i] / 10);
+            if (f >= 5000 && f < 20000) hi += e; else if (f >= 1000 && f < 5000) mid += e;
+        }
+        F.bright = 10 * std::log10 ((hi + 1e-24) / (mid + 1e-24));
+        //  round 3b (10f): the (1,1) mode against the note over time; on the recorded toms it outlasts the note
+        const double wa[4] = { 0.05, 0.15, 0.35, 0.7 }, wb[4] = { 0.15, 0.35, 0.7, 1.3 };
+        const size_t NO = 1 << 15;
+        for (int k = 0; k < 4; ++k)
+        {
+            const auto q = specDb (x, on + (size_t) (wa[k] * kSr), (size_t) ((wb[k] - wa[k]) * kSr), NO);
+            auto bin = [&] (double f) { return (size_t) (f * (double) NO / kSr); };
+            size_t i0 = bin (40); double v0 = -1e9;
+            for (size_t i = bin (40); i < bin (420); ++i) if (q[i] > v0) { v0 = q[i]; i0 = i; }
+            const double fn = (double) i0 * kSr / (double) NO;
+            double v1 = -1e9;
+            for (size_t i = bin (fn * 1.45); i < bin (fn * 1.85); ++i) v1 = std::max (v1, q[i]);
+            F.ot[k] = std::max (-45.0, v1 - v0);
+        }
+    }
     const double ts[5] = { 0.01, 0.05, 0.1, 0.2, 0.4 };
     for (int k = 0; k < 5; ++k)
     {
@@ -199,8 +226,9 @@ Feat features (const std::vector<float>& x, size_t on)
 
 double kPeakW = 0.15, kAttackW = 0.15;     // ATFIT_ROUND1=1 sets both to 0: the first round's distance
 double kFineW = 0.2;                        // ATFIT_ROUND2=1 sets it to 0: the second round's distance
+double kBrightW = 0.15, kOtW = 0.15;        // ATFIT_ROUND3=1 sets both to 0: round 3's first distance
 
-struct Score { double total = 0, band = 0, late = 0, early = 0, cents = 0, peaks = 0, attack = 0, fine = 0; };
+struct Score { double total = 0, band = 0, late = 0, early = 0, cents = 0, peaks = 0, attack = 0, fine = 0, bright = 0, ottime = 0; };
 
 //  round 2 (DRUMS-BUGLIST 10a/10b): the average over thousands of cells hid two things, so they get
 //  terms of their own. PEAKS: the four strongest overtone peaks of the recorded ring (above 1.2 x the
@@ -297,10 +325,15 @@ Score compare (const std::vector<Feat>& rec, const std::vector<Feat>& ren, doubl
             }
             S.fine += acc / (2 * kFineBins);
         }
+        S.bright += std::abs (rec[h].bright - (ren[h].bright));
+        {
+            double acc = 0; for (int k = 0; k < 4; ++k) acc += std::abs (rec[h].ot[k] - ren[h].ot[k]);
+            S.ottime += acc / 4;
+        }
     }
     S.band /= nB; S.late /= nL; S.early /= nE; S.cents /= nC;
-    S.peaks /= (double) rec.size(); S.attack /= (double) rec.size(); S.fine /= (double) rec.size();
-    S.total = S.band + 0.5 * S.late + 0.5 * S.early + 0.04 * std::min (S.cents, 600.0) + kPeakW * S.peaks + kAttackW * S.attack + kFineW * S.fine;
+    S.peaks /= (double) rec.size(); S.attack /= (double) rec.size(); S.fine /= (double) rec.size(); S.bright /= (double) rec.size(); S.ottime /= (double) rec.size();
+    S.total = S.band + 0.5 * S.late + 0.5 * S.early + 0.04 * std::min (S.cents, 600.0) + kPeakW * S.peaks + kAttackW * S.attack + kFineW * S.fine + kBrightW * S.bright + kOtW * S.ottime;
     return S;
 }
 
@@ -373,8 +406,10 @@ Score evalU (const Job& J, const std::vector<double>& u, double& off, std::vecto
 int main (int argc, char** argv)
 {
     if (argc < 7) { std::printf ("atfit <wav> <first s> <spacing s> <hits> <drum> <outdir> [gens] [seed] [id=v ...]\n"); return 2; }
-    if (std::getenv ("ATFIT_ROUND1")) kPeakW = kAttackW = kFineW = 0.0;
-    if (std::getenv ("ATFIT_ROUND2")) kFineW = 0.0;
+    if (std::getenv ("ATFIT_ROUND1")) kPeakW = kAttackW = kFineW = kBrightW = kOtW = 0.0;
+    if (std::getenv ("ATFIT_ROUND2")) kFineW = kBrightW = kOtW = 0.0;
+    if (std::getenv ("ATFIT_ROUND3")) kBrightW = kOtW = 0.0;
+    if (const char* k = std::getenv ("ATFIT_LPK")) Engine::contactLpK = std::atof (k);
     int sr = 0; const auto x = readWav (argv[1], sr);
     if (sr != 48000) { std::printf ("expects 48 kHz (got %d)\n", sr); return 2; }
     const double first = std::atof (argv[2]), spacing = std::atof (argv[3]);
@@ -400,6 +435,7 @@ int main (int argc, char** argv)
         recHits.emplace_back (x.begin() + (long) on, x.begin() + (long) std::min (x.size(), on + (size_t) (1.75 * kSr)));
         std::printf ("hit %d  vel %3d  onset %.4f s  f0 track %.1f %.1f %.1f %.1f %.1f Hz\n", h, (int) std::lround (J.vels[(size_t) h] * 127),
                      on / kSr, J.rec.back().f0[0], J.rec.back().f0[1], J.rec.back().f0[2], J.rec.back().f0[3], J.rec.back().f0[4]);
+        std::printf ("        bright %+.1f dB  (1,1) vs note %+.1f %+.1f %+.1f %+.1f dB\n", J.rec.back().bright, J.rec.back().ot[0], J.rec.back().ot[1], J.rec.back().ot[2], J.rec.back().ot[3]);
     }
 
     //  start from Studio Toms, tuned to the measured settled pitch
@@ -461,8 +497,8 @@ int main (int argc, char** argv)
 
     double off = 0; std::vector<std::vector<float>> ren;
     const Score S = evalU (J, best, off, &ren);
-    std::printf ("\nBEST total %.3f  band %.2f dB  late %.2f dB  early %.2f dB  pitch %.0f cents  peaks %.2f dB  attack %.2f dB  fine %.2f dB  level offset %+.1f dB\n",
-                 S.total, S.band, S.late, S.early, S.cents, S.peaks, S.attack, S.fine, off);
+    std::printf ("\nBEST total %.3f  band %.2f dB  late %.2f dB  early %.2f dB  pitch %.0f cents  peaks %.2f dB  attack %.2f dB  fine %.2f dB  bright %.2f dB  ottime %.2f dB  level offset %+.1f dB\n",
+                 S.total, S.band, S.late, S.early, S.cents, S.peaks, S.attack, S.fine, S.bright, S.ottime, off);
     const Params P = paramsFor (J, best);
     std::printf ("params:");
     for (int d = 0; d < kD; ++d) std::printf (" %s=%.4g", kDims[d].id, getById (P, kDims[d].id));
@@ -470,6 +506,8 @@ int main (int argc, char** argv)
     for (size_t h = 0; h < ren.size(); ++h)
     {
         const auto R = features (ren[h], 0);
+        std::printf ("hit %zu  bright rec %+.1f atom %+.1f   (1,1) rec %+.0f %+.0f %+.0f %+.0f  atom %+.0f %+.0f %+.0f %+.0f\n", h, J.rec[h].bright, R.bright,
+                     J.rec[h].ot[0], J.rec[h].ot[1], J.rec[h].ot[2], J.rec[h].ot[3], R.ot[0], R.ot[1], R.ot[2], R.ot[3]);
         std::printf ("hit %zu  f0 rec %.1f/%.1f/%.1f  atom %.1f/%.1f/%.1f Hz (10/100/400 ms)\n", h,
                      J.rec[h].f0[0], J.rec[h].f0[2], J.rec[h].f0[4], R.f0[0], R.f0[2], R.f0[4]);
     }

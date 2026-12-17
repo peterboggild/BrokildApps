@@ -79,6 +79,12 @@ public:
     void refreshDisplayNow() { rebuildDisplay(); refreshPresetBox(); }
     int  numKnobs() const { return (int) knobs.size(); }
     juce::Rectangle<int> displayBounds() const { return display.getBounds(); }
+    //  for the harness: switch the view as the buttons do, and count the knobs on show
+    void setView (bool advanced) { proc.setAdvancedView (advanced); applyView(); }
+    int  visibleKnobs() const { int n = 0; for (auto& k : knobs) if (k->slider.isVisible()) ++n; return n; }
+    void refreshEditsNow() { refreshEdits(); }
+    juce::String editsText() const { return editsBtn.getButtonText(); }
+    void clickEdits() { if (editsBtn.onClick) editsBtn.onClick(); }
 
 private:
     void timerCallback() override;
@@ -86,6 +92,8 @@ private:
     void rebuildDisplay();
     void refreshPresetBox();
     void stepPreset (int delta);
+    void applyView();
+    void refreshEdits();
 
     struct Knob
     {
@@ -119,6 +127,9 @@ private:
 
     juce::ComboBox presetBox;
     juce::TextButton prevBtn { "<" }, nextBtn { ">" }, saveBtn { "SAVE" }, loadBtn { "LOAD" };
+    //  the view (261217.3): SIMPLE or ADVANCED, and in SIMPLE the hidden controls changed since the sound was loaded
+    juce::TextButton simpleBtn { "SIMPLE" }, advBtn { "ADVANCED" }, editsBtn;
+    int shownEdits = -1; bool shownUndo = false;
     std::unique_ptr<juce::FileChooser> chooser;
 
     HitDisplay display;

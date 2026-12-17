@@ -7,7 +7,7 @@
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/beetmachine.jpg",
-  "note": "Windows VST3 + standalone · build 261217.2 · free download · 8 slots · Kickstart, Snare Tactics, Hats Off, ATom inside · chokes · 8 extra outputs · 28 kits · BWFX rack · manual included.",
+  "note": "Windows VST3 + standalone · build 261217.4 · free download · 8 slots · Kickstart, Snare Tactics, Hats Off, ATom inside · chokes · 8 extra outputs · 28 kits · BWFX rack · manual included.",
   "tags": [
     "vst3",
     "synth"
@@ -16,8 +16,8 @@
     {
       "name": "Beetmachine-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Beetmachine-VST3-win64.zip",
-      "bytes": 13864983,
-      "sha256": "f7267ff9603c54598edb1f9457d3cb3d9ac994883e836f75cb1209a1762d15e5"
+      "bytes": 13882016,
+      "sha256": "d67c795c897e4120ebe03df6fc55e5a6a35233367da5a9f7909b05acc06e5a84"
     }
   ]
 }

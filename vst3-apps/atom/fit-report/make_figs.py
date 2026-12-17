@@ -96,11 +96,13 @@ def parse_log(run):
     gens = [(int(g), float(v)) for g, v in re.findall(r"gen\s+(\d+)\s+best ([\d.]+)", txt)]
     pm = re.search(r"peaks ([\d.]+) dB\s+attack ([\d.]+) dB", txt)
     fm = re.search(r"fine ([\d.]+) dB", txt)
+    bm = re.search(r"bright ([\d.]+) dB\s+ottime ([\d.]+) dB", txt)
     params = dict(re.findall(r"(\w+)=([-\d.e]+)", re.search(r"params:(.*)", txt).group(1)))
     return {"total": float(m.group(1)), "band": float(m.group(2)), "late": float(m.group(3)), "early": float(m.group(4)),
             "cents": int(m.group(5)), "gens": gens, "params": {k: float(v) for k, v in params.items()},
             "peaks": float(pm.group(1)) if pm else None, "attack": float(pm.group(2)) if pm else None,
-            "fine": float(fm.group(1)) if fm else None}
+            "fine": float(fm.group(1)) if fm else None,
+            "bright": float(bm.group(1)) if bm else None, "ottime": float(bm.group(2)) if bm else None}
 
 
 NUM = {"toms": {}, "stages": {}}
@@ -309,9 +311,9 @@ ax.set(xlabel="generation", ylabel="distance D (best so far)")
 ax.legend(frameon=False)
 fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig_search.png")); plt.close(fig)
 
-for run in ["t1-before-tension", "l1", "l2", "d1", "d2", "v1", "v2", "f1", "f2", "f3", "g1", "g2", "g3", "g1-narrow", "g2-narrow", "g3-narrow", "b1", "b2", "b3", "h1", "h2", "h3", "c2-1.0", "c2-2.0", "c2-3.0"]:
+for run in ["t1-before-tension", "l1", "l2", "d1", "d2", "v1", "v2", "f1", "f2", "f3", "g1", "g2", "g3", "g1-narrow", "g2-narrow", "g3-narrow", "b1", "b2", "b3", "h1", "h2", "h3", "c2-1.0", "c2-2.0", "c2-3.0", "i1", "i2", "i3"]:
     L = parse_log(run)
-    NUM["stages"][run] = {k: L[k] for k in ("total", "band", "late", "early", "cents", "peaks", "attack", "fine")}
+    NUM["stages"][run] = {k: L[k] for k in ("total", "band", "late", "early", "cents", "peaks", "attack", "fine", "bright", "ottime")}
     NUM["stages"][run]["params"] = L["params"]
 json.dump(NUM, open(os.path.join(HERE, "numbers.json"), "w"), indent=1)
 print("figures:", sorted(os.listdir(FIG)))

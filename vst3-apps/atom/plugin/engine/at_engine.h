@@ -146,6 +146,8 @@ struct Voice
     // the attack (261217.2): the stick's contact, the (1,1) halves, the overtones' own bend
     double tc = 0.0;           // contact length, oversampled samples (0: an instant tap)
     double stTp = 0.0;         // with a contact: when the click's burst peaks, samples
+    Svf    sLp;                // with a contact: the burst's top, darker the longer the contact (261217.4)
+    float  noiseTop = 0.0f;    // with a contact: the top of the click's burst and of HIGHS, Hz (0: as before)
     double phS = 0.0;          // phase of the (1,1) mode's upper half
     float  sLo = 1.0f, sHi = 1.0f;
     bool   split = false;
@@ -197,6 +199,8 @@ public:
     static inline bool benchSteady = false;
     //  bench only: no tension glide, so what RESO does to the note can be heard on its own
     static inline bool benchNoGlide = false;
+    //  CONTACT's burst is low-passed at contactLpK / (contact in ms) Hz (261217.4): a longer, softer contact is darker
+    static inline double contactLpK = 8000.0;
 
     //  what a note means under KEYS: the drum (-1 = TOM), and the pitch factor
     static int drumFor (int keys, int note);
