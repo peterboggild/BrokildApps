@@ -198,6 +198,32 @@ dark (was 12-22), pitch 10 / 14 / 20 cents. TAMA SCB and FREDEDRUMS on the round
   or the stick bounces. Not yet: that sharper / bouncing contact, and placing the upper overtones per drum.
 - 10c. Kick and snare of the same kit (Kickstart, Snare Tactics), into FREDEDRUMS.
 
+## 11. ATom: a SIMPLE and an ADVANCED view, and its CPU (Peter, 2026-12-17) - AWAITING GO
+
+Peter: "the interface is very complex - would it make sense to have two modes: simple and advanced? ... a drum
+sound that has been switched and edited in advanced mode has to stay here to keep its sound intact. If switched
+back to simple a warning should state that it will loose some parameters, and should either be overwritten or saved
+as a different sound ... im worried about cpu load".
+
+Proposal (Claude): make it a VIEW, not a mode of the engine. SIMPLE shows about a dozen controls (TUNE, TOM/SPREAD,
+DECAY, RING, RESO, STRIKE, STICK, ROOM, ATTACK, DRIVE, LEVEL, VELO); ADVANCED shows all 39. Every control keeps
+existing in the host and the preset whichever view is showing, so switching never changes the sound and nothing
+can be lost - no warning needed. Instead: a lamp in SIMPLE view ("ADVANCED EDITS") lit when any hidden control is
+off its default, and a "reset hidden" button (with an undo) for who wants a truly simple sound. If Peter prefers his
+version (simple = the hidden controls really reset), the warning dialog he describes is the one to build:
+"this sound uses N advanced controls: keep it in advanced / reset them / save a copy first". The view is
+remembered per instance and as a global default (Battlestar's settings file pattern). Could become the family's
+pattern (Kickstart, Snare Tactics, Hats Off).
+
+CPU, measured 2026-12-17 (a hit every 123 ms round four toms, 48 kHz, best of four): Init 6.7 %, Studio Toms 7.4 %,
+808 Toms 2.8 %, Simmons 5.5 %, TAMA SCB 12.4 % of one core. TAMA SCB without the round-3 controls 13.0 % (no
+measurable cost: CONTACT acts for ~2 ms, SPLIT is one extra oscillator, OT BEND one exp2 per sample); without
+OVERTONE, HIGHS and TENSION too 9.9 % - the cost is how long voices ring, not how many knobs there are. A control
+at 0 is skipped in the code. Where the CPU goes: up to six voices x (2 + 9 modes) sines, each a sin() per sample at
+4x the host rate. If it matters: (a) the head's modes at 2x instead of 4x (they sit below ~2 kHz; the click and
+highs need the 4x), (b) recursive oscillators instead of a sin() per sample, (c) drop a mode once it is below
+-100 dB. Each must leave the sound unchanged to the bench's limits.
+
 ## SHIPPED
 
 - **Beetmachine 260926.2** (2026-09-26): a slot selected for the SECOND time showed "SLOT n IS EMPTY"
