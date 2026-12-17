@@ -224,6 +224,24 @@ at 0 is skipped in the code. Where the CPU goes: up to six voices x (2 + 9 modes
 highs need the 4x), (b) recursive oscillators instead of a sin() per sample, (c) drop a mode once it is below
 -100 dB. Each must leave the sound unchanged to the bench's limits.
 
+Fill test (Peter: "measure CPU spike load with an intense high tempo metal fill using all three toms ... look out for
+clicks and artefacts. ... Maybe the normal/high resolution can decide whether the low CPU is used"). Harness
+b/_build/ATom/ident/spike.cpp: 32nds at 200 BPM, flams at 220 BPM, 64ths at 240 BPM over the three toms; one ATom
+(TAMA SCB) and the kit (three AToms, FREDEDRUMS' fits); per-block time at 32-512 samples, median of 7 runs.
+- One ATom: mean 7-11 %, worst block 12-18 % of the block's own time. The kit: mean 21-31 %, worst block 31-46 %
+  (32-sample blocks the worst). No spikes: worst block is ~1.5 x the mean (it tracks the number of ringing voices).
+- No clicks: in no fill does any 0.25 ms bin away from the onsets stand out from its 10 ms surroundings by more than
+  10.4 dB (plain noise: 5.4-8.0 dB by chance; an audible click stands out 20 dB+). No clipping in one ATom (peak
+  -1.2 dBFS); the kit summed without Beetmachine's trim reached +1.3 dBFS, -5.3 with the FREDEDRUMS trim.
+- The real artefact is VOICE STEALING: six voices, the oldest faded over 3 ms. Against every hit ringing out (same
+  fill, linear chain), the fills lose 4-6 dB of their ring below 1 kHz: a fast fill sounds drier than the drums.
+- From the engine (not yet measured): each hit is its own voice with its own tension glide, so a fast double on one
+  tom sounds two pitches at once (the old ring settled, the new one bent up); on a real head the second hit pulls
+  the whole head up. Fix: one shared tension per drum, from the energy of all that drum's voices.
+- Proposal: a QUALITY switch (Peter's idea; Bus Strip's NORMAL/HIGH is the family precedent): NORMAL = head modes
+  at 2x (lower CPU), HIGH = as now; offline renders always HIGH. Spend the saving on more voices (12) so fills ring.
+  Listening file: Trommesamples/ATom fit/Fills - CPU and artefact test.mp3.
+
 ## SHIPPED
 
 - **Beetmachine 260926.2** (2026-09-26): a slot selected for the SECOND time showed "SLOT n IS EMPTY"
