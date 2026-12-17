@@ -196,6 +196,15 @@ dark (was 12-22), pitch 10 / 14 / 20 cents. TAMA SCB and FREDEDRUMS on the round
   1.47/0.35/2.44 ms: a longer smooth contact matches the burst timing but softens the 2-3x overtones more than the
   recorded drum (TOM 2: 3 ms gives first-15-ms 6.4 dB but peaks 8.1 vs 5.7) -> the real contact rises more sharply
   or the stick bounces. Not yet: that sharper / bouncing contact, and placing the upper overtones per drum.
+- 10e. The hit's noise is too bright (Peter, 2026-12-17, round 3: "Are the initial hit noise on round 3 slightly
+  brighter than the recorded?"; and "Sound is very close though"). Measured, first 10 ms above 1 kHz, spectral
+  centroid recorded / round 3 at velocity 31, 63, 95, 127: TOM 1 3.0/5.1, 3.5/4.1, 5.2/3.7, 4.7/3.5 kHz; TOM 2
+  2.4/3.7, 3.4/3.9, 4.4/3.4, 4.6/3.8; TOM 3 2.7/7.8, 4.0/6.8, 4.7/6.5, 4.5/6.2. So: too bright on soft hits and on
+  all of TOM 3, slightly dark on hard rack-tom hits. The recording brightens with the hit; ATom does not (on TOM 1
+  it even darkens). Why: the contact burst is white noise above 1.2 kHz with no top roll-off, the same for every
+  hit, and the fit's attack term looks only at 1-4 kHz, never above. Fix: low-pass the burst by its own contact
+  (a longer, softer contact is a darker one, corner ~ 1/tau_c), and give the fit a 5-20 kHz-against-1-5 kHz term
+  over the first 10 ms; refit. AWAITING GO.
 - 10c. Kick and snare of the same kit (Kickstart, Snare Tactics), into FREDEDRUMS.
 
 ## 11. ATom: a SIMPLE and an ADVANCED view, and its CPU (Peter, 2026-12-17) - AWAITING GO
