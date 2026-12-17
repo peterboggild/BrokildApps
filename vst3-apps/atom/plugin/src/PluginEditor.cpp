@@ -397,7 +397,7 @@ ATomEditor::ATomEditor (ATomProcessor& p)
         k->slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 18);
         k->slider.setColour (juce::Slider::rotarySliderFillColourId, colourFor (s.section, s.id));
         k->slider.setTooltip (s.hint);
-        if (juce::String (s.unit) == "bi" || juce::String (s.unit) == "sst") k->slider.getProperties().set ("bipolar", true);
+        if (juce::String (s.unit) == "bi" || juce::String (s.unit) == "sst" || juce::String (s.unit) == "sct") k->slider.getProperties().set ("bipolar", true);
         if (juce::String (s.id) == "drive") k->slider.getProperties().set ("knob", "knob-red.png");
         k->slider.setDoubleClickReturnValue (true, s.def);
         k->label.setText (s.label, juce::dontSendNotification);
@@ -730,9 +730,9 @@ void ATomEditor::resized()
 
     // row 1: HEAD | RESO | KIT and HIT
     const int y1 = 344, h1 = 172;
-    layoutKnobs (sec ("HEAD",  kHead,  { 16,   y1, 664, h1 }), { "tune", "drop", "bend", "tension", "decay", "wave", "skin", "ring", "body" });
-    layoutKnobs (sec ("RESO",  kReso,  { 692,  y1, 340, h1 }), { "reso", "bloom", "overtone", "shell", "buzz" });
-    layoutKnobs (sec ("KIT  -  HIT", kHitC, { 1044, y1, kW - 16 - 1044, h1 }), { "spread", "strike", "stick", "highs", "noise" });
+    layoutKnobs (sec ("HEAD",  kHead,  { 16,   y1, 576, h1 }), { "tune", "drop", "bend", "tension", "otbend", "decay", "wave", "skin", "ring", "body" });
+    layoutKnobs (sec ("RESO",  kReso,  { 604,  y1, 428, h1 }), { "reso", "bloom", "overtone", "split", "ottune", "shell", "buzz" });
+    layoutKnobs (sec ("KIT  -  HIT", kHitC, { 1044, y1, kW - 16 - 1044, h1 }), { "spread", "strike", "stick", "contact", "highs", "noise" });
 
     // row 2: ERA | ECHO | TRANSIENT | DRIVE | COMP | OUT
     const int y2 = y1 + h1 + 12, h2 = kH - 16 - y2;

@@ -553,6 +553,86 @@ int main (int argc, char** argv)
         CHECK (12 * std::log2 (hE / hL) > 12 * std::log2 (gE / gL) + 2.0, "TENSION does not bend a hard hit further");
         CHECK (12 * std::log2 (sE / sL) < 0.5, "TENSION bends a soft hit");
         CHECK (12 * std::log2 (t3 / hL) < 0.5 * 12 * std::log2 (hE / hL), "TENSION's glide does not settle with the energy");
+
+        //  OT BEND (261217.2): the overtones bend further than the note (measured on recorded toms: ~1.35 x)
+        Params ob = tn; ob.overtone = 1.0f; ob.ring = 0.6f;
+        auto bends = [&] (const Params& p, double& fund, double& over)
+        {
+            const auto x = one (p, FS, 1.5, 0, 1.0f);
+            fund = 12 * std::log2 (domFreq (x, LAT, 2400, 100, 300) / domFreq (x, LAT + 48000, 9600, 100, 200));
+            over = 12 * std::log2 (domFreq (x, LAT, 2400, 300, 700) / domFreq (x, LAT + 48000, 9600, 200, 300));
+        };
+        double bf0, bo0, bf1, bo1;
+        bends (ob, bf0, bo0);
+        Params ob1 = ob; ob1.otbend = 1.0f;
+        bends (ob1, bf1, bo1);
+        std::printf ("  OT BEND 0 -> 100: the note bends %+.2f / %+.2f st, the (1,1) %+.2f / %+.2f st (x%.2f / x%.2f)\n",
+                     bf0, bf1, bo0, bo1, bo0 / bf0, bo1 / bf1);
+        CHECK (std::abs (bo0 / bf0 - 1.0) < 0.15 && bo1 / bf1 > 1.6 && bo1 / bf1 < 2.4, "OT BEND does not bend the overtones further than the note");
+    }
+
+    // ---- 6b. the attack (261217.2): CONTACT, SPLIT, OT TUNE -------------------------------------------
+    {
+        Engine::benchSteady = true;
+        const double r11 = 1.0 + (1.5933 - 1.0) * 0.92;
+        Params c = head (150, 1500); c.bloom = 0.0f; c.ring = 0.6f; c.strike = 0.7f;
+        Params ct = c; ct.contact = 3.0f;                          // VELO 0: 3 ms exactly
+        const auto xi = one (c, FS, 1.0, 0), xc = one (ct, FS, 1.0, 0);
+        const int T = (int) (0.003 * FS);
+        const double early = peakOf (xc, LAT, LAT + T / 4) / peakOf (xi, LAT, LAT + T / 4);
+        const double later = peakOf (xc, LAT + 2 * T, LAT + 3 * T) / peakOf (xi, LAT + 2 * T, LAT + 3 * T);
+        std::printf ("  CONTACT 3 ms: in the first 0.75 ms x%.2f of an instant tap, after 6 ms x%.2f\n", early, later);
+        CHECK (early < 0.3 && later > 0.6, "CONTACT does not swell the hit in over the contact");
+        const double d11 = bandPeakDb (xc, 9600, 19200, 150 * r11, 60) - bandPeakDb (xi, 9600, 19200, 150 * r11, 60);
+        const double d9  = bandPeakDb (xc, 9600, 19200, 150 * (1.0 + (3.6475 - 1.0) * 0.92), 60)
+                         - bandPeakDb (xi, 9600, 19200, 150 * (1.0 + (3.6475 - 1.0) * 0.92), 60);
+        std::printf ("  CONTACT 3 ms: the (1,1) mode %+.1f dB, the (5,1) %+.1f dB\n", d11, d9);
+        CHECK (d9 < d11 - 6.0 && d11 < -2.0, "CONTACT does not soften the upper modes more than the lower");
+        Engine::benchSteady = false;
+
+        //  the click becomes a burst that peaks halfway through the contact; a soft hit's contact is longer
+        Params sk = head (150, 1500); sk.body = 0.0f; sk.stick = 1.0f; sk.contact = 3.0f;
+        auto peakMs = [&] (const Params& p, float vel)
+        {
+            const auto x = one (p, FS, 0.1, 0, vel);
+            //  the burst is noise, so its peak jitters; its energy's centre of time does not. For a
+            //  burst t e^(-t/Tp) (peaking at Tp) the centre is at 1.5 Tp.
+            double e = 0, et = 0;
+            for (int i = 0; i < 960; ++i) { const double s = x[(size_t) (LAT + i)]; e += s * s; et += s * s * i; }
+            return et / e / FS * 1000.0 / 1.5;
+        };
+        Params sk0 = sk; sk0.contact = 0.0f;
+        Params sv = sk; sv.velo = 1.0f;
+        const double pkC = peakMs (sk, 1.0f), pk0 = peakMs (sk0, 1.0f), pkH = peakMs (sv, 1.0f), pkS = peakMs (sv, 0.12f);
+        std::printf ("  CONTACT 3 ms: the click peaks at %.2f ms (%.2f instant); hard / soft hit %.2f / %.2f ms\n", pkC, pk0, pkH, pkS);
+        CHECK (pkC > 1.2 && pkC < 1.8 && pk0 < 0.3, "CONTACT's click does not peak halfway through the contact");
+        CHECK (pkS > pkH + 0.7, "a soft hit's contact is not longer than a hard one's");
+
+        //  SPLIT: the (1,1) mode is two that beat; OT TUNE moves it
+        Engine::benchSteady = true;
+        Params sp = head (150, 1500); sp.bloom = 0.0f; sp.ring = 0.6f; sp.overtone = 1.0f;
+        auto swing = [&] (const Params& p)
+        {
+            const auto x = one (p, FS, 0.8, 0);
+            double lo = 1e9, hi = -1e9;
+            for (int w = 0; w < 20; ++w)
+            {
+                const int a = LAT + 4800 + w * 1200;
+                const double l = ampDb (x, a, a + 2400, 150 * r11);
+                lo = std::min (lo, l); hi = std::max (hi, l);
+            }
+            return hi - lo;
+        };
+        Params sp1 = sp; sp1.split = 40.0f;
+        const double sw0 = swing (sp), sw1 = swing (sp1);
+        std::printf ("  SPLIT 0 -> 40 ct: the (1,1) mode's level swings %.1f -> %.1f dB (it beats)\n", sw0, sw1);
+        CHECK (sw0 < 2.0 && sw1 > 8.0, "SPLIT does not make the (1,1) mode beat");
+        Params tu = sp; tu.ottune = 100.0f;
+        const double fA = peakFreq (one (sp, FS, 0.6, 0), 4800, 26400, 150 * r11, FS, 150);
+        const double fB = peakFreq (one (tu, FS, 0.6, 0), 4800, 26400, 150 * r11 * std::pow (2.0, 100 / 1200.0), FS, 150);
+        std::printf ("  OT TUNE +100 ct: the (1,1) mode %.1f -> %.1f Hz (%+.0f ct)\n", fA, fB, 1200 * std::log2 (fB / fA));
+        CHECK (std::abs (1200 * std::log2 (fB / fA) - 100.0) < 5.0, "OT TUNE does not move the (1,1) mode");
+        Engine::benchSteady = false;
     }
 
     // ---- 7. the kit: six drums, SPREAD, an even level ----------------------------------------

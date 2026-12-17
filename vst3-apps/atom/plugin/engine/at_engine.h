@@ -143,6 +143,13 @@ struct Voice
     Svf    hHp, hLp;
     double hE = 0.0, hK = 1.0;
     float  hAmp = 0.0f, hNorm = 1.0f;
+    // the attack (261217.2): the stick's contact, the (1,1) halves, the overtones' own bend
+    double tc = 0.0;           // contact length, oversampled samples (0: an instant tap)
+    double stTp = 0.0;         // with a contact: when the click's burst peaks, samples
+    double phS = 0.0;          // phase of the (1,1) mode's upper half
+    float  sLo = 1.0f, sHi = 1.0f;
+    bool   split = false;
+    float  otBend = 0.0f;
     uint32_t rng = 1;
     // steal
     float  choke = 1.0f, chokeStep = 0.0f;

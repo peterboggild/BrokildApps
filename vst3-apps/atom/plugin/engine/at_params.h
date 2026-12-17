@@ -77,6 +77,11 @@ struct Params
     // appended (261217): fitted to recorded toms (DRUMS-BUGLIST 10a, 10b); 0 = ATom before them
     float overtone = 0.0f;    // the (1,1) mode in its own right: its level, and a ring as long as the note's
     float highs   = 0.0f;     // the head's dense upper modes, 1-5 kHz, ringing for a moment after the hit
+    // appended (261217.2): the attack, fitted to recorded toms (DRUMS-BUGLIST 10d); 0 = ATom before them
+    float contact = 0.0f;     // ms the stick stays on the head (at a medium hit; harder is shorter)
+    float split   = 0.0f;     // cents between the two halves of the (1,1) mode: they beat
+    float ottune  = 0.0f;     // cents the (1,1) mode sits above (or below) where a membrane puts it
+    float otbend  = 0.0f;     // how much further than the note the overtones bend after a hard hit
 };
 
 enum Kind { K_FLOAT = 0, K_CHOICE };
@@ -86,7 +91,7 @@ struct PSpec
     const char* id;
     const char* name;
     const char* label;
-    const char* unit;       // "Hz" "st" "ms" "%" "dB" "bi" "" ; "sst" = signed semitones
+    const char* unit;       // "Hz" "st" "ms" "%" "dB" "bi" "" ; "sst" = signed semitones; "ct" / "sct" = (signed) cents
     float lo, hi, def;
     float centre;
     int   kind;
@@ -175,11 +180,19 @@ inline const PSpec* specs()
           "The head's first overtone, the (1,1) mode, in its own right: louder, and ringing as long as the note. A real tom has it whether or not it is struck off-centre; it is the second note you hear in a tom." },
         { "highs",  "Highs",   "HIGHS",  "%",   0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::highs,   "HIT",
           "The head's dense upper modes, 1 to 5 kHz, ringing for a moment after the hit; harder hits bring more. The brightness of a real tom's attack, longer than the stick's click." },
+        { "contact","Contact", "CONTACT","ms",  0.0f,   8.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::contact, "HIT",
+          "How long the stick stays on the head. 0 is an instant tap. A few milliseconds: the hit swells in over that time, the click becomes a short burst of noise, and the head's upper modes are softened. Harder hits are shorter, so they are brighter." },
+        { "split",  "Split",   "SPLIT",  "ct",  0.0f, 100.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::split,   "RESO",
+          "A real head is never quite even, so its (1,1) overtone is two notes a few cents apart, and they beat. 0 is one perfect overtone." },
+        { "ottune", "Overtone tune","OT TUNE","sct", -100.0f, 150.0f, 0.0f, 0.0f, K_FLOAT, nullptr, &Params::ottune, "RESO",
+          "Where the (1,1) overtone sits against the note, in cents from a membrane's 1.55. Recorded toms: higher on bigger drums." },
+        { "otbend", "Overtone bend","OT BEND","%", 0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::otbend,  "HEAD",
+          "How much further than the note the overtones bend after a hard hit. The note is held back by the air in the shell, which does not stretch; the overtones are the batter head's alone. Recorded toms: about 35 %." },
     };
     return s;
 }
 
-constexpr int kNumParams = 35;
+constexpr int kNumParams = 39;
 
 enum { ENG_IDLE = 0, ENG_HYPER, ENG_RAZOR, ENG_NOVA, NUM_DRIVE_ENGINES };
 enum { KEYS_FIXED = 0, KEYS_GM, KEYS_CHROMATIC };

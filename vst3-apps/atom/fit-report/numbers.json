@@ -59,7 +59,23 @@
    "attack_hi_minus_lo_rec": -16.3,
    "attack_hi_minus_lo_atom": -18.1,
    "m11_atom_r1_db": -64.9,
-   "attack_hi_minus_lo_r1": -28.7
+   "attack_hi_minus_lo_r1": -28.7,
+   "m11_atom_r3_db": -24.2,
+   "attack_hi_minus_lo_r3": -18.5,
+   "track_err_cents_r3": [
+    1.8,
+    8.2,
+    6.7,
+    3.9,
+    9.5,
+    9.8,
+    12.8,
+    23.7
+   ],
+   "m11_ratios_rec": [
+    1.558,
+    1.578
+   ]
   },
   "TOM 2": {
    "size": "12\"",
@@ -120,7 +136,22 @@
    "attack_hi_minus_lo_rec": -18.2,
    "attack_hi_minus_lo_atom": -21.6,
    "m11_atom_r1_db": -50.1,
-   "attack_hi_minus_lo_r1": -36.6
+   "attack_hi_minus_lo_r1": -36.6,
+   "m11_atom_r3_db": -20.7,
+   "attack_hi_minus_lo_r3": -22.9,
+   "track_err_cents_r3": [
+    16.0,
+    3.3,
+    9.7,
+    10.0,
+    10.2,
+    14.5,
+    15.8,
+    31.0
+   ],
+   "m11_ratios_rec": [
+    1.604
+   ]
   },
   "TOM 3": {
    "size": "16\" floor",
@@ -181,7 +212,23 @@
    "attack_hi_minus_lo_rec": -19.1,
    "attack_hi_minus_lo_atom": -23.3,
    "m11_atom_r1_db": -25.6,
-   "attack_hi_minus_lo_r1": -40.6
+   "attack_hi_minus_lo_r1": -40.6,
+   "m11_atom_r3_db": -25.1,
+   "attack_hi_minus_lo_r3": -20.0,
+   "track_err_cents_r3": [
+    15.2,
+    14.5,
+    6.2,
+    21.1,
+    9.4,
+    25.0,
+    28.6,
+    31.2
+   ],
+   "m11_ratios_rec": [
+    1.672,
+    1.724
+   ]
   }
  },
  "stages": {
@@ -193,6 +240,7 @@
    "cents": 28,
    "peaks": null,
    "attack": null,
+   "fine": null,
    "params": {
     "tune": 136.0,
     "drop": 5.602,
@@ -222,6 +270,7 @@
    "cents": 22,
    "peaks": null,
    "attack": null,
+   "fine": null,
    "params": {
     "tune": 125.1,
     "drop": 2.858,
@@ -252,6 +301,7 @@
    "cents": 25,
    "peaks": null,
    "attack": null,
+   "fine": null,
    "params": {
     "tune": 127.9,
     "drop": 2.57,
@@ -282,6 +332,7 @@
    "cents": 20,
    "peaks": null,
    "attack": null,
+   "fine": null,
    "params": {
     "tune": 135.3,
     "drop": 0.0,
@@ -312,6 +363,7 @@
    "cents": 20,
    "peaks": null,
    "attack": null,
+   "fine": null,
    "params": {
     "tune": 136.8,
     "drop": 0.0,
@@ -342,6 +394,7 @@
    "cents": 19,
    "peaks": null,
    "attack": null,
+   "fine": null,
    "params": {
     "tune": 130.6,
     "drop": 0.0,
@@ -372,6 +425,7 @@
    "cents": 9,
    "peaks": null,
    "attack": null,
+   "fine": null,
    "params": {
     "tune": 136.4,
     "drop": 0.0,
@@ -402,6 +456,7 @@
    "cents": 9,
    "peaks": null,
    "attack": null,
+   "fine": null,
    "params": {
     "tune": 136.7,
     "drop": 0.0,
@@ -432,6 +487,7 @@
    "cents": 13,
    "peaks": null,
    "attack": null,
+   "fine": null,
    "params": {
     "tune": 124.6,
     "drop": 0.0,
@@ -462,6 +518,7 @@
    "cents": 18,
    "peaks": null,
    "attack": null,
+   "fine": null,
    "params": {
     "tune": 119.7,
     "drop": 0.0,
@@ -492,6 +549,7 @@
    "cents": 10,
    "peaks": 5.09,
    "attack": 2.26,
+   "fine": null,
    "params": {
     "tune": 137.0,
     "drop": 0.0,
@@ -524,6 +582,7 @@
    "cents": 14,
    "peaks": 11.09,
    "attack": 1.91,
+   "fine": null,
    "params": {
     "tune": 124.8,
     "drop": 0.0,
@@ -556,6 +615,7 @@
    "cents": 20,
    "peaks": 8.31,
    "attack": 2.07,
+   "fine": null,
    "params": {
     "tune": 122.1,
     "drop": 0.0,
@@ -588,6 +648,7 @@
    "cents": 10,
    "peaks": 5.25,
    "attack": 2.74,
+   "fine": null,
    "params": {
     "tune": 138.8,
     "drop": 0.0,
@@ -620,6 +681,7 @@
    "cents": 25,
    "peaks": 11.63,
    "attack": 2.58,
+   "fine": null,
    "params": {
     "tune": 128.3,
     "drop": 0.0,
@@ -652,6 +714,7 @@
    "cents": 20,
    "peaks": 9.01,
    "attack": 2.24,
+   "fine": null,
    "params": {
     "tune": 121.5,
     "drop": 0.0,
@@ -674,6 +737,339 @@
     "overtone": 0.3127,
     "highs": 0.1165,
     "level": -16.93
+   }
+  },
+  "b1": {
+   "total": 6.775,
+   "band": 2.44,
+   "late": 0.3,
+   "early": 1.46,
+   "cents": 10,
+   "peaks": 5.09,
+   "attack": 2.26,
+   "fine": 9.77,
+   "params": {
+    "tune": 137.0,
+    "drop": 0.0,
+    "bend": 56.93,
+    "decay": 2125.0,
+    "ring": 0.1916,
+    "reso": -4.257,
+    "bloom": 0.3581,
+    "shell": 0.6761,
+    "strike": 0.1751,
+    "stick": 0.852,
+    "velo": 1.0,
+    "attack": 0.6651,
+    "sustain": 0.5863,
+    "room": 0.1977,
+    "comp": 0.675,
+    "speed": 0.3017,
+    "body": 0.5318,
+    "tension": 2.978,
+    "overtone": 0.5173,
+    "highs": 0.09307,
+    "contact": 0.0,
+    "split": 0.0,
+    "ottune": 1.49e-06,
+    "otbend": 0.0,
+    "level": -14.52
+   }
+  },
+  "b2": {
+   "total": 7.384,
+   "band": 2.2,
+   "late": 0.25,
+   "early": 1.3,
+   "cents": 14,
+   "peaks": 11.09,
+   "attack": 1.91,
+   "fine": 9.46,
+   "params": {
+    "tune": 124.8,
+    "drop": 0.0,
+    "bend": 81.77,
+    "decay": 2566.0,
+    "ring": 0.2481,
+    "reso": -3.651,
+    "bloom": 0.3832,
+    "shell": 0.4697,
+    "strike": 0.1573,
+    "stick": 0.7656,
+    "velo": 1.0,
+    "attack": 0.5087,
+    "sustain": 0.4903,
+    "room": 0.1531,
+    "comp": 0.713,
+    "speed": 0.2196,
+    "body": 0.6349,
+    "tension": 2.39,
+    "overtone": 0.492,
+    "highs": 0.104,
+    "contact": 0.0,
+    "split": 0.0,
+    "ottune": 1.49e-06,
+    "otbend": 0.0,
+    "level": -15.49
+   }
+  },
+  "b3": {
+   "total": 8.619,
+   "band": 2.87,
+   "late": 1.03,
+   "early": 0.87,
+   "cents": 20,
+   "peaks": 8.31,
+   "attack": 2.07,
+   "fine": 12.17,
+   "params": {
+    "tune": 122.1,
+    "drop": 0.0,
+    "bend": 89.86,
+    "decay": 2751.0,
+    "ring": 0.5209,
+    "reso": 4.322,
+    "bloom": 0.323,
+    "shell": 0.07148,
+    "strike": 0.3163,
+    "stick": 0.7959,
+    "velo": 1.0,
+    "attack": 0.1245,
+    "sustain": 0.171,
+    "room": 0.534,
+    "comp": 0.3896,
+    "speed": 0.329,
+    "body": 0.7621,
+    "tension": 5.287,
+    "overtone": 0.1973,
+    "highs": 0.1292,
+    "contact": 0.0,
+    "split": 0.0,
+    "ottune": 1.49e-06,
+    "otbend": 0.0,
+    "level": -17.43
+   }
+  },
+  "h1": {
+   "total": 6.109,
+   "band": 2.39,
+   "late": 0.27,
+   "early": 1.37,
+   "cents": 9,
+   "peaks": 4.3,
+   "attack": 2.21,
+   "fine": 7.77,
+   "params": {
+    "tune": 137.9,
+    "drop": 0.0,
+    "bend": 34.49,
+    "decay": 2054.0,
+    "ring": 0.3576,
+    "reso": -1.402,
+    "bloom": 0.2695,
+    "shell": 0.6035,
+    "strike": 0.1953,
+    "stick": 0.6633,
+    "velo": 1.0,
+    "attack": 0.3284,
+    "sustain": 0.6191,
+    "room": 0.2526,
+    "comp": 0.6481,
+    "speed": 0.2805,
+    "body": 0.505,
+    "tension": 3.224,
+    "overtone": 0.5804,
+    "highs": 0.08235,
+    "contact": 1.466,
+    "split": 29.3,
+    "ottune": 33.03,
+    "otbend": 0.1742,
+    "level": -13.6
+   }
+  },
+  "h2": {
+   "total": 6.159,
+   "band": 2.14,
+   "late": 0.31,
+   "early": 1.35,
+   "cents": 14,
+   "peaks": 5.75,
+   "attack": 1.88,
+   "fine": 7.5,
+   "params": {
+    "tune": 122.9,
+    "drop": 0.0,
+    "bend": 64.23,
+    "decay": 2686.0,
+    "ring": 0.503,
+    "reso": -2.809,
+    "bloom": 0.4533,
+    "shell": 0.529,
+    "strike": 0.2248,
+    "stick": 0.7217,
+    "velo": 1.0,
+    "attack": 0.06575,
+    "sustain": 0.7086,
+    "room": 0.2037,
+    "comp": 0.7167,
+    "speed": 0.06204,
+    "body": 0.5958,
+    "tension": 2.825,
+    "overtone": 0.4378,
+    "highs": 0.09003,
+    "contact": 0.3528,
+    "split": 36.67,
+    "ottune": 61.35,
+    "otbend": 0.1231,
+    "level": -15.04
+   }
+  },
+  "h3": {
+   "total": 8.07,
+   "band": 2.79,
+   "late": 0.85,
+   "early": 0.98,
+   "cents": 20,
+   "peaks": 8.8,
+   "attack": 2.5,
+   "fine": 9.35,
+   "params": {
+    "tune": 122.1,
+    "drop": 0.0,
+    "bend": 121.2,
+    "decay": 2229.0,
+    "ring": 0.6725,
+    "reso": 5.511,
+    "bloom": 0.2492,
+    "shell": 0.3446,
+    "strike": 0.2705,
+    "stick": 0.5212,
+    "velo": 1.0,
+    "attack": -0.456,
+    "sustain": -0.3433,
+    "room": 0.4512,
+    "comp": 0.5144,
+    "speed": 0.4451,
+    "body": 0.6342,
+    "tension": 6.488,
+    "overtone": 0.2408,
+    "highs": 0.1359,
+    "contact": 2.44,
+    "split": 37.23,
+    "ottune": 53.27,
+    "otbend": 0.3865,
+    "level": -15.16
+   }
+  },
+  "c2-1.0": {
+   "total": 6.162,
+   "band": 2.13,
+   "late": 0.31,
+   "early": 1.32,
+   "cents": 14,
+   "peaks": 6.12,
+   "attack": 1.71,
+   "fine": 7.46,
+   "params": {
+    "tune": 122.9,
+    "drop": 0.0,
+    "bend": 64.23,
+    "decay": 2686.0,
+    "ring": 0.503,
+    "reso": -2.809,
+    "bloom": 0.4533,
+    "shell": 0.529,
+    "strike": 0.2248,
+    "stick": 0.7217,
+    "velo": 1.0,
+    "attack": 0.06575,
+    "sustain": 0.7086,
+    "room": 0.2037,
+    "comp": 0.7167,
+    "speed": 0.06204,
+    "body": 0.5958,
+    "tension": 2.825,
+    "overtone": 0.4378,
+    "highs": 0.09003,
+    "contact": 1.0,
+    "split": 36.67,
+    "ottune": 61.35,
+    "otbend": 0.1231,
+    "level": -15.04
+   }
+  },
+  "c2-2.0": {
+   "total": 6.294,
+   "band": 2.18,
+   "late": 0.29,
+   "early": 1.17,
+   "cents": 14,
+   "peaks": 7.39,
+   "attack": 2.31,
+   "fine": 6.87,
+   "params": {
+    "tune": 122.9,
+    "drop": 0.0,
+    "bend": 64.23,
+    "decay": 2686.0,
+    "ring": 0.503,
+    "reso": -2.809,
+    "bloom": 0.4533,
+    "shell": 0.529,
+    "strike": 0.2248,
+    "stick": 0.7217,
+    "velo": 1.0,
+    "attack": 0.06575,
+    "sustain": 0.7086,
+    "room": 0.2037,
+    "comp": 0.7167,
+    "speed": 0.06204,
+    "body": 0.5958,
+    "tension": 2.825,
+    "overtone": 0.4378,
+    "highs": 0.09003,
+    "contact": 2.0,
+    "split": 36.67,
+    "ottune": 61.35,
+    "otbend": 0.1231,
+    "level": -15.14
+   }
+  },
+  "c2-3.0": {
+   "total": 6.41,
+   "band": 2.3,
+   "late": 0.27,
+   "early": 1.09,
+   "cents": 14,
+   "peaks": 8.08,
+   "attack": 2.64,
+   "fine": 6.38,
+   "params": {
+    "tune": 122.9,
+    "drop": 0.0,
+    "bend": 64.23,
+    "decay": 2686.0,
+    "ring": 0.503,
+    "reso": -2.809,
+    "bloom": 0.4533,
+    "shell": 0.529,
+    "strike": 0.2248,
+    "stick": 0.7217,
+    "velo": 1.0,
+    "attack": 0.06575,
+    "sustain": 0.7086,
+    "room": 0.2037,
+    "comp": 0.7167,
+    "speed": 0.06204,
+    "body": 0.5958,
+    "tension": 2.825,
+    "overtone": 0.4378,
+    "highs": 0.09003,
+    "contact": 3.0,
+    "split": 36.67,
+    "ottune": 61.35,
+    "otbend": 0.1231,
+    "level": -14.94
    }
   }
  },
@@ -701,6 +1097,16 @@
    ],
    "rise_r2": [
     0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rise_r3": [
+    0.79,
     0.0,
     0.0,
     0.0,
@@ -739,6 +1145,46 @@
     0.0261,
     0.0245
    ],
+   "flat_r3": [
+    0.0045,
+    0.0066,
+    0.0097,
+    0.0129,
+    0.0128,
+    0.0144,
+    0.0142,
+    0.0177
+   ],
+   "hipk_rec": [
+    0.12,
+    1.62,
+    1.12,
+    1.38,
+    1.38,
+    1.62,
+    1.62,
+    1.62
+   ],
+   "hipk_r2": [
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12
+   ],
+   "hipk_r3": [
+    0.12,
+    1.12,
+    1.12,
+    0.62,
+    0.62,
+    0.62,
+    0.62,
+    0.62
+   ],
    "ratio_t": [
     0.02,
     0.05,
@@ -759,6 +1205,25 @@
     1.5193,
     1.468,
     1.5048
+   ],
+   "ratio_r3": [
+    1.0529,
+    1.1095,
+    1.2686,
+    1.5403,
+    1.5542
+   ],
+   "flat14_rec": 0.423,
+   "detail_corr": 0.22,
+   "m11_rel_20ms_rec": [
+    -18.7,
+    -16.2,
+    -16.7,
+    -14.5,
+    -21.7,
+    -16.8,
+    -22.5,
+    -25.4
    ]
   },
   "TOM 2": {
@@ -783,6 +1248,16 @@
     0.0
    ],
    "rise_r2": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rise_r3": [
     0.0,
     0.0,
     0.0,
@@ -822,6 +1297,46 @@
     0.0431,
     0.0522
    ],
+   "flat_r3": [
+    0.0034,
+    0.0081,
+    0.0128,
+    0.0163,
+    0.0176,
+    0.0193,
+    0.0243,
+    0.0307
+   ],
+   "hipk_rec": [
+    0.12,
+    0.12,
+    1.62,
+    1.62,
+    1.88,
+    1.88,
+    2.62,
+    1.12
+   ],
+   "hipk_r2": [
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12
+   ],
+   "hipk_r3": [
+    0.12,
+    0.12,
+    0.12,
+    0.38,
+    0.12,
+    0.12,
+    0.12,
+    0.12
+   ],
    "ratio_t": [
     0.02,
     0.05,
@@ -842,6 +1357,25 @@
     1.1415,
     1.4622,
     1.4608
+   ],
+   "ratio_r3": [
+    1.0539,
+    1.0709,
+    1.1113,
+    1.5571,
+    1.46
+   ],
+   "flat14_rec": 0.547,
+   "detail_corr": 0.21,
+   "m11_rel_20ms_rec": [
+    -25.3,
+    -19.9,
+    -20.7,
+    -19.0,
+    -20.4,
+    -17.9,
+    -19.5,
+    -17.6
    ]
   },
   "TOM 3": {
@@ -875,6 +1409,16 @@
     0.0,
     0.0
    ],
+   "rise_r3": [
+    28.5,
+    27.1,
+    25.0,
+    23.25,
+    0.69,
+    0.35,
+    0.29,
+    0.29
+   ],
    "flat_rec": [
     0.0041,
     0.009,
@@ -905,6 +1449,46 @@
     0.0795,
     0.0855
    ],
+   "flat_r3": [
+    0.0663,
+    0.0642,
+    0.0639,
+    0.0728,
+    0.0873,
+    0.0659,
+    0.0519,
+    0.075
+   ],
+   "hipk_rec": [
+    3.62,
+    3.12,
+    2.88,
+    3.12,
+    1.88,
+    2.88,
+    1.88,
+    1.88
+   ],
+   "hipk_r2": [
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12,
+    0.12
+   ],
+   "hipk_r3": [
+    0.12,
+    2.62,
+    0.12,
+    0.12,
+    0.88,
+    0.12,
+    0.88,
+    0.88
+   ],
    "ratio_t": [
     0.02,
     0.05,
@@ -925,7 +1509,39 @@
     0.9973,
     1.0146,
     0.9835
+   ],
+   "ratio_r3": [
+    1.0005,
+    1.0001,
+    1.0007,
+    1.0077,
+    1.0587
+   ],
+   "flat14_rec": 0.566,
+   "detail_corr": 0.05,
+   "m11_rel_20ms_rec": [
+    -14.4,
+    -15.2,
+    -8.4,
+    -13.3,
+    -10.5,
+    -14.4,
+    -16.2,
+    -20.0
    ]
   }
+ },
+ "attack_white_flat14": 0.549,
+ "story": {
+  "f_settled": 106.9,
+  "hi_peak_ms": 1.875,
+  "hi_20_ms": 7.375,
+  "t60_s": 2.71,
+  "cents_20ms": 317.0,
+  "cents_100ms": 176.0,
+  "cents_400ms": 27.0,
+  "r11": 1.578,
+  "c11_100ms": 244.0,
+  "c11_over_c0_100ms": 1.39
  }
 }

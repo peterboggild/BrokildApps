@@ -159,7 +159,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         </p>
       </div>
       <div style="text-align:right">
-        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261217.1</p>
+        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261217.2</p>
       </div>
     </div>
   </div>
@@ -340,6 +340,10 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           overtone left open.</p></div>
         <div class="knob"><h3>BODY</h3>
           <p>How much of the drum you hear, against the stick and the noise.</p></div>
+        <div class="knob"><h3>OT BEND</h3>
+          <p>How much further than the note the overtones bend after a hard
+          hit. The note is held back by the air in the shell, which does not
+          stretch; the overtones are the top head&rsquo;s alone.</p></div>
         <div class="box" style="margin-top:2mm">
           <h4>A HARD HIT GOES SHARP</h4>
           <p>Hit a head hard and it stretches: the note starts a little higher
@@ -371,6 +375,11 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <div class="knob" style="--sec:var(--s-reso)"><h3>OVERTONE</h3>
           <p>The head&rsquo;s first overtone, the (1,1) mode, in its own right:
           louder, and ringing as long as the note. The second note in a tom.</p></div>
+        <div class="knob" style="--sec:var(--s-reso)"><h3>SPLIT<span class="rng">0&ndash;100 cents</span></h3>
+          <p>A real head is never quite even, so that overtone is two notes a
+          few cents apart, and they beat.</p></div>
+        <div class="knob" style="--sec:var(--s-reso)"><h3>OT TUNE<span class="rng">&minus;100 to +150 cents</span></h3>
+          <p>Where that overtone sits against the note. Bigger drums have it higher.</p></div>
         <div class="knob" style="--sec:var(--s-reso)"><h3>SHELL</h3>
           <p>The wooden shell&rsquo;s own ring, scaled to each drum, loudest on
           a rim shot.</p></div>
@@ -416,6 +425,10 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           of the knob is a rim shot.</p></div>
         <div class="knob" style="--sec:var(--s-hit)"><h3>STICK</h3>
           <p>The stick&rsquo;s own click. Down to 0 for a mallet.</p></div>
+        <div class="knob" style="--sec:var(--s-hit)"><h3>CONTACT<span class="rng">0&ndash;8 ms</span></h3>
+          <p>How long the stick stays on the head. The hit swells in over that
+          time, the click becomes a short burst, and the upper modes soften.
+          Harder hits are shorter, so brighter. 0 is an instant tap.</p></div>
         <div class="knob" style="--sec:var(--s-hit)"><h3>HIGHS</h3>
           <p>The head&rsquo;s dense upper modes, 1&ndash;5 kHz, ringing for a
           moment after the hit: the brightness of a real attack.</p></div>
@@ -643,7 +656,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Presets</td><td>26 factory in seven banks, plus Init</td></tr>
           <tr><td>User patches</td><td><span class="mono">Documents\Brokild patches\ATom</span></td></tr>
           <tr><td>Licence</td><td>AGPLv3. Source at github.com/peterboggild/BrokildApps</td></tr>
-          <tr><td>Build</td><td class="num">261217.1</td></tr>
+          <tr><td>Build</td><td class="num">261217.2</td></tr>
         </table>
       </div>
       <div>
@@ -693,7 +706,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <p class="display" style="font-size:14pt">BROKILD</p>
         <p style="font-size:9.2pt; color:var(--dim); margin-top:2.5mm">
           Free, and free to pass on.<br>peterboggild.github.io/BrokildApps</p>
-        <p class="mono" style="margin-top:6mm; color:var(--amber); letter-spacing:.14em">BUILD 261217.1 &middot; WINDOWS VST3</p>
+        <p class="mono" style="margin-top:6mm; color:var(--amber); letter-spacing:.14em">BUILD 261217.2 &middot; WINDOWS VST3</p>
       </div>
     </div>
   </div>

@@ -7,7 +7,7 @@
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/atom.jpg",
-  "note": "Windows VST3 + standalone · build 261217.1 · free download · 35 controls · six drums, 10\" to 18\" floor · two coupled heads · dub echo + 4 Battlestar drives · 26 presets · manual included.",
+  "note": "Windows VST3 + standalone · build 261217.2 · free download · 39 controls · six drums, 10\" to 18\" floor · two coupled heads · dub echo + 4 Battlestar drives · 26 presets · manual included.",
   "tags": [
     "vst3",
     "synth"
@@ -16,8 +16,8 @@
     {
       "name": "ATom-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/ATom-VST3-win64.zip",
-      "bytes": 11567200,
-      "sha256": "b5809f182c9233631b5f554d3693b6340ab895e223ad5792e16be04c7de9023c"
+      "bytes": 11572437,
+      "sha256": "c36f852cdd9d62c2f9202f15e7b749e11b77e8cf46ecf847e89e04f045316065"
     }
   ]
 }

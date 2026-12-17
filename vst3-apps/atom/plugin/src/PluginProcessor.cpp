@@ -17,6 +17,9 @@ namespace
         if (u == "Hz") return juce::String (juce::roundToInt (v)) + " Hz";
         if (u == "st") return juce::String (v, 1) + " st";
         if (u == "sst") return (v > 0.0f ? "+" : "") + juce::String (v, 1) + " st";
+        if (u == "ms" && s.hi <= 20.0f) return juce::String (v, 1) + " ms";
+        if (u == "ct") return juce::String (juce::roundToInt (v)) + " ct";
+        if (u == "sct") { const int c = juce::roundToInt (v); return (c > 0 ? "+" : "") + juce::String (c) + " ct"; }
         if (u == "ms") return v >= 1000.0f ? juce::String (v / 1000.0f, 2) + " s" : juce::String (juce::roundToInt (v)) + " ms";
         if (u == "%")  return juce::String (juce::roundToInt (v * 100.0f)) + " %";
         if (u == "bi") { const int p = juce::roundToInt (v * 100.0f); return (p > 0 ? "+" : "") + juce::String (p) + " %"; }

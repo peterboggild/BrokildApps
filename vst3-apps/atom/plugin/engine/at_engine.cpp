@@ -533,6 +533,11 @@ void Engine::startVoice (int drum, int artic, float vel, float keyMul)
         v.meK[k] = std::exp (-1.0 / (std::max (0.003, tau) * fo));
     }
 
+    //  OT TUNE (261217.2): where the (1,1) mode sits. A membrane puts it at 1.59 x the note, the air
+    //  in the shell a little lower (1.55); the recorded toms have it at 1.56 / 1.59 / 1.63, higher on
+    //  the bigger drums.
+    if (P.ottune != 0.0f) v.mRatio[1] *= std::exp2 (clampf (P.ottune, -100.0f, 150.0f) / 1200.0f);
+
     //  OVERTONE (261217): a real tom's (1,1) mode is strong and rings about as long as the
     //  note (measured on recorded toms: 16-25 dB under the fundamental, decaying with it),
     //  whether or not the stick lands off-centre. Only touched when it is above 0.
@@ -557,6 +562,37 @@ void Engine::startVoice (int drum, int artic, float vel, float keyMul)
         const double tau = kShellMs[k] * std::sqrt (size) / 1000.0 / 2.3;
         v.shK[k] = std::exp (-1.0 / (tau * fo));
         v.shE[k] = 1.0;
+    }
+
+    // ---- the attack (261217.2) -----------------------------------------------------------------
+    //  SPLIT: a real head is never quite even, so its (1,1) mode is two, a few cents apart, that beat
+    //  (measured: 13 cents on TOM 1, 51 on TOM 3, about 3 beats a second on both).
+    if (P.split > 0.0f)
+    {
+        const float h = clampf (P.split, 0.0f, 100.0f) / 2400.0f;
+        v.split = true; v.sLo = std::exp2 (-h); v.sHi = std::exp2 (h);
+    }
+    v.otBend = clampf (P.otbend, 0.0f, 1.0f);
+    //  CONTACT: the stick stays on the head for a few milliseconds, pushing it like a half-sine of
+    //  force. Every mode is driven by that pulse, so it swells in over the contact and the modes high
+    //  enough to see its shape are weakened: |F(f)| falls as 1/sqrt(1 + (2 f T)^4), the envelope of a
+    //  half-sine's spectrum (flat to 1/2T, then -12 dB an octave). A harder hit is shorter (a stiffer
+    //  contact, measured: 3.5 ms soft to 1.75 ms hard on the floor tom), so it is brighter. The click
+    //  becomes the contact's noise: a burst peaking halfway through the contact, no tone in it
+    //  (the recorded toms' 1-4 kHz has no repeatable lines).
+    if (P.contact > 0.0f)
+    {
+        const float vv = std::max (0.05f, (1.0f - V) * 0.5f + V * vel);
+        const double T = std::clamp ((double) P.contact * std::pow (0.5 / vv, 0.3), 0.05, 20.0) * 0.001;
+        v.tc = T * fo;
+        auto G = [T] (double f) { const double x = 2.0 * f * T; return (float) (1.0 / std::sqrt (1.0 + x * x * x * x)); };
+        v.aSum = 0.0f;
+        for (int m = 0; m < v.nP; ++m) { v.aP[m] *= G (v.f0 * v.rP[m]); v.aSum += std::abs (v.aP[m]); }
+        v.aSum = std::max (1.0e-6f, v.aSum);
+        for (int k = 1; k < kModes; ++k) v.mAmp[k] *= G (v.f0 * v.mRatio[k]);
+        v.stTp = 0.5 * v.tc;
+        v.stK = std::exp (-1.0 / v.stTp);
+        v.sHp.set (1200.0f, (float) fo, 0.707f);
     }
 
     // ---- the drum machines' noise ------------------------------------------------------------
@@ -788,7 +824,12 @@ void Engine::renderOS (const Params& p, float* o4)
             float aeN = 0.0f;                     // the fundamental's envelope, 1 at the hit
             for (int m = 0; m < v.nP; ++m) aeN += std::abs (v.aP[m]) * (float) v.eP[m];
             aeN = skin * (aeN / v.aSum) + osc * (float) v.eOsc;
-            const float semis = P.drop * v.dropVel * (float) v.pe + (benchSteady || benchNoGlide ? 0.0f : skin * v.glide * aeN + skin * v.tens * aeN * aeN);
+            const float gl = benchSteady || benchNoGlide ? 0.0f : skin * v.glide * aeN + skin * v.tens * aeN * aeN;
+            const float semis = P.drop * v.dropVel * (float) v.pe + gl;
+            //  OT BEND: the overtones are the batter's alone, so they bend further than the note
+            const float obMul = v.otBend > 0.0f ? std::exp2 (v.otBend * gl / 12.0f) : 1.0f;
+            //  CONTACT: everything the stick drives swells in over the contact
+            const float cRise = v.t < v.tc ? 0.5f - 0.5f * std::cos ((float) (PI * v.t / v.tc)) : 1.0f;
             const float f = std::min (v.f0 * std::exp2 (semis / 12.0f), nyq);
             lastPitch = f;
 
@@ -806,7 +847,20 @@ void Engine::renderOS (const Params& p, float* o4)
                 for (int k = 1; k < kModes; ++k)
                 {
                     if (v.me[k] < 1.0e-6 || v.mAmp[k] <= 0.0f) continue;
-                    const float fk = f * v.mRatio[k];
+                    float fk = f * v.mRatio[k];
+                    if (v.otBend > 0.0f) fk *= obMul;
+                    if (k == 1 && v.split)
+                    {
+                        if (fk * v.sHi < nyq)
+                        {
+                            v.phM[1] += fk * v.sLo / fo;
+                            if (v.phM[1] >= 1.0) v.phM[1] -= std::floor (v.phM[1]);
+                            v.phS += fk * v.sHi / fo;
+                            if (v.phS >= 1.0) v.phS -= std::floor (v.phS);
+                            m += 0.5f * (sin2pi (v.phM[1]) + sin2pi (v.phS)) * (float) v.me[1] * v.mAmp[1];
+                        }
+                        continue;
+                    }
                     if (fk < nyq)
                     {
                         v.phM[k] += fk / fo;
@@ -824,6 +878,7 @@ void Engine::renderOS (const Params& p, float* o4)
             }
             const float bodyG = 0.55f * v.velGain * v.bodyAmt * bodyLvl * v.sizeTrim;
             body *= bodyG;
+            if (v.tc > 0.0) body *= cRise;
 
             // ---- STICK and SHELL --------------------------------------------------------
             float stick = 0.0f, stEnv = 0.0f;
@@ -833,9 +888,15 @@ void Engine::renderOS (const Params& p, float* o4)
                 {
                     const float nzs = v.sHp.hp (xorshift (v.rng));
                     v.stPh += v.stBlipF / fo;
-                    const float click = (0.6f * nzs + 0.7f * sin2pi (v.stPh)) * (float) v.stE;
+                    float click, se = (float) v.stE;
+                    if (v.stTp > 0.0)
+                    {
+                        se *= (float) (v.t / v.stTp) * 2.7182818f;     // t e^(1 - t/Tp): 1 at the peak
+                        click = 1.1f * nzs * se;
+                    }
+                    else click = (0.6f * nzs + 0.7f * sin2pi (v.stPh)) * se;
                     stick = click * (0.5f * v.stickAmt + 0.4f * v.rimAmt) * v.stickVel;   // a tom is hit with less crack than a snare
-                    stEnv = (float) v.stE * 0.8f * v.stickAmt * v.stickVel;
+                    stEnv = se * 0.8f * v.stickAmt * v.stickVel;
                     v.stE *= v.stK;
                 }
                 if (v.shellAmt > 0.0f)
@@ -876,12 +937,13 @@ void Engine::renderOS (const Params& p, float* o4)
             }
 
             float vo = body + stick + noise + buzz;
-            float ve = aeN * bodyG + stEnv + (float) v.nE * v.nAmp * 0.5f;
+            float ve = (v.tc > 0.0 ? aeN * bodyG * cRise : aeN * bodyG) + stEnv + (float) v.nE * v.nAmp * 0.5f;
             if (v.hAmp > 0.0f && v.hE > 1.0e-6)
             {
                 const float nz = v.hLp.lpOnly (v.hHp.hp (xorshift (v.rng)));
-                vo += nz * v.hNorm * v.hAmp * (float) v.hE;
-                ve += (float) v.hE * v.hAmp * 0.5f;
+                const float hr = v.tc > 0.0 ? cRise : 1.0f;
+                vo += nz * v.hNorm * v.hAmp * (float) v.hE * hr;
+                ve += (float) v.hE * v.hAmp * 0.5f * hr;
                 v.hE *= v.hK;
             }
 

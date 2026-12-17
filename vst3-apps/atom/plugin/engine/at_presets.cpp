@@ -82,10 +82,11 @@ namespace
     //  Beetmachine kit FREDEDRUMS carries each tom's own fit.
     //  261217.1: round 2 (OVERTONE and HIGHS fitted too); each control the median of the three fits,
     //  SPREAD the least-squares interval for the 10", 12" and 14" (19 and -6 cents from the fits).
-    AT_VALUES (vTamaScb, {"level",-1},{"tune",137.0f},{"spread",5.31f},{"drop",0},{"decay",2570},{"ring",0.248f},
-               {"reso",-3.65f},{"bloom",0.358f},{"shell",0.47f},{"strike",0.175f},{"stick",0.796f},{"velo",1},
-               {"attack",0.509f},{"sustain",0.49f},{"room",0.198f},{"comp",0.675f},{"speed",0.302f},
-               {"body",0.635f},{"tension",2.98f},{"overtone",0.492f},{"highs",0.104f})
+    AT_VALUES (vTamaScb, {"level",-1.7f},{"tune",137.5f},{"spread",5.36f},{"drop",0},{"decay",2229},{"ring",0.503f},
+               {"reso",-1.4f},{"bloom",0.27f},{"shell",0.529f},{"strike",0.225f},{"stick",0.663f},{"velo",1},
+               {"attack",0.066f},{"sustain",0.619f},{"room",0.253f},{"comp",0.648f},{"speed",0.281f},
+               {"body",0.596f},{"tension",3.22f},{"overtone",0.438f},{"highs",0.09f},
+               {"contact",1.47f},{"split",36.7f},{"ottune",53.3f},{"otbend",0.174f})
 
     AT_VALUES (vInit,    {"level",0.4f})
 

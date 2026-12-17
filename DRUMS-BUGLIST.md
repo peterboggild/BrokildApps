@@ -179,6 +179,23 @@ dark (was 12-22), pitch 10 / 14 / 20 cents. TAMA SCB and FREDEDRUMS on the round
   with velocity (filtering every mode), a click of a few ms of shaped noise, a cloud of inharmonic upper modes
   instead of band noise, a bend per mode and energy moving between modes (measure both on the recordings first),
   and the (1,1) ratio per drum (recorded 1.56 / 1.59 / 1.63, ATom 1.546; TOM 3's (1,1) is 12 dB too strong).
+  GO 2026-12-17 (round 3, ATom 261217.2). Measured on the recordings first:
+  - the high band (>1 kHz) peaks 1-1.75 ms after the onset on TOM 1/2, 1.75-3.5 ms on TOM 3 (later on soft hits),
+    and is 20 dB down some 5 ms after its peak; ATom's click peaked at once and died in 0.35 ms. -> CONTACT (stick
+    contact time, shorter on harder hits: swells every mode in, softens the upper modes, click = noise burst).
+  - the early 1-4 kHz is noise: flatness 0.42-0.57 (white noise 0.55), and no line repeats between hits (detail
+    correlation 0.05-0.26). A cloud of discrete upper modes is NOT what the drum does; HIGHS stays band noise.
+  - the (1,1) is a doublet on TOM 1 (1.546/1.566) and TOM 3 (1.603/1.652), ~3 beats a second -> SPLIT; it sits at
+    1.556 / 1.586 / 1.628 x the note -> OT TUNE.
+  - the (1,1) bends about 1.35 x as far (in cents) as the note on TOM 1 and 2 -> OT BEND.
+  - no sign of energy moving into the (1,1) on harder hits ((1,1)-(0,1) at 20 ms does not rise with velocity):
+    mode coupling NOT modelled.
+  SHIPPED as ATom / Beetmachine 261217.2: CONTACT, SPLIT, OT TUNE, OT BEND (default 0, the 26 other presets
+  sample-identical); atfit gains a first-15-ms term (0.5 ms bins, >1 kHz and <300 Hz). Round 3 fits: distance
+  6.78/7.38/8.62 -> 6.11/6.16/8.07, first 15 ms 9.8/9.5/12.2 -> 7.8/7.5/9.4 dB, pitch 9/14/20 cents. Contacts
+  1.47/0.35/2.44 ms: a longer smooth contact matches the burst timing but softens the 2-3x overtones more than the
+  recorded drum (TOM 2: 3 ms gives first-15-ms 6.4 dB but peaks 8.1 vs 5.7) -> the real contact rises more sharply
+  or the stick bounces. Not yet: that sharper / bouncing contact, and placing the upper overtones per drum.
 - 10c. Kick and snare of the same kit (Kickstart, Snare Tactics), into FREDEDRUMS.
 
 ## SHIPPED

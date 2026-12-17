@@ -21,6 +21,7 @@ SR = 48000
 VELS = [15 + 16 * h for h in range(8)]
 TOMS = [("TOM 1", "g1", 4.0, 0, "10\""), ("TOM 2", "g2", 36.0, 1, "12\""), ("TOM 3", "g3", 68.0, 4, "16\" floor")]   # round 2
 ROUND1 = {"TOM 1": "f1", "TOM 2": "f2", "TOM 3": "f3"}
+ROUND3 = {"TOM 1": "h1", "TOM 2": "h2", "TOM 3": "h3"}
 C_REC, C_ATOM, C_ALT = "#1f4e79", "#c8501e", "#7a7a7a"
 
 plt.rcParams.update({"font.size": 9, "axes.titlesize": 9.5, "axes.labelsize": 9, "legend.fontsize": 8,
@@ -94,10 +95,12 @@ def parse_log(run):
     m = re.search(r"BEST total ([\d.]+)\s+band ([\d.]+) dB\s+late ([\d.]+) dB\s+early ([\d.]+) dB\s+pitch (\d+) cents", txt)
     gens = [(int(g), float(v)) for g, v in re.findall(r"gen\s+(\d+)\s+best ([\d.]+)", txt)]
     pm = re.search(r"peaks ([\d.]+) dB\s+attack ([\d.]+) dB", txt)
+    fm = re.search(r"fine ([\d.]+) dB", txt)
     params = dict(re.findall(r"(\w+)=([-\d.e]+)", re.search(r"params:(.*)", txt).group(1)))
     return {"total": float(m.group(1)), "band": float(m.group(2)), "late": float(m.group(3)), "early": float(m.group(4)),
             "cents": int(m.group(5)), "gens": gens, "params": {k: float(v) for k, v in params.items()},
-            "peaks": float(pm.group(1)) if pm else None, "attack": float(pm.group(2)) if pm else None}
+            "peaks": float(pm.group(1)) if pm else None, "attack": float(pm.group(2)) if pm else None,
+            "fine": float(fm.group(1)) if fm else None}
 
 
 NUM = {"toms": {}, "stages": {}}
@@ -256,6 +259,28 @@ ax[0, 0].set_ylabel("level (dB)"); ax[1, 0].set_ylabel("band energy (dB)")
 ax[0, 0].legend(frameon=False)
 fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig_spectra.png")); plt.close(fig)
 
+#  round 3 (the attack): the same two numbers, and the (1,1) mode measured as the doublet it is
+for name, run3 in ROUND3.items():
+    rec, a3 = ab_hits(run3)[7]
+    f, a = spec_db(rec, int(0.15 * SR), SR); _, b3 = spec_db(a3, int(0.15 * SR), SR)
+    f0 = NUM["toms"][name]["f_settled"]
+    def pk3(sp, lo_, hi_):
+        return float(sp[(f >= lo_) & (f < hi_)].max())
+    r11 = 1.0 + 0.5933 * 0.92
+    NUM["toms"][name]["m11_atom_r3_db"] = round(pk3(b3, f0 * r11 * 0.94, f0 * r11 * 1.06) - pk3(b3, f0 * 0.95, f0 * 1.05), 1)
+    _, eh3 = band_env(a3, 0, 1000, 4000, dur=0.05); _, el3 = band_env(a3, 0, 40, 250, dur=0.05)
+    NUM["toms"][name]["attack_hi_minus_lo_r3"] = round(float(eh3.max() - el3.max()), 1)
+    t3 = []
+    for h, (r_, at) in enumerate(ab_hits(run3)):
+        fr, fa = track(r_, 0, TIMES[:8]), track(at, 0, TIMES[:8])
+        t3.append(round(float(np.mean(np.abs(1200 * np.log2(fa / fr)))), 1))
+    NUM["toms"][name]["track_err_cents_r3"] = t3
+    #  the (1,1) mode in the recording, fff, 0.15-1.15 s: every peak within 6 dB of the strongest, 1.45-1.75 x the note
+    sel = np.nonzero((f > f0 * 1.45) & (f < f0 * 1.75))[0]
+    top11 = a[sel].max()
+    pks = [i for i in sel if a[i] >= top11 - 6 and a[i] == a[max(0, i - 4):i + 5].max()]
+    NUM["toms"][name]["m11_ratios_rec"] = [round(float(f[i] / f0), 3) for i in pks]
+
 
 # ---------------------------------------------------------------- 7b. the same picture for round 1
 fig, ax = plt.subplots(2, 3, figsize=(7.2, 4.6))
@@ -284,9 +309,9 @@ ax.set(xlabel="generation", ylabel="distance D (best so far)")
 ax.legend(frameon=False)
 fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig_search.png")); plt.close(fig)
 
-for run in ["t1-before-tension", "l1", "l2", "d1", "d2", "v1", "v2", "f1", "f2", "f3", "g1", "g2", "g3", "g1-narrow", "g2-narrow", "g3-narrow"]:
+for run in ["t1-before-tension", "l1", "l2", "d1", "d2", "v1", "v2", "f1", "f2", "f3", "g1", "g2", "g3", "g1-narrow", "g2-narrow", "g3-narrow", "b1", "b2", "b3", "h1", "h2", "h3", "c2-1.0", "c2-2.0", "c2-3.0"]:
     L = parse_log(run)
-    NUM["stages"][run] = {k: L[k] for k in ("total", "band", "late", "early", "cents", "peaks", "attack")}
+    NUM["stages"][run] = {k: L[k] for k in ("total", "band", "late", "early", "cents", "peaks", "attack", "fine")}
     NUM["stages"][run]["params"] = L["params"]
 json.dump(NUM, open(os.path.join(HERE, "numbers.json"), "w"), indent=1)
 print("figures:", sorted(os.listdir(FIG)))
