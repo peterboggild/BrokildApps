@@ -204,7 +204,8 @@ dark (was 12-22), pitch 10 / 14 / 20 cents. TAMA SCB and FREDEDRUMS on the round
   it even darkens). Why: the contact burst is white noise above 1.2 kHz with no top roll-off, the same for every
   hit, and the fit's attack term looks only at 1-4 kHz, never above. Fix: low-pass the burst by its own contact
   (a longer, softer contact is a darker one, corner ~ 1/tau_c), and give the fit a 5-20 kHz-against-1-5 kHz term
-  over the first 10 ms; refit. AWAITING GO.
+  over the first 10 ms; refit. SHIPPED 261217.4 (round 3b): noise top = 8 kHz ms / contact x (hit/0.5)^0.8,
+  on the click and HIGHS; the noise now brightens with the hit (TOM 2: -17 dB soft to 0 hard; recorded -17 to -4).
 - 10f. The drum's two tones (Peter, 2026-12-17: "I hear the two tones of the skins slightly more clearly in the
   recordings"). Measured: not the two heads - neither the recordings nor ATom has a second head tone within 35 dB
   of the note (0.6-1.5 x). The second tone is the (1,1) overtone, and in the recordings it OUTLASTS the note: its
@@ -215,10 +216,11 @@ dark (was 12-22), pitch 10 / 14 / 20 cents. TAMA SCB and FREDEDRUMS on the round
   while the note (the in-phase pair, a dipole) rings longer than that. Physics: the (1,1) moves no net air, so it
   radiates and loses less than the note and can ring longer. Fix: let the overtone's decay go past the note's (an
   OT RING control, or OVERTONE's range extended so 100 % rings ~2x the note), and give the fit the (1,1)-against-
-  the-note level in four time windows (50-150, 150-350, 350-700, 700-1300 ms); refit. AWAITING GO.
+  the-note level in four time windows (50-150, 150-350, 350-700, 700-1300 ms); refit. SHIPPED 261217.4: OVERTONE's
+  top end rings up to 2.5 x the note; late in the ring -18/-23/-16 dB against the note (recorded -15/-22/-12).
 - 10c. Kick and snare of the same kit (Kickstart, Snare Tactics), into FREDEDRUMS.
 
-## 11. ATom: a SIMPLE and an ADVANCED view, and its CPU (Peter, 2026-12-17) - AWAITING GO
+## 11. ATom: a SIMPLE and an ADVANCED view, and its CPU (Peter, 2026-12-17) - VIEW SHIPPED 261217.4; quality switch, voices and self-choke AWAITING GO
 
 Peter: "the interface is very complex - would it make sense to have two modes: simple and advanced? ... a drum
 sound that has been switched and edited in advanced mode has to stay here to keep its sound intact. If switched
