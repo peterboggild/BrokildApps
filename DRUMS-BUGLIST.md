@@ -205,6 +205,17 @@ dark (was 12-22), pitch 10 / 14 / 20 cents. TAMA SCB and FREDEDRUMS on the round
   hit, and the fit's attack term looks only at 1-4 kHz, never above. Fix: low-pass the burst by its own contact
   (a longer, softer contact is a darker one, corner ~ 1/tau_c), and give the fit a 5-20 kHz-against-1-5 kHz term
   over the first 10 ms; refit. AWAITING GO.
+- 10f. The drum's two tones (Peter, 2026-12-17: "I hear the two tones of the skins slightly more clearly in the
+  recordings"). Measured: not the two heads - neither the recordings nor ATom has a second head tone within 35 dB
+  of the note (0.6-1.5 x). The second tone is the (1,1) overtone, and in the recordings it OUTLASTS the note: its
+  level against the note rises as the drum rings (TOM 1 fff -31 dB at 50-150 ms to -16 dB at 0.7-1.3 s; TOM 1 mf
+  -17 to -9.5; TOM 2 -27 to -19; TOM 3 -21 to -17), so late in the ring both are heard. In round 3 it falls (TOM 1
+  fff -24 to -26, TOM 2 -24 to -25, TOM 3 -20 to -20, mf down to -24..-28) and is too strong at 150-350 ms on the
+  rack toms (-13..-16 against -22..-26). Why: OVERTONE stretches the (1,1)'s decay at most to the head's own,
+  while the note (the in-phase pair, a dipole) rings longer than that. Physics: the (1,1) moves no net air, so it
+  radiates and loses less than the note and can ring longer. Fix: let the overtone's decay go past the note's (an
+  OT RING control, or OVERTONE's range extended so 100 % rings ~2x the note), and give the fit the (1,1)-against-
+  the-note level in four time windows (50-150, 150-350, 350-700, 700-1300 ms); refit. AWAITING GO.
 - 10c. Kick and snare of the same kit (Kickstart, Snare Tactics), into FREDEDRUMS.
 
 ## 11. ATom: a SIMPLE and an ADVANCED view, and its CPU (Peter, 2026-12-17) - AWAITING GO
