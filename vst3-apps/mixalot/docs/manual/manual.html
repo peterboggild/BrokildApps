@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Mixalot — Manual</title>
+<style>
+/* ===========================================================================
+   Mixalot, the manual. Eleven sheets.
+
+   Landscape A4, one fixed sheet per .page with overflow hidden - anything too
+   tall is cut off rather than moved, so tools/shoot-manual.ps1 measures every
+   page before the PDF is trusted. The page is the panels' charcoal.
+   =========================================================================== */
+
+@page { size: 297mm 210mm; margin: 0; }
+
+:root{
+  --ink:    #101114;
+  --ink-2:  #181a1f;
+  --orange: #f39c1f;
+  --blue:   #3d8bff;
+  --amber:  #ffb84a;
+  --violet: #a184ff;
+  --body:   #cfccc6;
+  --dim:    #8a867f;
+  --white:  #f4f2ee;
+  --rule:   rgba(243,156,31,.34);
+  --s-in:   #cfd3da; --s-filt: #36c9bd; --s-eq: #f39c1f; --s-gate: #a184ff; --s-comp: #4a8dff; --s-out: #cfd3da;
+}
+
+*{ box-sizing: border-box; }
+html,body{ margin:0; padding:0; background: var(--ink); }
+body{
+  font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif;
+  color: var(--body); font-size: 10.6pt; line-height: 1.48;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+
+.page{
+  position: relative; width: 297mm; height: 210mm; overflow: hidden;
+  page-break-after: always; background: var(--ink);
+}
+.page:last-child{ page-break-after: auto; }
+.pad{ position:absolute; inset: 14mm 16mm 19mm 16mm; }
+
+.display{
+  font-family: "Segoe UI Black", "Arial Black", "Segoe UI", sans-serif;
+  font-weight: 900; letter-spacing: .09em; line-height: 1;
+  color: var(--white); margin: 0;
+}
+h1.display{ font-size: 52pt; letter-spacing: .1em; }
+h1.display span{ color: var(--orange); }
+h2.display{ font-size: 23pt; }
+
+.kick{
+  font: 700 8.2pt/1 Consolas, "SF Mono", ui-monospace, monospace;
+  letter-spacing: .3em; text-transform: uppercase;
+  color: var(--orange); margin: 0 0 4mm 0;
+}
+p{ margin: 0 0 3mm 0; }
+b, strong{ color: var(--white); font-weight: 700; }
+em{ color: var(--amber); font-style: normal; font-weight: 600; }
+.mono{ font-family: Consolas, "SF Mono", ui-monospace, monospace; font-size: .92em; color: #efe9df; }
+.blue{ color: var(--blue); }
+.violet{ color: var(--violet); }
+
+.rule{
+  height: 3px; border: 0; margin: 5mm 0 5.5mm 0;
+  background: linear-gradient(90deg, var(--orange) 0%, var(--blue) 45%, rgba(61,139,255,.05) 100%);
+}
+
+img{ display:block; max-width:100%; }
+figure{ margin:0; }
+figcaption{ font-size: 8.3pt; color: var(--dim); margin-top: 1.8mm; line-height: 1.4; }
+figcaption b{ color: var(--amber); }
+.shot{ border: 1px solid rgba(255,255,255,.12); border-radius: 3px; max-height: 96mm; width: auto; }
+
+.cols{ display:flex; gap: 9mm; }
+.cols > *{ flex: 1 1 0; min-width: 0; }
+.c-55{ flex: 0 0 55%; }
+.c-50{ flex: 0 0 50%; }
+.c-45{ flex: 0 0 45%; }
+.grid2{ display:grid; grid-template-columns: 1fr 1fr; gap: 0 9mm; }
+.grid3{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 0 8mm; }
+
+.knob{ border-left: 3px solid var(--sec, var(--orange)); padding-left: 4.5mm; margin-bottom: 3.8mm; }
+.knob h3{
+  font: 900 10.6pt/1 "Segoe UI Black","Arial Black",sans-serif;
+  letter-spacing: .1em; color: var(--white); margin: 0 0 1.2mm 0;
+}
+.knob p{ margin: 0; font-size: 9.6pt; line-height: 1.4; }
+
+.box{
+  border: 1px solid var(--rule); background: linear-gradient(160deg, rgba(243,156,31,.08), rgba(61,139,255,.04));
+  padding: 4mm 5mm; border-radius: 3px;
+}
+.box.blue-box{ border-color: rgba(61,139,255,.45); background: linear-gradient(160deg, rgba(61,139,255,.12), rgba(61,139,255,.02)); }
+.box.violet-box{ border-color: rgba(161,132,255,.5); background: linear-gradient(160deg, rgba(161,132,255,.12), rgba(161,132,255,.02)); }
+.box h4{ font: 900 9.4pt/1 "Segoe UI Black","Arial Black",sans-serif; letter-spacing:.12em;
+         color: var(--amber); margin: 0 0 2.2mm 0; }
+.box.blue-box h4{ color: var(--blue); }
+.box.violet-box h4{ color: var(--violet); }
+.box p{ font-size: 9.5pt; }
+.box p:last-child{ margin-bottom: 0; }
+
+table{ width:100%; border-collapse: collapse; font-size: 9.1pt; }
+th{ text-align:left; font: 700 7.4pt/1 Consolas, monospace; letter-spacing:.16em;
+    text-transform:uppercase; color: var(--orange); padding: 0 0 1.8mm 0; border-bottom: 1px solid var(--rule); }
+td{ padding: 1.15mm 2.6mm 1.15mm 0; border-bottom: 1px solid rgba(255,255,255,.07); vertical-align: top; }
+td:first-child{ color: var(--white); font-weight: 600; white-space: nowrap; }
+td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowrap; }
+
+.pl{ font-size: 9.1pt; line-height: 1.32; margin: 0 0 2.4mm 0; }
+.pl b{ display:block; color: var(--orange); letter-spacing: .08em; font-size: 8.4pt; }
+.pl span{ color: var(--body); }
+
+.folio{
+  position:absolute; left:16mm; right:16mm; bottom: 7mm;
+  display:flex; justify-content:space-between; align-items:center;
+  font: 600 7.3pt/1 Consolas, monospace; letter-spacing:.2em; text-transform:uppercase;
+  color: rgba(138,134,127,.85); border-top: 1px solid rgba(243,156,31,.2); padding-top: 2.6mm;
+}
+.folio .n{ color: var(--orange); font-weight: 800; letter-spacing: .1em; }
+
+.cover-art{ position:absolute; left:0; right:0; bottom:0; height: 54%; overflow:hidden; }
+.cover-art img{ width:100%; height:100%; object-fit: cover; object-position: center 30%; }
+.cover-fade{ position:absolute; inset:0;
+  background: linear-gradient(180deg, var(--ink) 0%, rgba(16,17,20,.35) 14%, rgba(16,17,20,0) 30%); }
+.cover-top{ position:absolute; left:18mm; right:18mm; top:22mm; }
+
+.tier{ display:grid; grid-template-columns: 34mm 1fr; gap: 0 5mm; align-items: start;
+       padding: 2.6mm 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.tier .w{ font: 900 9.2pt/1.2 "Segoe UI Black","Arial Black",sans-serif; letter-spacing:.1em; color: var(--orange); }
+.tier .w small{ display:block; font: 600 7.4pt/1.3 Consolas, monospace; letter-spacing:.14em; color: var(--dim); margin-top: 1mm; }
+.tier p{ margin:0; font-size: 9.6pt; }
+</style>
+</head>
+<body>
+
+<!-- ==================================================  1  COVER  ====== -->
+<section class="page">
+  <div class="cover-top">
+    <p class="kick" style="color:var(--amber); margin-bottom:6mm">Brokild &middot; Windows VST3 &middot; A mixing suite in four plug-ins</p>
+    <h1 class="display">MIX<span>ALOT</span></h1>
+    <hr class="rule" style="margin:7mm 0 5mm 0; max-width:190mm" />
+    <div class="cols" style="align-items:flex-end">
+      <div class="c-55">
+        <p style="font-size:12.5pt; color:#e9e5de; margin:0">
+          Drum and guitar tracks, the group buses and the master, each with a
+          plug-in that knows what it is on. Press LISTEN and they set
+          themselves up from the song; press it on the master and the whole
+          mix gets a starting balance.
+        </p>
+      </div>
+      <div style="text-align:right">
+        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261218.1</p>
+      </div>
+    </div>
+  </div>
+  <div class="cover-art">
+    <img src="../../img/master.jpg" alt="" />
+    <div class="cover-fade"></div>
+  </div>
+</section>
+
+<!-- ==================================================  2  THE SUITE  ====== -->
+<section class="page">
+  <div class="pad">
+    <p class="kick">The suite</p>
+    <h2 class="display">TRACKS, BUSES, MASTER</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <p>A mix is built in three layers: tracks go into group tracks, and the
+        group tracks go into the master. Mixalot has a plug-in for each layer,
+        and they talk to each other inside the DAW.</p>
+        <div class="tier"><div class="w">MIXALOT: DRUM<small>each drum mic</small></div>
+          <p>EQ, gate, compressor and transient shaper for one mic of an acoustic kit:
+          eleven drums, each with its own bands and presets. Page 4.</p></div>
+        <div class="tier"><div class="w">MIXALOT: GUITAR<small>each guitar or bass</small></div>
+          <p>The same channel for guitars and basses: eight sounds from CLEAN to
+          BASS DISTORTION. Page 6.</p></div>
+        <div class="tier"><div class="w">MIXALOT: BUS<small>each group track</small></div>
+          <p>One bus strip for DRUMS, BASS, GUITAR, SYNTH or VOCAL: EQ, glue
+          compressor, and the bus&rsquo;s own blocks (transient and saturation
+          on drums, saturation on bass, a de-esser on vocals). Page 7.</p></div>
+        <div class="tier"><div class="w">MIXALOT: MASTER<small>the master track</small></div>
+          <p>Commands every bus: LISTEN ALL, a balance between the buses in LUFS,
+          mix files, undo, and the master&rsquo;s own chain with a true-peak
+          limiter and EXPORT CLEAN. Page 9.</p></div>
+      </div>
+      <div>
+        <div class="box">
+          <h4>THE RULES IT KEEPS</h4>
+          <p><b>The type is yours.</b> Which drum, which guitar sound, which bus:
+          you pick it. Nothing guesses what is on a track.</p>
+          <p><b>Listening is one press, never continuous.</b> Nothing keeps
+          adjusting itself behind your back, and every listen can be undone.</p>
+          <p><b>The host&rsquo;s faders stay yours.</b> Mixalot works through its own
+          IN and OUT, never the mixer&rsquo;s.</p>
+          <p><b>No latency on tracks and buses.</b> Only the master&rsquo;s limiter looks
+          ahead (3.2 ms at 48 kHz), reported to the host and the same whether it is
+          on or off.</p>
+        </div>
+        <div class="knob" style="margin-top:5mm"><h3>INSTALL</h3>
+          <p>Copy the four <b>.vst3</b> folders into
+          <span class="mono">C:\Program Files\Common Files\VST3\</span> and rescan.
+          Each also comes as a standalone <b>.exe</b>. They talk to each other inside
+          one host process (Ableton Live runs all plug-ins in one); hosts that sandbox
+          plug-ins separately keep them apart.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>The suite</span><span class="n">02</span></div>
+</section>
+
+<!-- ==================================================  3  QUICK START  ====== -->
+<section class="page">
+  <div class="pad">
+    <p class="kick">Quick start</p>
+    <h2 class="display">A STARTING MIX IN A FRESH PROJECT</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div>
+        <div class="knob"><h3>1 &middot; PLACE THEM</h3>
+          <p><b>Mixalot: Drum</b> on each drum mic, <b>Mixalot: Guitar</b> on each
+          guitar or bass track (or once on a group of them), <b>Mixalot: Bus</b> on
+          each group track, <b>Mixalot: Master</b> on the master. Put each one last
+          on its track.</p></div>
+        <div class="knob"><h3>2 &middot; SAY WHAT EACH ONE IS ON</h3>
+          <p>Pick the drum, the sound or the bus type on the top row of each panel.</p></div>
+        <div class="knob"><h3>3 &middot; LET THE TRACKS LISTEN</h3>
+          <p>Play the song. On a drum track press <b>MASTER</b>, then
+          <b>LISTEN ALL</b>: every linked drum track sets its own input level and
+          gate (page 5). Guitars: <b>SET LEVEL</b> on each, or LISTEN ALL from a
+          guitar MASTER.</p></div>
+        <div class="knob"><h3>4 &middot; LET THE MASTER LISTEN</h3>
+          <p>On the master pick a balance (ROCK, POP, METAL, ELECTRONIC, SINGER)
+          and press <b>LISTEN ALL</b> while the song plays. Every bus listens to the
+          same passage at once and sets itself, then the master sets the buses&rsquo;
+          levels against each other. A report says what moved. <b>UNDO LISTEN ALL</b> takes
+          it all back in one step.</p></div>
+        <div class="knob"><h3>5 &middot; KEEP IT</h3>
+          <p><b>SAVE MIX</b> on the master stores every bus in one
+          <span class="mono">.mixalot</span> file; <b>LOAD MIX</b> in the next song
+          gives the same sound. Drum kits save as <span class="mono">.drumkit</span>,
+          guitar rigs as <span class="mono">.guitarrig</span>.</p></div>
+      </div>
+      <div class="c-50">
+        <figure>
+          <img class="shot" src="../../img/master-report.jpg" alt="" />
+          <figcaption><b>After LISTEN ALL.</b> The master lists each bus: what it
+          heard, what it set, and how far the balance moved its OUT.</figcaption>
+        </figure>
+        <div class="box blue-box" style="margin-top:4mm">
+          <h4>A STARTING POINT, NOT A FINISHED MIX</h4>
+          <p>Every automatic step can be kept, undone or locked out, and the
+          presets are written from common practice. The aim is to get the
+          levels and the obvious moves done so your ears start from somewhere
+          sensible.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Quick start</span><span class="n">03</span></div>
+</section>
+
+<!-- ==================================================  4  DRUM  ====== -->
+<section class="page">
+  <div class="pad">
+    <p class="kick">Mixalot: Drum</p>
+    <h2 class="display">ONE PLUG-IN PER DRUM MIC</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <figure>
+          <img class="shot" src="../../img/drum.jpg" alt="" />
+          <figcaption><b>The panel.</b> The drum row across the top, the EQ display
+          with its four band nodes, the meters and FIND DRUM on the right; below,
+          the controls in the order the sound meets them.</figcaption>
+        </figure>
+        <table style="margin-top:4mm">
+          <tr><th>Drum</th><th>Band 1</th><th>Band 2</th><th>Band 3</th><th>Band 4</th></tr>
+          <tr><td>Kick In</td><td>THUMP</td><td>BOX</td><td>BEATER</td><td>CLICK</td></tr>
+          <tr><td>Kick Out</td><td>SUB</td><td>MUD</td><td>PRESENCE</td><td>TOP</td></tr>
+          <tr><td>Snare Top / Bottom</td><td>BODY</td><td>BOX / HONK</td><td>CRACK / WIRES</td><td>AIR</td></tr>
+          <tr><td>Tom 1&ndash;3</td><td>BODY</td><td>BOX</td><td>ATTACK</td><td>BLEED</td></tr>
+          <tr><td>Hi-hat &middot; Ride</td><td>BLEED</td><td>CLANG &middot; WASH</td><td>HARSH &middot; PING</td><td>AIR</td></tr>
+          <tr><td>Room &middot; Overheads</td><td>LOW</td><td>MUD</td><td>HARSH</td><td>AIR</td></tr>
+        </table>
+      </div>
+      <div>
+        <p style="font-size:9.8pt">The chain is <b>IN &rarr; GATE &rarr; FILTERS &rarr; EQ &rarr;
+        COMPRESSOR &rarr; TRANSIENT &rarr; OUT</b>, with no latency. Every switch fades
+        over 10 ms and every knob glides, so nothing clicks; with everything
+        neutral the output is the input, bit for bit.</p>
+        <div class="knob" style="--sec:var(--s-in)"><h3>IN &middot; OUT</h3>
+          <p>IN &minus;24 to +36 dB, POL flips polarity; OUT &minus;36 to +24 dB.</p></div>
+        <div class="knob" style="--sec:var(--s-filt)"><h3>FILTERS &middot; EQ</h3>
+          <p>HPF and LPF (off, 12 or 24 dB/oct); four bands, &plusmn;18 dB, named and
+          ranged for the drum: a kick&rsquo;s THUMP runs 35&ndash;160 Hz, its BEATER
+          1.5&ndash;9 kHz. The bands follow their analog curve to the top of the audio
+          range (a +6 dB bell at 12 kHz is 0.49 dB off at 44.1 kHz).</p></div>
+        <div class="knob" style="--sec:var(--s-gate)"><h3>GATE</h3>
+          <p>Threshold, range, attack, hold, release, and a key band so a tom gate
+          opens on the tom and not the snare beside it.</p></div>
+        <div class="knob" style="--sec:var(--s-comp)"><h3>COMPRESSOR</h3>
+          <p>Threshold, ratio, attack, release, knee, makeup, parallel MIX, key HPF
+          and auto release.</p></div>
+        <div class="knob" style="--sec:var(--amber)"><h3>TRANSIENT</h3>
+          <p>ATTACK lifts or softens the hit, SUSTAIN the body after it. It follows the
+          shape of the hit, not its level: the same hit 30 dB quieter is shaped
+          within 0.01 dB, and a steady tone passes untouched.</p></div>
+        <p style="font-size:9.2pt; margin-top:3mm">Five to seven presets per drum,
+        including the hard-compressed KICK IN PUNCH, SNARE SNAP and SMASH and TOM SNAP,
+        and seven factory kits. A preset keeps the track&rsquo;s IN and OUT.</p>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Mixalot: Drum</span><span class="n">04</span></div>
+</section>
+
+<!-- ==================================================  5  DRUM: LISTEN, KIT, MASTER  ====== -->
+<section class="page">
+  <div class="pad">
+    <p class="kick">Mixalot: Drum &middot; listen, kit, master</p>
+    <h2 class="display">ELEVEN PANELS BECOME ONE</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div>
+        <div class="knob" style="--sec:var(--s-in)"><h3>FIND DRUM</h3>
+          <p>Press it while the song plays. In six seconds it finds the drum&rsquo;s
+          own hits, tells them from the spill of the rest of the kit, sets
+          <b>IN</b> so a typical hit peaks at &minus;12 dBFS (where the presets
+          expect it), puts the gate between the spill and the quietest hit, and on
+          kick, snare and toms puts the body band on the drum&rsquo;s note. On
+          cymbals, room and overheads the button reads <b>SET LEVEL</b>.
+          <b>KEEP TRACK LEVEL</b> gives back on OUT what IN took.</p></div>
+        <div class="knob"><h3>LINK &middot; THE KIT</h3>
+          <p>Every drum track with LINK on is part of one kit. <b>SAVE KIT</b>
+          stores every drum in one <span class="mono">.drumkit</span> file;
+          <b>LOAD KIT</b> sends each drum to its tracks at once.</p></div>
+        <div class="knob" style="--sec:var(--blue)"><h3 class="blue">MASTER</h3>
+          <p>Press MASTER on any linked track and its panel turns blue. The drum
+          row now picks which drum you <i>edit</i>; every linked track on that drum
+          follows, and the display shows what that track hears. Each track keeps
+          its own IN, OUT and gate.</p></div>
+        <div class="knob" style="--sec:var(--blue)"><h3 class="blue">LISTEN ALL &middot; UNDO ALL</h3>
+          <p>From the master track, every linked drum track listens to its own audio
+          at once and sets its own level and gate, so four room mics recorded at four
+          levels get four inputs. UNDO ALL puts back only what the listen set; an
+          EQ edit made afterwards stays.</p></div>
+      </div>
+      <div class="c-50">
+        <figure>
+          <img class="shot" src="../../img/drum-master.jpg" alt="" />
+          <figcaption><b>MASTER mode.</b> Blue panel; the drum row picks which drum is
+          edited, HOME marks the track&rsquo;s own.</figcaption>
+        </figure>
+        <div class="box" style="margin-top:4mm">
+          <h4>MEASURED</h4>
+          <p>The same snare recorded 34 dB apart came out at &minus;9.0 dBFS both
+          times. Four room mics recorded at &times;0.02 to &times;0.3 got inputs
+          23.5 dB apart &mdash; exactly the difference in the recording.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Mixalot: Drum</span><span class="n">05</span></div>
+</section>
+
+<!-- ==================================================  6  GUITAR  ====== -->
+<section class="page">
+  <div class="pad">
+    <p class="kick">Mixalot: Guitar</p>
+    <h2 class="display">EIGHT SOUNDS, GUITARS AND BASSES</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <figure>
+          <img class="shot" src="../../img/guitar.jpg" alt="" />
+          <figcaption><b>The panel.</b> The same channel as Mixalot: Drum, with the
+          sound row in place of the drum row.</figcaption>
+        </figure>
+        <table style="margin-top:4mm">
+          <tr><th>Sound</th><th>Bands</th><th>Presets besides STANDARD</th></tr>
+          <tr><td>Clean</td><td>LOW MUD PRESENCE SPARKLE</td><td>Sparkle, Warm, Funk, Ambient</td></tr>
+          <tr><td>Crunch</td><td>LOW MUD BITE FIZZ</td><td>Classic Rock, Tight, Vintage, Indie</td></tr>
+          <tr><td>Gain</td><td>CHUG MUD PRESENCE FIZZ</td><td>Modern Metal, Tight Rhythm, Thick, Lead</td></tr>
+          <tr><td>Fuzz</td><td>BLOOM MUD BITE FIZZ</td><td>Stoner, Vintage, Tamed Fizz, Splatter</td></tr>
+          <tr><td>Acoustic</td><td>BOOM BOX STRING AIR</td><td>Strummed, Fingerpicked, Bright Pop, Natural</td></tr>
+          <tr><td>Bass clean</td><td>SUB MUD GROWL CLICK</td><td>Round, Pick, Motown, Modern</td></tr>
+          <tr><td>Bass drive</td><td>SUB MUD GROWL FIZZ</td><td>Rock, Growl, Tight, Vintage</td></tr>
+          <tr><td>Bass distortion</td><td>SUB MUD GROWL FIZZ</td><td>Metal, Fuzz, Tight, Dirty</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="knob"><h3>ON A TRACK OR A GROUP</h3>
+          <p>Use it on each guitar or bass track, or once on a group of guitars
+          recorded the same way, so a double-tracked part goes through the same
+          instance. On a guitar group use <i>either</i> this or Mixalot: Bus (GUITAR),
+          not both, or the EQ and compression are doubled.</p></div>
+        <div class="knob" style="--sec:var(--s-in)"><h3>SET LEVEL</h3>
+          <p>A guitar has no hits to find, so SET LEVEL measures the part as played
+          and sets IN so it peaks near &minus;12 dBFS, with the gate between the quiet
+          playing and the floor between parts. All eight kinds land within 1.6 dB.</p></div>
+        <div class="knob" style="--sec:var(--blue)"><h3 class="blue">SHARE &middot; RIGS</h3>
+          <p>SHARE (off by default) makes every track on the same sound hold the same
+          tone: move a knob on one and all follow, while each keeps its own IN, OUT
+          and gate, so two takes of a double land on the same tone at the same level.
+          Joining says what it took (&ldquo;took the GAIN sound from 2 tracks&rdquo;).
+          <b>SAVE RIG</b> and <b>LOAD RIG</b> store the lot as a
+          <span class="mono">.guitarrig</span>; five factory rigs.</p></div>
+        <p style="font-size:9.2pt">Every preset is level-matched to its sound&rsquo;s
+        STANDARD within 0.9 dB, so a preset changes the tone, not the loudness.</p>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Mixalot: Guitar</span><span class="n">06</span></div>
+</section>
+
+<!-- ==================================================  7  BUS  ====== -->
+<section class="page">
+  <div class="pad">
+    <p class="kick">Mixalot: Bus</p>
+    <h2 class="display">ONE BUS STRIP, FIVE BUSES</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <figure>
+          <img class="shot" src="../../img/bus.jpg" alt="" />
+          <figcaption><b>The DRUMS bus.</b> The BUS row picks the type; the bands,
+          blocks and presets follow it.</figcaption>
+        </figure>
+        <table style="margin-top:4mm">
+          <tr><th>Bus</th><th>Chain</th><th>Bands</th></tr>
+          <tr><td>Drums</td><td>filters &middot; EQ &middot; glue &middot; transient &middot; saturation</td><td>LOW BOX PUNCH AIR</td></tr>
+          <tr><td>Bass</td><td>filters &middot; EQ &middot; compressor &middot; saturation above 200 Hz</td><td>WEIGHT MUD GROWL STRING</td></tr>
+          <tr><td>Guitar</td><td>filters &middot; EQ &middot; compressor</td><td>BODY MUD BITE FIZZ</td></tr>
+          <tr><td>Synth</td><td>filters &middot; EQ &middot; light compressor</td><td>LOW MUD PRESENCE AIR</td></tr>
+          <tr><td>Vocal</td><td>filters &middot; EQ &middot; compressor &middot; de-esser</td><td>MUD BOX PRESENCE AIR</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="knob" style="--sec:var(--s-eq)"><h3>EQ &middot; EQ AMOUNT</h3>
+          <p>Four bands &plusmn;18 dB, ranged per bus. <b>EQ AMOUNT</b> (0&ndash;150 %)
+          scales every bell and shelf together: a 6 dB cut becomes 3 dB at 50 %.</p></div>
+        <div class="knob" style="--sec:var(--s-comp)"><h3>COMPRESSOR</h3>
+          <p>Feed-forward with a soft knee, key HPF (so the bass does not pump the
+          bus), auto release, parallel MIX and makeup. On DRUMS a glue character.</p></div>
+        <div class="knob" style="--sec:var(--amber)"><h3>SATURATION &middot; TRANSIENT</h3>
+          <p>DRIVE and CHARACTER, level-matched across the knob so it changes tone,
+          not loudness. NORMAL runs it 8&times; oversampled, HIGH 16&times;: aliasing
+          below &minus;115 dB at HIGH, even at 17 kHz with 24 dB of drive.</p></div>
+        <div class="knob" style="--sec:var(--violet)"><h3>DE-ESSER (VOCAL)</h3>
+          <p>A dynamic high shelf that only ever cuts, with no latency. It listens
+          for the &ldquo;s&rdquo; above FREQUENCY relative to the whole voice, so a
+          loud vowel does not trigger it; the vowel after an &ldquo;s&rdquo; is left
+          within &plusmn;0.00 dB.</p></div>
+        <p style="font-size:9.2pt">Five presets per bus: DRUMS Standard, Rock Glue,
+        Metal Punch, Pop Clean, Parallel Smash; BASS Standard, Rock Pick, Fingers
+        Round, Metal Grind, Synth Bass; GUITAR Standard, High Gain, Clean, Lead, Fuzz;
+        SYNTH Standard, Pad Bed, Lead Arp, Full Range, Bright Pop; VOCAL Standard,
+        Pop Up Front, Rock, Natural, Airy Ballad.</p>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Mixalot: Bus</span><span class="n">07</span></div>
+</section>
+
+<!-- ==================================================  8  BUS LISTEN  ====== -->
+<section class="page">
+  <div class="pad">
+    <p class="kick">Mixalot: Bus &middot; listen and locks</p>
+    <h2 class="display">THE BUS SETS ITSELF</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div>
+        <div class="knob" style="--sec:var(--s-in)"><h3>LISTEN</h3>
+          <p>Press it while the song plays. The bus brings its input to a reference
+          loudness, so the preset&rsquo;s thresholds mean what they were written for,
+          then sets the compressor&rsquo;s threshold so it works by the preset&rsquo;s
+          amount (its target gain reduction) and the makeup to match. On a VOCAL bus
+          it also finds the esses and sets the de-esser&rsquo;s threshold so the
+          typical &ldquo;s&rdquo; is cut by the preset&rsquo;s amount; a take with no
+          esses leaves it alone.</p></div>
+        <div class="knob" style="--sec:var(--s-out)"><h3>KEEP BUS LEVEL</h3>
+          <p>OUT gives back what IN took, so the bus stays where your faders put it.
+          Every preset&rsquo;s OUT is measured so a bus after LISTEN is about as loud
+          as the bare bus.</p></div>
+        <div class="knob" style="--sec:var(--violet)"><h3 class="violet">LOCKS</h3>
+          <p>A padlock on each part LISTEN can touch (INPUT, EQ, COMPRESSOR,
+          TRANSIENT, SATURATION, DE-ESSER, OUT) and one for the whole plug-in. A
+          locked part is left exactly as it is by LISTEN and by the master&rsquo;s
+          LISTEN ALL, and travels in the mix file. A locked compressor does not lock
+          INPUT: the input still comes to its reference, so the compressor keeps
+          working as it did when you set it.</p></div>
+      </div>
+      <div class="c-50">
+        <figure>
+          <img class="shot" src="../../img/bus-vocal.jpg" alt="" />
+          <figcaption><b>The VOCAL bus</b> with its de-esser.</figcaption>
+        </figure>
+        <div class="box" style="margin-top:4mm">
+          <h4>MEASURED</h4>
+          <p>The same material recorded 37 dB apart lands at the same bus loudness.
+          The bass saturation stays within 0.17 LU across its drive, the compressor
+          on bass cannot pump at the note (its detector holds over the period), and
+          one bus costs 2.6 % of a core at NORMAL, 4.5 % at HIGH.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Mixalot: Bus</span><span class="n">08</span></div>
+</section>
+
+<!-- ==================================================  9  MASTER  ====== -->
+<section class="page">
+  <div class="pad">
+    <p class="kick">Mixalot: Master</p>
+    <h2 class="display">LISTEN ALL AND THE BALANCE</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <figure>
+          <img class="shot" src="../../img/master.jpg" alt="" />
+          <figcaption><b>The master</b> with four buses in the session, each with its
+          type, track name and live loudness.</figcaption>
+        </figure>
+        <table style="margin-top:4mm">
+          <tr><th>Balance</th><th>Drums</th><th>Bass</th><th>Guitar</th><th>Synth</th><th>Vocal</th></tr>
+          <tr><td>Rock</td><td class="num">0</td><td class="num">&minus;2</td><td class="num">&minus;1</td><td class="num">&minus;4</td><td class="num">+1</td></tr>
+          <tr><td>Pop</td><td class="num">0</td><td class="num">&minus;1.5</td><td class="num">&minus;3</td><td class="num">&minus;2</td><td class="num">+2.5</td></tr>
+          <tr><td>Metal</td><td class="num">0</td><td class="num">&minus;2.5</td><td class="num">0</td><td class="num">&minus;5</td><td class="num">0</td></tr>
+          <tr><td>Electronic</td><td class="num">0</td><td class="num">0</td><td class="num">&minus;4</td><td class="num">&minus;1</td><td class="num">+1</td></tr>
+          <tr><td>Singer</td><td class="num">&minus;3</td><td class="num">&minus;3</td><td class="num">0</td><td class="num">&minus;4</td><td class="num">+3</td></tr>
+        </table>
+        <p style="font-size:8.6pt; color:var(--dim); margin-top:2mm">Loudness of each bus relative to the others, in LU (BS.1770).</p>
+      </div>
+      <div>
+        <div class="knob" style="--sec:var(--blue)"><h3 class="blue">LISTEN ALL</h3>
+          <p>Press it while the song plays. Every bus in the session listens to the
+          same passage (6&ndash;10 s, PASSAGE sets it) at the same time and sets
+          itself; then the master measures each bus&rsquo;s loudness over that passage
+          and moves each bus&rsquo;s OUT to land the balance. The level of the whole mix
+          is left to the limiter&rsquo;s GAIN, so the balance moves the buses as little
+          as it can.</p></div>
+        <div class="knob" style="--sec:var(--blue)"><h3 class="blue">THE REPORT &middot; UNDO LISTEN ALL</h3>
+          <p>A line per bus: what it set, how far its OUT moved, or why it was left
+          alone (locked, absent, or heard for under 1.5 s &mdash; a loudness over one
+          shout is not a level). <b>UNDO LISTEN ALL</b> puts every bus back in one step, and only
+          to the same bus it came from.</p></div>
+        <div class="box blue-box">
+          <h4>MEASURED</h4>
+          <p>Four real buses through the master: after LISTEN ALL all four sat within
+          0.08 LU of the ROCK balance.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Mixalot: Master</span><span class="n">09</span></div>
+</section>
+
+<!-- ==================================================  10  MASTER: FILES, CHAIN, CLEAN  ====== -->
+<section class="page">
+  <div class="pad">
+    <p class="kick">Mixalot: Master &middot; mix files, chain, export clean</p>
+    <h2 class="display">THE SAME SOUND IN THE NEXT SONG</h2>
+    <hr class="rule" />
+    <div class="grid3">
+      <div>
+        <div class="knob"><h3>MIX FILE</h3>
+          <p><b>SAVE MIX</b> stores every bus&rsquo;s settings, locks and preset, and the
+          master&rsquo;s own, in one <span class="mono">.mixalot</span> file.
+          <b>LOAD MIX</b> sends each part to its bus, matched by track name, then by bus
+          type, and says what found no bus.</p></div>
+        <div class="knob" style="--sec:var(--blue)"><h3 class="blue">MASTER MODE</h3>
+          <p>The master can show any bus&rsquo;s own panel and edit it from the master
+          track. The bus takes the edit into its own settings, so removing the master
+          changes nothing.</p></div>
+      </div>
+      <div>
+        <div class="knob" style="--sec:var(--s-eq)"><h3>THE CHAIN</h3>
+          <p>IN &rarr; HIGH-PASS &rarr; four-band EQ &rarr; GLUE compressor &rarr; OUT
+          &rarr; LIMITER. Everything starts off, bit for bit.</p></div>
+        <div class="knob" style="--sec:var(--amber)"><h3>TRUE-PEAK LIMITER</h3>
+          <p>CEILING &minus;6 to 0 dBTP, GAIN 0 to +12 dB, RELEASE 20&ndash;1000 ms.
+          It reads the peaks between the samples (4&times; reconstruction) and has the
+          gain down before the peak arrives, so peaks land on the ceiling, +0.000 dB;
+          a bass note cannot make it flutter. 3.2 ms look-ahead at 48 kHz, reported to
+          the host and unchanged on or off.</p></div>
+      </div>
+      <div>
+        <div class="knob" style="--sec:var(--violet)"><h3 class="violet">EXPORT CLEAN</h3>
+          <p>For handing stems to a mix or mastering engineer. One switch on the master
+          and every Mixalot in the session turns into a plain gain: EQ, gates,
+          compressors, transients, saturation, de-esser and the master chain go out,
+          and each track and bus keeps its loudness (a measured trim), so the stems
+          keep the mix&rsquo;s balance. Violet lamps on every panel while it is on;
+          switch it off when the export is done.</p></div>
+        <div class="box violet-box">
+          <h4>BEFORE AN EXPORT</h4>
+          <p>Switch CLEAN on before the render starts. LISTEN ALL is refused while it
+          is on.</p>
+        </div>
+      </div>
+    </div>
+    <figure style="margin-top:3mm">
+      <img class="shot" src="../../img/master-chain.jpg" alt="" style="max-height:62mm" />
+      <figcaption><b>The master&rsquo;s chain and limiter.</b></figcaption>
+    </figure>
+  </div>
+  <div class="folio"><span>Mixalot: Master</span><span class="n">10</span></div>
+</section>
+
+<!-- ==================================================  11  SPECIFICATIONS  ====== -->
+<section class="page">
+  <div class="pad">
+    <p class="kick">Specifications</p>
+    <h2 class="display">THE NUMBERS</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <table>
+          <tr><td>Format</td><td>Windows VST3 (64-bit), four plug-ins, each also a standalone application</td></tr>
+          <tr><td>Plug-ins</td><td>Mixalot: Drum, Mixalot: Guitar, Mixalot: Bus, Mixalot: Master</td></tr>
+          <tr><td>Latency</td><td>None on Drum, Guitar and Bus; the master&rsquo;s limiter 3.2 ms at 48 kHz</td></tr>
+          <tr><td>Drum</td><td>11 drums, 5&ndash;7 presets each, 7 factory kits</td></tr>
+          <tr><td>Guitar</td><td>8 sounds, 5 presets each, 5 factory rigs</td></tr>
+          <tr><td>Bus</td><td>5 bus types, 5 presets each; saturation 8&times; / 16&times; oversampled</td></tr>
+          <tr><td>Master</td><td>5 balances; LISTEN ALL and its undo, mix files, MASTER mode, chain, true-peak limiter, EXPORT CLEAN</td></tr>
+          <tr><td>Files</td><td><span class="mono">Documents\Brokild patches\Mixalot Drum</span> (and Guitar, Bus, Master)</td></tr>
+          <tr><td>Hosts</td><td>The plug-ins talk inside one host process (Ableton Live); sandboxing hosts keep them apart</td></tr>
+          <tr><td>Build</td><td>261218.1</td></tr>
+          <tr><td>Licence</td><td>AGPLv3 &mdash; source at github.com/peterboggild/BrokildApps</td></tr>
+          <tr><td>Price</td><td>Free. No account, no registration, no telemetry.</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="box">
+          <h4>MEASURED</h4>
+          <p>Neutral settings pass the input through unchanged, bit for bit, on every
+          plug-in.</p>
+          <p>The EQ follows its analog curve to within 0.83 dB on typical bands at
+          44.1 kHz, 0.25 dB at 96 kHz.</p>
+          <p>The limiter holds the ceiling to +0.000 dB on inter-sample peaks where
+          sample-peak detection lets 3 dB through.</p>
+          <p>Each plug-in has its own engine bench, a test in a real plug-in host with
+          several instances talking to each other, and a panel test; all clear for
+          this build.</p>
+        </div>
+        <p style="margin-top:5mm; font-size:9.4pt">From the curved mind of Professor
+        Brokild, programmed with VScode, ChatGPT and Claude. Use it at your own
+        peril; it may make your mixes huge, and it may crash your DAW. Cheers,
+        Peter B&oslash;ggild, December 2026.</p>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Specifications</span><span class="n">11</span></div>
+</section>
+
+</body>
+</html>

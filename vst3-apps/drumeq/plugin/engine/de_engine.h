@@ -9,6 +9,7 @@
 //   EQ          four bands, each a magnitude-matched second-order section
 //   COMPRESSOR  feed-forward, soft knee, key high-pass, program-dependent
 //               release, parallel MIX
+//   TRANSIENT   ATTACK and SUSTAIN, each +-100 %, level-independent
 //   OUTPUT trim
 //
 // Every switch (polarity, a slope, a band's shape, EQ in, gate, compressor)
@@ -42,6 +43,14 @@ namespace de
         float meterOut() const    { return mOut.load(); }
         float meterGrDb() const   { return mGr.load(); }       // <= 0
         float meterGateDb() const { return mGate.load(); }     // <= 0, 0 = open
+
+        //  ---- EXPORT CLEAN's level: while the track plays processed, how loud it
+        //  is against what it would be clean (INPUT, POLARITY, OUTPUT only), both
+        //  K-weighted (BS.1770), gated at -70 dB, averaged over ~20 s. Held while
+        //  holdTrim (clean, or an offline render): the level it had stays.
+        void holdTrim (bool h) { trimHold.store (h, std::memory_order_relaxed); }
+        float cleanTrimDb() const { return cTrim.load (std::memory_order_relaxed); }
+        bool  cleanTrimKnown() const { return cTrimKnown.load (std::memory_order_relaxed); }
 
         //  ---- the panel's spectrum taps: mono, before and after ------------
         static constexpr int kRing = 8192;
@@ -137,8 +146,32 @@ namespace de
         //  compressor
         double cY = 0.0, cSlow = 0.0;
 
+        //  TRANSIENT: a sliding maximum of |x| over 20 ms (ripple-free down to
+        //  25 Hz, so a kick's fundamental does not modulate the gain), then two
+        //  pairs of envelopes on it. ATTACK compares a fast and a slow RISE,
+        //  SUSTAIN a slow and a fast FALL - ratios, so the shaping follows the
+        //  shape of the hit and not its level
+        Smooth sTa, sTs;
+        double tranW = 0.0, tranT = 0.0;
+        std::vector<double> tqV;
+        std::vector<long long> tqI;
+        int tqHead = 0, tqSize = 0, tqWin = 960;
+        long long tN = 0;
+        double tFA = 0, tSA = 0, tFS = 0, tSS = 0;
+        double aTFA = 0, aTSA = 0, aTFS = 0, aTSS = 0;
+        void tranReset();
+        double tranGainDb (double rect, double ta, double ts);
+
         //  meters
         std::atomic<float> mIn { 0 }, mOut { 0 }, mGr { 0 }, mGate { 0 };
+
+        //  EXPORT CLEAN's level
+        Coefs kShelf, kHp;
+        struct KW { Biquad s, h; } kwOut[kMaxCh], kwCln[kMaxCh];
+        double kBlkO = 0, kBlkC = 0, kEo = 0, kEc = 0, kAvg = 0.995;
+        int kBlkN = 0, kBlkLen = 4800;
+        std::atomic<bool> trimHold { false }, cTrimKnown { false };
+        std::atomic<float> cTrim { 0.0f };
 
         //  spectrum rings
         std::vector<float> pre, post;

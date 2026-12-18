@@ -10,8 +10,7 @@ namespace de
         using P = Params;
         const PSpec kSpecs[kNumParams] =
         {
-            { "source", "Source",         K_CHOICE, 0, 10, 0, 0, "",
-              "KICK IN|KICK OUT|SNARE TOP|SNARE BOTTOM|TOM 1|TOM 2|TOM 3|HI-HAT|RIDE|ROOM|OVERHEADS", &P::source, false },
+            { "source", "Source",         K_CHOICE, 0, DE_NUM_SOURCES - 1, 0, 0, "", DE_SOURCE_CHOICES, &P::source, false },
 
             { "in",     "Input",          K_FLOAT, -24, 36, 0, 0, "dB", "", &P::in, true },     // up to +36: quiet drum mics
             { "pol",    "Polarity",       K_BOOL,  0, 1, 0, 0, "", "", &P::pol, true },
@@ -58,6 +57,10 @@ namespace de
             { "cauto",  "Comp auto release", K_BOOL, 0, 1, 1, 0, "", "", &P::cauto, true },
 
             { "out",    "Output",         K_FLOAT, -36, 24, 0, 0, "dB", "", &P::out, true },    // down to -36: KEEP LEVEL can give back what IN added
+
+            { "tran",   "Transient",      K_BOOL,  0, 1, 0, 0, "", "", &P::tran, true },
+            { "tatk",   "Transient attack",  K_FLOAT, -1, 1, 0, 0, "%", "", &P::tatk, true },
+            { "tsus",   "Transient sustain", K_FLOAT, -1, 1, 0, 0, "%", "", &P::tsus, true },
         };
     }
 
@@ -94,10 +97,28 @@ namespace de
             if (kSpecs[i].member != &Params::source) out[k++] = p.*(kSpecs[i].member);
     }
 
-    void fromKitValues (Params& p, const float* in)
+    Params cleanParams (Params p)
+    {
+        p.gate = 0; p.hpfs = 0; p.lpfs = 0; p.eq = 0; p.comp = 0; p.tran = 0;
+        return p;
+    }
+
+    void fromKitValuesMasked (Params& p, const float* in, int n, unsigned long long mask)
     {
         int k = 0;
-        for (int i = 0; i < kNumParams; ++i)
+        for (int i = 0; i < kNumParams && k < n; ++i)
+            if (kSpecs[i].member != &Params::source)
+            {
+                const auto& s = kSpecs[i];
+                if (k < 64 && ((mask >> k) & 1ull) != 0) p.*(s.member) = std::min (s.hi, std::max (s.lo, in[k]));
+                ++k;
+            }
+    }
+
+    void fromKitValues (Params& p, const float* in, int n)
+    {
+        int k = 0;
+        for (int i = 0; i < kNumParams && k < n; ++i)
             if (kSpecs[i].member != &Params::source)
             {
                 const auto& s = kSpecs[i];

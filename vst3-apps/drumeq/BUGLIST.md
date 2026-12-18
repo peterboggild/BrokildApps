@@ -75,7 +75,7 @@ Use the median stroke, not the loudest, so one rimshot does not set it. Report i
 IN +18.5 dB, gate above bleed"). Gate: dehost plays the same strokes at -40 and at -6 dBFS and must land the same
 post-trim level and the same compressor reduction on the hits.
 
-## 3. LISTEN ALL: set up the whole kit in one go (Peter, 2026-11-20) - awaiting go
+## 3. LISTEN ALL: set up the whole kit in one go (Peter, 2026-11-20) - LISTEN ALL + UNDO ALL BUILT 261121.3 (see DRUMEQ-DESIGN.md); steps 2-4 (ring, balance, polarity) awaiting go
 
 Peter: "can it run listen on all tracks at the same time, or one by one? I.e. set levels and EQ for the whole kit in
 one go? Autosetup gain and EQ?"
@@ -107,3 +107,66 @@ Recommendation: 1 + LISTEN ALL first, then 4 (polarity, cheap and clearly right 
 **Rule (Peter, 2026-11-21): the SOURCE is always the user's choice.** "I would like to manually set source type; I don't
 want the VST3 to decide this." Nothing in DrumEQ changes a track's SOURCE today (checked: only that track's own source
 row does). LISTEN ALL, FIND and any auto EQ work INSIDE the drum the user chose - they never guess what is on the track.
+
+## 4. Meter readouts print many decimals and get cut off (found 2026-11-21 building the Bus Strip panel) - awaiting go
+
+`juce::String (x, 0)` does NOT mean "no decimals" - in JUCE, 0 means "as many decimals as needed", so the IN and OUT
+readouts under the meters can print `-24.2562` and get cut off by their box. Same call on the GATE readout and on the
+gate threshold in FIND's status line ("Gate -37.4182 dB"). Places: `plugin/src/PluginEditor.cpp` lines 561, 562, 564
+(meters) and 688 (FIND report). Fix: `juce::String (juce::roundToInt (x))` for whole dB, as the Bus Strip panel does.
+deshot should then check each readout's text fits its box. A one-line fix per place; needs a rebuild + re-install.
+
+## 5. Harder compression for modern "snap", transient control (Peter, 2026-11-21) - A + TRANSIENT BUILT 261121.2 (see DRUMEQ-DESIGN.md); CLIP and C awaiting go
+
+Peter: "some preset options with more hard compression overall, i.e. the snap that modern snares make in metal, pop and
+other genres ... Transient control might be helpful as well. What can be done within the framework, and which will
+require additional features of substantial character?"
+
+What the compressor already is (checked in `de_engine.cpp`): peak detector, ballistics on the GAIN, ratio to 20:1,
+attack 0.05-100 ms, makeup to +24 dB, parallel MIX, key HPF, gate BEFORE the compressor. Every setting below fits it.
+
+**The point to get right:** lowering the threshold and adding makeup does NOT make snap by itself. With a fast attack
+it flattens the hit and pulls up the ring, the body and the bleed (a "fat"/"crushed" sound). Snap comes from the
+ATTACK WINDOW: the first 5-25 ms of the hit pass untouched, then the gain comes down hard on the body, a fast release
+lets it recover before the next hit, and the makeup lifts the whole - so the crack stands out from what follows it.
+
+**A - presets only (no new code; appended at the END of each drum's list so no saved index moves):**
+- Snare top SNAP: `cthr=-30 crat=8 catk=12 crel=50 cknee=3 cmake=10 csc=150 b1f=200 b1g=3 b2f=500 b2g=-4 b3f=5000 b3g=4`
+  (about 10-12 dB of reduction on the hits; KEY HPF keeps kick bleed out of the detector).
+- Snare top SMASH (parallel): `cthr=-40 crat=20 catk=0.5 crel=60 cknee=0 cmake=18 cmix=0.35` - the dry hit keeps the
+  crack, the smashed copy lifts body and room under it.
+- Kick in PUNCH: `cthr=-28 crat=8 catk=15 crel=60 cmake=8 csc=30`.
+- Toms SNAP: `cthr=-28 crat=6 catk=15 crel=90 cmake=7` with the gate on (makeup lifts bleed otherwise).
+- To verify by measurement before shipping: crest factor and reduction on the hits per preset on the reference kits,
+  and the presets' OUT set so the hit lands where STANDARD lands (no "better because louder").
+
+**B - modest new blocks, within the framework (appended params, zero latency, bench checks):**
+- TRANSIENT: ATTACK and SUSTAIN (each +-), the classic difference of a fast and a slow envelope, so it acts on the
+  shape of the hit whatever its level - no threshold to chase. The direct "make it pop" knob; also SUSTAIN minus is
+  the quickest way to kill ring.
+- CLIP: a soft clipper last in the chain, oversampled (the Battlestar/limiter code exists). Much of a modern metal
+  snare's loudness is clipping, not compression; it shaves the top 2-4 dB of the crack so the drum can sit louder.
+
+**C - substantial (new character, not a preset):**
+- Sample reinforcement: trigger a Kickstart / Snare Tactics hit on each detected drum hit and blend it in. The engines
+  exist (Beetmachine hosts them), but hit detection, timing alignment and the blend are real work.
+- Kit-level parallel SMASH: one compressed copy of the whole kit under the dry kit - belongs on Mixalot: Bus (DRUMS),
+  not in one drum's track.
+- Dynamic EQ / ring control: cut the ring only in the decay, leave the hit untouched - per-band envelopes.
+
+## 6. The BUS sets up its tracks, not a sibling track (Peter's question, 2026-12-01) - awaiting go
+
+Today any linked DrumEQ (and Mixalot: Guitar with SHARE) can be the MASTER: it edits its siblings, and LISTEN ALL
+runs from it. Peter asked whether it would be more consistent if the bus did that. Answer given: yes - it matches
+the hierarchy the suite is built on (tracks into a group into the master; each layer sets up the layer below, the
+way Mixalot: Master already sets up the buses).
+
+What it would mean:
+- Mixalot: Bus (DRUMS) joins the kit block as its master: a KIT page on the bus lists the drum tracks with their
+  SOURCE (still the user's choice), runs LISTEN ALL over them, then listens to itself (it hears their result, so the
+  tracks go first), and carries the kit edits (MASTER mode moves from the track to the bus). GUITAR the same for the rig.
+- Mixalot: Master's LISTEN ALL then walks the whole tree: tracks, buses, master balance, one undo.
+- Open: keep the track-side MASTER as a fallback when a session has no bus plug-in on the drum group (recommended,
+  so nothing breaks in existing projects), or drop it.
+- Mix Audition is built this way from the start (all instances run in one engine there), so it can serve as the
+  test of the idea before the VST3s change.

@@ -10,6 +10,17 @@
 #include "../src/PluginProcessor.h"
 #include "../src/PluginEditor.h"
 #include "MachineArt.h"
+#include "../../../shared/MixalotNames.h"
+#include "../../../shared/MixalotTitle.h"
+
+#if DE_FAMILY == 1
+//  the guitar build: the drum harness's roles, played by the guitar sounds
+namespace de
+{
+    constexpr int S_KICK_IN = G_GAIN, S_SNARE_TOP = G_CRUNCH, S_TOM3 = G_FUZZ, S_HAT = G_CLEAN, S_OH = G_ACOUSTIC,
+                  S_ROOM = G_BASS_CLEAN;
+}
+#endif
 
 static int failures = 0, checks = 0;
 #define CHECK(cond, ...) do { ++checks; if (!(cond)) { ++failures; \
@@ -28,6 +39,9 @@ namespace
 
 int main (int argc, char** argv)
 {
+    //  a private kit: never load a kit onto a DAW's drum tracks
+    drumkit::blockName() = L"Local\\BrokildDrumEQKitTestShot" + std::to_wstring (GetCurrentProcessId());
+    mixlink::blockName() = L"Local\\BrokildMixalotTestShot" + std::to_wstring (GetCurrentProcessId());
     const juce::ScopedJuceInitialiser_GUI gui;
     const juce::File dir = argc > 1 ? juce::File (juce::String (argv[1])) : juce::File::getCurrentWorkingDirectory();
     dir.createDirectory();
@@ -117,7 +131,11 @@ int main (int argc, char** argv)
 
     // ---- one picture per drum, each with a curve on it ------------------------------
     const int shots[][2] = { { de::S_KICK_IN, 2 }, { de::S_SNARE_TOP, 2 }, { de::S_TOM3, 1 }, { de::S_HAT, 2 }, { de::S_OH, 1 }, { de::S_ROOM, 1 } };
+   #if DE_FAMILY == 1
+    const char* names[] = { "gain", "crunch", "fuzz", "clean", "acoustic", "bass-clean" };
+   #else
     const char* names[] = { "kick-in", "snare-top", "tom3", "hihat", "overheads", "room" };
+   #endif
     for (int i = 0; i < 6; ++i)
     {
         proc.selectSource (shots[i][0]);
@@ -153,12 +171,31 @@ int main (int argc, char** argv)
 
     shoot (*ed, dir.getChildFile ("panel-2x.png"), 2.0f);
 
+    // ---- the title at the top left fits its space, short of the source row ----------------
+    {
+       #if MIXALOT_BRAND
+        const auto& t = de->titleDrawn();
+        std::printf ("  title '%s': prefix %.0f px at %.0f pt + word %.0f px at %.0f pt = %.0f of %d px\n", MX_DRUM_TITLE,
+                     t.prefixW, t.smallSize, t.wordW, t.bigSize, t.total(), DrumEQEditor::kTitleW);
+        CHECK (t.total() > 0.0f && t.total() <= (float) DrumEQEditor::kTitleW, "the title is %.0f px for %d", t.total(), DrumEQEditor::kTitleW);
+        CHECK (t.bigSize >= 24.0f, "the title word shrank to %.0f pt", t.bigSize);
+       #else
+        //  the first-name title, as drawn since the start: in its 170 px box
+        const float tw = juce::GlyphArrangement::getStringWidth (machineart::stencil (32.0f), MX_DRUM_TITLE);
+        std::printf ("  title '%s': %.0f px of 170\n", MX_DRUM_TITLE, tw);
+        CHECK (tw <= 170.0f, "the title is %.0f px for 170", tw);
+       #endif
+        CHECK (18 + DrumEQEditor::kTitleW + 8 <= de->sourceButton (0).getX(), "the title space runs into the source row (x %d)",
+               de->sourceButton (0).getX());
+    }
+
     // ---- MASTER: a second track on the snare, this panel made master, editing the snare --
     {
         DrumEQProcessor snare;
         snare.setPlayConfigDetails (1, 1, 48000.0, 256);
         snare.prepareToPlay (48000.0, 256);
         snare.selectSource (de::S_SNARE_TOP);
+        snare.setLinked (true);      // (the guitar build: SHARE is off by default; the master edits SHARE tracks)
         {
             juce::AudioBuffer<float> b (1, 256);
             juce::MidiBuffer m;
@@ -204,6 +241,47 @@ int main (int argc, char** argv)
                 if (l->isVisible() && tw > (float) l->getWidth() - 2.0f) { ++cutM; std::printf ("  label cut: '%s' (%.0f in %d)\n", l->getText().toRawUTF8(), tw, l->getWidth()); }
             }
         CHECK (cutM == 0, "a label is cut off in master mode");
+
+        //  LISTEN ALL's table on the display: Peter's session (four ROOM mics, the kick rooms recorded apart)
+        {
+            using R = DrumEQProcessor::AllRow;
+            std::vector<R> rows;
+            auto row = [&] (int s, const char* t, int st, float hz, float din, float g, int hits, bool own = false)
+            { R r; r.src = s; r.track = t; r.state = st; r.hz = hz; r.inDelta = din; r.gthr = g; r.hits = hits; r.own = own; rows.push_back (r); };
+           #if DE_FAMILY == 1
+            row (de::G_GAIN, "Rhythm L", 2, 0, 9.1f, -44, 16, true);
+            row (de::G_GAIN, "Rhythm R", 2, 0, 11.4f, -45, 16);
+            row (de::G_GAIN, "Rhythm L dbl (long name)", 2, 0, 7.9f, -43, 16);
+            row (de::G_CRUNCH, "Crunch", 3, 0, 0, 0, 0);
+            row (de::G_CLEAN, "Clean arp", 2, 0, 14.2f, -52, 22);
+            row (de::G_FUZZ, "Fuzz lead", 4, 0, 0, 0, 0);
+            row (de::G_ACOUSTIC, "Acoustic", 2, 0, 18.6f, -55, 31);
+            row (de::G_BASS_DRIVE, "Bass DI", 2, 0, 6.3f, -50, 24);
+            row (de::G_BASS_DIST, "Bass amp", 2, 0, 2.1f, -47, 24);
+           #else
+            row (de::S_KICK_IN, "Kick In", 2, 52.4f, 6.1f, -31, 24, true);
+            row (de::S_KICK_OUT, "Kick Out", 2, 51.9f, 9.8f, -34, 24);
+            row (de::S_SNARE_TOP, "Snare Top (long name here)", 2, 196.2f, 14.2f, -29, 31);
+            row (de::S_SNARE_BOT, "Snare Bottom", 3, 0, 0, 0, 0);
+            row (de::S_TOM1, "Tom 1", 2, 147.1f, 18.4f, -38, 4);
+            row (de::S_TOM2, "Tom 2", 4, 0, 0, 0, 0);
+            row (de::S_TOM3, "Floor Tom", 2, 82.2f, 16.9f, -36, 6);
+            row (de::S_HAT, "Hi-hat", 5, 0, 0, 0, 0);
+            row (de::S_RIDE, "Ride", 2, 0, 11.5f, -40, 12);
+            row (de::S_ROOM, "Kick Room L", 2, 0, 22.6f, -31, 24);
+            row (de::S_ROOM, "Kick Room R", 2, 0, 14.7f, -31, 24);
+            row (de::S_ROOM, "Room L", 2, 0, 8.7f, -30, 30);
+            row (de::S_ROOM, "Room R", 2, 0, -0.9f, -30, 30);
+            row (de::S_OH, "OH L", 2, 0, 3.2f, -42, 41);
+            row (de::S_OH, "OH R", 2, 0, 2.8f, -42, 41);
+           #endif
+            proc.setListenAllForTests (rows, {});
+            de->refreshNow();
+            CHECK (de->showsAllReport(), "LISTEN ALL's table is not shown");
+            shoot (*ed, dir.getChildFile ("panel-listen-all.png"));
+            std::printf ("  LISTEN ALL's table, 15 tracks: %d texts cut\n", de->allReportCut());
+            CHECK (de->allReportCut() == 0, "%d texts in LISTEN ALL's table are cut", de->allReportCut());
+        }
 
         de->clickSource (de::S_KICK_IN);      // HOME
         de->refreshNow();

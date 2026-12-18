@@ -212,6 +212,52 @@ namespace de
         return r;
     }
 
+    LevelResult measurePartLevels (const float* x, int n, double fs, double keyLo, double keyHi)
+    {
+        LevelResult r;
+        const int bl = std::max (16, (int) (kPartBlockS * fs));
+        const int nb = n / bl;
+        if (nb < 4) return r;
+
+        //  the gate's detector, exactly as the engine runs it
+        const Coefs hp = design (F_HP, keyLo, fs, 0, 0.70710678118654752);
+        const Coefs lp = design (F_LP, keyHi, fs, 0, 0.70710678118654752);
+        Biquad bh, bl2;
+        const double aEnv = std::exp (-1.0 / (0.010 * fs));
+        double e = 0.0;
+        std::vector<double> pk ((size_t) nb, 0.0), key ((size_t) nb, 0.0), keyLo2 ((size_t) nb, 1e9);
+        for (int b = 0; b < nb; ++b)
+            for (int i = b * bl; i < (b + 1) * bl; ++i)
+            {
+                pk[(size_t) b] = std::max (pk[(size_t) b], (double) std::fabs (x[i]));
+                e = std::max (std::fabs (bl2.tick (lp, bh.tick (hp, (double) x[i]))), e * aEnv);
+                key[(size_t) b] = std::max (key[(size_t) b], e);
+            }
+        auto db = [] (double v) { return 20.0 * std::log10 (std::max (1e-10, v)); };
+        double pmax = 0.0; for (double v : pk) pmax = std::max (pmax, v);
+        if (pmax <= 1e-6) return r;
+        std::vector<double> playPk, playKey, restKey;
+        for (int b = 0; b < nb; ++b)
+            if (db (pk[(size_t) b]) > db (pmax) - 30.0) { playPk.push_back (pk[(size_t) b]); playKey.push_back (key[(size_t) b]); }
+            else restKey.push_back (key[(size_t) b]);
+        if (playPk.size() < 2) return r;
+        auto pct = [] (std::vector<double> v, double q)
+        {
+            std::sort (v.begin(), v.end());
+            return v[(size_t) std::min ((double) v.size() - 1.0, std::floor (q * (double) (v.size() - 1) + 0.5))];
+        };
+        r.hits = (int) playPk.size();
+        r.peakDb = db (pct (playPk, 0.95));
+        r.keyMinDb = db (pct (playKey, 0.10));
+        //  the floor between the parts, if the take has any: hiss, room, bleed
+        if (restKey.size() >= 4)
+        {
+            const double floorDb = db (pct (restKey, 0.95));
+            if (r.keyMinDb - floorDb > 8.0) { r.spill = (int) restKey.size(); r.spillDb = floorDb; }
+        }
+        return r;
+    }
+
     void spectrumDb (const float* ring, int ringSize, int writePos, int size, std::vector<float>& out)
     {
         std::vector<double> re ((size_t) size), im ((size_t) size, 0.0);

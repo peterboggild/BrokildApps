@@ -43,6 +43,17 @@ namespace de
     };
     LevelResult measureLevels (const float* x, int n, double fs, double keyLo, double keyHi);
 
+    //  THE LEVELS of a PART (Mixalot: Guitar): a guitar or a bass has no hits
+    //  to find - a strum rings into the next, a chug is a wall. The capture is
+    //  cut into 50 ms blocks; the blocks within 30 dB of the loudest are the
+    //  PLAYING. Its level is the 95th percentile of their peaks (a part's top,
+    //  not one stray spike); the gate's view is read the same way at its
+    //  detector: the quiet playing (the 10th percentile there) against the
+    //  floor between the parts (the hiss), when there is a clear gap.
+    //  hits = playing blocks (x 50 ms = seconds played).
+    LevelResult measurePartLevels (const float* x, int n, double fs, double keyLo, double keyHi);
+    constexpr double kPartBlockS = 0.05;
+
     //  magnitude spectrum in dB of the last `size` samples of a ring buffer
     //  (Hann window), `size` a power of two; out gets size/2 bins
     void spectrumDb (const float* ring, int ringSize, int writePos, int size, std::vector<float>& out);

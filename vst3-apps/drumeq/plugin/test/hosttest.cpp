@@ -57,6 +57,10 @@ namespace
 int main()
 {
     std::setvbuf (stdout, nullptr, _IONBF, 0);
+    //  a private kit: never load a kit onto a DAW's drum tracks
+    drumkit::blockName() = L"Local\\BrokildDrumEQKitTestHost" + std::to_wstring (GetCurrentProcessId());
+    //  and a private mix link: a test master must never send EXPORT CLEAN to a DAW
+    mixlink::blockName() = L"Local\\BrokildMixalotTestDrumHost" + std::to_wstring (GetCurrentProcessId());
     juce::ScopedJuceInitialiser_GUI init;
     std::printf ("DRUMEQ host harness\n\n");
 
@@ -107,6 +111,24 @@ int main()
         CHECK (same (a.currentParams(), b.currentParams(), 1e-4f, &w), "state does not round-trip (%s)", w ? w : "?");
         CHECK (b.currentSource() == de::S_TOM2 && b.currentName() == "METAL ATTACK", "restored as %d / %s", b.currentSource(), b.currentName().toRawUTF8());
         std::printf ("  state: TOM 2 / METAL ATTACK saved and restored, and a restore is not taken for a change of drum\n");
+    }
+
+    // -- a preset keeps the track's INPUT and OUTPUT (261121.2) -------------------
+    {
+        DrumEQProcessor p; prep (p, 1);
+        p.setLinked (false);
+        p.selectSource (de::S_SNARE_TOP);
+        //  what FIND DRUM and KEEP TRACK LEVEL leave on a quiet snare
+        if (auto* prm = p.apvts.getParameter ("in"))  prm->setValueNotifyingHost (prm->convertTo0to1 (18.0f));
+        if (auto* prm = p.apvts.getParameter ("out")) prm->setValueNotifyingHost (prm->convertTo0to1 (-18.0f));
+        int snap = -1;
+        for (int i = 0; i < de::numPresets (de::S_SNARE_TOP); ++i) if (std::strcmp (de::preset (de::S_SNARE_TOP, i).name, "SNAP") == 0) snap = i;
+        CHECK (snap > 0, "SNARE TOP has no SNAP preset");
+        p.loadFactoryPreset (snap);
+        const auto q = p.currentParams();
+        CHECK (std::abs (q.in - 18.0f) < 0.05f && std::abs (q.out + 18.0f) < 0.05f, "the preset moved the track's trims: IN %.1f OUT %.1f", q.in, q.out);
+        CHECK (q.tran > 0.5f && std::abs (q.cthr + 30.0f) < 0.05f, "SNAP did not load (TRANSIENT %.0f, THRESH %.1f)", q.tran, q.cthr);
+        std::printf ("  SNARE TOP / SNAP on a track FIND trimmed +18 dB: IN and OUT stay, the sound is the preset's\n");
     }
 
     // -- a new drum on a track loads that drum -----------------------------------
@@ -363,7 +385,15 @@ int main()
                 }
             }
             run (snr, x);
+            //  v3: EVERY linked track on the drum listens; the second snare track
+            //  hears silence here, so it answers "nothing" and keeps its level
+            const float in2Before = snr2.currentParams().in;
+            {
+                juce::AudioBuffer<float> z (1, x.getNumSamples()); z.clear();
+                run (snr2, z);
+            }
             tick();
+            CHECK (std::abs (snr2.currentParams().in - in2Before) < 0.01f, "a snare track that heard nothing moved its IN");
             float sec = 0, hz = 0, din = 0; int hits = 0;
             const int st = kick->remoteFindState (sec, hz, hits, din);
             CHECK (st == 2 && hits >= 5 && std::abs (hz - 190.0f) < 4.0f && din > 20.0f,
@@ -406,6 +436,174 @@ int main()
         back.setStateInformation (mb.getData(), (int) mb.getSize());
         CHECK (std::abs (back.currentParams().b3g - 7.5f) < 0.05f, "the snare's project state does not hold the master's edit");
         std::printf ("  a second master takes the role; removing the master leaves every track with its settings, saved in its own state\n");
+    }
+
+
+    // -- EXPORT CLEAN: the master's switch makes this track a plain gain, as loud as it was ----
+    {
+        mixlink::MasterLink master;
+        CHECK (master.open() && master.beat() && master.isMaster(), "the test master could not take the link");
+        DrumEQProcessor t; prep (t, 1); t.setLinked (false); t.selectSource (de::S_SNARE_TOP);
+        {
+            int snap = -1;
+            for (int i = 0; i < de::numPresets (de::S_SNARE_TOP); ++i) if (std::strcmp (de::preset (de::S_SNARE_TOP, i).name, "SNAP") == 0) snap = i;
+            t.loadFactoryPreset (snap);
+            if (auto* prm = t.apvts.getParameter ("pol")) prm->setValueNotifyingHost (1.0f);       // polarity stays: it is not processing
+        }
+        const auto x = [] { juce::AudioBuffer<float> b (1, (int) (6.4 * kFs)); b.clear(); juce::Random r (4);
+              for (int k = 0; k < 12; ++k) { const int at = (int) ((0.2 + 0.5 * k) * kFs); double ph = 0;
+                  for (int i = 0; i < (int) (0.4 * kFs); ++i) { const double tt = i / kFs; ph += 2.0 * juce::MathConstants<double>::pi * 196.0 / kFs;
+                      b.addSample (0, at + i, (float) (0.25 * (std::exp (-tt / 0.12) * std::sin (ph) + 0.6 * (r.nextFloat() * 2.0f - 1.0f) * std::exp (-tt / 0.004)))); } }
+              return b; } ();
+        //  play it processed for a while: the track learns how loud it is against its clean self
+        juce::AudioBuffer<float> y0;
+        for (int k = 0; k < 4; ++k) { master.beat(); y0 = run (t, x); }
+        CHECK (t.cleanTrimKnown() && ! t.exportClean(), "the level was not measured, or clean before it was asked");
+        auto loud = [] (const juce::AudioBuffer<float>& b)
+        {
+            //  K-weighted would be fairer; the same BS.1770 filters the plug-in uses are in bs_dsp
+            double s = 0; int c = 0;
+            for (int i = b.getNumSamples() / 4; i < b.getNumSamples(); ++i) { s += (double) b.getSample (0, i) * b.getSample (0, i); ++c; }
+            return 10.0 * std::log10 (std::max (1e-30, s / c));
+        };
+        master.setClean (true); master.beat();
+        const auto y1 = run (t, x);
+        CHECK (t.exportClean(), "the track did not take EXPORT CLEAN");
+        const auto cp = t.currentParams();
+        const double g = std::pow (10.0, (cp.in + cp.out + t.cleanTrimDb()) / 20.0) * (cp.pol > 0.5f ? -1.0 : 1.0);
+        double worst = 0, peak = 0;
+        //  (run() processes whole blocks; the tail past the last one is left as it came)
+        for (int i = (int) (0.4 * kFs); i < x.getNumSamples() / kBlock * kBlock; ++i)     // after the 20 ms knob glide
+        {
+            worst = std::max (worst, std::abs ((double) y1.getSample (0, i) - g * x.getSample (0, i)));
+            peak = std::max (peak, std::abs (g * x.getSample (0, i)));
+        }
+        {
+            //  the gain actually applied, from the loudest stretch
+            double sx = 0, sxy = 0;
+            for (int i = x.getNumSamples() / 2; i < x.getNumSamples(); ++i) { sx += (double) x.getSample (0, i) * x.getSample (0, i); sxy += (double) x.getSample (0, i) * y1.getSample (0, i); }
+            std::printf ("    clean gain %+.3f dB applied, %+.3f dB expected (IN %+.2f OUT %+.2f trim %+.2f)\n", 20.0 * std::log10 (std::abs (sxy / sx)), 20.0 * std::log10 (std::abs (g)), cp.in, cp.out, t.cleanTrimDb());
+        }
+        CHECK (worst < 1e-5 * peak, "clean is not a plain gain: off by %.2e of the peak", worst / peak);
+        //  the same loudness (the K-weighted measure the plug-in matches by; this plain RMS shows it too)
+        const double dl = loud (y1) - loud (y0);
+        CHECK (std::abs (dl) < 1.5, "clean is %+.2f dB against processed", dl);
+        //  off again: processed as before
+        master.setClean (false); master.beat();
+        const auto y2 = run (t, x);
+        CHECK (! t.exportClean() && std::abs (loud (y2) - loud (y0)) < 0.05, "back: %.2f against %.2f", loud (y2), loud (y0));
+        //  a master that goes leaves no track clean
+        master.setClean (true); master.beat(); run (t, x);
+        CHECK (t.exportClean(), "clean did not come back");
+        master.close(); run (t, x);
+        CHECK (! t.exportClean(), "the master went and the track stayed clean");
+        std::printf ("  EXPORT CLEAN on a SNARE TOP / SNAP track: a plain gain (%.1e of the peak), trim %+.2f dB, %+.2f dB against processed (RMS); off again, and gone with the master\n",
+                     worst / peak, t.cleanTrimDb(), dl);
+    }
+
+    // -- LISTEN ALL: every linked TRACK at once - four ROOM mics are four levels (261121.3) ------
+    {
+        //  a drum take: six hits, a body at f0 and a stick, scaled
+        auto take = [] (double scale, double f0)
+        {
+            juce::AudioBuffer<float> x (1, (int) (6.6 * kFs));
+            x.clear();
+            juce::Random r (7);
+            for (int k = 0; k < 6; ++k)
+            {
+                const int at = (int) ((0.3 + 1.0 * k) * kFs);
+                double ph = 0;
+                for (int i = 0; i < (int) (0.6 * kFs) && at + i < x.getNumSamples(); ++i)
+                {
+                    const double t = i / kFs;
+                    ph += 2.0 * juce::MathConstants<double>::pi * f0 / kFs;
+                    const double n = i < (int) (0.01 * kFs) ? (r.nextFloat() * 2.0f - 1.0f) * std::exp (-t / 0.002) : 0.0;
+                    x.addSample (0, at + i, (float) (scale * (0.5 * std::exp (-t / 0.12) * (std::sin (ph) + 0.5 * std::sin (2.3 * ph)) + 0.6 * n)));
+                }
+            }
+            return x;
+        };
+        auto kick = std::make_unique<DrumEQProcessor>();
+        DrumEQProcessor snr, tom, rooms[4];
+        std::vector<DrumEQProcessor*> all { kick.get(), &snr, &tom };
+        for (auto& r : rooms) all.push_back (&r);
+        for (auto* p : all) prep (*p, 1);
+        kick->selectSource (de::S_KICK_IN);   kick->setTrackNameForTests ("Kick In");
+        snr.selectSource (de::S_SNARE_TOP);   snr.setTrackNameForTests ("Snare Top");
+        tom.selectSource (de::S_TOM1);        tom.setTrackNameForTests ("Tom 1"); tom.setLinked (false);
+        const char* roomNames[4] = { "Kick Room L", "Kick Room R", "Room L", "Room R" };
+        const double roomScale[4] = { 0.02, 0.05, 0.1, 0.3 };      // recorded at four different levels
+        for (int i = 0; i < 4; ++i) { rooms[i].selectSource (de::S_ROOM); rooms[i].setTrackNameForTests (roomNames[i]); }
+        auto tick = [&] { for (auto* p : all) if (p != nullptr) p->kitTick(); };
+        tick();
+        CHECK (kick->setMaster (true), "the kick could not become the master");
+        CHECK (! snr.startListenAll (false), "a track that is not the master started LISTEN ALL");
+        tick();
+
+        de::Params before[7];
+        for (size_t i = 0; i < all.size(); ++i) before[i] = all[i]->currentParams();
+        CHECK (kick->startListenAll (false) && kick->listenAllActive(), "LISTEN ALL did not start");
+        tick();
+        CHECK (snr.remoteFindActive() && rooms[0].remoteFindActive() && rooms[3].remoteFindActive() && ! tom.remoteFindActive(),
+               "not every linked track is listening (an unlinked one must not)");
+        run (*kick, take (0.2, 55.0));
+        run (snr, take (0.03, 196.0));
+        run (tom, take (0.1, 140.0));
+        for (int i = 0; i < 4; ++i) run (rooms[i], take (roomScale[i], 120.0));
+        tick(); tick();
+        CHECK (! kick->listenAllActive(), "LISTEN ALL did not finish");
+        const auto& rows = kick->listenAllRows();
+        int done = 0, unlinked = 0, roomRows = 0;
+        for (const auto& r : rows)
+        {
+            std::printf ("    %-9s %-12s state %d  %6.1f Hz  IN %+5.1f dB  gate %4.0f dB  %d hits\n", de::source (r.src).chip,
+                         r.track.toRawUTF8(), r.state, r.hz, r.inDelta, r.gthr, r.hits);
+            if (r.state == 2) ++done;
+            if (r.state == 5) ++unlinked;
+            if (r.src == de::S_ROOM) ++roomRows;
+        }
+        CHECK (rows.size() == 7 && done == 6 && unlinked == 1 && roomRows == 4, "%d rows, %d set, %d unlinked, %d room rows",
+               (int) rows.size(), done, unlinked, roomRows);
+        //  each ROOM track at its own level: the four hits now peak alike
+        float ins[4];
+        for (int i = 0; i < 4; ++i) ins[i] = rooms[i].currentParams().in;
+        const float want = (float) (20.0 * std::log10 (roomScale[3] / roomScale[0]));
+        CHECK (std::abs ((ins[0] - ins[3]) - want) < 0.5f, "the quietest and loudest ROOM tracks differ by %.1f dB of IN, %.1f wanted", ins[0] - ins[3], want);
+        CHECK (std::abs (tom.currentParams().in - before[2].in) < 0.01f, "the unlinked tom was changed");
+        CHECK (kick->listenAllMissing().size() == (size_t) (de::kNumSources - 4), "%d drums listed with no track", (int) kick->listenAllMissing().size());
+        std::printf ("  LISTEN ALL: 7 tracks, 6 set at once, the unlinked tom left alone; the four ROOM tracks set IN %+.1f / %+.1f / %+.1f / %+.1f dB\n",
+                     ins[0], ins[1], ins[2], ins[3]);
+
+        //  the master edits ROOM's EQ: all four take it, and each keeps its OWN input
+        kick->setTarget (de::S_ROOM);
+        tick();
+        if (auto* prm = kick->view().apvts.getParameter ("b3g")) prm->setValueNotifyingHost (prm->convertTo0to1 (-4.5f));
+        tick(); tick();
+        bool eqAll = true, inKept = true;
+        for (int i = 0; i < 4; ++i)
+        {
+            eqAll &= std::abs (rooms[i].currentParams().b3g + 4.5f) < 0.05f;
+            inKept &= std::abs (rooms[i].currentParams().in - ins[i]) < 0.05f;
+        }
+        CHECK (eqAll, "a ROOM track did not take the master's EQ edit");
+        CHECK (inKept, "a master edit of ROOM overwrote a track's own INPUT");
+        std::printf ("  the master turns ROOM's HARSH band down: all four take it, each keeps its own INPUT\n");
+
+        //  UNDO ALL: every track's level and gate back by itself; the later EQ edit stays
+        kick->setTarget (de::S_KICK_IN);
+        CHECK (kick->canUndoListenAll() && kick->undoListenAll(), "UNDO ALL refused");
+        tick(); tick();
+        bool back = true;
+        for (size_t i = 0; i < all.size(); ++i)
+        {
+            const auto q = all[i]->currentParams();
+            if (std::abs (q.in - before[i].in) > 0.05f || std::abs (q.gthr - before[i].gthr) > 0.05f) { back = false;
+                std::printf ("    not back: %s IN %.2f (%.2f) gate %.2f (%.2f)\n", de::source ((int) q.source).chip, q.in, before[i].in, q.gthr, before[i].gthr); }
+        }
+        CHECK (back, "UNDO ALL did not put every track back");
+        CHECK (std::abs (rooms[2].currentParams().b3g + 4.5f) < 0.05f, "UNDO ALL also undid the EQ edit made after the run");
+        CHECK (! kick->canUndoListenAll(), "UNDO ALL can be pressed twice");
+        std::printf ("  UNDO ALL: every track's INPUT and gate back by itself, the EQ edit made afterwards kept\n");
     }
 
     std::printf ("\n%d checks - %s\n", checks, failures == 0 ? "ALL CLEAR" : "FAILURES");

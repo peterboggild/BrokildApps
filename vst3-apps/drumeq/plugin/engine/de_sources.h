@@ -18,8 +18,14 @@
 
 namespace de
 {
+   #if DE_FAMILY == 1
+    //  Mixalot: Guitar (de_sources_guitar.cpp)
+    enum Source { G_CLEAN, G_CRUNCH, G_GAIN, G_FUZZ, G_ACOUSTIC, G_BASS_CLEAN, G_BASS_DRIVE, G_BASS_DIST, kNumSources };
+   #else
     enum Source { S_KICK_IN, S_KICK_OUT, S_SNARE_TOP, S_SNARE_BOT, S_TOM1, S_TOM2, S_TOM3,
                   S_HAT, S_RIDE, S_ROOM, S_OH, kNumSources };
+   #endif
+    static_assert (kNumSources == DE_NUM_SOURCES, "the SOURCE parameter's list and the sources table agree");
 
     struct BandDef { const char* label; float lo, hi; };
 

@@ -14,6 +14,7 @@
 #include "../engine/de_sources.h"
 #include "../engine/de_find.h"
 #include "KitLink.h"
+#include "../../../bus-strip/plugin/src/MixLink.h"
 
 //  what FIND DRUM did: the pitch (drums with one), and the levels (every drum)
 struct FindReport
@@ -78,14 +79,17 @@ public:
     //  ---- presets for this drum ------------------------------------------------
     void loadFactoryPreset (int i);
     juce::String currentName() const { return presetName; }
-    juce::File presetFolder() const;                        // ...\DrumEQ\<DRUM>
+    juce::File presetFolder() const;                        // ...\DrumEQ\<DRUM>  (Mixalot: Drum: ...\Mixalot Drum\<DRUM>)
+    static juce::File patchRoot();                           // the plug-in's own patch folder
     juce::Array<juce::File> userPresets() const;
     bool saveUserPreset (const juce::File&, const juce::String& name);
     bool loadUserPreset (const juce::File&);
 
     //  ---- THE KIT ---------------------------------------------------------------
     bool linked() const { return link; }
-    void setLinked (bool on) { link = on; if (! on) setMaster (false); }
+    void setLinked (bool on) { if (on && ! link) joinPending = true; link = on; if (! on) setMaster (false); }
+    //  the guitar family: what joining a SHARE group did, once (the panel shows it)
+    juce::String takeJoinNote() { auto n = joinNote; joinNote.clear(); return n; }
     juce::String kitName() const { return kitLabel; }
     void kitPresence (int counts[de::kNumSources]) const { kit.presence (counts); }
     bool kitOpen() const { return kit.isOpen(); }
@@ -136,9 +140,48 @@ public:
     void setKeepLevel (bool on) { keepLvl = on; }
     //  FIND on the drum the master is editing: a track on it listens
     void requestRemoteFind (bool keep) { kit.requestFind (target(), keep); }
-    bool remoteFindActive() const { return remoteFind; }      // the master asked THIS track to listen
+    //  the master asked THIS track to listen, or LISTEN ALL is listening on it:
+    //  the kit tick finishes the capture, not the panel
+    bool remoteFindActive() const { return remoteFind || allOwn; }
     int  remoteFindState (float& sec, float& hz, int& hits, float& inDelta) const
         { return kit.findState (target(), sec, hz, hits, inDelta); }
+
+    //  ---- LISTEN ALL (the master): every linked drum track listens AT ONCE ---------
+    //  The same passage of the song for every drum, six seconds for the kit. Each
+    //  track does what FIND DRUM does on it (the body band on its note, the INPUT so
+    //  its hits peak at -12 dBFS, the gate between its spill and its quietest hit,
+    //  KEEP TRACK LEVEL if asked). Every track's settings from before are kept:
+    //  UNDO ALL puts the whole kit back. The SOURCE is never touched.
+    //  one row per TRACK: four ROOM tracks are four rows, each with its own level
+    struct AllRow
+    {
+        int src = -1;
+        juce::String track;     // the DAW track's name, if the host gave it
+        int state = 0;          // 1 listening, 2 done, 3 heard nothing, 4 no answer, 5 unlinked (left alone)
+        float hz = 0, inDelta = 0, gthr = 0;
+        int hits = 0;
+        bool own = false;       // the master's own track
+    };
+    bool startListenAll (bool keepLevel);                  // false unless this is the master
+    bool listenAllActive() const { return allActive; }
+    double listenAllSeconds() const { return allActive ? (juce::Time::getMillisecondCounter() - allStartMs) * 0.001 : 0.0; }
+    const std::vector<AllRow>& listenAllRows() const { return allRows; }
+    const std::vector<int>& listenAllMissing() const { return allMissing; }     // drums with no track
+    int  listenAllRun() const { return allRun; }           // counts finished runs (the panel shows each)
+    bool canUndoListenAll() const { return allUndoReady && ! allActive; }
+    bool undoListenAll();
+    static constexpr double kAllTimeoutS = 15.0;           // a track that never answers (not linked, not playing)
+    //  the snapshot harness: a result to draw
+    //  ---- EXPORT CLEAN (the Mixalot master's switch): gain only -----------------------
+    bool exportClean() const { return cleanNow.load(); }
+    float cleanTrimDb() const { return engine.cleanTrimDb(); }
+    bool  cleanTrimKnown() const { return engine.cleanTrimKnown(); }
+
+    //  the DAW track's name: shown in LISTEN ALL's rows
+    void updateTrackProperties (const TrackProperties& tp) override { trackName = tp.name.has_value() ? *tp.name : juce::String(); }
+    void setTrackNameForTests (const juce::String& n) { trackName = n; }
+    void setListenAllForTests (std::vector<AllRow> rows, std::vector<int> missing)
+        { allRows = std::move (rows); allMissing = std::move (missing); allUndoReady = true; ++allRun; }
 
     static juce::String idOf (int i) { return de::specs()[i].id; }
 
@@ -149,6 +192,8 @@ private:
     void syncProxy();
     void loadProxyFromSlot();
     void showLiveView (int s);
+    void allTick();
+    void applyKitEdit (const float* v, int n, unsigned long long mask, const juce::String& name);
     void writeKitFromParams (const std::vector<std::pair<int, de::Params>>& drums,
                              const std::vector<juce::String>& names, const juce::String& kitTitle);
 
@@ -156,7 +201,7 @@ private:
     std::array<std::atomic<float>*, de::kNumParams> raw {};
 
     drumkit::Link kit;
-    bool link = true;
+    bool link = DE_LINK_DEFAULT;
     juce::String presetName { "STANDARD" };
     juce::String kitLabel;
     int lastSource = -1;
@@ -177,6 +222,26 @@ private:
     uint32_t proxySeq = 0;
     uint32_t seenEditSeq = 0;
     bool remoteFind = false, remoteKeep = false;
+
+    juce::String trackName;
+    mixlink::TrackLink mix;                  // the Mixalot master's EXPORT CLEAN
+    std::atomic<bool> cleanNow { false };
+    bool joinPending = false, listenSetLevel = false;
+    juce::String joinNote;
+
+    //  LISTEN ALL, the master's side
+    bool allActive = false, allOwn = false, allKeep = false, allUndoReady = false;
+    juce::uint32 allStartMs = 0;
+    uint32_t allReq = 0;
+    int allRun = 0;
+    std::vector<AllRow> allRows;
+    std::vector<int> allMissing;
+    AllRow ownRow;
+    bool ownListened = false;
+    //  what THIS track had before a listen request changed it (undo of that request)
+    std::array<float, de::kKitValues> undoSnap {};
+    uint32_t undoRun = 0;
+    bool undoValid = false;
     std::vector<float> specScratch;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DrumEQProcessor)

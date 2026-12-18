@@ -87,6 +87,36 @@ foreach ($slug in $c.includes) {
     $pdf    = @(Get-ChildItem $ex -Recurse -File -Filter "*.pdf")
     $txt    = @(Get-ChildItem $ex -Recurse -File -Include "*.md","*.txt")
 
+    # A SUITE (Mixalot) ships several plug-ins in one download: then the folder
+    # is named after the suite and holds every bundle, a standalone for each
+    # and the one manual - the same promise, kept for the whole suite.
+    if ($bundle.Count -gt 1) {
+        $suite = $zip.BaseName -replace "-VST3-win64$", ""
+        $names = @($bundle | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Name) })
+        foreach ($n in $names) {
+            if ($strict -and -not ($exe | Where-Object { $_.BaseName -eq $n })) {
+                Write-Output ("  {0,-22} suite member {1} has no standalone - abort" -f $slug, $n); exit 1 }
+        }
+        if ($strict -and $pdf.Count -ne 1) {
+            Write-Output ("  {0,-22} the main collection promises a handbook; found {1} - abort" -f $slug, $pdf.Count); exit 1 }
+        $dest = Join-Path $stage $suite
+        New-Item -ItemType Directory -Force $dest | Out-Null
+        foreach ($b in $bundle) {
+            $n = [System.IO.Path]::GetFileNameWithoutExtension($b.Name)
+            Copy-Item $b.FullName $dest -Recurse -Force
+            $e = $exe | Where-Object { $_.BaseName -eq $n } | Select-Object -First 1
+            if ($e) { Copy-Item $e.FullName (Join-Path $dest ($n + ".exe")) -Force }
+            $dll = Get-ChildItem $b.FullName -Recurse -File -Filter "*.vst3" | Select-Object -First 1
+            $manifest += [pscustomobject]@{
+                Slug = $slug; Name = $n; Folder = $suite; Zip = $zip.Name
+                Hash = (Get-FileHash $dll.FullName -Algorithm SHA256).Hash
+                Size = [math]::Round($dll.Length / 1MB, 1); Extras = "exe+manual"
+            }
+            Write-Output ("  {0,-22} from {1,-38} {2} MB  {3}" -f $n, $zip.Name, $manifest[-1].Size, "exe")
+        }
+        if ($pdf.Count -ge 1) { Copy-Item $pdf[0].FullName (Join-Path $dest ($suite + " Manual.pdf")) -Force }
+        continue
+    }
     if ($bundle.Count -ne 1) {
         Write-Output ("  {0,-22} expected one .vst3 bundle, found {1} - abort" -f $slug, $bundle.Count); exit 1 }
     if ($strict -and $exe.Count -ne 1) {
@@ -115,7 +145,7 @@ foreach ($slug in $c.includes) {
 
     $srcDll = Get-ChildItem $bundle[0].FullName -Recurse -File -Filter "*.vst3" | Select-Object -First 1
     $manifest += [pscustomobject]@{
-        Slug = $slug; Name = $name; Zip = $zip.Name
+        Slug = $slug; Name = $name; Folder = $name; Zip = $zip.Name
         Hash = (Get-FileHash $srcDll.FullName -Algorithm SHA256).Hash
         Size = [math]::Round($srcDll.Length / 1MB, 1)
         Extras = (@($(if ($exe.Count) { "exe" }), $(if ($pdf.Count) { "manual" }), $(if (-not $pdf.Count -and $txt.Count) { "readme" })) -ne $null) -join "+"
@@ -151,7 +181,7 @@ foreach ($m in $manifest) {
 # the first build of this swept the scratch extractions into the archive, every
 # plug-in shipped twice at 227 MB instead of 111, and it passed.
 $topFolders = @(Get-ChildItem (Join-Path $probe $inner) -Directory | Select-Object -ExpandProperty Name)
-$want = @($manifest | Select-Object -ExpandProperty Name)
+$want = @($manifest | Select-Object -ExpandProperty Folder -Unique)
 foreach ($f in $topFolders) {
     if ($want -notcontains $f) { Write-Output ("  UNEXPECTED IN ARCHIVE: " + $f); $bad++ }
 }

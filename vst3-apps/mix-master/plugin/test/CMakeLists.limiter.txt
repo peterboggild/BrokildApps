@@ -1,0 +1,9 @@
+# the limiter's bench, plain C++17, no JUCE:
+#   cmake -S test -B <build> -DCMAKE_PROJECT_INCLUDE= ... see run-lim.sh
+cmake_minimum_required(VERSION 3.22)
+project(mmlimtest LANGUAGES CXX)
+add_executable(mmlimtest limbench.cpp)
+target_compile_features(mmlimtest PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_options(mmlimtest PRIVATE /O2 /W4 /fp:precise)
+endif()

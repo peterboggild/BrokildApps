@@ -9,6 +9,8 @@
 // frequency whichever drum the instance is on: changing SOURCE re-labels and
 // re-ranges the panel's knobs, it never re-interprets a stored number.
 
+#include "de_family.h"
+
 namespace de
 {
     enum Kind { K_FLOAT, K_CHOICE, K_BOOL };
@@ -34,6 +36,10 @@ namespace de
               cmake = 0, cmix = 1, csc = 60, cauto = 1;
 
         float out = 0;
+
+        //  TRANSIENT (added 261121.2, APPENDED so nothing before it moves):
+        //  attack and sustain -1..+1, the switch off by default
+        float tran = 0, tatk = 0, tsus = 0;
     };
 
     struct PSpec
@@ -49,7 +55,7 @@ namespace de
         bool automatable;
     };
 
-    constexpr int kNumParams = 41;
+    constexpr int kNumParams = 44;
     const PSpec* specs();
     int  indexOf (const char* id);                        // -1 if unknown
     bool setById (Params&, const char* id, float v);      // clamps; false if unknown
@@ -58,6 +64,16 @@ namespace de
     //  the parameters a kit carries: every one except SOURCE (the kit is
     //  indexed BY source), in table order
     constexpr int kKitValues = kNumParams - 1;
+    //  what an instance from before TRANSIENT publishes: a kit slot holding
+    //  only these is still read, and the values it lacks are left as they are
+    constexpr int kKitValuesV1 = 40;
     void toKitValues (const Params&, float* out);         // kKitValues floats
-    void fromKitValues (Params&, const float* in);        // keeps p.source
+    void fromKitValues (Params&, const float* in, int n = kKitValues);   // keeps p.source
+    //  only the values whose bit is set in mask (bit k = kit value k): a MASTER
+    //  edit carries what the master changed, a track keeps the rest of its own
+    void fromKitValuesMasked (Params&, const float* in, int n, unsigned long long mask);
+
+    //  EXPORT CLEAN (the Mixalot master's switch): gain only - every block out
+    //  but INPUT, POLARITY and OUTPUT (each switch crossfades as always)
+    Params cleanParams (Params);
 }

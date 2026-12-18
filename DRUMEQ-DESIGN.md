@@ -108,3 +108,103 @@ gate `plugin/tools/shoot-manual.js`, plates from `deshot`'s renders via `plugin/
 by `plugin/tools/make-zip.ps1` (release asset), and the fourteenth member of the Brokild Collection. Kick In/Out phase
 alignment (needs a delay; polarity only for now). Synthetic test drums only — the presets want a listen on real
 multitracks. Ideas waiting for a go: `vst3-apps/drumeq/BUGLIST.md` (LISTEN ALL, an ALL target, auto EQ steps).
+
+## TRANSIENT and the hard-compressed presets (261121.2, BUGLIST 5)
+
+Peter: presets with harder compression, "the snap that modern snares make in metal, pop and other genres", and
+transient control. Installed as DrumEQ / Mixalot: Drum 261121.2 (uncommitted, not published).
+
+- **TRANSIENT** (`tran`, `tatk`, `tsus`, APPENDED after OUT so no host parameter or kit value moves), after the
+  compressor: it shapes what the compressor left. Detector = a 20 ms sliding maximum of |x| (ripple-free down to 25 Hz,
+  so a kick's fundamental does not modulate the gain), then ATTACK = fast rise (0.3 ms) over slow rise (15 ms), SUSTAIN =
+  slow fall (300 ms) over fast fall (25 ms), both as dB ratios, so it follows the SHAPE of the hit and not its level.
+  Gain = 0.5 x ATTACK x dA (cap 24) + 0.8 x SUSTAIN x dS (cap 30), clamped -30..+12 dB. The detector runs always (no logs),
+  so switching on mid-song does not meet a "hit from silence". Measured: a steady tone 40 Hz - 3 kHz at +-100 % is
+  changed -109 dB under it; ATTACK +100 % onset +10.0 dB / -100 % -7.4 dB with body and tail untouched; SUSTAIN -100 %
+  tail -8.5 dB, +100 % +9.0 dB, onset untouched; the same hit 30 dB quieter shaped within 0.01 dB; on at 0 % is the
+  input bit for bit. Panel: the window is 1300 wide (was 1240), OUT moved to the end of the top row, TRANSIENT sits
+  beside the COMPRESSOR.
+- **The presets, APPENDED** (a kit picks by number): KICK IN **PUNCH**, SNARE TOP **SNAP** and **SMASH** (parallel),
+  TOMS **SNAP**, and a factory kit **MODERN PUNCH**. Level-matched by MAKEUP to their drum's STANDARD on hits at -12 dBFS
+  peak (where FIND leaves a track): all within 0.5 dB. Measured hit-over-body (first 8 ms against 30-150 ms): PUNCH 8.4
+  dB (STANDARD 3.0), SNAP 8.1 (3.1), toms 7.7-9.6 (2.5-3.7); SMASH brings the tail 4 dB up under the hit (-8.5 against
+  -12.5). The point that decides the sound: snap comes from the ATTACK WINDOW (10-15 ms), not from threshold + makeup -
+  a fast attack flattens the hit.
+- **A real bug fixed on the way: a preset reset the track's INPUT and OUTPUT to 0 dB.** FIND sets the INPUT so hits peak
+  at -12 dBFS, which is what every preset's thresholds are written for; choosing a preset afterwards threw that away, so
+  on a quiet track the compressor and gate of the next preset never reached. Factory and user presets now keep IN and
+  OUT (no preset sets either). Kits still carry them (unchanged).
+- Kit link: same block (`BrokildDrumEQKit2`); 43 values in a slot that holds 48; a slot from an instance before
+  TRANSIENT (40 values) is still read and leaves the transient alone (`kKitValuesV1`, `fromKitValues (p, v, n)`).
+- Gates: detest 152 (new [4b] TRANSIENT, [8b] the hard-compressed presets), dehost 54, deshot 19, deshotmx 20.
+  Synthetic drums only - the presets want a listen on real multitracks. Manual and landing page not updated yet.
+
+## LISTEN ALL - every drum track at once, per TRACK (261121.3, BUGLIST 3)
+
+Peter: "what do i do to have all the DrumEQ VST3 listen and setup at the same time" - then, mid-build: "when there are
+several DrumEQ doing ROOM (kick room L, kick room R, room L and room R, because kicks were recorded separately) - how does
+listen work?" That second question changed the design: the kit had ONE slot per drum, so a request for a drum was taken
+by ONE track, and a MASTER edit of a drum copied the whole slot - INPUT included - onto every track on it. Four ROOM mics
+recorded at four levels need four INPUTs.
+
+- **Kit block v3** (`Local\BrokildDrumEQKit3`; the version is in the name, so an older build in a session keeps its
+  own block). Listening is PER TRACK: a session-wide request counter with a drum filter (-1 = every drum); every LINKED
+  track it matches listens on its own audio and answers in ITS OWN instance slot, with its DAW track name
+  (`updateTrackProperties`). The single-drum FIND from the master uses the same mechanism, so two overhead tracks both
+  listen; the drum's answer is the track that heard most.
+- **MASTER edits carry a MASK** of the values the master changed (against what it last sent: `proxySent` for a drum it
+  edits, `lastPublished` for its own) and the edit's values are kept apart from the slot (`ev[]`, `editMask`), which
+  the tracks' own publishes overwrite. A track takes only the masked values and keeps the rest of its own - its INPUT,
+  OUTPUT and gate stay its own unless the master moved them. A preset chosen on the master for another drum keeps
+  that drum's tracks' trims for the same reason (presets keep IN/OUT since 261121.2).
+- **LISTEN ALL** (master only; any other track's button says so): the master's own track listens locally, every other
+  linked track by request; KEEP TRACK LEVEL from the master's switch. Each track does what FIND DRUM does. Rows per
+  track: done (note, IN change, gate, hits), heard nothing (left as it was), no answer after 15 s (song not playing),
+  not linked (left alone). Drums with no track are listed. The table sits on the display (a child of it), CLOSE / UNDO ALL.
+- **UNDO ALL**: each track kept what it had before the request and puts back ONLY what a listen sets - INPUT, OUTPUT,
+  gate threshold, the band FIND moves - so an edit made after the run stays. One undo per run.
+- Measured in dehost (real processors, private block): master on the kick, a snare, an unlinked tom, four ROOM tracks
+  recorded at x0.02 / 0.05 / 0.1 / 0.3: six set at once, the tom left alone; the rooms' INPUTs +22.6 / +14.7 / +8.7 /
+  -0.9 dB (quietest to loudest 23.5 dB apart = the recording, exactly); the master turns ROOM's HARSH band down -> all
+  four take it and each keeps its own INPUT; UNDO ALL -> every track's INPUT and gate back by itself, the later EQ edit
+  kept. Gates: detest 152, dehost 70, deshot 21, deshotmx 22 (deshot renders the table with 15 tracks, no text cut).
+- Panel: the meters 32 px shorter, LISTEN ALL under FIND DRUM. Not yet: steps 2-4 of BUGLIST 3 (ring, kit balance,
+  polarity), the manual and landing page.
+
+## MIXALOT: GUITAR (261121.4) and EXPORT CLEAN on the tracks (261121.5)
+
+**One source, two families.** `engine/de_family.h`: DE_FAMILY 0 = drums (DrumEQ, Mixalot: Drum), 1 = guitars and basses
+(Mixalot: Guitar, code `MxGt`, PRODUCT_NAME "Mixalot Guitar", patches `Documents\Brokild patches\Mixalot Guitar`,
+shared block `Local\BrokildMixalotGuitar1`, files `.guitarrig` in `Rigs`). The engine, panel, presets machinery, kit
+link, LISTEN ALL and tests are the same code; the family picks the SOURCE table (`de_sources.cpp` or
+`de_sources_guitar.cpp`, each compiled to nothing in the other family), the words (`DE_PICK (drum, guitar)`), and
+SHARE's rules. CMake: `drumeq_setup (TGT BRAND FAMILY)`, a third product from the same function.
+- **Eight sounds** in Peter's order, never grown in the middle: CLEAN, CRUNCH, GAIN, FUZZ, ACOUSTIC, BASS CLEAN, BASS
+  DRIVE, BASS DISTORTION; each with its own four band names and ranges (LOW/MUD/PRESENCE/SPARKLE, LOW/MUD/BITE/FIZZ,
+  CHUG/MUD/PRESENCE/FIZZ, BLOOM/MUD/BITE/FIZZ, BOOM/BOX/STRING/AIR, SUB/MUD/GROWL/CLICK or FIZZ), a STANDARD and four
+  presets (40), five factory RIGS. Every preset within 0.9 dB of its sound's STANDARD (MAKEUP), on synthetic parts of
+  its own kind at -12 dBFS.
+- **SET LEVEL for a part** (`measurePartLevels`): a guitar has no hits to find (a strum rings into the next, a chug is a
+  wall - the drum onset finder heard nothing on 7 of 8 parts). 50 ms blocks; the playing = blocks within 30 dB of the
+  loudest; its level = the 95th percentile of their peaks; the gate between the quiet playing and the floor between
+  parts when there is an 8 dB gap. All eight kinds land within 1.6 dB of -12 dBFS. The panel says "x s played".
+- **SHARE** (the drum LINK, off by default: the usual place is one instance on a group bus). Group = the sound (all
+  GAIN tracks). A SHARE track's own change is an EDIT for every SHARE track on that sound, masked so INPUT, OUTPUT and
+  whatever a listen just set (the gate) stay each track's own; joining takes the group's sound and says so ("took the
+  GAIN sound from 2 tracks"). Every guitar track answers LISTEN ALL, SHARE on or off (a level is always the track's own).
+  Named groups ("GAIN L/R") not built - the group is the sound.
+- A FIND/LISTEN's measured level is never shared as an edit in either family (`listenSetLevel`), also on the master's
+  own drum (a second kick-in track keeps its INPUT).
+- Gates: ghost (guitar host harness, 84), gshot (22), plus the drum gates.
+
+**EXPORT CLEAN on the tracks (Peter: "every MIXALOT VST3 can only do gain adjustment ... else the drum tracks keep the
+EQ, and that won't do").** DrumEQ / Mixalot: Drum / Mixalot: Guitar read the master's switch through a read-only
+`mixlink::TrackLink` (`Local\BrokildMixalot3`, no bus slot taken): gain only - INPUT, POLARITY (kept: it is a
+correction, not processing) and OUTPUT, every block out by its own 10 ms crossfade. The level: the engine keeps a
+running BS.1770 K-weighted comparison of what the track sends against its clean self (gated at -70 dB, ~20 s
+average), held while clean and during an offline render; CLEAN adds that trim to OUT. Measured: a SNAP snare and a
+MODERN METAL guitar become a plain gain to 3.6e-08 of the peak, applying exactly IN + OUT + trim (+1.34 / -1.76 dB),
+0.33 dB RMS from the processed sound; back when the switch goes off or the master goes. The kit line turns violet:
+"EXPORT CLEAN: gain only, +1.3 dB keeps its loudness" ("level not matched yet" if it never played processed).
+The bus measurement that started it (`bstest --clean`): the buses DO change under CLEAN (guitar/synth/vocal residual as
+loud as the bus, drums 2-6 dB under it) - with processed drum tracks feeding the drum bus the switch was hard to hear.

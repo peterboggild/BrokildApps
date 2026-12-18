@@ -10,11 +10,12 @@
 //                      sound before (grey) and after (lit); drag a band's
 //                      node, wheel for its width, double-click to flatten
 //   the meters         in, gate, gain reduction, out; FIND DRUM
-//   the knobs          INPUT, FILTERS, EQ (named for THIS drum), GATE, COMP, OUT
+//   the knobs          INPUT, FILTERS, EQ (named for THIS drum), OUT; GATE, COMP, TRANSIENT
 
 #include <JuceHeader.h>
 
 #include "PluginProcessor.h"
+#include "../../../shared/MixalotTitle.h"
 
 //==============================================================================
 class DeLook  : public juce::LookAndFeel_V4
@@ -76,6 +77,28 @@ private:
 };
 
 //==============================================================================
+//  LISTEN ALL's result: one row per track, on the display
+class AllReport  : public juce::Component
+{
+public:
+    AllReport();
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void show (const std::vector<DrumEQProcessor::AllRow>& rows, const std::vector<int>& missing,
+               bool running, double seconds, bool canUndo, bool undone);
+    std::function<void()> onUndo, onClose;
+    juce::TextButton undoBtn { "UNDO ALL" }, closeBtn { "CLOSE" };
+    //  the snapshot harness: does every row's text fit?
+    int rowsCut() const { return lastCut; }
+private:
+    std::vector<DrumEQProcessor::AllRow> rows;
+    std::vector<int> missing;
+    bool running = false, undone = false;
+    double seconds = 0;
+    int lastCut = 0;
+};
+
+//==============================================================================
 class Meters  : public juce::Component
 {
 public:
@@ -96,12 +119,20 @@ public:
     void resized() override;
 
     //  for the snapshot harness
-    void refreshNow() { checkView(); syncSource(); refreshPresetBox(); refreshKit(); updateSwitches(); updateSpectra(); repaint(); }
+    void refreshNow() { checkView(); syncSource(); refreshPresetBox(); refreshKit(); updateSwitches(); updateSpectra(); updateListenAll(); repaint(); }
     void clickSource (int s) { srcBtn[s].onClick(); }
     void clickMaster()       { masterBtn.setToggleState (! masterBtn.getToggleState(), juce::dontSendNotification); masterBtn.onClick(); }
     bool showsMaster() const { return masterLook; }
     int  numKnobs() const { return (int) knobs.size(); }
     int  eqCurvePixels() const { return eq.curvePixels(); }
+    //  the title's space at the top left: from x 18 up to 8 px short of the source
+    //  row (which starts at x 200); on a Mixalot build, how the title was last laid out
+    static constexpr int kTitleW = 174;
+    const mixalot::TitleLayout& titleDrawn() const { return lastTitle; }
+    juce::Rectangle<int> sourceButton (int s) const { return srcBtn[s].getBounds(); }
+    //  LISTEN ALL's table, for the snapshot harness
+    bool showsAllReport() const { return allReport.isVisible(); }
+    int  allReportCut() const { return allReport.rowsCut(); }
 
 private:
     void timerCallback() override;
@@ -122,6 +153,7 @@ private:
     void attachButtons();
     void checkView();               // the master switched drums: bind to the new one
     void updateSpectra();
+    void updateListenAll();         // LISTEN ALL's button and table
     DrumEQProcessor& pv() const { return *v; }
     Knob* knobFor (const juce::String& id);
     juce::TextButton& addToggle (juce::TextButton& b, const char* id, juce::Colour c, const juce::String& tip);
@@ -148,7 +180,7 @@ private:
     std::vector<Section> sections;
 
     juce::TextButton srcBtn[de::kNumSources];
-    juce::TextButton polBtn { "POL" }, gateBtn { "ON" }, compBtn { "ON" }, autoBtn { "AUTO REL" }, eqBtn { "IN" };
+    juce::TextButton polBtn { "POL" }, gateBtn { "ON" }, compBtn { "ON" }, autoBtn { "AUTO REL" }, eqBtn { "IN" }, tranBtn { "ON" };
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> btnAttach;
     juce::TextButton masterBtn { "MASTER" }, keepBtn { "KEEP TRACK LEVEL" };
     bool remoteFinding = false;
@@ -156,9 +188,14 @@ private:
 
     juce::ComboBox presetBox;
     juce::TextButton prevBtn { "<" }, nextBtn { ">" }, savePresetBtn { "SAVE" };
-    juce::TextButton kitBtn { "LOAD KIT" }, saveKitBtn { "SAVE KIT" }, linkBtn { "LINK" };
+    juce::TextButton kitBtn { "LOAD " DE_GROUP_CAP }, saveKitBtn { "SAVE " DE_GROUP_CAP }, linkBtn { DE_LINK_CAP };
     juce::Label kitLabel, statusLabel;
     juce::TextButton findBtn { "FIND DRUM" };
+    juce::TextButton allBtn { "LISTEN ALL" };
+    AllReport allReport;
+    int shownAllRun = 0;
+    bool shownClean = false;
+    bool allUndone = false;
     std::unique_ptr<juce::FileChooser> chooser;
 
     EqDisplay eq;
@@ -169,6 +206,7 @@ private:
     int presence[de::kNumSources] {};
     std::atomic<bool> paramsMoved { true };
     juce::uint32 statusUntil = 0;
+    mixalot::TitleLayout lastTitle;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DrumEQEditor)
 };

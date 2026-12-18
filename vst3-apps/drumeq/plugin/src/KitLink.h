@@ -1,7 +1,7 @@
 #pragma once
 
 /*  DRUMEQ - THE KIT. Every DrumEQ instance in the session shares one small
-    named block of memory ("Local\\BrokildDrumEQKit2", a Windows file mapping in
+    named block of memory ("Local\\BrokildDrumEQKit3", a Windows file mapping in
     the login session - the only sanctioned way for plug-in instances to see
     each other, and it works across processes too, so a bridged plug-in or a
     standalone joins the same kit). The mechanism is the Proxima Centauri B
@@ -23,6 +23,15 @@
         slots, stamps each with the new generation, then bumps it. Every
         linked instance sees the bump on its next tick and takes the slot for
         ITS drum if (and only if) the load carried that drum.
+      * v3 (261121.3): LISTENING IS PER TRACK. A listen request (LISTEN ALL, or
+        FIND on one drum) is a session-wide counter with a drum filter; every
+        linked track it matches listens on its own audio, answers in ITS OWN
+        instance slot (with its track name), and keeps what it had before, so
+        an UNDO request puts each track back by itself. Four ROOM tracks are
+        four answers and four levels. A MASTER edit carries a MASK of the
+        values the master actually changed: a track takes those and keeps
+        the rest of its own - its INPUT, OUTPUT and gate stay its own unless
+        the master moved them.
 
     THREADS. Everything here runs on the message thread (a processor-side
     timer), never on the audio thread. A drum slot is a seqlock with a CAS on
@@ -32,6 +41,9 @@
     Header only, compiled into the plug-in (no runtime DLLs - the house rule).
     Elsewhere than Windows the kit is inert and every call is harmless. */
 
+#include "../engine/de_family.h"
+
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <cstring>
@@ -50,7 +62,7 @@
 namespace drumkit
 {
 constexpr uint32_t kMagic   = 0x5145444Bu;   // 'KDEQ'
-constexpr uint32_t kVersion = 2;            // 2: MASTER, remote edits, the live view, remote FIND
+constexpr uint32_t kVersion = 3;            // 2: MASTER, remote edits, the live view, remote FIND; 3: per-track listening, edit masks
 constexpr int      kInst    = 64;
 constexpr int      kSrc     = 11;
 constexpr int      kVals    = 48;
@@ -63,7 +75,13 @@ struct Inst
     std::atomic<uint64_t> id;
     std::atomic<uint64_t> beatMs;
     std::atomic<int32_t>  source;
-    std::atomic<uint32_t> pad_;
+    std::atomic<uint32_t> linked;
+    std::atomic<uint32_t> name[kNameW];   // the DAW track's name, when the host tells it
+    //  this track's answer to the listen request lReq
+    std::atomic<uint32_t> lReq;
+    std::atomic<int32_t>  lState;         // 1 listening, 2 done, 3 nothing heard
+    std::atomic<float>    lSec, lHz, lIn, lGthr;
+    std::atomic<int32_t>  lHits;
 };
 
 struct Src
@@ -86,12 +104,10 @@ struct Src
     std::atomic<float>    pre[kSpec], post[kSpec];
     std::atomic<float>    meter[4];   // in, out (linear peaks), gain reduction, gate (dB)
 
-    //  REMOTE FIND: the master asks, a track on this drum listens and answers
-    std::atomic<uint32_t> findReq, findAck;
-    std::atomic<int32_t>  findState;  // 0 idle, 1 listening, 2 done, 3 nothing heard
-    std::atomic<float>    findSec, findHz, findInDelta;
-    std::atomic<int32_t>  findHits;
-    std::atomic<int32_t>  findKeep;   // the master asked to keep the track's output level
+    //  the last MASTER edit: what it set, and which of the values it changed
+    //  (kept apart from v[], which the tracks' own publishes overwrite)
+    std::atomic<uint64_t> editMask;
+    std::atomic<float>    ev[kVals];
 };
 
 struct Block
@@ -101,11 +117,21 @@ struct Block
     std::atomic<uint64_t> masterId;      // the instance whose panel edits the kit (0 = none)
     std::atomic<int32_t>  masterTarget;  // the drum it is editing (-1 = its own)
     std::atomic<int32_t>  pad_;
+    //  listening (v3): a request, the drum it is for (-1 = every drum), KEEP LEVEL;
+    //  and an undo of one request's changes
+    std::atomic<uint32_t> listenReq;
+    std::atomic<int32_t>  listenSrc, listenKeep;
+    std::atomic<uint32_t> undoSeq, undoReq;
     Inst inst[kInst];
     Src  src[kSrc];
 };
 
 static_assert (std::atomic<uint64_t>::is_always_lock_free, "the kit needs lock-free atomics");
+
+//  the block's name. TESTS MUST SET THEIR OWN before any instance opens: the
+//  block is session-wide, and a test loading a kit on the default name would
+//  load it onto the drum tracks of a DAW that happens to be open.
+inline std::wstring& blockName() { static std::wstring n = DE_BLOCK_NAME; return n; }
 
 inline uint64_t nowMs()
 {
@@ -148,7 +174,7 @@ public:
     {
        #if defined(_WIN32)
         map = CreateFileMappingW (INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, (DWORD) sizeof (Block),
-                                  L"Local\\BrokildDrumEQKit2");   // 2: a v1 instance still loaded keeps its own block
+                                  blockName().c_str());   // the version is in the name: an older instance keeps its own block
         if (map == nullptr) return false;
         const bool creator = GetLastError() != ERROR_ALREADY_EXISTS;
         blk = (Block*) MapViewOfFile (map, FILE_MAP_ALL_ACCESS, 0, 0, sizeof (Block));
@@ -173,6 +199,8 @@ public:
         id = ((uint64_t) GetCurrentProcessId() << 40) ^ ((uint64_t) GetTickCount64() << 8) ^ (uint64_t) (uintptr_t) this;
         if (id == 0) id = 1;
         seenGen = blk->kitGen.load();          // a new instance does not replay an old load
+        seenListen = blk->listenReq.load();    // ... nor an old listen request
+        seenUndo = blk->undoSeq.load();
         return true;
        #else
         return false;
@@ -191,7 +219,7 @@ public:
 
     //  ---- presence ---------------------------------------------------------
     //  call every tick: keeps this instance alive and says which drum it is on
-    void beat (int source)
+    void beat (int source, bool linked = true, const std::string& trackName = {})
     {
         if (blk == nullptr) return;
         const uint64_t now = nowMs();
@@ -205,6 +233,8 @@ public:
             }
         if (slot < 0) return;
         blk->inst[slot].source.store (source);
+        blk->inst[slot].linked.store (linked ? 1u : 0u);
+        if (trackName != lastName) { packName (blk->inst[slot].name, kNameW, trackName); lastName = trackName; }
         blk->inst[slot].beatMs.store (now);
     }
 
@@ -225,8 +255,33 @@ public:
     //  ---- a drum's settings --------------------------------------------------
     void publish (int s, const float* vals, int n, const std::string& name) { write (s, vals, n, name, 0); }
 
-    //  MASTER: write a drum for every linked track on it to take
-    void edit (int s, const float* vals, int n, const std::string& name) { write (s, vals, n, name, 0, true); }
+    //  MASTER: write a drum for every linked track on it to take. prev = what
+    //  the master had before this change: only the values that differ from it
+    //  go in the edit's mask (nullptr = all of them)
+    void edit (int s, const float* vals, int n, const std::string& name, const float* prev = nullptr)
+    {
+        uint64_t mask = 0;
+        for (int i = 0; i < n && i < kVals; ++i) if (prev == nullptr || vals[i] != prev[i]) mask |= (uint64_t) 1 << i;
+        write (s, vals, n, name, 0, true, mask);
+    }
+    //  the last edit of a drum: its values and its mask
+    bool readEdit (int s, float* vals, int& n, uint64_t& mask) const
+    {
+        if (blk == nullptr || s < 0 || s >= kSrc) return false;
+        const Src& d = blk->src[s];
+        for (int tries = 0; tries < 200; ++tries)
+        {
+            const uint32_t a = d.seq.load (std::memory_order_acquire);
+            if (a & 1u) continue;
+            n = (int) d.count.load();
+            if (n > kVals) n = kVals;
+            mask = d.editMask.load (std::memory_order_relaxed);
+            for (int i = 0; i < n; ++i) vals[i] = d.ev[i].load (std::memory_order_relaxed);
+            std::atomic_thread_fence (std::memory_order_acquire);
+            if (d.seq.load (std::memory_order_relaxed) == a) return true;
+        }
+        return false;
+    }
 
     //  what a reader learns about who wrote the slot, and when
     struct Meta { uint32_t seq = 0, gen = 0, editSeq = 0; uint64_t writer = 0; };
@@ -336,44 +391,119 @@ public:
         return true;
     }
 
-    //  ---- remote FIND --------------------------------------------------------
-    void requestFind (int s, bool keepLevel)
+    //  ---- LISTENING (v3) ----------------------------------------------------------
+    //  the master asks; src = one drum, or -1 for every drum. Returns the request.
+    uint32_t requestListen (int src, bool keepLevel)
     {
-        if (blk == nullptr || s < 0 || s >= kSrc) return;
-        blk->src[s].findKeep.store (keepLevel ? 1 : 0);
-        blk->src[s].findSec.store (0);
-        blk->src[s].findState.store (1);
-        blk->src[s].findReq.fetch_add (1);
+        if (blk == nullptr) return 0;
+        blk->listenSrc.store (src);
+        blk->listenKeep.store (keepLevel ? 1 : 0);
+        return blk->listenReq.fetch_add (1, std::memory_order_acq_rel) + 1;
     }
-    //  a request this track has not taken yet? (takes it)
-    bool findKeepLevel (int s) const { return blk != nullptr && s >= 0 && s < kSrc && blk->src[s].findKeep.load() != 0; }
-    bool takeFind (int s)
+    uint32_t currentListen() const { return blk == nullptr ? 0 : blk->listenReq.load (std::memory_order_acquire); }
+    //  a track: a request for its drum it has not seen yet? (takes it, marks its slot listening)
+    bool takeListen (int mySource, bool& keepLevel, uint32_t& req)
     {
-        if (blk == nullptr || s < 0 || s >= kSrc) return false;
-        Src& d = blk->src[s];
-        const uint32_t q = d.findReq.load();
-        if (q == d.findAck.load()) return false;
-        d.findAck.store (q);
+        if (blk == nullptr || slot < 0) return false;
+        const uint32_t q = blk->listenReq.load (std::memory_order_acquire);
+        if (q == seenListen) return false;
+        seenListen = q;
+        const int src = blk->listenSrc.load();
+        if (src >= 0 && src != mySource) return false;
+        keepLevel = blk->listenKeep.load() != 0;
+        req = q;
+        Inst& me = blk->inst[slot];
+        me.lSec.store (0); me.lHz.store (0); me.lIn.store (0); me.lGthr.store (0); me.lHits.store (0);
+        me.lState.store (1);
+        me.lReq.store (q, std::memory_order_release);
         return true;
     }
-    void findProgress (int s, float sec) { if (blk != nullptr && s >= 0 && s < kSrc) blk->src[s].findSec.store (sec); }
-    void findAnswer (int s, bool heard, float hz, int hits, float inDelta)
+    //  forget requests made before now (a track that changed drum must not answer them)
+    void skipListen() { if (blk != nullptr) seenListen = blk->listenReq.load(); }
+    void listenProgress (float sec) { if (blk != nullptr && slot >= 0) blk->inst[slot].lSec.store (sec); }
+    void listenAnswer (bool heard, float hz, int hits, float inDelta, float gthr)
     {
-        if (blk == nullptr || s < 0 || s >= kSrc) return;
-        Src& d = blk->src[s];
-        d.findHz.store (hz); d.findHits.store (hits); d.findInDelta.store (inDelta);
-        d.findState.store (heard ? 2 : 3);
+        if (blk == nullptr || slot < 0) return;
+        Inst& me = blk->inst[slot];
+        me.lHz.store (hz); me.lHits.store (hits); me.lIn.store (inDelta); me.lGthr.store (gthr);
+        me.lState.store (heard ? 2 : 3, std::memory_order_release);
     }
+
+    //  every live track the request reaches (this instance left out), and how far it is
+    struct ListenRow
+    {
+        int src = -1; std::string track; bool linked = true;
+        int state = 0;          // 0 not started yet, 1 listening, 2 done, 3 nothing heard
+        float sec = 0, hz = 0, inDelta = 0, gthr = 0; int hits = 0;
+    };
+    int listenRows (uint32_t req, int src, ListenRow* out, int maxRows) const
+    {
+        if (blk == nullptr) return 0;
+        const uint64_t now = nowMs();
+        int k = 0;
+        for (int i = 0; i < kInst && k < maxRows; ++i)
+        {
+            const Inst& in = blk->inst[i];
+            const uint64_t who = in.id.load();
+            if (who == 0 || who == id || now - in.beatMs.load() >= kStaleMs) continue;
+            ListenRow r;
+            r.src = in.source.load();
+            if (r.src < 0 || r.src >= kSrc || (src >= 0 && r.src != src)) continue;
+            r.track = unpackName (in.name, kNameW);
+            r.linked = in.linked.load() != 0;
+            if (r.linked && in.lReq.load (std::memory_order_acquire) == req)
+            {
+                r.state = in.lState.load (std::memory_order_acquire);
+                r.sec = in.lSec.load(); r.hz = in.lHz.load(); r.inDelta = in.lIn.load(); r.gthr = in.lGthr.load(); r.hits = in.lHits.load();
+            }
+            out[k++] = r;
+        }
+        return k;
+    }
+
+    //  UNDO: every track that changed for request req puts itself back
+    void requestUndo (uint32_t req)
+    {
+        if (blk == nullptr) return;
+        blk->undoReq.store (req);
+        blk->undoSeq.fetch_add (1, std::memory_order_acq_rel);
+    }
+    bool takeUndo (uint32_t& req)
+    {
+        if (blk == nullptr) return false;
+        const uint32_t q = blk->undoSeq.load (std::memory_order_acquire);
+        if (q == seenUndo) return false;
+        seenUndo = q;
+        req = blk->undoReq.load();
+        return true;
+    }
+
+    //  ---- remote FIND on ONE drum: the same mechanism, every track on that drum --
+    void requestFind (int s, bool keepLevel) { lastFind = requestListen (s, keepLevel); lastFindSrc = s; }
+    //  the drum's answer, all its tracks together: listening while any is; the
+    //  track that heard the most hits speaks for it
     int findState (int s, float& sec, float& hz, int& hits, float& inDelta) const
     {
-        if (blk == nullptr || s < 0 || s >= kSrc) return 0;
-        const Src& d = blk->src[s];
-        sec = d.findSec.load(); hz = d.findHz.load(); hits = d.findHits.load(); inDelta = d.findInDelta.load();
-        return d.findState.load();
+        if (blk == nullptr || s != lastFindSrc || lastFind == 0) return 0;
+        ListenRow rows[kInst];
+        const int n = listenRows (lastFind, s, rows, kInst);
+        int state = 1; bool any = false, waiting = false; int best = -1;
+        sec = 0;
+        for (int i = 0; i < n; ++i)
+        {
+            if (! rows[i].linked) continue;
+            any = true;
+            if (rows[i].state <= 1) { waiting = true; sec = std::max (sec, rows[i].sec); continue; }
+            if (rows[i].state == 2 && (best < 0 || rows[i].hits > rows[best].hits)) best = i;
+        }
+        if (! any || waiting) return 1;
+        if (best >= 0) { state = 2; hz = rows[best].hz; hits = rows[best].hits; inDelta = rows[best].inDelta; }
+        else state = 3;
+        return state;
     }
 
 private:
-    void write (int s, const float* vals, int n, const std::string& name, uint32_t gen, bool edit = false)
+    void write (int s, const float* vals, int n, const std::string& name, uint32_t gen, bool edit = false, uint64_t mask = 0)
     {
         if (blk == nullptr || s < 0 || s >= kSrc) return;
         Src& d = blk->src[s];
@@ -395,7 +525,12 @@ private:
         d.kitGen.store (gen, std::memory_order_relaxed);
         d.writer.store (id, std::memory_order_relaxed);
         d.stampMs.store (nowMs() | 1u, std::memory_order_relaxed);
-        if (edit) d.editSeq.fetch_add (1u, std::memory_order_relaxed);
+        if (edit)
+        {
+            for (int i = 0; i < n; ++i) d.ev[i].store (vals[i], std::memory_order_relaxed);
+            d.editMask.store (mask, std::memory_order_relaxed);
+            d.editSeq.fetch_add (1u, std::memory_order_relaxed);
+        }
         d.seq.store (a + 2u, std::memory_order_release);
     }
 
@@ -416,6 +551,10 @@ private:
     uint64_t id = 0;
     int slot = -1;
     uint32_t seenGen = 0;
+    uint32_t seenListen = 0, seenUndo = 0;
+    uint32_t lastFind = 0;
+    int lastFindSrc = -1;
+    std::string lastName;
 };
 
 } // namespace drumkit

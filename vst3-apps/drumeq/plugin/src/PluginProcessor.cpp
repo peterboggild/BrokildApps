@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "../../../shared/MixalotNames.h"
 
 #include <brokild_paths.h>
 
@@ -19,6 +20,12 @@ namespace
         }
         if (u == "ms") return v >= 1000.0f ? juce::String (v / 1000.0f, 2) + " s"
                                            : (v < 10.0f ? juce::String (v, v < 1.0f ? 2 : 1) : juce::String (juce::roundToInt (v))) + " ms";
+        //  the TRANSIENT amounts are signed: more or less of the hit / the tail
+        if (u == "%" && (s.member == &de::Params::tatk || s.member == &de::Params::tsus))
+        {
+            const int pc = juce::roundToInt (v * 100.0f);
+            return (pc > 0 ? "+" : "") + juce::String (pc) + " %";
+        }
         if (u == "%")  return juce::String (juce::roundToInt (v * 100.0f)) + " %";
         if (u == "x")  return juce::String (v, v < 10.0f ? 1 : 0) + ":1";
         if (u == "Q")  return juce::String (v, 2);
@@ -61,6 +68,28 @@ namespace
     }
 }
 
+static_assert (de::kKitValues <= drumkit::kVals, "the kit block has room for every value");
+
+namespace
+{
+    //  what a listen (FIND, LISTEN ALL) may have set on a track, put back from
+    //  what it had before: the INPUT, the OUTPUT (KEEP LEVEL), the gate
+    //  threshold and the band FIND moves onto the drum's note. Anything else -
+    //  an edit made after the run - is left as it is now.
+    void restoreListened (de::Params& p, const float* beforeKit, int src)
+    {
+        de::Params b = p;
+        de::fromKitValues (b, beforeKit);
+        p.in = b.in; p.out = b.out; p.gthr = b.gthr;
+        const auto& sd = de::source (src);
+        if (sd.findHi > 0.0f)
+        {
+            float de::Params::* f[4] = { &de::Params::b1f, &de::Params::b2f, &de::Params::b3f, &de::Params::b4f };
+            p.*(f[sd.findBand]) = b.*(f[sd.findBand]);
+        }
+    }
+}
+
 //==============================================================================
 juce::AudioProcessorValueTreeState::ParameterLayout DrumEQProcessor::layout()
 {
@@ -95,6 +124,7 @@ DrumEQProcessor::DrumEQProcessor() : DrumEQProcessor (ProxyTag {})
 {
     proxyMode = false;
     kit.open();
+    mix.open();
     startTimerHz (30);      // 30 Hz: a MASTER's knob drag reaches the track without audible steps
 }
 
@@ -108,8 +138,8 @@ DrumEQProcessor::DrumEQProcessor (ProxyTag)
         raw[(size_t) i] = apvts.getRawParameterValue (de::specs()[i].id);
 
     //  a fresh instance is the KICK IN's STANDARD
-    applyParams (de::presetParams (de::S_KICK_IN, 0));
-    lastSource = de::S_KICK_IN;
+    applyParams (de::presetParams (0, 0));
+    lastSource = 0;
     proxyMode = true;       // the plain constructor turns this off and joins the kit
 }
 
@@ -164,7 +194,14 @@ void DrumEQProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     const int n = buffer.getNumSamples();
     const int nch = juce::jmin (2, buffer.getNumChannels(), getTotalNumInputChannels());
     if (nch <= 0 || n <= 0) return;
-    const de::Params p = currentParams();
+    de::Params p = currentParams();
+    //  EXPORT CLEAN: every block out but the gain, at the loudness the track had
+    //  (measured while it played processed; held while clean and during an
+    //  offline render, so an export never steps)
+    const bool clean = mix.exportClean();
+    cleanNow.store (clean, std::memory_order_relaxed);
+    engine.holdTrim (clean || isNonRealtime());
+    if (clean) { p = de::cleanParams (p); p.out += engine.cleanTrimDb(); }
     float* ch[2] = { buffer.getWritePointer (0), nch > 1 ? buffer.getWritePointer (1) : nullptr };
     engine.process (p, ch, nch, n);
     for (int c = nch; c < buffer.getNumChannels(); ++c) buffer.clear (c, 0, n);
@@ -182,14 +219,22 @@ void DrumEQProcessor::selectSource (int s)
 void DrumEQProcessor::loadFactoryPreset (int i)
 {
     const int s = currentSource();
-    applyParams (de::presetParams (s, i));
+    //  INPUT and OUTPUT belong to the TRACK, not to the sound: FIND DRUM sets
+    //  the INPUT so a hit peaks at -12 dBFS (which is what every preset's
+    //  thresholds are written for) and KEEP TRACK LEVEL sets the OUTPUT. A
+    //  preset chosen afterwards keeps them; before 261121.2 it put both back
+    //  to 0 dB and a quiet track's compressor and gate stopped reaching
+    de::Params p = de::presetParams (s, i);
+    const auto now = currentParams();
+    p.in = now.in; p.out = now.out;
+    applyParams (p);
     presetName = de::preset (s, i).name;
 }
 
 void DrumEQProcessor::applyKitValues (const float* v, int n, const juce::String& name)
 {
     de::Params p = currentParams();
-    if (n >= de::kKitValues) de::fromKitValues (p, v);
+    if (n >= de::kKitValuesV1) de::fromKitValues (p, v, n);
     applyParams (p);
     presetName = name;
     //  what we just took is what the kit already has: not a change to publish
@@ -210,7 +255,7 @@ void DrumEQProcessor::kitTick()
         float v[drumkit::kVals]; int n = 0; std::string nm;
         //  a linked instance joins the kit: if the session (or a loaded kit)
         //  already has this drum, take it; otherwise the drum's STANDARD
-        if (link && kit.read (s, v, n, nm) && n >= de::kKitValues)
+        if (link && kit.read (s, v, n, nm) && n >= de::kKitValuesV1)
             applyKitValues (v, n, juce::String (nm));
         else
         {
@@ -219,11 +264,12 @@ void DrumEQProcessor::kitTick()
             publishedOnce = false;
         }
         seenEditSeq = kit.editSeqOf (s);         // a new drum does not replay an old edit
+        kit.skipListen();                        // ... nor answer an old listen request
         if (masterOn && editTarget == s) editTarget = -1;
     }
 
     if (! kit.isOpen()) return;
-    kit.beat (s);
+    kit.beat (s, link || DE_FAMILY == 1, trackName.toStdString());
     if (masterPending) { masterPending = false; if (link) setMaster (true); }
     {
         const juce::String shared (kit.kitName());
@@ -238,7 +284,7 @@ void DrumEQProcessor::kitTick()
         if (link || forceKitApply)
         {
             float v[drumkit::kVals]; int n = 0; std::string nm; uint32_t g = 0;
-            if (kit.read (s, v, n, nm, &g) && g == gen && n >= de::kKitValues)
+            if (kit.read (s, v, n, nm, &g) && g == gen && n >= de::kKitValuesV1)
                 applyKitValues (v, n, juce::String (nm));
         }
     }
@@ -251,9 +297,34 @@ void DrumEQProcessor::kitTick()
         if (kit.read (s, v, n, nm, nullptr, &m) && m.editSeq != seenEditSeq)
         {
             seenEditSeq = m.editSeq;
-            if (m.writer != kit.myId() && n >= de::kKitValues) applyKitValues (v, n, juce::String (nm));
+            //  what the master changed, not the slot as it happens to be: the slot
+            //  holds whichever track on this drum published last, and four ROOM
+            //  tracks must keep four INPUTs
+            float ev[drumkit::kVals]; int en = 0; unsigned long long mask = 0;
+            if (kit.readEdit (s, ev, en, mask) && en >= de::kKitValuesV1) applyKitEdit (ev, en, mask, juce::String (nm));
         }
     }
+
+   #if DE_FAMILY == 1
+    //  ---- SHARE switched on: take the group's sound, keep this track's levels ---------
+    if (joinPending)
+    {
+        joinPending = false;
+        int counts[drumkit::kSrc];
+        kit.presence (counts);
+        float v[drumkit::kVals]; int n = 0; std::string nm; drumkit::Link::Meta m;
+        if (link && counts[s] > 1 && kit.read (s, v, n, nm, nullptr, &m) && m.writer != kit.myId() && n >= de::kKitValuesV1)
+        {
+            unsigned long long mask = ~0ull;
+            for (const char* id : { "in", "out" }) mask &= ~(1ull << (de::indexOf (id) - 1));
+            applyKitEdit (v, n, mask, juce::String (nm));
+            joinNote = "SHARE: took the " + juce::String (de::source (s).name) + " sound from " + juce::String (counts[s] - 1)
+                       + (counts[s] - 1 == 1 ? " track" : " tracks") + " - this track's INPUT and OUTPUT stay its own";
+        }
+        else if (link) joinNote = "SHARE: the first " + juce::String (de::source (s).name) + " track - the others will take this sound";
+        publishedOnce = false;          // what this track has now is the group's
+    }
+   #endif
 
     //  ---- this track as the MASTER --------------------------------------------------
     if (masterOn && (! link || ! kit.isMaster()))
@@ -270,13 +341,35 @@ void DrumEQProcessor::kitTick()
     if (! publishedOnce || cur != lastPublished || presetName != lastPublishedName)
     {
         //  the master's own drum is an edit too: a second track on it follows
-        if (masterOn) kit.edit (s, cur.data(), de::kKitValues, presetName.toStdString());
+        if (masterOn)
+        {
+            //  the master's own drum: another track on it follows - but not this
+            //  track's own measured level (a FIND or LISTEN just set it)
+            auto prev = publishedOnce ? lastPublished : cur;
+            if (listenSetLevel)
+                for (const char* id : { "in", "out", "gthr" }) { const int k = de::indexOf (id) - 1; prev[(size_t) k] = cur[(size_t) k]; }
+            kit.edit (s, cur.data(), de::kKitValues, presetName.toStdString(), publishedOnce || listenSetLevel ? prev.data() : nullptr);
+        }
+       #if DE_FAMILY == 1
+        else if (link)
+        {
+            //  SHARE: this track's change is everyone's on this sound - except its
+            //  own levels: INPUT, OUTPUT, and what a listen just set (its gate)
+            auto prev = publishedOnce ? lastPublished : cur;
+            for (const char* id : { "in", "out" }) { const int k = de::indexOf (id) - 1; prev[(size_t) k] = cur[(size_t) k]; }
+            if (listenSetLevel) { const int k = de::indexOf ("gthr") - 1; prev[(size_t) k] = cur[(size_t) k]; }
+            if (prev != cur || presetName != lastPublishedName) kit.edit (s, cur.data(), de::kKitValues, presetName.toStdString(), prev.data());
+            else kit.publish (s, cur.data(), de::kKitValues, presetName.toStdString());
+            seenEditSeq = kit.editSeqOf (s);
+        }
+       #endif
         else          kit.publish (s, cur.data(), de::kKitValues, presetName.toStdString());
         if (masterOn) seenEditSeq = kit.editSeqOf (s);
         lastPublished = cur;
         lastPublishedName = presetName;
         publishedOnce = true;
     }
+    listenSetLevel = false;      // a listen that changed nothing has nothing to keep apart
 
     //  ---- a master elsewhere is looking at this drum: show it what we hear ---------
     {
@@ -284,23 +377,146 @@ void DrumEQProcessor::kitTick()
         if (link && ! masterOn && kit.masterAlive (&t, &ms) && t == s) showLiveView (s);
     }
 
-    //  ---- FIND asked for by the master ---------------------------------------------------
-    if (link && ! masterOn && kit.takeFind (s))
+    //  ---- listening asked for by the master (FIND on this drum, or LISTEN ALL) -----------
     {
-        remoteKeep = kit.findKeepLevel (s);
-        startFind();
-        remoteFind = true;
+        bool keep = false; uint32_t req = 0;
+        if (masterOn) kit.skipListen();          // the master listens on its own, never by request
+        else if ((link || DE_FAMILY == 1) && ! remoteFind && kit.takeListen (s, keep, req))
+        {
+            //  what this track has now, so an UNDO of this request puts it back
+            de::toKitValues (currentParams(), undoSnap.data());
+            undoRun = req; undoValid = true;
+            remoteKeep = keep;
+            startFind();
+            remoteFind = true;
+        }
     }
     if (remoteFind)
     {
-        kit.findProgress (s, (float) findSeconds());
+        kit.listenProgress ((float) findSeconds());
         if (findSeconds() >= 6.0 || ! finding())
         {
             const auto r = finishFind();       // with the master's KEEP LEVEL
             remoteFind = false;
-            kit.findAnswer (s, r.heard(), (float) r.hz, r.hits, r.inDelta);
+            kit.listenAnswer (r.heard(), (float) r.hz, r.hits, r.inDelta, r.gthr);
         }
     }
+    {
+        uint32_t ureq = 0;
+        if (kit.takeUndo (ureq) && undoValid && ureq == undoRun && (link || DE_FAMILY == 1) && ! masterOn)
+        {
+            de::Params p = currentParams();
+            restoreListened (p, undoSnap.data(), currentSource());
+            applyParams (p);
+            undoValid = false;
+        }
+    }
+
+    if (allActive) allTick();
+}
+
+//==============================================================================
+//  LISTEN ALL
+bool DrumEQProcessor::startListenAll (bool keepLevel)
+{
+    if (proxyMode || ! masterOn || ! kit.isOpen() || allActive) return false;
+    kitTick();                                  // this track's drum as it is now
+    int counts[drumkit::kSrc];
+    kit.presence (counts);                      // every live track, this one included
+    allMissing.clear();
+    for (int s = 0; s < de::kNumSources; ++s) if (counts[s] <= 0) allMissing.push_back (s);
+
+    //  the master's own track listens here, the others by request
+    ownRow = {}; ownRow.src = currentSource(); ownRow.own = true; ownRow.state = 1;
+    ownRow.track = trackName;
+    de::toKitValues (currentParams(), undoSnap.data());
+    undoValid = true;
+    allKeep = keepLevel; allOwn = true; ownListened = true;
+    startFind();
+
+    allReq = kit.requestListen (-1, keepLevel);
+    undoRun = allReq;
+    allActive = true;
+    allUndoReady = false;
+    allStartMs = juce::Time::getMillisecondCounter();
+    allRows.clear();
+    allTick();
+    return true;
+}
+
+void DrumEQProcessor::allTick()
+{
+    if (! allActive) return;                    // a finished run is frozen as it was
+    const double t = (juce::Time::getMillisecondCounter() - allStartMs) * 0.001;
+    const bool late = t > kAllTimeoutS;
+
+    //  the master's own track
+    if (allOwn && (findSeconds() >= 6.0 || ! finding()))
+    {
+        const auto rep = finishFind();
+        allOwn = false;
+        ownRow.state = rep.heard() ? 2 : 3;
+        ownRow.hz = (float) rep.hz; ownRow.hits = rep.hits; ownRow.inDelta = rep.inDelta; ownRow.gthr = rep.gthr;
+    }
+    else if (allOwn && late) { engine.armFind (false); allOwn = false; ownRow.state = 4; }
+
+    //  every other track: one row each
+    std::vector<drumkit::Link::ListenRow> lr ((size_t) drumkit::kInst);
+    const int n = kit.listenRows (allReq, -1, lr.data(), drumkit::kInst);
+    std::vector<AllRow> rows;
+    rows.push_back (ownRow);
+    bool waiting = allOwn;
+    for (int i = 0; i < n; ++i)
+    {
+        const auto& x = lr[(size_t) i];
+        AllRow r; r.src = x.src; r.track = juce::String (x.track);
+        if (! x.linked) r.state = 5;
+        else
+        {
+            r.state = x.state <= 1 ? (late ? 4 : 1) : x.state;
+            r.hz = x.hz; r.hits = x.hits; r.inDelta = x.inDelta; r.gthr = x.gthr;
+        }
+        if (r.state == 1) waiting = true;
+        rows.push_back (r);
+    }
+    std::stable_sort (rows.begin(), rows.end(), [] (const AllRow& a, const AllRow& b)
+                      { return a.src != b.src ? a.src < b.src : a.track.compareNatural (b.track) < 0; });
+    allRows = std::move (rows);
+
+    if (! waiting)
+    {
+        allActive = false;
+        allUndoReady = true;
+        ++allRun;
+    }
+}
+
+bool DrumEQProcessor::undoListenAll()
+{
+    if (! canUndoListenAll()) return false;
+    //  this track by itself, every other track by itself (each kept its own before)
+    if (undoValid && undoRun == allReq)
+    {
+        de::Params p = currentParams();
+        restoreListened (p, undoSnap.data(), currentSource());
+        applyParams (p);
+        undoValid = false;
+    }
+    kit.requestUndo (allReq);
+    allUndoReady = false;
+    return true;
+}
+
+void DrumEQProcessor::applyKitEdit (const float* v, int n, unsigned long long mask, const juce::String& name)
+{
+    de::Params p = currentParams();
+    de::fromKitValuesMasked (p, v, n, mask);
+    applyParams (p);
+    if (mask != 0) presetName = name;
+    //  what we just took is ours now: not a change to publish back as an edit
+    de::toKitValues (currentParams(), lastPublished.data());
+    lastPublishedName = presetName;
+    publishedOnce = true;
 }
 
 //==============================================================================
@@ -352,10 +568,10 @@ void DrumEQProcessor::loadProxyFromSlot()
     px.lastSource = editTarget;
 
     float v[drumkit::kVals]; int n = 0; std::string nm; drumkit::Link::Meta m;
-    if (kit.read (editTarget, v, n, nm, nullptr, &m) && n >= de::kKitValues)
+    if (kit.read (editTarget, v, n, nm, nullptr, &m) && n >= de::kKitValuesV1)
     {
         de::Params p = de::presetParams (editTarget, 0);
-        de::fromKitValues (p, v);
+        de::fromKitValues (p, v, n);
         p.source = (float) editTarget;
         px.applyParams (p);
         px.presetName = juce::String (nm);
@@ -383,7 +599,7 @@ void DrumEQProcessor::syncProxy()
         {
             proxySeq = m.seq;
             const bool mine = m.writer == kit.myId() && m.gen == 0;
-            if (! mine && n >= de::kKitValues) loadProxyFromSlot();
+            if (! mine && n >= de::kKitValuesV1) loadProxyFromSlot();
         }
     }
     //  push: the panel moved something
@@ -391,7 +607,7 @@ void DrumEQProcessor::syncProxy()
     de::toKitValues (px.currentParams(), cur.data());
     if (cur != proxySent || px.presetName != proxySentName)
     {
-        kit.edit (editTarget, cur.data(), de::kKitValues, px.presetName.toStdString());
+        kit.edit (editTarget, cur.data(), de::kKitValues, px.presetName.toStdString(), proxySent.data());
         proxySent = cur;
         proxySentName = px.presetName;
         float v[drumkit::kVals]; int n = 0; std::string nm; drumkit::Link::Meta m;
@@ -425,9 +641,22 @@ void DrumEQProcessor::showLiveView (int s)
 }
 
 //==============================================================================
+//  the patch folder: DrumEQ's, or Mixalot: Drum's - which starts with a copy of
+//  DrumEQ's presets and kits (copied once, never moved)
+juce::File DrumEQProcessor::patchRoot()
+{
+   #if DE_FAMILY == 1
+    return brokild::patchFolder ("Mixalot Guitar", { "mixalot-guitar" });
+   #elif MIXALOT_BRAND
+    return brokild::patchFolder ("Mixalot Drum", { "drumeq" }, "*.json;*.drumkit", { "DrumEQ" });
+   #else
+    return brokild::patchFolder ("DrumEQ", { "drumeq" });
+   #endif
+}
+
 juce::File DrumEQProcessor::presetFolder() const
 {
-    const auto root = brokild::patchFolder ("DrumEQ", { "drumeq" });
+    const auto root = patchRoot();
     auto d = root.getChildFile (de::source (currentSource()).name);
     d.createDirectory();
     return d;
@@ -443,7 +672,7 @@ juce::Array<juce::File> DrumEQProcessor::userPresets() const
 bool DrumEQProcessor::saveUserPreset (const juce::File& f, const juce::String& name)
 {
     auto* o = new juce::DynamicObject();
-    o->setProperty ("app", "drumeq");
+    o->setProperty ("app", DE_APP_TAG);
     o->setProperty ("type", "preset");
     o->setProperty ("build", DE_BUILD_ID);
     o->setProperty ("source", de::source (currentSource()).name);
@@ -457,11 +686,14 @@ bool DrumEQProcessor::saveUserPreset (const juce::File& f, const juce::String& n
 bool DrumEQProcessor::loadUserPreset (const juce::File& f)
 {
     const auto v = juce::JSON::parse (f.loadFileAsString());
-    if (! v.isObject() || v["app"].toString() != "drumeq") return false;
+    if (! v.isObject() || v["app"].toString() != DE_APP_TAG) return false;
     //  this drum's STANDARD first, then whatever the file names: a preset from
     //  an older build lands every parameter it did not know at the standard
     de::Params p = de::presetParams (currentSource(), 0);
     varToParams (v["params"], p);
+    //  the track's own INPUT and OUTPUT stay (as for a factory preset)
+    const auto now = currentParams();
+    p.in = now.in; p.out = now.out;
     applyParams (p);
     presetName = v["name"].toString().isNotEmpty() ? v["name"].toString() : f.getFileNameWithoutExtension();
     return true;
@@ -470,14 +702,14 @@ bool DrumEQProcessor::loadUserPreset (const juce::File& f)
 //==============================================================================
 juce::File DrumEQProcessor::kitFolder() const
 {
-    auto d = brokild::patchFolder ("DrumEQ", { "drumeq" }).getChildFile ("Kits");
+    auto d = patchRoot().getChildFile (DE_GROUP_DIR);
     d.createDirectory();
     return d;
 }
 
 juce::Array<juce::File> DrumEQProcessor::userKits() const
 {
-    auto files = kitFolder().findChildFiles (juce::File::findFiles, false, "*.drumkit");
+    auto files = kitFolder().findChildFiles (juce::File::findFiles, false, "*." DE_GROUP_EXT);
     files.sort();
     return files;
 }
@@ -496,12 +728,12 @@ bool DrumEQProcessor::saveKit (const juce::File& f, const juce::String& name, ju
     {
         float v[drumkit::kVals]; int n = 0; std::string nm; uint32_t g = 0;
         drumkit::Link::Meta m;
-        const bool have = kit.read (s, v, n, nm, &g, &m) && n >= de::kKitValues;
+        const bool have = kit.read (s, v, n, nm, &g, &m) && n >= de::kKitValuesV1;
         //  a drum is in the kit if a track plays it now, the kit loaded last
         //  brought it, or a MASTER set it up for a track still to come
         if (! have || ! (counts[s] > 0 || (g != 0 && g == gen) || m.editSeq > 0)) continue;
         de::Params p = de::presetParams (s, 0);
-        de::fromKitValues (p, v);
+        de::fromKitValues (p, v, n);
         auto* d = new juce::DynamicObject();
         d->setProperty ("source", de::source (s).name);
         d->setProperty ("preset", juce::String (nm));
@@ -521,7 +753,7 @@ bool DrumEQProcessor::saveKit (const juce::File& f, const juce::String& name, ju
     }
 
     auto* o = new juce::DynamicObject();
-    o->setProperty ("app", "drumeq");
+    o->setProperty ("app", DE_APP_TAG);
     o->setProperty ("type", "kit");
     o->setProperty ("build", DE_BUILD_ID);
     o->setProperty ("name", name);
@@ -530,7 +762,7 @@ bool DrumEQProcessor::saveKit (const juce::File& f, const juce::String& name, ju
 
     kitLabel = name;
     if (kit.isOpen()) kit.commitKit (gen, name.toStdString());      // the name, for everyone; no reload
-    report = juce::String (named.size()) + (named.size() == 1 ? " drum: " : " drums: ") + named.joinIntoString (", ");
+    report = juce::String (named.size()) + (named.size() == 1 ? DE_PICK (" drum: ", " sound: ") : DE_PICK (" drums: ", " sounds: ")) + named.joinIntoString (", ");
     return true;
 }
 
@@ -565,8 +797,8 @@ void DrumEQProcessor::writeKitFromParams (const std::vector<std::pair<int, de::P
 bool DrumEQProcessor::loadKitFile (const juce::File& f, juce::String& report)
 {
     const auto v = juce::JSON::parse (f.loadFileAsString());
-    if (! v.isObject() || v["app"].toString() != "drumeq" || v["type"].toString() != "kit")
-    { report = f.getFileName() + " is not a DrumEQ kit"; return false; }
+    if (! v.isObject() || v["app"].toString() != DE_APP_TAG || v["type"].toString() != "kit")      // (the type word stays "kit" in both families' files)
+    { report = f.getFileName() + DE_PICK (" is not a drum kit", " is not a guitar rig"); return false; }
 
     std::vector<std::pair<int, de::Params>> drums;
     std::vector<juce::String> names;
@@ -582,10 +814,10 @@ bool DrumEQProcessor::loadKitFile (const juce::File& f, juce::String& report)
             names.push_back (d["preset"].toString().isNotEmpty() ? d["preset"].toString() : juce::String ("KIT"));
             named.add (de::source (s).name);
         }
-    if (drums.empty()) { report = f.getFileName() + " holds no drums"; return false; }
+    if (drums.empty()) { report = f.getFileName() + DE_PICK (" holds no drums", " holds no sounds"); return false; }
     const juce::String title = v["name"].toString().isNotEmpty() ? v["name"].toString() : f.getFileNameWithoutExtension();
     writeKitFromParams (drums, names, title);
-    report = juce::String (named.size()) + (named.size() == 1 ? " drum: " : " drums: ") + named.joinIntoString (", ");
+    report = juce::String (named.size()) + (named.size() == 1 ? DE_PICK (" drum: ", " sound: ") : DE_PICK (" drums: ", " sounds: ")) + named.joinIntoString (", ");
     return true;
 }
 
@@ -600,13 +832,14 @@ void DrumEQProcessor::loadFactoryKit (int i, juce::String& report)
         names.push_back (de::preset (s, k.pick[s]).name);
     }
     writeKitFromParams (drums, names, k.name);
-    report = "all " + juce::String (de::kNumSources) + " drums";
+    report = "all " + juce::String (de::kNumSources) + " " DE_SOURCES_WORD;
 }
 
 //==============================================================================
 FindReport DrumEQProcessor::finishFind()
 {
     engine.armFind (false);
+    listenSetLevel = true;          // what this measures is this track's own: never shared as an edit
     FindReport rep;
     const int s = currentSource();
     const auto& sd = de::source (s);
@@ -642,7 +875,11 @@ FindReport DrumEQProcessor::finishFind()
     //  The capture is after the trim, so the trim moves by what the hits miss
     //  the target by. Everything after it - gate, EQ drive, compressor - then
     //  meets the drum at the level its preset was written for, on every track.
+   #if DE_FAMILY == 1
+    const auto lv = de::measurePartLevels (x, n, fs, p0.gkeylo, p0.gkeyhi);     // a part, not hits
+   #else
     const auto lv = de::measureLevels (x, n, fs, p0.gkeylo, p0.gkeyhi);
+   #endif
     rep.hits = lv.hits;
     rep.spill = lv.spill;
     if (lv.ok())
@@ -655,7 +892,7 @@ FindReport DrumEQProcessor::finishFind()
         rep.levelSet = std::abs (rep.inDelta) >= 0.05f;
         if (rep.levelSet) set ("in", newIn);
 
-        if ((remoteFind ? remoteKeep : keepLvl) && rep.levelSet)
+        if ((remoteFind ? remoteKeep : (allOwn ? allKeep : keepLvl)) && rep.levelSet)
         {
             const auto& so = de::specs()[de::indexOf ("out")];
             const float newOut = juce::jlimit (so.lo, so.hi, p0.out - rep.inDelta);
@@ -704,7 +941,7 @@ void DrumEQProcessor::setStateInformation (const void* data, int size)
         auto tree = juce::ValueTree::fromXml (*xml);
         if (! tree.isValid()) return;
         presetName = tree.getProperty ("presetName", "STANDARD").toString();
-        link = (bool) tree.getProperty ("link", true);
+        link = (bool) tree.getProperty ("link", DE_LINK_DEFAULT);
         kitLabel = tree.getProperty ("kitName", "").toString();
         keepLvl = (bool) tree.getProperty ("keepLevel", false);
         //  a track saved as the master takes the role back on its first kit tick

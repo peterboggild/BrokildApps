@@ -1,5 +1,7 @@
 #include "de_sources.h"
 
+#if DE_FAMILY == 0
+
 #include <cstdlib>
 #include <cstring>
 #include <vector>
@@ -89,7 +91,7 @@ namespace de
               "gthr=-50 grange=10 gatk=1 ghold=100 grel=300 gkeylo=200 gkeyhi=16000" },
         };
 
-        //  ---- the presets, five per drum; index 0 is always STANDARD -------
+        //  ---- the presets; index 0 is always STANDARD; new ones are APPENDED --
         const Preset kKickIn[] = {
             { "STANDARD", "" },
             { "ROCK PUNCH", "b1f=70 b1g=3 b2f=350 b2g=-5 b3f=3200 b3g=4 b3q=1.2 b4g=0 crat=4 catk=10 crel=90" },
@@ -99,6 +101,11 @@ namespace de
                                "cthr=-24 crat=8 catk=2 crel=50 cmake=6 gate=1 gthr=-24 grange=40 ghold=40 grel=60" },
             { "VINTAGE THUD", "hpf=25 b1f=80 b1g=4 b1q=0.9 b2f=300 b2g=-3 b2q=1.2 b3f=2500 b3g=1 b4t=0 b4f=6000 b4g=-4 b4q=0.7 "
                               "crat=3 catk=20 crel=150" },
+            //  261121.2, APPENDED (a saved kit picks presets by number): the
+            //  modern hard-compressed sounds. A slow attack lets the beater
+            //  through, a hard ratio clamps the boom after it, makeup and a
+            //  touch of TRANSIENT bring the hit forward
+            { "PUNCH", "cthr=-28 crat=8 catk=15 crel=60 cmake=5.8 csc=30 tran=1 tatk=0.3 tsus=-0.2" },
         };
         const Preset kKickOut[] = {
             { "STANDARD", "" },
@@ -115,6 +122,13 @@ namespace de
             { "TIGHT & DRY", "hpf=110 b1f=240 b1g=1 b2f=900 b2g=-4 b2q=3 b3f=5500 b3g=4 gate=1 gthr=-26 grange=20 grel=90 "
                              "crat=5 catk=6 crel=60" },
             { "VINTAGE", "hpf=70 b1f=190 b1g=3 b1q=0.8 b2f=1000 b2g=1 b2q=1 b3f=3000 b3g=2 b4f=8000 b4g=-3 crat=3 catk=25 crel=180" },
+            //  261121.2, APPENDED. SNAP: the crack (the first ~12 ms) passes,
+            //  the body is clamped hard, released fast, made up - the modern
+            //  metal / pop snare. SMASH: a crushed copy under the dry drum
+            //  (parallel), so the crack stays and body and room come up
+            { "SNAP", "b1f=200 b1g=3 b2f=500 b2g=-4 b3f=5000 b3g=4 cthr=-30 crat=8 catk=12 crel=50 cknee=3 cmake=5.1 csc=150 "
+                      "tran=1 tatk=0.3" },
+            { "SMASH", "cthr=-36 crat=20 catk=0.5 crel=60 cknee=0 cmake=18 cmix=0.45" },
         };
         const Preset kSnareBot[] = {
             { "STANDARD", "" },
@@ -132,6 +146,8 @@ namespace de
                               "grange=40 grel=250" },
             { "NATURAL", "gate=0 b1g=2 b2g=-3 b3g=2 b4g=0 crat=2.5 catk=25 crel=200 cmake=1" },
             { "VINTAGE", "b1g=4 b1q=0.8 b2g=-2 b3g=1 b4g=-5 crat=3 catk=30 crel=250 grange=15" },
+            //  261121.2, APPENDED: the stick forward, the ring held short
+            { "SNAP", "cthr=-28 crat=6 catk=15 crel=90 cmake=6.2 tran=1 tatk=0.3 tsus=-0.4" },
         };
         const Preset kHat[] = {
             { "STANDARD", "" },
@@ -180,6 +196,8 @@ namespace de
             { "EXTREME METAL", { 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2 } },
             { "VINTAGE ROCK",  { 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3 } },
             { "NATURAL",       { 0, 0, 0, 3, 3, 3, 3, 0, 0, 3, 0 } },
+            //  261121.2: the hard-compressed close mics (PUNCH, SNAP), the room smashed
+            { "MODERN PUNCH",  { 5, 2, 5, 2, 5, 5, 5, 2, 2, 1, 2 } },
         };
     }
 
@@ -223,3 +241,5 @@ namespace de
     int numKits() { return (int) (sizeof (kKits) / sizeof (kKits[0])); }
     const Kit& kit (int i) { return kKits[i < 0 ? 0 : (i >= numKits() ? numKits() - 1 : i)]; }
 }
+
+#endif

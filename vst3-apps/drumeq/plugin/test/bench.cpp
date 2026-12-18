@@ -336,6 +336,85 @@ static void testCompressor()
 }
 
 //==============================================================================
+//  the drum and where its parts are: the hit's first 8 ms, the body after it,
+//  the tail
+namespace
+{
+    struct Parts { double onset, body, tail; };
+    Parts parts (const std::vector<float>& y, double fs, double at)
+    {
+        const auto i = [&] (double ms) { return (size_t) ((at + ms * 0.001) * fs); };
+        return { rmsDb (y, i (0), i (8)), rmsDb (y, i (30), i (150)), rmsDb (y, i (200), i (500)) };
+    }
+    std::vector<float> oneHit (double fs, double amp, double f0 = 190.0)
+    {
+        std::mt19937 rng (5);
+        std::vector<float> x ((size_t) (1.0 * fs), 0.0f);
+        addHit (x, (int) (0.2 * fs), fs, f0, { 1.0, 1.6, 2.2, 2.9 }, amp, 0.2, rng, 0.4);
+        return x;
+    }
+}
+
+static void testTransient()
+{
+    std::printf ("\n[4b] TRANSIENT\n");
+    const double fs = 48000;
+    //  switched on with nothing to do: the input, bit for bit
+    {
+        std::mt19937 rng (3); std::normal_distribution<double> nd (0, 0.3);
+        std::vector<float> x (48000); for (auto& v : x) v = (float) nd (rng);
+        Params p = neutral(); p.tran = 1;
+        Engine e; e.prepare (fs, 512);
+        const auto y = render (e, p, x, 173);
+        CHECK (std::memcmp (x.data(), y.data(), x.size() * sizeof (float)) == 0, "TRANSIENT on at 0 %% is not the input");
+    }
+    //  a steady tone has no attack and no tail: full strength leaves it alone,
+    //  down to a kick's fundamental (the detector's window is ripple-free there)
+    double worst = -999;
+    for (double f : { 40.0, 61.0, 220.0, 3000.0 })
+        for (float a : { 1.0f, -1.0f })
+        {
+            std::vector<float> x ((size_t) fs);
+            for (size_t i = 0; i < x.size(); ++i) x[i] = (float) (0.5 * std::sin (2 * kPi * f * i / fs));
+            Params p = neutral(); p.tran = 1; p.tatk = a; p.tsus = a;
+            Engine e; e.prepare (fs, 256);
+            const auto y = render (e, p, x);
+            std::vector<float> d (x.size());
+            for (size_t i = 0; i < x.size(); ++i) d[i] = y[i] - x[i];
+            const double err = rmsDb (d, (size_t) (0.5 * fs), x.size()) - rmsDb (x, (size_t) (0.5 * fs), x.size());
+            worst = std::max (worst, err);
+        }
+    std::printf ("  a steady tone at 40 Hz - 3 kHz, both knobs at +-100 %%: what it changes is %.1f dB under the tone\n", worst);
+    CHECK (worst < -60.0, "a steady tone is changed (%.1f dB)", worst);
+
+    //  the hit: what each knob does to the onset, the body and the tail, against off
+    auto run = [&] (double amp, float ta, float ts)
+    {
+        const auto x = oneHit (fs, amp);
+        Params p = neutral(); p.tran = ta != 0.0f || ts != 0.0f ? 1.0f : 0.0f; p.tatk = ta; p.tsus = ts;
+        Engine e; e.prepare (fs, 256);
+        const auto y = render (e, p, x);
+        const auto a = parts (x, fs, 0.2), b = parts (y, fs, 0.2);
+        return Parts { b.onset - a.onset, b.body - a.body, b.tail - a.tail };
+    };
+    const auto ap = run (0.5, 1, 0), am = run (0.5, -1, 0), sp = run (0.5, 0, 1), sm = run (0.5, 0, -1);
+    std::printf ("  ATTACK +100 %%: onset %+.1f dB, body %+.1f, tail %+.1f;  -100 %%: onset %+.1f, body %+.1f, tail %+.1f\n",
+                 ap.onset, ap.body, ap.tail, am.onset, am.body, am.tail);
+    std::printf ("  SUSTAIN +100 %%: onset %+.1f dB, body %+.1f, tail %+.1f;  -100 %%: onset %+.1f, body %+.1f, tail %+.1f\n",
+                 sp.onset, sp.body, sp.tail, sm.onset, sm.body, sm.tail);
+    CHECK (ap.onset - ap.body > 4.0 && std::fabs (ap.tail) < 1.0, "ATTACK + does not bring the hit forward");
+    CHECK (am.onset - am.body < -4.0 && std::fabs (am.tail) < 1.0, "ATTACK - does not soften the hit");
+    CHECK (sm.tail < -6.0 && std::fabs (sm.onset) < 1.0, "SUSTAIN - does not shorten the tail");
+    CHECK (sp.tail > 3.0 && std::fabs (sp.onset) < 1.0, "SUSTAIN + does not lengthen the tail");
+
+    //  the level does not matter: the same hit 30 dB quieter is shaped the same
+    const auto aq = run (0.5 * std::pow (10.0, -30.0 / 20.0), 1, -1), al = run (0.5, 1, -1);
+    const double dl = std::max ({ std::fabs (aq.onset - al.onset), std::fabs (aq.body - al.body), std::fabs (aq.tail - al.tail) });
+    std::printf ("  the same hit 30 dB quieter (ATTACK +100, SUSTAIN -100): shaped within %.2f dB of the loud one\n", dl);
+    CHECK (dl < 0.3, "the shaping depends on the level (%.2f dB)", dl);
+}
+
+//==============================================================================
 static void testClicks()
 {
     std::printf ("\n[5] every switch crossfades\n");
@@ -353,7 +432,7 @@ static void testClicks()
     const Sw sws[] = {
         { "POLARITY", &Params::pol, 0, 1 }, { "HPF slope", &Params::hpfs, 0, 2 }, { "LPF slope", &Params::lpfs, 0, 2 },
         { "EQ in", &Params::eq, 1, 0 }, { "BAND 1 shape", &Params::b1t, 0, 1 }, { "BAND 4 shape", &Params::b4t, 0, 1 },
-        { "GATE", &Params::gate, 0, 1 }, { "COMP", &Params::comp, 0, 1 },
+        { "GATE", &Params::gate, 0, 1 }, { "COMP", &Params::comp, 0, 1 }, { "TRANSIENT", &Params::tran, 0, 1 },
     };
     double worstRatio = 0;
     for (const auto& s : sws)
@@ -361,6 +440,7 @@ static void testClicks()
         Params p = presetParams (S_SNARE_TOP, 2);
         p.gate = 0; p.comp = 0; p.pol = 0; p.lpf = 3000;
         p.*(s.m) = s.a;
+        if (s.m == &Params::tran) { p.tatk = 1; p.tsus = -1; }       // switched on at full strength
         Engine e; e.prepare (fs, 256);
         std::vector<float> y = x;
         float* ch[1];
@@ -374,7 +454,7 @@ static void testClicks()
         worstRatio = std::max (worstRatio, during / before);
         CHECK (during < 1.6 * before, "%s clicks: kink %.4f against %.4f", s.name, during, before);
     }
-    std::printf ("  8 switches thrown on a 220 Hz tone: the worst transition kink is %.2fx the settled one\n", worstRatio);
+    std::printf ("  9 switches thrown on a 220 Hz tone: the worst transition kink is %.2fx the settled one\n", worstRatio);
 
     //  a knob swept fast does not zipper: the EQ frequency across its range in 50 ms
     {
@@ -538,6 +618,11 @@ static void testPresets()
         Params p = presetParams (S_TOM2, 2), q; float v[kKitValues];
         toKitValues (p, v); q.source = p.source; fromKitValues (q, v);
         CHECK (std::memcmp (&p, &q, sizeof (Params)) == 0, "kit values do not round-trip");
+        //  a slot written by an instance from before TRANSIENT (40 values)
+        Params r; r.tran = 1; r.tatk = 0.5f; r.tsus = -0.25f; r.source = p.source;
+        fromKitValues (r, v, kKitValuesV1);
+        CHECK (r.cthr == p.cthr && r.out == p.out && r.tran == 1 && r.tatk == 0.5f && r.tsus == -0.25f,
+               "an old kit slot does not read, or overwrites the transient");
     }
 
     //  every preset on its own drum: bounded, and how loud it leaves it
@@ -565,6 +650,76 @@ static void testPresets()
 }
 
 //==============================================================================
+//  the hard-compressed presets (261121.2): measured against their drum's
+//  STANDARD on hits at -12 dBFS peak, where FIND DRUM leaves a track. They must
+//  not win by being louder (the level within 1 dB), and SNAP / PUNCH must
+//  actually bring the hit forward against what follows it
+static void testModernPresets()
+{
+    std::printf ("\n[8b] the hard-compressed presets, against STANDARD at the level FIND leaves a track\n");
+    const double fs = 48000;
+    struct M { int src; const char* name; double f0; bool snap; };
+    const M ms[] = {
+        { S_KICK_IN, "PUNCH", 55, true }, { S_SNARE_TOP, "SNAP", 190, true }, { S_SNARE_TOP, "SMASH", 190, false },
+        { S_TOM1, "SNAP", 150, true }, { S_TOM2, "SNAP", 110, true }, { S_TOM3, "SNAP", 80, true },
+    };
+    for (const auto& m : ms)
+    {
+        int idx = -1;
+        for (int i = 0; i < numPresets (m.src); ++i) if (std::strcmp (preset (m.src, i).name, m.name) == 0) idx = i;
+        CHECK (idx > 0, "%s has no %s", source (m.src).name, m.name);
+        if (idx <= 0) continue;
+        //  four hits, a little different each, normalised to -12 dBFS peak
+        std::mt19937 rng (21);
+        std::vector<float> x ((size_t) (2.0 * fs), 0.0f);
+        for (int k = 0; k < 4; ++k)
+            addHit (x, (int) ((0.1 + 0.45 * k) * fs), fs, m.f0, { 1.0, 1.6, 2.2, 2.9 }, 0.5 * (1.0 - 0.1 * k), 0.2, rng, 0.4);
+        float pk = 0; for (float v : x) pk = std::max (pk, std::fabs (v));
+        for (auto& v : x) v *= 0.2512f / pk;
+        auto go = [&] (int i, double& grMax)
+        {
+            Engine e; e.prepare (fs, 256);
+            std::vector<float> y = x; float* ch[1]; grMax = 0;
+            for (size_t o = 0; o < y.size(); o += 256)
+            {
+                ch[0] = y.data() + o; e.process (presetParams (m.src, i), ch, 1, (int) std::min ((size_t) 256, y.size() - o));
+                grMax = std::min (grMax, (double) e.meterGrDb());
+            }
+            return y;
+        };
+        double g0, g1;
+        const auto y0 = go (0, g0), y1 = go (idx, g1);
+        //  the snap: the hits' first 8 ms against the 30-150 ms after them, averaged
+        auto snap = [&] (const std::vector<float>& y)
+        {
+            double s = 0; for (int k = 0; k < 4; ++k) { const auto p = parts (y, fs, 0.1 + 0.45 * k); s += (p.onset - p.body) / 4; }
+            return s;
+        };
+        const double dl = rmsDb (y1, 0, y1.size()) - rmsDb (y0, 0, y0.size());
+        const double s0 = snap (y0), s1 = snap (y1);
+        float p0 = 0, p1 = 0; for (float v : y0) p0 = std::max (p0, std::fabs (v)); for (float v : y1) p1 = std::max (p1, std::fabs (v));
+        //  the late tail (200-400 ms, before the next hit) against the hit
+        auto tail = [&] (const std::vector<float>& y)
+        {
+            double s = 0;
+            for (int k = 0; k < 4; ++k)
+            {
+                const double at = 0.1 + 0.45 * k;
+                s += (rmsDb (y, (size_t) ((at + 0.2) * fs), (size_t) ((at + 0.4) * fs)) - rmsDb (y, (size_t) (at * fs), (size_t) ((at + 0.008) * fs))) / 4;
+            }
+            return s;
+        };
+        std::printf ("  %-10s %-6s level %+.2f dB against STANDARD; reduction %.1f dB (STANDARD %.1f); hit over body %.1f dB (STANDARD %.1f);"
+                     " tail under hit %.1f dB (STANDARD %.1f); peak %.1f dBFS\n",
+                     source (m.src).name, m.name, dl, g1, g0, s1, s0, tail (y1), tail (y0), 20.0 * std::log10 (p1));
+        CHECK (std::fabs (dl) < 1.0, "%s %s is %+.2f dB louder than STANDARD", source (m.src).name, m.name, dl);
+        if (m.snap) CHECK (s1 > s0 + 2.0, "%s %s does not bring the hit forward (%.1f against %.1f)", source (m.src).name, m.name, s1, s0);
+        else        CHECK (tail (y1) > tail (y0) + 2.0, "%s %s does not bring the tail up under the hit", source (m.src).name, m.name);
+        CHECK (p1 < 1.0f, "%s %s clips (%.2f)", source (m.src).name, m.name, p1);
+    }
+}
+
+//==============================================================================
 static void testCost()
 {
     std::printf ("\n[9] the cost of a whole kit\n");
@@ -582,7 +737,7 @@ static void testCost()
     }
     //  everything on, everywhere: the worst case
     std::vector<Params> ps;
-    for (int s = 0; s < kNumSources; ++s) { Params p = presetParams (s, 2); p.gate = 1; p.comp = 1; p.hpfs = 2; p.lpfs = 2; ps.push_back (p); }
+    for (int s = 0; s < kNumSources; ++s) { Params p = presetParams (s, 2); p.gate = 1; p.comp = 1; p.hpfs = 2; p.lpfs = 2; p.tran = 1; p.tatk = 0.5f; p.tsus = -0.5f; ps.push_back (p); }
     const auto t0 = std::chrono::steady_clock::now();
     for (int o = 0; o + block <= secs * (int) fs; o += block)
         for (int s = 0; s < kNumSources; ++s)
@@ -605,10 +760,12 @@ int main()
     testNeutralAndWiring();
     testGate();
     testCompressor();
+    testTransient();
     testClicks();
     testStability();
     testFind();
     testPresets();
+    testModernPresets();
     testCost();
     std::printf ("\n%d checks - %s\n", checks, failures == 0 ? "ALL CLEAR" : "FAILURES");
     return failures == 0 ? 0 : 1;

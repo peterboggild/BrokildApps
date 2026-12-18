@@ -1,0 +1,23 @@
+{
+  "slug": "mixalot",
+  "name": "Mixalot (VST3)",
+  "description": "A mixing suite in four plug-ins that each know what they are on. Mixalot: Drum goes on every mic of an acoustic kit, Mixalot: Guitar on every guitar and bass track, Mixalot: Bus on each group bus (drums, bass, guitar, synth, vocal) and Mixalot: Master on the master. Press LISTEN and a track or bus sets its own input, gate and compressor from the song; press LISTEN ALL on the master and every bus listens to the same passage, then the master sets their levels against each other by a chosen balance. Every step can be undone or locked out, and one mix file carries the whole sound to the next song.",
+  "status": "live",
+  "url": "vst3-apps/mixalot/index.html",
+  "icon": "device",
+  "cta": "Get the plugins →",
+  "preview": "assets/app-previews/mixalot.jpg",
+  "note": "Windows VST3 + standalone · build 261218.1 · free download · four plug-ins · LISTEN ALL + balance · mix files · true-peak limiter · manual included.",
+  "tags": [
+    "vst3",
+    "effect"
+  ],
+  "downloads": [
+    {
+      "name": "Mixalot-VST3-win64.zip",
+      "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Mixalot-VST3-win64.zip",
+      "bytes": 44944588,
+      "sha256": "d3b8c7be6a14e0eb3536ade855d1f83da4cba8fcad8b882803b176ba2ce70804"
+    }
+  ]
+}
