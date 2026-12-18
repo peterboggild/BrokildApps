@@ -799,24 +799,43 @@ function sgCompose(spp,h,n,sr,N){
 
 // spectrum: the averaged power spectrum of the selection, or of what is on screen
 const SP={key:'',welch:null,res:null,what:'',a:0,b:0,map:null,mapKey:''};
+// while playing: the spectrum of the frame at the playhead, smoothed, with a falling peak hold (as in Sound Wizard)
+const LV={N:0,fft:null,buf:null,pow:null,w:null,norm:0,sm:null,hold:null,t:0};
+function liveSpec(pos,N){
+  if(LV.N!==N){ LV.N=N; LV.fft=new RealFFT(N); LV.buf=new Float64Array(N); LV.pow=new Float64Array(N/2+1); const hw=hannWin(N); LV.w=hw.w; LV.norm=hw.norm; LV.sm=null; }
+  framePower(anChans(),Math.round(pos)-N/2,N,LV.w,LV.fft,LV.buf,LV.pow);
+  const m=N/2+1, t=anMs(), dt=LV.sm?Math.min(0.2,(t-LV.t)/1000):0; LV.t=t;
+  if(!LV.sm){ LV.sm=new Float32Array(m).fill(-300); LV.hold=new Float32Array(m).fill(-300); }
+  const sm=LV.sm, hold=LV.hold, p=LV.pow, k=LV.norm;
+  for(let j=0;j<m;j++){ const d=10*Math.log10(p[j]+1e-30)+k; sm[j]=sm[j]<-250?d:sm[j]+(d-sm[j])*0.45; const h=hold[j]-21*dt; hold[j]=d>h?d:h; }
+  return {mean:sm,max:hold,live:true};
+}
 function drawSp(){
   const n=len(), sr=S.sr, N=AN.fftSp;
   const sel=!!S.sel, a=sel?S.sel.a:clamp(Math.floor(S.vStart),0,n), b=sel?S.sel.b:clamp(Math.ceil(S.vStart+W*S.spp),0,n);
   ag.fillStyle='#121418'; ag.fillRect(0,0,AW,AH);
   ag.font=`${10*DPR}px Segoe UI, sans-serif`; ag.textBaseline='middle';
-  if(b-a<32){ anBusy=false; anText(AW/2,AH/2,'Select a longer region','#878e9c','center'); $('anInfo').textContent=''; return; }
-  const key=[a,b,N,AN.ch,S.editId,sr,S.ch.length].join('|');
-  if(SP.key!==key){ SP.key=key; SP.welch=new Welch(anChans(),a,b,N,4000); SP.res=null; SP.what=sel?'Selection':'On screen'; SP.a=a; SP.b=b; }
-  const w=SP.welch;
-  if(!SP.res||SP.res.frames<w.total){ const t0=anMs(); while(!w.step(4)&&anMs()-t0<14); SP.res=w.result(); }
-  anBusy=SP.res.frames<w.total;
+  const pp=playPos();
+  if(pp==null&&b-a<32){ anBusy=false; anText(AW/2,AH/2,'Select a longer region','#878e9c','center'); $('anInfo').textContent=''; return; }
+  let R, info='';
+  if(pp!=null){ R=liveSpec(pp,N); anBusy=false; info=`Playing · live at ${fmtTime(pp/sr)} · FFT ${N} · ${(sr/N).toFixed(1)} Hz/bin · ${(N/sr*1000).toFixed(0)} ms (stop for the average)`; }
+  else {
+    LV.sm=null;
+    const key=[a,b,N,AN.ch,S.editId,sr,S.ch.length].join('|');
+    if(SP.key!==key){ SP.key=key; SP.welch=new Welch(anChans(),a,b,N,4000); SP.res=null; SP.what=sel?'Selection':'On screen'; SP.a=a; SP.b=b; }
+    const w=SP.welch;
+    if(!SP.res||SP.res.frames<w.total){ const t0=anMs(); while(!w.step(4)&&anMs()-t0<14); SP.res=w.result(); }
+    anBusy=SP.res.frames<w.total; R=SP.res;
+    const tot=Math.max(1,Math.floor((b-a-w.wl)/(w.wl/2))+1);
+    info=`${SP.what} ${fmtTime(a/sr)} – ${fmtTime(b/sr)} · ${R.frames}${anBusy?' of '+w.total:''} frame${R.frames===1?'':'s'}${tot>w.total?' (spread over '+tot+')':''} · FFT ${N} · ${(sr/N).toFixed(1)} Hz/bin${anBusy?' · computing…':''}`;
+  }
   const mk=[AW,N,sr,AN.scale].join('|'); if(SP.mapKey!==mk){ SP.map=binMap(AW,N,sr); SP.mapKey=mk; }
   const {a:ma,b:mb,f:mf}=SP.map, top=-AN.gain, bot=top-AN.range, axis=Math.round(18*DPR), pt=Math.round(22*DPR), ph=AH-axis-pt;
   const Y=d=>pt+ph*clamp((top-d)/(top-bot),0,1);
   const col=arr=>{ const out=new Float32Array(AW);
     for(let x=0;x<AW;x++){ if(mf[x]>=0){ const u=arr[ma[x]], v=arr[mb[x]]; out[x]=u+(v-u)*mf[x]; } else { let m=-400; for(let j=ma[x];j<mb[x];j++) if(arr[j]>m) m=arr[j]; out[x]=m; } }
     return out; };
-  const mean=col(SP.res.mean), mx=SP.res.frames>1?col(SP.res.max):null;
+  const mean=col(R.mean), mx=(R.live||R.frames>1)?col(R.max):null;
   // grid
   const step=AN.range>100?20:10;
   for(let d=Math.ceil(bot/step)*step;d<=top;d+=step){ const y=Math.round(Y(d)); ag.fillStyle='#262a32'; ag.fillRect(0,y,AW,1); if(y>pt+6*DPR) anText(4*DPR,y-6*DPR,`${d} dB`,'#878e9c'); }
@@ -827,7 +846,7 @@ function drawSp(){
   const gr=ag.createLinearGradient(0,pt,0,pt+ph); gr.addColorStop(0,'rgba(98,180,255,.35)'); gr.addColorStop(1,'rgba(98,180,255,.03)'); ag.fillStyle=gr; ag.fill();
   ag.beginPath(); for(let x=0;x<AW;x++){ const y=Y(mean[x]); x?ag.lineTo(x,y):ag.moveTo(x,y); } ag.strokeStyle='#62b4ff'; ag.lineWidth=1.4*DPR; ag.stroke();
   // the strongest peak (20 Hz and up), refined between bins
-  const m=SP.res.mean, df=sr/N; let kp=Math.max(1,Math.ceil(20/df)), best=-1e9;
+  const m=R.mean, df=sr/N; let kp=Math.max(1,Math.ceil(20/df)), best=-1e9;
   for(let j=kp;j<m.length-1;j++) if(m[j]>best){ best=m[j]; kp=j; }
   let fp=kp*df, dp=best;
   if(kp>0&&kp<m.length-1){ const u=m[kp-1], v=m[kp], w2=m[kp+1], dd=u-2*v+w2; if(dd<0){ const p=clamp(0.5*(u-w2)/dd,-0.5,0.5); fp=(kp+p)*df; dp=v-0.25*(u-w2)*p; } }
@@ -836,15 +855,14 @@ function drawSp(){
     const px=anT(fp,sr)*AW, py=Y(dp); ag.fillStyle='#fff'; ag.beginPath(); ag.moveTo(px,py-4*DPR); ag.lineTo(px-5*DPR,py-12*DPR); ag.lineTo(px+5*DPR,py-12*DPR); ag.fill();
     anText(6*DPR,11*DPR,`▲ ${fmtHz(fp)}  ${noteTxt(fp)}  ${dp.toFixed(1)} dB`,'#fff');
   }
-  if(mx){ ag.font=`${10*DPR}px Segoe UI, sans-serif`; anText(AW-6*DPR,11*DPR,'— peak hold','rgba(255,120,210,.9)','right'); anText(AW-6*DPR-ag.measureText('— peak hold   ').width,11*DPR,'— average','#62b4ff','right'); }
+  if(mx){ ag.font=`${10*DPR}px Segoe UI, sans-serif`; anText(AW-6*DPR,11*DPR,'— peak hold','rgba(255,120,210,.9)','right'); anText(AW-6*DPR-ag.measureText('— peak hold   ').width,11*DPR,R.live?'— now':'— average','#62b4ff','right'); }
   if(anHover){
     const hx=clamp(Math.round(anHover.x),0,AW-1), f=anF((hx+0.5)/AW,sr);
     ag.fillStyle='rgba(255,255,255,.35)'; ag.fillRect(hx,pt,1,ph);
     const s=`${fmtHz(f)}  ${noteTxt(f)}  ${mean[hx].toFixed(1)} dB`; ag.font=`600 ${11*DPR}px Consolas, monospace`; const tw=ag.measureText(s).width;
     anText(clamp(hx+8*DPR,4*DPR,AW-tw-6*DPR),clamp(Y(mean[hx])-14*DPR,pt+8*DPR,pt+ph-8*DPR),s,'#fff');
   }
-  const r=SP.res, tot=Math.max(1,Math.floor((b-a-w.wl)/(w.wl/2))+1);
-  $('anInfo').textContent=`${SP.what} ${fmtTime(a/sr)} – ${fmtTime(b/sr)} · ${r.frames}${anBusy?' of '+w.total:''} frame${r.frames===1?'':'s'}${tot>w.total?' (spread over '+tot+')':''} · FFT ${N} · ${(sr/N).toFixed(1)} Hz/bin${anBusy?' · computing…':''}`;
+  $('anInfo').textContent=info;
 }
 function drawAn(pp){
   anBusy=false;
