@@ -51,6 +51,19 @@ label.chk{color:var(--dim);display:flex;gap:3px;align-items:center;margin-left:4
 #wave{position:absolute;inset:0;width:100%;height:100%;cursor:text;display:block}
 #ov{height:42px;border-top:1px solid var(--line);background:var(--panel)}
 #ovc{width:100%;height:100%;display:block;cursor:pointer}
+#an{display:none;flex-direction:column;flex:none;background:var(--panel);min-height:0}
+#an.on{display:flex}
+#anSplit{height:5px;flex:none;background:var(--line);cursor:ns-resize}
+#anSplit:hover{background:#4d5566}
+#anBar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:3px 8px;border-bottom:1px solid var(--line)}
+#anBar .lbl{margin-left:8px}
+#anBar select{padding:2px 3px}
+#anBar button{padding:2px 8px}
+#anInfo{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#anWrap{flex:1;position:relative;min-height:0}
+#anc{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+#an.sg #anc{cursor:text}
+#an:not(.sg) .sgOnly{display:none}
 #status{display:flex;gap:20px;padding:5px 10px;background:var(--panel);border-top:1px solid var(--line);color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 #status b{color:var(--text);font-weight:500}
 #drop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--dim);pointer-events:none;font-size:15px;text-align:center}
@@ -133,6 +146,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
     <div class="grp">
       <button id="bFit" title="Zoom to whole file (0)">Fit</button>
       <button id="bZSel" title="Zoom to selection (Z)">Zoom sel</button>
+      <button id="bAn" title="Analyser below the waveform: spectrogram or spectrum (A; F switches)">Analyser</button>
       <button id="bHelp" title="Keyboard shortcuts (?)">?</button>
       <a id="back" href="../tidespor/" style="color:var(--dim);margin-left:8px;text-decoration:none" hidden>← Tidespor, Tidemix, Tidesnip</a>
     </div>
@@ -140,6 +154,22 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
   <div id="main">
     <canvas id="wave"></canvas>
     <div id="drop"><div class="big">Drop an audio file here</div><div>or press Ctrl+O &nbsp;·&nbsp; WAV (8/16/24/32-bit, float), MP3, FLAC, OGG, M4A</div><div>Press ? for shortcuts</div><button id="bDemo" style="pointer-events:auto;margin-top:10px">Try a demo sound</button></div>
+  </div>
+  <div id="an">
+    <div id="anSplit" title="Drag to resize the analyser"></div>
+    <div id="anBar">
+      <button id="anSg" title="Spectrogram: the spectrum as a function of time, lined up with the waveform (F switches)">Spectrogram</button>
+      <button id="anSp" title="Spectrum: the average power spectrum of the selection, or of what is on screen (F switches)">Spectrum</button>
+      <span class="lbl">FFT</span><select id="anFft" title="FFT size: larger separates close frequencies better, smaller follows changes in time better"></select>
+      <span class="lbl">Freq</span><select id="anScale" title="Frequency axis"><option value="log">Log</option><option value="lin">Linear</option></select>
+      <span class="lbl">Range</span><select id="anRange" title="Level range shown, dB"></select>
+      <span class="lbl">Gain</span><select id="anGain" title="Moves the level range up (quiet material) or down"></select>
+      <span class="lbl">Ch</span><select id="anCh" title="Channel analysed"><option value="mix">Mix</option><option value="L">Left</option><option value="R">Right</option></select>
+      <span class="lbl sgOnly">Colours</span><select id="anCmap" class="sgOnly" title="Colour map"></select>
+      <span id="anInfo"></span>
+      <button id="anClose" title="Hide the analyser (A)">×</button>
+    </div>
+    <div id="anWrap"><canvas id="anc"></canvas></div>
   </div>
   <div id="ov"><canvas id="ovc"></canvas></div>
   <div id="status"></div>
@@ -163,6 +193,8 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
     <tr><td>← / →</td><td>nudge cursor (Shift extends)</td></tr>
     <tr><td>Esc</td><td>stop, clear selection</td></tr>
     <tr><td>+ / − / 0 / Z</td><td>zoom in / out / fit / selection</td></tr>
+    <tr><td>A</td><td>show / hide the analyser</td></tr>
+    <tr><td>F</td><td>spectrogram ↔ spectrum</td></tr>
   </table>
   <table>
     <tr><td>Del / Backspace</td><td>delete selection</td></tr>
@@ -182,6 +214,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
     <tr><td>Ctrl+E</td><td>export selection</td></tr>
   </table>
   <p style="color:var(--dim);margin:4px 0 0;column-span:all">Edits apply to the selection, or the whole file if nothing is selected. The clipboard survives opening another file, so you can copy from one track and paste into another (rate is converted). Ctrl+V with no file open starts a new one.</p>
+  <p style="color:var(--dim);margin:4px 0 0;column-span:all">Analyser (A): the <b>spectrogram</b> is lined up with the waveform (select, zoom and scroll in it as in the waveform); the <b>spectrum</b> is the average power spectrum of the selection, or of what is on screen, with the peak hold as a faint line. Point at either to read frequency, note and level; drag the line above it to resize.</p>
 </div></div>
 <input id="fileIn" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.opus" hidden>
 <script src="vendor/lame.min.js"></script>
@@ -310,6 +343,101 @@ function sniffRate(u8){
   }
   return null;
 }
+
+// ---- analysis (FFT, window, colour maps: from Sound Wizard's dsp.js) ----
+// Real FFT of n points (a power of two) as an n/2-point complex FFT of the even/odd samples packed
+// as re/im, then split. power() writes |X[k]|², k = 0 … n/2, and allocates nothing.
+class RealFFT{
+  constructor(n){
+    const m=n>>1; this.n=n; this.m=m;
+    this.re=new Float64Array(m); this.im=new Float64Array(m);
+    const bits=Math.round(Math.log2(m)); this.rev=new Uint32Array(m);
+    for(let i=0;i<m;i++){ let r=0; for(let b=0,x=i;b<bits;b++,x>>=1) r=(r<<1)|(x&1); this.rev[i]=r; }
+    this.cm=new Float64Array(m/2); this.sm=new Float64Array(m/2);
+    for(let k=0;k<m/2;k++){ this.cm[k]=Math.cos(2*Math.PI*k/m); this.sm[k]=-Math.sin(2*Math.PI*k/m); }
+    this.cn=new Float64Array(m+1); this.sn=new Float64Array(m+1);
+    for(let k=0;k<=m;k++){ this.cn[k]=Math.cos(2*Math.PI*k/n); this.sn[k]=-Math.sin(2*Math.PI*k/n); }
+  }
+  power(x,out){
+    const {m,re,im,rev,cm,sm,cn,sn}=this;
+    for(let i=0;i<m;i++){ const j=rev[i]; re[j]=x[2*i]; im[j]=x[2*i+1]; }
+    for(let size=2;size<=m;size<<=1){
+      const half=size>>1, step=m/size;
+      for(let start=0;start<m;start+=size) for(let k=0,t=0;k<half;k++,t+=step){
+        const c=cm[t], s=sm[t], a=start+k, b=a+half;
+        const tr=re[b]*c-im[b]*s, ti=re[b]*s+im[b]*c;
+        re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti;
+      }
+    }
+    for(let k=0;k<=m;k++){
+      const k1=k===m?0:k, k2=k===0?0:m-k;
+      const zr=re[k1], zi=im[k1], wr=re[k2], wi=-im[k2];
+      const er=(zr+wr)*0.5, ei=(zi+wi)*0.5, or=(zi-wi)*0.5, oi=-(zr-wr)*0.5;
+      const c=cn[k], s=sn[k], xr=er+or*c-oi*s, xi=ei+or*s+oi*c;
+      out[k]=xr*xr+xi*xi;
+    }
+  }
+}
+// Hann window (periodic); norm makes a sine of amplitude 1 read 0 dB in its bin.
+function hannWin(n){ const w=new Float32Array(n); let s=0; for(let i=0;i<n;i++){ w[i]=0.5-0.5*Math.cos(2*Math.PI*i/n); s+=w[i]; } return {w,norm:20*Math.log10(2/s)}; }
+// One windowed frame of the channels xs (averaged), starting at sample `start`, window length wl ≤ N
+// (zero-padded to N; zero outside the signal), into buf; its power spectrum into pow.
+function framePower(xs,start,wl,w,fft,buf,pow){
+  const n=xs[0].length, k=1/xs.length, N=buf.length;
+  for(let i=0;i<wl;i++){ const j=start+i; let v=0; if(j>=0&&j<n){ for(const x of xs) v+=x[j]; v*=k; } buf[i]=v*w[i]; }
+  buf.fill(0,wl,N); fft.power(buf,pow);
+}
+// Averaged power spectrum (Welch: Hann frames, 50 % overlap) of samples [a, b) of the channels xs.
+// At most maxF frames, spread evenly over the range. step(k) computes up to k frames; done when true.
+class Welch{
+  constructor(xs,a,b,N,maxF){
+    this.xs=xs; this.N=N; this.a=a; this.b=b;
+    const L=b-a; this.wl=Math.max(2,Math.min(N,L));
+    const hw=hannWin(this.wl); this.w=hw.w; this.norm=hw.norm;
+    const hop=this.wl/2, nf=Math.max(1,Math.floor((L-this.wl)/hop)+1);
+    this.total=Math.min(nf,maxF); this.span=Math.max(0,L-this.wl); this.i=0;
+    this.fft=new RealFFT(N); this.buf=new Float64Array(N); this.pow=new Float64Array(N/2+1);
+    this.sum=new Float64Array(N/2+1); this.max=new Float64Array(N/2+1);
+  }
+  step(k){
+    for(;k>0&&this.i<this.total;k--,this.i++){
+      const start=this.a+(this.total>1?Math.round(this.span*this.i/(this.total-1)):Math.floor(this.span/2));
+      framePower(this.xs,start,this.wl,this.w,this.fft,this.buf,this.pow);
+      const p=this.pow, s=this.sum, m=this.max;
+      for(let j=0;j<p.length;j++){ s[j]+=p[j]; if(p[j]>m[j]) m[j]=p[j]; }
+    }
+    return this.i>=this.total;
+  }
+  // mean and max, in dB (a sine of amplitude A reads 20·log10 A in its bin)
+  result(){
+    const n=Math.max(1,this.i), m=this.sum.length, mean=new Float32Array(m), mx=new Float32Array(m);
+    for(let j=0;j<m;j++){ mean[j]=10*Math.log10(this.sum[j]/n+1e-30)+this.norm; mx[j]=10*Math.log10(this.max[j]+1e-30)+this.norm; }
+    return {mean,max:mx,frames:this.i,total:this.total};
+  }
+}
+const NOTE_NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+function noteOf(f){ const m=69+12*Math.log2(f/440), n=Math.round(m); return {name:NOTE_NAMES[((n%12)+12)%12], octave:Math.floor(n/12)-1, cents:(m-n)*100}; }
+const CMAPS={
+  spectro:[[0,'#000000'],[0.13,'#06062e'],[0.3,'#3a0a8c'],[0.48,'#b4087a'],[0.63,'#ff2a2a'],[0.78,'#ff9a00'],[0.9,'#ffe640'],[1,'#ffffff']],
+  inferno:[[0,'#000004'],[0.11,'#1b0c41'],[0.22,'#4a0c6b'],[0.33,'#781c6d'],[0.44,'#a52c60'],[0.56,'#cf4446'],[0.67,'#ed6925'],[0.78,'#fb9b06'],[0.89,'#f7d13d'],[1,'#fcffa4']],
+  magma:[[0,'#000004'],[0.11,'#180f3d'],[0.22,'#440f76'],[0.33,'#721f81'],[0.44,'#9e2f7f'],[0.56,'#cd4071'],[0.67,'#f1605d'],[0.78,'#fd9668'],[0.89,'#feca8d'],[1,'#fcfdbf']],
+  viridis:[[0,'#440154'],[0.11,'#482878'],[0.22,'#3e4989'],[0.33,'#31688e'],[0.44,'#26828e'],[0.56,'#1f9e89'],[0.67,'#35b779'],[0.78,'#6ece58'],[0.89,'#b5de2b'],[1,'#fde725']],
+  ice:[[0,'#000000'],[0.25,'#001a4d'],[0.5,'#0066cc'],[0.75,'#33ccff'],[1,'#ffffff']],
+  phosphor:[[0,'#000000'],[0.35,'#002a10'],[0.7,'#00c050'],[1,'#d0ffd8']],
+  gray:[[0,'#000000'],[1,'#ffffff']],
+};
+const CMAP_NAMES={spectro:'Spectro',inferno:'Inferno',magma:'Magma',viridis:'Viridis',ice:'Ice',phosphor:'Phosphor',gray:'Grey'};
+// 256-entry colour table as 32-bit pixels (ImageData order R, G, B, A)
+function cmapLut(name){
+  const st=CMAPS[name]||CMAPS.spectro, out=new Uint32Array(256), hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  for(let i=0;i<256;i++){
+    const t=i/255; let j=0; while(j<st.length-2&&t>st[j+1][0]) j++;
+    const [t0,c0]=st[j], [t1,c1]=st[j+1], u=Math.min(1,Math.max(0,(t-t0)/(t1-t0))), a=hx(c0), b=hx(c1);
+    const r=Math.round(a[0]+(b[0]-a[0])*u), g=Math.round(a[1]+(b[1]-a[1])*u), bl=Math.round(a[2]+(b[2]-a[2])*u);
+    out[i]=(255<<24|bl<<16|g<<8|r)>>>0;
+  }
+  return out;
+}
 // ===== CORE-END =====
 
 const $=id=>document.getElementById(id);
@@ -414,13 +542,13 @@ function frame(){
   }
   if(drag&&drag.edge){ scrollBy(drag.edge*S.spp*0.4); dragTo(drag.lastX); }
   draw(); status(); buttons();
-  if(P||(drag&&drag.edge)) update();
+  if(P||(drag&&drag.edge)||anBusy) update();
 }
 const TICKS=[1e-4,2e-4,5e-4,1e-3,2e-3,5e-3,.01,.02,.05,.1,.2,.5,1,2,5,10,15,30,60,120,300,600,900,1800,3600,7200];
 function draw(){
   g.fillStyle='#121418'; g.fillRect(0,0,W,H);
   $('drop').classList.toggle('hidden',!!S.ch);
-  if(!S.ch){ og.fillStyle='#1b1e24'; og.fillRect(0,0,OW,OH); return; }
+  if(!S.ch){ og.fillStyle='#1b1e24'; og.fillRect(0,0,OW,OH); drawAn(null); return; }
   const n=len(), nch=S.ch.length, rh=RH(), laneH=(H-rh)/nch;
   // selection background
   if(S.sel){
@@ -474,6 +602,7 @@ function draw(){
   const pp=playPos();
   if(pp!=null){ const X=Math.round(sToX(pp)); g.fillStyle='#4ade80'; g.fillRect(X,0,Math.max(2,1.5*DPR),H); }
   drawOverview(pp);
+  drawAn(pp);
 }
 function drawOverview(pp){
   const n=len();
@@ -520,7 +649,209 @@ function buttons(){
   for(const id of ['bExport','bCut','bCopy','bDel','bTrim','bFadeIn','bFadeOut','bSilence','bZSel']) $(id).disabled=!sel;
   $('bPaste').disabled=!S.clip; $('bUndo').disabled=!S.undo.length; $('bRedo').disabled=!S.redo.length;
   $('sRate').disabled=!has; $('sCh').disabled=!has;
+  $('bAn').classList.toggle('on',AN.open); { const mono=!S.ch||S.ch.length<2; if($('anCh').disabled!==mono){ $('anCh').disabled=mono; $('anCh').value=mono?'mix':AN.ch; } }
   $('bPlay').textContent=P?'■ Stop':'▶ Play'; $('bPlay').classList.toggle('on',!!P);
+}
+
+// ---------- analyser: spectrogram (lined up with the waveform) or spectrum ----------
+const AN_KEY='tidesnip.analyser', AN_FFTS=[256,512,1024,2048,4096,8192,16384,32768];
+const AN=Object.assign({open:false,mode:'sg',fftSg:2048,fftSp:8192,scale:'log',range:100,gain:0,ch:'mix',cmap:'spectro',h:0},
+  (()=>{ try{ return JSON.parse(localStorage.getItem(AN_KEY))||{}; }catch(e){ return {}; } })());
+function anSave(){ try{ localStorage.setItem(AN_KEY,JSON.stringify(AN)); }catch(e){} }
+const anc=$('anc'), ag=anc.getContext('2d');
+let AW=0, AH=0, anBusy=false, anHover=null;
+const anMs=()=>performance.now();
+function anChans(){
+  if(!S.ch) return null;
+  if(S.ch.length===1||AN.ch==='mix') return S.ch;
+  return [S.ch[AN.ch==='R'?1:0]];
+}
+function anSyncUi(){
+  const el=$('an'); el.classList.toggle('on',AN.open); el.classList.toggle('sg',AN.mode==='sg');
+  $('anSg').classList.toggle('on',AN.mode==='sg'); $('anSp').classList.toggle('on',AN.mode==='sp');
+  $('anFft').value=String(AN.mode==='sg'?AN.fftSg:AN.fftSp);
+  $('anScale').value=AN.scale; $('anRange').value=String(AN.range); $('anGain').value=String(AN.gain); $('anCmap').value=AN.cmap;
+  const mono=!S.ch||S.ch.length<2; $('anCh').disabled=mono; $('anCh').value=mono?'mix':AN.ch;
+  anApplyH(); update();
+}
+function anApplyH(){
+  if(!AN.h) AN.h=Math.round(innerHeight*0.38);
+  AN.h=clamp(AN.h,90,Math.max(90,innerHeight-190));
+  $('an').style.height=AN.h+'px';
+}
+function anToggle(open=!AN.open){ AN.open=open; anSave(); anSyncUi(); }
+function anSwitch(m){ AN.mode=m||(AN.mode==='sg'?'sp':'sg'); AN.open=true; anSave(); anSyncUi(); }
+// frequency axis: t in 0..1 (low → high) ↔ Hz
+function anFR(sr){ return AN.scale==='log'?[20,sr/2]:[0,sr/2]; }
+function anF(t,sr){ const [a,b]=anFR(sr); return AN.scale==='log'?a*Math.pow(b/a,t):a+(b-a)*t; }
+function anT(f,sr){ const [a,b]=anFR(sr); return AN.scale==='log'?Math.log(Math.max(f,1e-9)/a)/Math.log(b/a):(f-a)/(b-a); }
+// pixels 0..n-1 along the frequency axis → FFT bins (interpolate when a pixel is less than a bin, else take the strongest)
+function binMap(n,N,sr){
+  const df=sr/N, m=N/2, a=new Int32Array(n), b=new Int32Array(n), f=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    const b0=anF(i/n,sr)/df, b1=anF((i+1)/n,sr)/df;
+    if(b1-b0<1){ const bc=clamp((b0+b1)/2,0,m-1), k=Math.floor(bc); a[i]=k; b[i]=k+1; f[i]=bc-k; }
+    else { a[i]=clamp(Math.floor(b0),0,m); b[i]=clamp(Math.ceil(b1),a[i]+1,m+1); f[i]=-1; }
+  }
+  return {a,b,f};
+}
+function anTicks(sr,px){ // frequencies to label, at least ~34 px apart
+  const ny=sr/2;
+  if(AN.scale==='log'){ const all=[20,50,100,200,500,1000,2000,5000,10000,20000].filter(f=>f<ny);
+    return px/Math.log(ny/20)*Math.log(2.5)<34*DPR?all.filter(f=>/^[12]/.test(String(f))):all; }
+  const st=[100,200,500,1000,2000,4000,5000,10000].find(s=>px*s/ny>=34*DPR)||10000, r=[];
+  for(let f=st;f<ny;f+=st) r.push(f); return r;
+}
+const fLabel=f=>f>=1000?`${+(f/1000).toFixed(1)}k`:String(Math.round(f));
+const fmtHz=f=>f>=10000?(f/1000).toFixed(1)+' kHz':f>=1000?(f/1000).toFixed(2)+' kHz':f>=100?f.toFixed(1)+' Hz':f.toFixed(2)+' Hz';
+function noteTxt(f){ if(!(f>=16)) return ''; const q=noteOf(f), c=Math.round(q.cents); return `${q.name}${q.octave} ${c>0?'+':c<0?'−':'±'}${Math.abs(c)}¢`; }
+function anText(x,y,s,col,align='left'){
+  ag.textAlign=align; ag.fillStyle='rgba(0,0,0,.7)'; ag.fillText(s,x+DPR,y+DPR); ag.fillStyle=col; ag.fillText(s,x,y);
+}
+new ResizeObserver(()=>{
+  const r=$('anWrap'); DPR=window.devicePixelRatio||1; AW=Math.round(r.clientWidth*DPR); AH=Math.round(r.clientHeight*DPR);
+  if(AW>0&&AH>0){ anc.width=AW; anc.height=AH; }
+  SG.composeKey=''; update();
+}).observe($('anWrap'));
+addEventListener('resize',()=>{ if(AN.open) anApplyH(); });
+
+// spectrogram: power spectra of frames centred on multiples of a hop, cached as bytes (−160 … +10 dB)
+const SGQ=1.5, SGLO=-160, SG_DEQ=new Float64Array(256);
+for(let q=0;q<256;q++) SG_DEQ[q]=Math.pow(10,(q/SGQ+SGLO)/10);
+const SG={key:'',frames:new Map(),bytes:0,N:0,fft:null,buf:null,pow:null,w:null,norm:0,
+  canvas:document.createElement('canvas'),img:null,db:null,composeKey:'',composedAt:0,lut:null,lutName:'',map:null,mapKey:''};
+function sgFrame(c,xs){
+  let q=SG.frames.get(c); if(q) return q;
+  const N=SG.N; framePower(xs,c-N/2,N,SG.w,SG.fft,SG.buf,SG.pow);
+  q=new Uint8Array(N/2+1); const p=SG.pow, k=SG.norm;
+  for(let j=0;j<q.length;j++){ const v=Math.round((10*Math.log10(p[j]+1e-30)+k-SGLO)*SGQ); q[j]=v<0?0:v>255?255:v; }
+  SG.frames.set(c,q); SG.bytes+=q.length; return q;
+}
+// the frame centres that make up column x of the panel (samples), given samples per pixel and the hop
+function sgCentres(x,spp,h,n){
+  const s0=S.vStart+x*spp, s1=s0+spp; if(s0>=n) return [];
+  const r=[]; for(let c=Math.ceil(s0/h)*h;c<s1&&c<=n;c+=h) r.push(c);
+  if(!r.length) r.push(clamp(Math.round((s0+s1)/2/h)*h,0,Math.floor(n/h)*h));
+  return r;
+}
+function drawSg(pp){
+  const n=len(), sr=S.sr, N=AN.fftSg, xs=anChans();
+  const key=[N,AN.ch,S.editId,sr,S.ch.length].join('|');
+  if(SG.key!==key||SG.bytes>160e6){
+    SG.key=key; SG.frames=new Map(); SG.bytes=0; SG.N=N; SG.fft=new RealFFT(N); SG.buf=new Float64Array(N);
+    SG.pow=new Float64Array(N/2+1); const hw=hannWin(N); SG.w=hw.w; SG.norm=hw.norm; SG.composeKey='';
+  }
+  const spp=S.spp*W/AW; let h=8; while(h<spp/2) h*=2;
+  // compute missing frames, a slice at a time
+  const t0=anMs(); let missing=0;
+  for(let x=0;x<AW;x++) for(const c of sgCentres(x,spp,h,n)){
+    if(SG.frames.has(c)) continue;
+    if(anMs()-t0<14) sgFrame(c,xs); else missing++;
+  }
+  anBusy=missing>0;
+  const vkey=[key,S.vStart,spp,AW,AH,AN.scale,AN.range,AN.gain,AN.cmap,n].join('|');
+  if(SG.composeKey!==vkey&&(!missing||anMs()-SG.composedAt>200)){ sgCompose(spp,h,n,sr,N); SG.composeKey=missing?'':vkey; SG.composedAt=anMs(); }
+  ag.drawImage(SG.canvas,0,0);
+  // selection, cursor, playhead (the same x as the waveform above)
+  const X=s=>(s-S.vStart)/spp;
+  if(S.sel){ const xa=X(S.sel.a), xb=X(S.sel.b); ag.fillStyle='rgba(255,196,70,.16)'; ag.fillRect(xa,0,Math.max(1,xb-xa),AH);
+    ag.fillStyle='#ffc446'; for(const v of [xa,xb]) ag.fillRect(Math.round(v),0,Math.max(1,DPR),AH); }
+  else { ag.fillStyle='rgba(255,255,255,.8)'; ag.fillRect(Math.round(X(S.cursor)),0,Math.max(1,DPR),AH); }
+  if(pp!=null){ ag.fillStyle='#4ade80'; ag.fillRect(Math.round(X(pp)),0,Math.max(2,1.5*DPR),AH); }
+  // frequency labels along the left edge
+  ag.font=`${10*DPR}px Segoe UI, sans-serif`; ag.textBaseline='middle';
+  for(const f of anTicks(sr,AH)){ const y=AH-anT(f,sr)*AH; if(y<8*DPR||y>AH-6*DPR) continue;
+    ag.fillStyle='rgba(255,255,255,.45)'; ag.fillRect(0,Math.round(y),5*DPR,1); anText(7*DPR,y,fLabel(f),'rgba(255,255,255,.8)'); }
+  // reading where the mouse is
+  if(anHover&&SG.db&&SG.composeKey===vkey){
+    const hx=clamp(Math.round(anHover.x),0,AW-1), hy=clamp(Math.round(anHover.y),0,AH-1), f=anF((AH-hy-0.5)/AH,sr), d=SG.db[hy*AW+hx];
+    ag.fillStyle='rgba(255,255,255,.35)'; ag.fillRect(0,hy,AW,1);
+    const s=`${fmtHz(f)}  ${noteTxt(f)}  ${d>-300?d.toFixed(1)+' dB':'—'}  @ ${fmtTime(clamp(S.vStart+hx*spp,0,n)/sr)}`;
+    ag.font=`600 ${11*DPR}px Consolas, monospace`; const tw=ag.measureText(s).width;
+    anText(clamp(hx+10*DPR,4*DPR,AW-tw-6*DPR),clamp(hy-12*DPR,10*DPR,AH-10*DPR),s,'#fff');
+  }
+  $('anInfo').textContent=`FFT ${N} · ${(sr/N).toFixed(1)} Hz/bin · ${(N/sr*1000).toFixed(N/sr<0.01?1:0)} ms${anBusy?' · computing…':''}`;
+}
+function sgCompose(spp,h,n,sr,N){
+  const cv2=SG.canvas; if(cv2.width!==AW||cv2.height!==AH){ cv2.width=AW; cv2.height=AH; SG.img=null; }
+  const c2=cv2.getContext('2d');
+  if(!SG.img){ SG.img=c2.createImageData(AW,AH); SG.db=new Float32Array(AW*AH); }
+  if(SG.lutName!==AN.cmap){ SG.lut=cmapLut(AN.cmap); SG.lutName=AN.cmap; }
+  const mk=[AH,N,sr,AN.scale].join('|'); if(SG.mapKey!==mk){ SG.map=binMap(AH,N,sr); SG.mapKey=mk; }
+  const px=new Uint32Array(SG.img.data.buffer), db=SG.db, lut=SG.lut, {a,b,f}=SG.map, bot=-AN.gain-AN.range, k=255/AN.range;
+  const acc=new Float64Array(AH), black=lut[0];
+  for(let x=0;x<AW;x++){
+    const cs=sgCentres(x,spp,h,n), qs=[];
+    for(const c of cs){ const q=SG.frames.get(c); if(q) qs.push(q); }
+    if(!qs.length||qs.length<cs.length){ for(let y=0;y<AH;y++){ px[y*AW+x]=cs.length?0xff0c0b0b:black; db[y*AW+x]=-300; } continue; }
+    acc.fill(0);
+    for(const q of qs) for(let i=0;i<AH;i++){
+      if(f[i]>=0){ const u=SG_DEQ[q[a[i]]], v=SG_DEQ[q[b[i]]]; acc[i]+=u+(v-u)*f[i]; }
+      else { let m=0; for(let j=a[i],e=b[i];j<e;j++) if(q[j]>m) m=q[j]; acc[i]+=SG_DEQ[m]; }
+    }
+    for(let i=0;i<AH;i++){
+      const d=10*Math.log10(acc[i]/qs.length+1e-30), y=AH-1-i, ci=((d-bot)*k)|0;
+      px[y*AW+x]=lut[ci<0?0:ci>255?255:ci]; db[y*AW+x]=d;
+    }
+  }
+  c2.putImageData(SG.img,0,0);
+}
+
+// spectrum: the averaged power spectrum of the selection, or of what is on screen
+const SP={key:'',welch:null,res:null,what:'',a:0,b:0,map:null,mapKey:''};
+function drawSp(){
+  const n=len(), sr=S.sr, N=AN.fftSp;
+  const sel=!!S.sel, a=sel?S.sel.a:clamp(Math.floor(S.vStart),0,n), b=sel?S.sel.b:clamp(Math.ceil(S.vStart+W*S.spp),0,n);
+  ag.fillStyle='#121418'; ag.fillRect(0,0,AW,AH);
+  ag.font=`${10*DPR}px Segoe UI, sans-serif`; ag.textBaseline='middle';
+  if(b-a<32){ anBusy=false; anText(AW/2,AH/2,'Select a longer region','#878e9c','center'); $('anInfo').textContent=''; return; }
+  const key=[a,b,N,AN.ch,S.editId,sr,S.ch.length].join('|');
+  if(SP.key!==key){ SP.key=key; SP.welch=new Welch(anChans(),a,b,N,4000); SP.res=null; SP.what=sel?'Selection':'On screen'; SP.a=a; SP.b=b; }
+  const w=SP.welch;
+  if(!SP.res||SP.res.frames<w.total){ const t0=anMs(); while(!w.step(4)&&anMs()-t0<14); SP.res=w.result(); }
+  anBusy=SP.res.frames<w.total;
+  const mk=[AW,N,sr,AN.scale].join('|'); if(SP.mapKey!==mk){ SP.map=binMap(AW,N,sr); SP.mapKey=mk; }
+  const {a:ma,b:mb,f:mf}=SP.map, top=-AN.gain, bot=top-AN.range, axis=Math.round(18*DPR), pt=Math.round(22*DPR), ph=AH-axis-pt;
+  const Y=d=>pt+ph*clamp((top-d)/(top-bot),0,1);
+  const col=arr=>{ const out=new Float32Array(AW);
+    for(let x=0;x<AW;x++){ if(mf[x]>=0){ const u=arr[ma[x]], v=arr[mb[x]]; out[x]=u+(v-u)*mf[x]; } else { let m=-400; for(let j=ma[x];j<mb[x];j++) if(arr[j]>m) m=arr[j]; out[x]=m; } }
+    return out; };
+  const mean=col(SP.res.mean), mx=SP.res.frames>1?col(SP.res.max):null;
+  // grid
+  const step=AN.range>100?20:10;
+  for(let d=Math.ceil(bot/step)*step;d<=top;d+=step){ const y=Math.round(Y(d)); ag.fillStyle='#262a32'; ag.fillRect(0,y,AW,1); if(y>pt+6*DPR) anText(4*DPR,y-6*DPR,`${d} dB`,'#878e9c'); }
+  for(const f of anTicks(sr,AW)){ const x=Math.round(anT(f,sr)*AW); if(x<12*DPR||x>AW-12*DPR) continue; ag.fillStyle='#262a32'; ag.fillRect(x,pt,1,ph); ag.fillStyle='#5a6170'; ag.fillRect(x,pt+ph,1,4*DPR); anText(x,pt+ph+11*DPR,fLabel(f),'#9aa1ae','center'); }
+  // the peak-hold (max over the frames), then the average with a fill under it
+  if(mx){ ag.beginPath(); for(let x=0;x<AW;x++){ const y=Y(mx[x]); x?ag.lineTo(x,y):ag.moveTo(x,y); } ag.strokeStyle='rgba(255,90,200,.5)'; ag.lineWidth=DPR; ag.stroke(); }
+  ag.beginPath(); ag.moveTo(0,pt+ph); for(let x=0;x<AW;x++) ag.lineTo(x,Y(mean[x])); ag.lineTo(AW,pt+ph); ag.closePath();
+  const gr=ag.createLinearGradient(0,pt,0,pt+ph); gr.addColorStop(0,'rgba(98,180,255,.35)'); gr.addColorStop(1,'rgba(98,180,255,.03)'); ag.fillStyle=gr; ag.fill();
+  ag.beginPath(); for(let x=0;x<AW;x++){ const y=Y(mean[x]); x?ag.lineTo(x,y):ag.moveTo(x,y); } ag.strokeStyle='#62b4ff'; ag.lineWidth=1.4*DPR; ag.stroke();
+  // the strongest peak (20 Hz and up), refined between bins
+  const m=SP.res.mean, df=sr/N; let kp=Math.max(1,Math.ceil(20/df)), best=-1e9;
+  for(let j=kp;j<m.length-1;j++) if(m[j]>best){ best=m[j]; kp=j; }
+  let fp=kp*df, dp=best;
+  if(kp>0&&kp<m.length-1){ const u=m[kp-1], v=m[kp], w2=m[kp+1], dd=u-2*v+w2; if(dd<0){ const p=clamp(0.5*(u-w2)/dd,-0.5,0.5); fp=(kp+p)*df; dp=v-0.25*(u-w2)*p; } }
+  ag.font=`600 ${12*DPR}px Consolas, monospace`;
+  if(dp>bot+6){
+    const px=anT(fp,sr)*AW, py=Y(dp); ag.fillStyle='#fff'; ag.beginPath(); ag.moveTo(px,py-4*DPR); ag.lineTo(px-5*DPR,py-12*DPR); ag.lineTo(px+5*DPR,py-12*DPR); ag.fill();
+    anText(6*DPR,11*DPR,`▲ ${fmtHz(fp)}  ${noteTxt(fp)}  ${dp.toFixed(1)} dB`,'#fff');
+  }
+  if(mx){ ag.font=`${10*DPR}px Segoe UI, sans-serif`; anText(AW-6*DPR,11*DPR,'— peak hold','rgba(255,120,210,.9)','right'); anText(AW-6*DPR-ag.measureText('— peak hold   ').width,11*DPR,'— average','#62b4ff','right'); }
+  if(anHover){
+    const hx=clamp(Math.round(anHover.x),0,AW-1), f=anF((hx+0.5)/AW,sr);
+    ag.fillStyle='rgba(255,255,255,.35)'; ag.fillRect(hx,pt,1,ph);
+    const s=`${fmtHz(f)}  ${noteTxt(f)}  ${mean[hx].toFixed(1)} dB`; ag.font=`600 ${11*DPR}px Consolas, monospace`; const tw=ag.measureText(s).width;
+    anText(clamp(hx+8*DPR,4*DPR,AW-tw-6*DPR),clamp(Y(mean[hx])-14*DPR,pt+8*DPR,pt+ph-8*DPR),s,'#fff');
+  }
+  const r=SP.res, tot=Math.max(1,Math.floor((b-a-w.wl)/(w.wl/2))+1);
+  $('anInfo').textContent=`${SP.what} ${fmtTime(a/sr)} – ${fmtTime(b/sr)} · ${r.frames}${anBusy?' of '+w.total:''} frame${r.frames===1?'':'s'}${tot>w.total?' (spread over '+tot+')':''} · FFT ${N} · ${(sr/N).toFixed(1)} Hz/bin${anBusy?' · computing…':''}`;
+}
+function drawAn(pp){
+  anBusy=false;
+  if(!AN.open||AW<2||AH<2) return;
+  if(!S.ch){ ag.fillStyle='#121418'; ag.fillRect(0,0,AW,AH); $('anInfo').textContent=''; return; }
+  ag.font=`${10*DPR}px Segoe UI, sans-serif`; ag.textBaseline='middle';
+  if(AN.mode==='sg') drawSg(pp); else drawSp();
 }
 
 // ---------- playback ----------
@@ -638,7 +969,7 @@ function syncRate(){
 // ---------- files ----------
 const EXT=/\.(wav|mp3|flac|ogg|m4a|aac|opus|aiff?|webm)$/i;
 function loadDoc(r,name,handle){
-  stop(); pbuf=null;
+  stop(); pbuf=null; setTimeout(anSyncUi,0);
   S.ch=r.ch; S.sr=r.sr; S.srcBits=r.bits; S.name=name; S.handle=handle; S.dirty=false;
   S.undo=[]; S.redo=[]; S.sel=null; S.cursor=0; S.fit=true; S.editId++;
   const map={'8':'16','16':'16','24':'24','32':'32','32f':'32f','64f':'32f'};
@@ -787,9 +1118,9 @@ function dragTo(x){
   if(!drag.moved&&Math.abs(x-drag.x0)>3*DPR) drag.moved=true;
   if(drag.moved) setSel(drag.anchor,s);
 }
-cv.addEventListener('pointerdown',e=>{
+function selDown(e){
   if(!S.ch||e.button!==0) return;
-  cv.setPointerCapture(e.pointerId);
+  e.currentTarget.setPointerCapture(e.pointerId);
   const x=mx(e), s=clamp(S.vStart+x*S.spp,0,len());
   if(e.shiftKey){
     const anchor=S.sel?(Math.abs(s-S.sel.a)<Math.abs(s-S.sel.b)?S.sel.b:S.sel.a):S.cursor;
@@ -798,22 +1129,36 @@ cv.addEventListener('pointerdown',e=>{
     drag={anchor:s,x0:x,moved:false,lastX:x,edge:0}; S.sel=null; S.cursor=Math.round(s);
   }
   update();
-});
-cv.addEventListener('pointermove',e=>{
+}
+function selMove(e){
   if(!drag) return;
   const x=mx(e); drag.lastX=x;
   drag.edge=x<0?x/DPR:x>W?(x-W)/DPR:0;
   dragTo(x); update();
-});
+}
+cv.addEventListener('pointerdown',selDown); cv.addEventListener('pointermove',selMove);
 const endDrag=()=>{ if(!drag) return; const wasPlaying=!!P; drag=null; if(wasPlaying) play(); update(); };
 cv.addEventListener('pointerup',endDrag); cv.addEventListener('pointercancel',endDrag);
 cv.addEventListener('dblclick',()=>{ if(S.ch){ setSel(0,len()); update(); } });
-cv.addEventListener('wheel',e=>{
+function selWheel(e){
   e.preventDefault(); if(!S.ch) return;
   const k=e.deltaMode===1?33:e.deltaMode===2?400:1;
   if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)) scrollBy((e.shiftKey?e.deltaY||e.deltaX:e.deltaX)*k*DPR*S.spp);
   else zoomAt(mx(e),Math.exp(e.deltaY*k*0.0018));
-},{passive:false});
+}
+cv.addEventListener('wheel',selWheel,{passive:false});
+// analyser panel: the spectrogram selects and zooms like the waveform; both views read out where the mouse is
+const anSgOnly=f=>e=>{ if(AN.mode==='sg') f(e); };
+anc.addEventListener('pointerdown',anSgOnly(selDown));
+anc.addEventListener('pointermove',e=>{ const r=anc.getBoundingClientRect(); anHover={x:(e.clientX-r.left)*DPR,y:(e.clientY-r.top)*DPR}; if(AN.mode==='sg') selMove(e); update(); });
+anc.addEventListener('pointerleave',()=>{ anHover=null; update(); });
+anc.addEventListener('pointerup',endDrag); anc.addEventListener('pointercancel',endDrag);
+anc.addEventListener('dblclick',()=>{ if(S.ch&&AN.mode==='sg'){ setSel(0,len()); update(); } });
+anc.addEventListener('wheel',e=>{ if(AN.mode==='sg') selWheel(e); else e.preventDefault(); },{passive:false});
+{ let sp=null; const el=$('anSplit');
+  el.addEventListener('pointerdown',e=>{ el.setPointerCapture(e.pointerId); sp={y:e.clientY,h:AN.h}; });
+  el.addEventListener('pointermove',e=>{ if(!sp) return; AN.h=sp.h-(e.clientY-sp.y); anApplyH(); });
+  const end=()=>{ if(sp){ sp=null; anSave(); } }; el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); }
 // overview navigation
 let ovDrag=false;
 function ovTo(e){ const x=(e.clientX-ovc.getBoundingClientRect().left)*DPR, s=x/OW*len(); S.vStart=s-W*S.spp/2; clampView(); S.fit=false; update(); }
@@ -857,6 +1202,8 @@ addEventListener('keydown',e=>{
   else if(c) h=false;
   else if(k===' '){ if(t.tagName==='BUTTON'||t.tagName==='SELECT') t.blur(); togglePlay(); }
   else if(k==='?'||k==='F1') $('help').classList.add('on');
+  else if(kl==='a'&&!e.altKey) anToggle();
+  else if(kl==='f'&&!e.altKey) anSwitch();
   else if(!S.ch) h=false;
   else if(k==='Delete'||k==='Backspace') delSel();
   else if(k==='Escape'){ stop(); S.sel=null; update(); }
@@ -890,7 +1237,14 @@ on('bUndo',undo); on('bRedo',redo); on('bPlay',togglePlay);
 on('bCut',cutSel); on('bCopy',copySel); on('bPaste',paste); on('bDel',delSel); on('bTrim',trimSel);
 on('bNorm',normalise); on('bGain',()=>gainDb(parseFloat($('iGain').value)||0));
 on('bFadeIn',()=>fade(true)); on('bFadeOut',()=>fade(false)); on('bSilence',silence);
-on('bFit',zoomFit); on('bZSel',zoomSel); on('bHelp',()=>$('help').classList.add('on'));
+on('bFit',zoomFit); on('bZSel',zoomSel); on('bAn',()=>anToggle());
+on('anSg',()=>anSwitch('sg')); on('anSp',()=>anSwitch('sp')); on('anClose',()=>anToggle(false));
+$('anFft').innerHTML=AN_FFTS.map(n=>`<option value="${n}">${n}</option>`).join('');
+$('anRange').innerHTML=[40,60,80,100,120,150].map(v=>`<option value="${v}">${v} dB</option>`).join('');
+$('anGain').innerHTML=[-20,-10,0,10,20,30,40].map(v=>`<option value="${v}">${v>0?'+':v<0?'−':''}${Math.abs(v)} dB</option>`).join('');
+$('anCmap').innerHTML=Object.entries(CMAP_NAMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+for(const [id,set] of [['anFft',v=>{ AN[AN.mode==='sg'?'fftSg':'fftSp']=parseInt(v); }],['anScale',v=>AN.scale=v],['anRange',v=>AN.range=parseInt(v)],['anGain',v=>AN.gain=parseInt(v)],['anCh',v=>AN.ch=v],['anCmap',v=>AN.cmap=v]])
+  $(id).addEventListener('change',e=>{ set(e.target.value); e.target.blur(); anSave(); anSyncUi(); }); on('bHelp',()=>$('help').classList.add('on'));
 $('help').addEventListener('click',()=>$('help').classList.remove('on'));
 $('sRate').addEventListener('change',e=>{ const v=parseInt(e.target.value); e.target.blur(); setRate(v); });
 $('sCh').addEventListener('change',e=>{ const v=e.target.value; e.target.value=''; e.target.blur(); chanOp(v); });
@@ -916,7 +1270,7 @@ if('launchQueue' in window) launchQueue.setConsumer(async p=>{
   await openFile(await hs[0].getFile(),hs[0]);
   if(hs.length>1) toast(`Opened ${hs[0].name} — open the others one at a time`);
 });
-syncRate(); $('sFmt').value=S.fmt; resize(); update();
+syncRate(); $('sFmt').value=S.fmt; anSyncUi(); resize(); update();
 if(location.hash==='#demo'){ demo(); setSel(48000*4.5,48000*6.75); update(); }
 </script>
 </body>

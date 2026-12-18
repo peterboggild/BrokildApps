@@ -1,6 +1,6 @@
 // Tidesnip service worker (a copy of Snip’s): keeps the installed app working offline.
 // Network first (so updates arrive), falling back to the cached copy.
-const CACHE = 'tidesnip-v1';
+const CACHE = 'tidesnip-v2';
 const FILES = ['./', './index.html', './vendor/lame.min.js', './icon.svg', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {
