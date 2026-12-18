@@ -21,5 +21,7 @@ USE
 The eighteen effects are those of Rite of Passage (Brokild): CLIMB, DUST, MANGLE, CHOP, GAP, STUTTER, REVERSE,
 GRAIN, FREEZE, BRAKE, DIVE, SWARM, CHANT, ORBIT, TAPE, SWIRL, BLOOM, RISER.
 
+The manual: Rite-of-Passage-2-Manual.pdf (four pages).
+
 Source: https://github.com/peterboggild/BrokildApps (vst3-apps/rite-of-passage-2), AGPLv3.
 Page:   https://peterboggild.github.io/BrokildApps/vst3-apps/rite-of-passage-2/

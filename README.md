@@ -37,7 +37,7 @@ files:
 
 | App | Folder | What it does |
 |-----|--------|--------------|
-| The Brokild Collection (all 15) | [`vst3-apps/collection`](vst3-apps/collection) | The instruments and effects that are finished and meant to be used. Nine instruments, five effects and a four-plug-in mixing suite for Windows, with… |
+| The Brokild Collection (all 16) | [`vst3-apps/collection`](vst3-apps/collection) | The instruments and effects that are finished and meant to be used. Nine instruments, six effects and a four-plug-in mixing suite for Windows, with… |
 | The Beetmachine Collection (all 5) | [`vst3-apps/beetmachine-collection`](vst3-apps/beetmachine-collection) | The drums: a kick, a snare, the hats and cymbals and the toms, every hit synthesised and no samples anywhere, and Beetmachine, the kit that plays all… |
 | Beetmachine (VST3) | [`vst3-apps/beetmachine`](vst3-apps/beetmachine) | The kit that plays the four drum synthesisers. Eight slots, each empty or holding a real Kickstart, Snare Tactics, Hats Off or ATom, and a click on a… |
 | Kickstart (VST3) | [`vst3-apps/kickstart`](vst3-apps/kickstart) | A kick drum synthesiser: no samples, every hit synthesised. Acoustic kicks, the classic drum machines, and gabber, hardstyle, dubstep, techno rumble… |

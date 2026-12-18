@@ -38,11 +38,15 @@
         "rite-of-passage",
         "thin-walls",
         "magneto-transport",
-        "mixalot"
+        "mixalot",
+        "rite-of-passage-2"
       ],
+      "noStandalone": {
+        "rite-of-passage-2": "The transition is the host's loop, so outside a host it has nothing to act on. Its folder holds the plug-in and the manual."
+      },
       "claims": {
-        "count": 15,
-        "phrase": "nine instruments, five effects and a four-plug-in mixing suite"
+        "count": 16,
+        "phrase": "nine instruments, six effects and a four-plug-in mixing suite"
       }
     },
     "beetmachine": {

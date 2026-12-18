@@ -119,7 +119,12 @@ foreach ($slug in $c.includes) {
     }
     if ($bundle.Count -ne 1) {
         Write-Output ("  {0,-22} expected one .vst3 bundle, found {1} - abort" -f $slug, $bundle.Count); exit 1 }
-    if ($strict -and $exe.Count -ne 1) {
+    # A plug-in that cannot work outside a host (Rite of Passage 2: the transition IS the
+    # host's loop) is named in contents.json "noStandalone" with the reason - never silently.
+    $noSa = $c.noStandalone -and ($c.noStandalone.PSObject.Properties.Name -contains $slug)
+    if ($noSa -and $exe.Count -ne 0) {
+        Write-Output ("  {0,-22} listed under noStandalone but ships one - fix contents.json" -f $slug); exit 1 }
+    if ($strict -and -not $noSa -and $exe.Count -ne 1) {
         Write-Output ("  {0,-22} the main collection promises a standalone; found {1} - abort" -f $slug, $exe.Count); exit 1 }
     if ($strict -and $pdf.Count -ne 1) {
         Write-Output ("  {0,-22} the main collection promises a handbook; found {1} - abort" -f $slug, $pdf.Count); exit 1 }

@@ -58,6 +58,10 @@ $plugins = @(
   # to b\_worktrees\rop), built to b\_build\RiteOfPassage\plugin.
   @{ dir = "RiteOfPassage";    name = "Rite of Passage";    group = "Brokild collection";
      build = "C:\Users\peter\b\_build\RiteOfPassage\plugin" }
+  # Rite of Passage 2: the simple transition plug-in (vst3-apps\rite-of-passage-2\plugin), built to
+  # b\_build\RiteOfPassage2\plugin; in the Brokild Collection since 2026-12-18.
+  @{ dir = "RiteOfPassage2";   name = "Rite of Passage 2";  group = "Brokild collection";
+     build = "C:\Users\peter\b\_build\RiteOfPassage2\plugin" }
   # Kickstart: source in the website repo (vst3-apps\kickstart\plugin), built outside Dropbox
   @{ dir = "Kickstart";        name = "Kickstart";          group = "Beetmachine collection";
      build = "C:\Users\peter\b\_build\Kickstart\plugin" }

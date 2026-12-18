@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Rite of Passage 2 - Manual</title>
+<style>
+/* ===========================================================================
+   Mixalot, the manual. Eleven sheets.
+
+   Landscape A4, one fixed sheet per .page with overflow hidden - anything too
+   tall is cut off rather than moved, so tools/shoot-manual.ps1 measures every
+   page before the PDF is trusted. The page is the panels' charcoal.
+   =========================================================================== */
+
+@page { size: 297mm 210mm; margin: 0; }
+
+:root{
+  --ink:    #101114;
+  --ink-2:  #181a1f;
+  --orange: #f39c1f;
+  --blue:   #3d8bff;
+  --amber:  #ffb84a;
+  --violet: #a184ff;
+  --body:   #cfccc6;
+  --dim:    #8a867f;
+  --white:  #f4f2ee;
+  --rule:   rgba(243,156,31,.34);
+  --s-in:   #cfd3da; --s-filt: #36c9bd; --s-eq: #f39c1f; --s-gate: #a184ff; --s-comp: #4a8dff; --s-out: #cfd3da;
+}
+
+*{ box-sizing: border-box; }
+html,body{ margin:0; padding:0; background: var(--ink); }
+body{
+  font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif;
+  color: var(--body); font-size: 10.6pt; line-height: 1.48;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+
+.page{
+  position: relative; width: 297mm; height: 210mm; overflow: hidden;
+  page-break-after: always; background: var(--ink);
+}
+.page:last-child{ page-break-after: auto; }
+.pad{ position:absolute; inset: 14mm 16mm 19mm 16mm; }
+
+.display{
+  font-family: "Segoe UI Black", "Arial Black", "Segoe UI", sans-serif;
+  font-weight: 900; letter-spacing: .09em; line-height: 1;
+  color: var(--white); margin: 0;
+}
+h1.display{ font-size: 52pt; letter-spacing: .1em; }
+h1.display span{ color: var(--orange); }
+h2.display{ font-size: 23pt; }
+
+.kick{
+  font: 700 8.2pt/1 Consolas, "SF Mono", ui-monospace, monospace;
+  letter-spacing: .3em; text-transform: uppercase;
+  color: var(--orange); margin: 0 0 4mm 0;
+}
+p{ margin: 0 0 3mm 0; }
+b, strong{ color: var(--white); font-weight: 700; }
+em{ color: var(--amber); font-style: normal; font-weight: 600; }
+.mono{ font-family: Consolas, "SF Mono", ui-monospace, monospace; font-size: .92em; color: #efe9df; }
+.blue{ color: var(--blue); }
+.violet{ color: var(--violet); }
+
+.rule{
+  height: 3px; border: 0; margin: 5mm 0 5.5mm 0;
+  background: linear-gradient(90deg, var(--orange) 0%, var(--blue) 45%, rgba(61,139,255,.05) 100%);
+}
+
+img{ display:block; max-width:100%; }
+figure{ margin:0; }
+figcaption{ font-size: 8.3pt; color: var(--dim); margin-top: 1.8mm; line-height: 1.4; }
+figcaption b{ color: var(--amber); }
+.shot{ border: 1px solid rgba(255,255,255,.12); border-radius: 3px; max-height: 96mm; width: auto; }
+
+.cols{ display:flex; gap: 9mm; }
+.cols > *{ flex: 1 1 0; min-width: 0; }
+.c-55{ flex: 0 0 55%; }
+.c-50{ flex: 0 0 50%; }
+.c-45{ flex: 0 0 45%; }
+.grid2{ display:grid; grid-template-columns: 1fr 1fr; gap: 0 9mm; }
+.grid3{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 0 8mm; }
+
+.knob{ border-left: 3px solid var(--sec, var(--orange)); padding-left: 4.5mm; margin-bottom: 3.8mm; }
+.knob h3{
+  font: 900 10.6pt/1 "Segoe UI Black","Arial Black",sans-serif;
+  letter-spacing: .1em; color: var(--white); margin: 0 0 1.2mm 0;
+}
+.knob p{ margin: 0; font-size: 9.6pt; line-height: 1.4; }
+
+.box{
+  border: 1px solid var(--rule); background: linear-gradient(160deg, rgba(243,156,31,.08), rgba(61,139,255,.04));
+  padding: 4mm 5mm; border-radius: 3px;
+}
+.box.blue-box{ border-color: rgba(61,139,255,.45); background: linear-gradient(160deg, rgba(61,139,255,.12), rgba(61,139,255,.02)); }
+.box.violet-box{ border-color: rgba(161,132,255,.5); background: linear-gradient(160deg, rgba(161,132,255,.12), rgba(161,132,255,.02)); }
+.box h4{ font: 900 9.4pt/1 "Segoe UI Black","Arial Black",sans-serif; letter-spacing:.12em;
+         color: var(--amber); margin: 0 0 2.2mm 0; }
+.box.blue-box h4{ color: var(--blue); }
+.box.violet-box h4{ color: var(--violet); }
+.box p{ font-size: 9.5pt; }
+.box p:last-child{ margin-bottom: 0; }
+
+table{ width:100%; border-collapse: collapse; font-size: 9.1pt; }
+th{ text-align:left; font: 700 7.4pt/1 Consolas, monospace; letter-spacing:.16em;
+    text-transform:uppercase; color: var(--orange); padding: 0 0 1.8mm 0; border-bottom: 1px solid var(--rule); }
+td{ padding: 1.15mm 2.6mm 1.15mm 0; border-bottom: 1px solid rgba(255,255,255,.07); vertical-align: top; }
+td:first-child{ color: var(--white); font-weight: 600; white-space: nowrap; }
+td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowrap; }
+
+.pl{ font-size: 9.1pt; line-height: 1.32; margin: 0 0 2.4mm 0; }
+.pl b{ display:block; color: var(--orange); letter-spacing: .08em; font-size: 8.4pt; }
+.pl span{ color: var(--body); }
+
+.folio{
+  position:absolute; left:16mm; right:16mm; bottom: 7mm;
+  display:flex; justify-content:space-between; align-items:center;
+  font: 600 7.3pt/1 Consolas, monospace; letter-spacing:.2em; text-transform:uppercase;
+  color: rgba(138,134,127,.85); border-top: 1px solid rgba(243,156,31,.2); padding-top: 2.6mm;
+}
+.folio .n{ color: var(--orange); font-weight: 800; letter-spacing: .1em; }
+
+.cover-art{ position:absolute; left:0; right:0; bottom:0; height: 54%; overflow:hidden; }
+.cover-art img{ width:100%; height:100%; object-fit: cover; object-position: center 30%; }
+.cover-fade{ position:absolute; inset:0;
+  background: linear-gradient(180deg, var(--ink) 0%, rgba(16,17,20,.35) 14%, rgba(16,17,20,0) 30%); }
+.cover-top{ position:absolute; left:18mm; right:18mm; top:22mm; }
+
+.tier{ display:grid; grid-template-columns: 34mm 1fr; gap: 0 5mm; align-items: start;
+       padding: 2.6mm 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.tier .w{ font: 900 9.2pt/1.2 "Segoe UI Black","Arial Black",sans-serif; letter-spacing:.1em; color: var(--orange); }
+.tier .w small{ display:block; font: 600 7.4pt/1.3 Consolas, monospace; letter-spacing:.14em; color: var(--dim); margin-top: 1mm; }
+.tier p{ margin:0; font-size: 9.6pt; }
+</style>
+</head>
+<body>
+
+<!-- ==================================================  1  COVER  ====== -->
+<section class="page">
+  <div class="cover-top">
+    <p class="kick" style="color:var(--amber); margin-bottom:6mm">Brokild &middot; Windows VST3 &middot; A transition plug-in</p>
+    <h1 class="display">RITE OF <span>PASSAGE 2</span></h1>
+    <hr class="rule" style="margin:7mm 0 5mm 0; max-width:190mm" />
+    <div class="cols" style="align-items:flex-end">
+      <div class="c-55">
+        <p style="font-size:12.5pt; color:#e9e5de; margin:0">
+          The bars of your loop are the transition. Switch on the effects you
+          want, draw where each one works, and give it a START and an END:
+          across its range it travels from the one to the other. Outside the
+          transition it does nothing at all.
+        </p>
+      </div>
+      <div style="text-align:right">
+        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261210.2</p>
+      </div>
+    </div>
+  </div>
+  <div class="cover-art">
+    <img src="../../img/panel.jpg" alt="" />
+    <div class="cover-fade"></div>
+  </div>
+</section>
+
+<section class="page">
+  <div class="pad">
+    <p class="kick">How it works</p>
+    <h2 class="display">FOUR STEPS</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <div class="knob"><h3>1 &middot; THE BARS</h3>
+          <p>Your loop is the transition. In Tidespor, select the bars and press
+          <b>L</b>; in another DAW, set its loop. The plug-in shows the same bars.
+          <b>FOLLOW LOOP</b> keeps it in step; switch it off to keep this transition
+          where it is while you loop somewhere else.</p></div>
+        <div class="knob"><h3>2 &middot; THE EFFECTS</h3>
+          <p>Each effect is a row with a lamp. The lamp switches it on and off. Draw
+          its range on its row (it snaps to beats; hold Shift for bars), drag the
+          middle to move it, drag an end to resize it. Double-click: all of the
+          transition.</p></div>
+        <div class="knob"><h3>3 &middot; START AND END</h3>
+          <p>Click an effect to see its controls, with a <b>START / END</b> switch:
+          set how it is at the start of its range and how it is at the end. Across
+          its range it travels between them: frequencies and times in octaves, and a
+          stepped setting (a mode, a rate) changes on a beat line.</p></div>
+        <div class="knob"><h3>4 &middot; DRY AND WET</h3>
+          <p><b>FADE IN</b> brings the effects in from dry at the beginning; <b>FADE
+          OUT</b> takes them back to dry at the end, over a beat, a bar, half, or all
+          of the transition.</p></div>
+      </div>
+      <div>
+        <figure>
+          <img src="../../img/panel.jpg" alt="" />
+          <figcaption><b>A transition over bars 5 to 9.</b> One row per effect, its
+          range shading from START to END; the selected effect&rsquo;s controls
+          below.</figcaption>
+        </figure>
+        <div class="box" style="margin-top:5mm">
+          <h4>OUTSIDE THE TRANSITION</h4>
+          <p>The sound passes untouched, to the last bit. Put it on a track or a bus
+          and leave it there; it only acts inside the loop.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>How it works</span><span class="n">02</span></div>
+</section>
+
+<section class="page">
+  <div class="pad">
+    <p class="kick">The effects</p>
+    <h2 class="display">THE EIGHTEEN</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <p>The same effects as Rite of Passage, compiled from the same code.</p>
+        <table>
+          <tr><td>CLIMB</td><td>a resonant filter sweep, stable into self-oscillation</td></tr>
+          <tr><td>DUST</td><td>the signal eroding into grit: bits, rate, wow, noise</td></tr>
+          <tr><td>MANGLE</td><td>four engines of distortion, from flattering to gravel</td></tr>
+          <tr><td>CHOP</td><td>a rhythmic gate on the beat</td></tr>
+          <tr><td>GAP</td><td>the cut: silence before the drop</td></tr>
+          <tr><td>STUTTER</td><td>captures a slice and repeats it</td></tr>
+          <tr><td>REVERSE</td><td>fragments running backwards</td></tr>
+          <tr><td>GRAIN</td><td>particles, then a cloud</td></tr>
+          <tr><td>FREEZE</td><td>the harmonic fingerprint held while the rhythm dissolves</td></tr>
+        </table>
+      </div>
+      <div>
+        <table>
+          <tr><td>BRAKE</td><td>grinding to a halt, or launching out of one</td></tr>
+          <tr><td>DIVE</td><td>the source bending down into the drop</td></tr>
+          <tr><td>SWARM</td><td>one voice becomes a crowd</td></tr>
+          <tr><td>CHANT</td><td>the track made to speak through a carrier</td></tr>
+          <tr><td>ORBIT</td><td>the sound moved around the head, and behind it</td></tr>
+          <tr><td>TAPE</td><td>an analogue echo whose head moves</td></tr>
+          <tr><td>SWIRL</td><td>a room that will not hold still</td></tr>
+          <tr><td>BLOOM</td><td>a small room growing into a wash</td></tr>
+          <tr><td>RISER</td><td>noise, tone or an endless climb, added to the track</td></tr>
+        </table>
+        <div class="box" style="margin-top:5mm">
+          <h4>THE FULL ONE</h4>
+          <p>Rite of Passage (the first) drives the same eighteen from one slider,
+          in six slots, with an ARRIVAL. This one asks for nothing but the loop.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>The effects</span><span class="n">03</span></div>
+</section>
+
+<section class="page">
+  <div class="pad">
+    <p class="kick">Specifications</p>
+    <h2 class="display">THE NUMBERS</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <table>
+          <tr><td>Format</td><td>Windows VST3 (64-bit). No standalone: the transition is the host&rsquo;s loop</td></tr>
+          <tr><td>Install</td><td>Copy <span class="mono">Rite of Passage 2.vst3</span> into <span class="mono">C:\Program Files\Common Files\VST3\</span> and rescan</td></tr>
+          <tr><td>Latency</td><td>None</td></tr>
+          <tr><td>The transition</td><td>The host&rsquo;s loop: its bars and time signature</td></tr>
+          <tr><td>Hosts</td><td>Tidespor, and any VST3 host that reports its loop (Ableton Live does)</td></tr>
+          <tr><td>Build</td><td>261210.2</td></tr>
+          <tr><td>Licence</td><td>AGPLv3 &mdash; source at github.com/peterboggild/BrokildApps</td></tr>
+          <tr><td>Price</td><td>Free. No account, no registration, no telemetry.</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="box">
+          <h4>MEASURED</h4>
+          <p>Outside the transition the output is the input, bit for bit.</p>
+          <p>Tested by machine: the engine, the panel, and the installed plug-in
+          in a real VST3 host with a looping play head in 3/4.</p>
+        </div>
+        <p style="margin-top:5mm; font-size:9.4pt">From the curved mind of Professor
+        Brokild, programmed with VScode, ChatGPT and Claude. Use it at your own
+        peril; it may generate unique, beautiful, scary or useless sounds, and it may
+        crash your DAW. Cheers, Peter B&oslash;ggild, December 2026.</p>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Specifications</span><span class="n">04</span></div>
+</section>
+
+</body>
+</html>

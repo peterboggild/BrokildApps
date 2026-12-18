@@ -1,6 +1,6 @@
 # Rite of Passage 2: the download zip and the pictures for its page.
 #   powershell -File make-dist.ps1 [-Build <plugin build dir>] [-Shots <rite2shot output>]
-# The zip holds the .vst3 bundle and README.txt, entry names with forward slashes (written entry by entry, because
+# The zip holds the .vst3 bundle, README.txt and the manual PDF, entry names with forward slashes (written entry by entry, because
 # .NET Framework's CreateFromDirectory writes backslashes). It is checked by reading it back: the DLL inside must have
 # the same SHA-256 as the build.
 param(
@@ -16,6 +16,7 @@ $site = Split-Path -Parent (Split-Path -Parent $page)          # the repo root
 $bundle = Join-Path $Build 'RITEOFPASSAGE2_artefacts\Release\VST3\Rite of Passage 2.vst3'
 $zipPath = Join-Path $page 'Rite-of-Passage-2-VST3-win64.zip'
 $readme = Join-Path $page 'README.txt'
+$manual = Join-Path $page 'Rite-of-Passage-2-Manual.pdf'
 
 if (Test-Path $zipPath) { Remove-Item $zipPath }
 $zip = [System.IO.Compression.ZipFile]::Open($zipPath, 'Create')
@@ -25,6 +26,7 @@ try {
     [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, $rel, 'Optimal')
   }
   [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $readme, 'README.txt', 'Optimal')
+  [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $manual, 'Rite-of-Passage-2-Manual.pdf', 'Optimal')
 } finally { $zip.Dispose() }
 
 # read it back: the DLL in the archive is the build's DLL

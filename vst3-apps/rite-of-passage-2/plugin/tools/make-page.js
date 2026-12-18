@@ -56,6 +56,9 @@ const body = `<header class="hero">
         Download for Windows <small>${mb} MB · VST3, 64-bit</small>
       </a>
       <span class="buildtag">Build ${build}</span>
+      <a class="btn btn-ghost" href="Rite-of-Passage-2-Manual.pdf">
+        Read the manual <small>PDF, 4 pages</small>
+      </a>
       <a class="btn btn-ghost" href="../rite-of-passage/index.html">
         Rite of Passage <small>the full one: a slider, six slots, ARRIVAL</small>
       </a>

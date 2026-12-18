@@ -7,7 +7,7 @@
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/rite-of-passage-2.jpg",
-  "note": "Windows VST3 · build 261210.2 · free download · 2.4 MB · 18 transition effects, made for Tidespor.",
+  "note": "Windows VST3 · build 261210.2 · free download · 2.7 MB · 18 transition effects, made for Tidespor · manual included.",
   "tags": [
     "vst3",
     "effect"
@@ -16,8 +16,8 @@
     {
       "name": "Rite-of-Passage-2-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Rite-of-Passage-2-VST3-win64.zip",
-      "bytes": 2530867,
-      "sha256": "c3c27f104ca2ad311f94b379e72b75e2511f4c9fa0eb7385f331424e6c9aa345"
+      "bytes": 2836675,
+      "sha256": "e102313c946d6ca1dda3af4b5adc02881b88bcf0562ae92bc92c3f4adacb4052"
     }
   ]
 }
