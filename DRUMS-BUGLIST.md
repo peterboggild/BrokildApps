@@ -463,6 +463,32 @@ kicks (10 hits).wav` (24-bit mono 44.1 kHz, 8 s: eight hits 1 s apart, -31 to -6
 - Hats Off already has the parts (bronze plate modes + noise wash, OPEN, BLOOM, TRASH, SIZE, bell/edge articulations),
   so the job is the kick's and the snare's: measure what the model cannot do, build that, fit, rounds by ear.
 
+## 15. Fit to your own sample, inside each drum (Peter, 2026-12-19) - IDEA, AWAITING GO
+
+Peter: drop or load a drum sample on a drum plug-in (Kickstart, Snare Tactics, ATom, Hats Off; Beetmachine per slot), and the
+fitter already used for FREDEDRUMS (kfit, stfit, hofit: plain measurement + search, no AI) sets the drum's own knobs to match
+it, for one velocity. "One more round", and a FOCUS menu (transient, tone, tail, level). The result is an ordinary patch:
+every knob still turns, it plays at every velocity, it costs no sample memory.
+
+What it would take (discussed, not built):
+- one shared fitter core (from the three fitters) in the plug-ins, on a background thread at low priority, using fewer cores
+  than the computer has, so a DAW that is playing does not drop out; a progress bar and STOP;
+- loading a sample: wav/aiff, any rate, mono or stereo, the onset found and the tail trimmed;
+- a MATCH readout (how close it got, in plain words) and A/B with the sample; undo to the patch before;
+- FOCUS = the fitter's weights (transient = the first 40 ms, tone = the worst band, tail = the late windows);
+- LOCK on knobs the user wants kept (the fitter already holds fixed knobs).
+
+The limits to say out loud:
+- one sample says nothing about velocity: the fit sets the sound at that velocity and keeps the preset's velocity behaviour;
+  two or three hits at different strengths would fit that too;
+- library samples are often processed (compressed, EQ'd, room, layered); the engine reaches what a drum does, not what a
+  mix does, so some samples will only get close - the readout has to say so rather than pretend;
+- the FREDEDRUMS fits got as close as they did partly because new knobs were added along the way (BURST, DIFFUSE, PUNCH, DAMP,
+  RING AT) and an ear checked each round; a built-in fitter only has the knobs that exist;
+- time: one hit is 8x less work than the eight-hit fits; a kick a minute or two on the music PC, a long cymbal several
+  minutes, a few times longer on a 4-8 core laptop.
+- rough cost: the shared core about a day, each plug-in's panel half a day, testing; 3-5 days in all.
+
 ## SHIPPED
 
 - **Beetmachine 260926.2** (2026-09-26): a slot selected for the SECOND time showed "SLOT n IS EMPTY"
