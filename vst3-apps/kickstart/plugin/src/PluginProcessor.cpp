@@ -16,7 +16,8 @@ namespace
         if (u == "ms") return v >= 1000.0f ? juce::String (v / 1000.0f, 2) + " s" : juce::String (juce::roundToInt (v)) + " ms";
         if (u == "%")  return juce::String (juce::roundToInt (v * 100.0f)) + " %";
         if (u == "bi") { const int p = juce::roundToInt (v * 100.0f); return (p > 0 ? "+" : "") + juce::String (p) + " %"; }
-        if (u == "dB") return (v > 0.0f ? "+" : "") + juce::String (v, 1) + " dB";
+        if (u == "dB") return (v > 0.0f ? "+" : "") + juce::String (v, std::abs (v) >= 9.95f ? 0 : 1) + " dB";
+        if (u == "x")  return "x" + juce::String (v, 2);
         return juce::String (v, 2);
     }
 }
@@ -56,6 +57,63 @@ KickstartProcessor::KickstartProcessor()
         raw[(size_t) i] = apvts.getRawParameterValue (ks::specs()[i].id);
     //  a fresh instance IS the Init preset, level and all
     applyParams (ks::presetParams (0));
+    reference = ks::presetParams (0);
+    //  and opens in the view last chosen (SIMPLE the first time)
+    advanced = rememberView && settings().getBoolValue ("advancedView", false);
+}
+
+juce::PropertiesFile& KickstartProcessor::settings()
+{
+    static juce::PropertiesFile f ([]
+    {
+        juce::PropertiesFile::Options o;
+        o.applicationName = "Kickstart"; o.folderName = "Brokild"; o.filenameSuffix = ".settings";
+        o.osxLibrarySubFolder = "Application Support";
+        return o;
+    }());
+    return f;
+}
+
+void KickstartProcessor::setAdvancedView (bool a)
+{
+    advanced = a;
+    if (! rememberView) return;
+    settings().setValue ("advancedView", a);
+    settings().saveIfNeeded();
+}
+
+int KickstartProcessor::hiddenEdits() const
+{
+    const auto p = currentParams();
+    int n = 0;
+    for (int i = 0; i < ks::kNumParams; ++i)
+    {
+        const auto& sp = ks::specs()[i];
+        if (ks::inSimpleView (sp.id)) continue;
+        const float span = std::max (1.0e-6f, sp.hi - sp.lo);
+        if (std::abs (p.*(sp.member) - reference.*(sp.member)) > 1.0e-3f * span) ++n;
+    }
+    return n;
+}
+
+void KickstartProcessor::resetHidden()
+{
+    beforeReset = currentParams();
+    ks::Params p = beforeReset;
+    for (int i = 0; i < ks::kNumParams; ++i)
+        if (! ks::inSimpleView (ks::specs()[i].id)) p.*(ks::specs()[i].member) = reference.*(ks::specs()[i].member);
+    applyParams (p);
+    undoValid = true;
+}
+
+void KickstartProcessor::undoReset()
+{
+    if (! undoValid) return;
+    ks::Params p = currentParams();
+    for (int i = 0; i < ks::kNumParams; ++i)
+        if (! ks::inSimpleView (ks::specs()[i].id)) p.*(ks::specs()[i].member) = beforeReset.*(ks::specs()[i].member);
+    applyParams (p);
+    undoValid = false;
 }
 
 bool KickstartProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -90,6 +148,7 @@ void KickstartProcessor::setCurrentProgram (int index)
     currentPreset = juce::jlimit (0, ks::numPresets() - 1, index);
     presetName = ks::preset (currentPreset).name;
     applyParams (ks::presetParams (currentPreset));
+    reference = ks::presetParams (currentPreset); undoValid = false;
 }
 
 //==============================================================================
@@ -124,6 +183,11 @@ void KickstartProcessor::getStateInformation (juce::MemoryBlock& dest)
     auto state = apvts.copyState();
     state.setProperty ("preset", currentPreset, nullptr);
     state.setProperty ("presetName", presetName, nullptr);
+    state.setProperty ("view", advanced ? "advanced" : "simple", nullptr);
+    juce::String ref;
+    for (int i = 0; i < ks::kNumParams; ++i)
+        ref << ks::specs()[i].id << "=" << juce::String (reference.*(ks::specs()[i].member), 6) << ";";
+    state.setProperty ("reference", ref, nullptr);
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, dest);
 }
@@ -137,6 +201,15 @@ void KickstartProcessor::setStateInformation (const void* data, int size)
         currentPreset = (int) tree.getProperty ("preset", 0);
         presetName = tree.getProperty ("presetName", ks::preset (currentPreset).name).toString();
         apvts.replaceState (tree);
+        //  the view this project was left in (a project from before 261219: the view last chosen)
+        if (tree.hasProperty ("view")) advanced = tree.getProperty ("view").toString() == "advanced";
+        //  the sound as it was loaded; a project from before 261219 has none, so it is the sound as it is now
+        reference = currentParams();
+        const auto ref = juce::StringArray::fromTokens (tree.getProperty ("reference", "").toString(), ";", "");
+        for (const auto& kv : ref)
+            if (kv.contains ("="))
+                ks::setById (reference, kv.upToFirstOccurrenceOf ("=", false, false).toRawUTF8(), kv.fromFirstOccurrenceOf ("=", false, false).getFloatValue());
+        undoValid = false;
     }
 }
 
@@ -158,7 +231,7 @@ bool KickstartProcessor::saveUserPatch (const juce::File& f, const juce::String&
         vals->setProperty (ks::specs()[i].id, p.*(ks::specs()[i].member));
     obj->setProperty ("params", juce::var (vals));
     const bool ok = f.replaceWithText (juce::JSON::toString (juce::var (obj), false));
-    if (ok) presetName = name;
+    if (ok) { presetName = name; reference = p; undoValid = false; }
     return ok;
 }
 
@@ -174,6 +247,7 @@ bool KickstartProcessor::loadUserPatch (const juce::File& f)
         for (const auto& kv : d->getProperties())
             ks::setById (p, kv.name.toString().toRawUTF8(), (float) (double) kv.value);
     applyParams (p);
+    reference = p; undoValid = false;
     presetName = v["name"].toString().isNotEmpty() ? v["name"].toString() : f.getFileNameWithoutExtension();
     return true;
 }

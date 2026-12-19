@@ -498,7 +498,7 @@ void BeetEditor::resized()
     mapGM.setBounds (670, 16, 44, 26);
     master.setBounds (830, 4, 48, 48);
     rackButton.setBounds (920, 15, 96, 28);
-    panic.setBounds (1310, 3, 50, 50);
+    panic.setBounds (1550, 3, 50, 50);
     if (overlay != nullptr) overlay->setBounds (getLocalBounds());
     if (rackWeb != nullptr) { if (rackShown) rackWeb->setBounds (getLocalBounds()); else parkRackWeb(); }
 }
@@ -571,9 +571,9 @@ void BeetEditor::Content::paint (juce::Graphics& g)
         g.setColour (ink.withAlpha (0.78f));
     }
     g.drawText ("MASTER", 770, 22, 56, 14, juce::Justification::centredRight, false);
-    g.drawText ("STOP", 1262, 22, 44, 14, juce::Justification::centredRight, false);
+    g.drawText ("STOP", 1502, 22, 44, 14, juce::Justification::centredRight, false);
     g.setColour (ink.withAlpha (0.4f));
-    g.drawText ("build " BEET_BUILD_ID, 1000, 22, 250, 14, juce::Justification::centredRight, false);
+    g.drawText ("build " BEET_BUILD_ID, 1240, 22, 250, 14, juce::Justification::centredRight, false);
 
     //  the drum panel's bay
     auto area = juce::Rectangle<float> (4.0f, (float) PANEL_Y - 4.0f, (float) W - 8.0f, (float) PANEL_H + 4.0f);

@@ -24,8 +24,9 @@ namespace
     const juce::Colour kDrive  { 0xffff3d4a };
     const juce::Colour kComp   { 0xff4a7dff };
     const juce::Colour kOut    { 0xffcfd3da };
+    const juce::Colour kReso   { 0xffd2784a };   // the snare-side head (261218)
 
-    constexpr int kW = 1400, kH = 724;
+    constexpr int kW = 1640, kH = 724;      // 261218: 1400 -> 1440 for the fitted controls; 261219: 1640 (SMACK, THUMP)
 
     int specIndex (const char* id)
     {
@@ -371,6 +372,8 @@ SnareTacticsEditor::SnareTacticsEditor (SnareTacticsProcessor& p)
     auto colourFor = [] (const char* section, const char* id)
     {
         const juce::String s (section), i (id);
+        if (i == "reso" || i == "bloom" || i == "overtone" || i == "ottune" || i == "side") return kReso;
+        if (i == "clap" || i == "spread" || i == "wave" || i == "skin") return kEra;
         if (s == "HEAD")  return kHead;
         if (s == "WIRES") return kWires;
         if (s == "HIT")   return kHitC;
@@ -392,7 +395,7 @@ SnareTacticsEditor::SnareTacticsEditor (SnareTacticsProcessor& p)
         k->slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 18);
         k->slider.setColour (juce::Slider::rotarySliderFillColourId, colourFor (s.section, s.id));
         k->slider.setTooltip (s.hint);
-        if (juce::String (s.unit) == "bi") k->slider.getProperties().set ("bipolar", true);
+        if (juce::String (s.unit) == "bi" || juce::String (s.unit) == "sst" || juce::String (s.unit) == "sct" || juce::String (s.unit) == "rx") k->slider.getProperties().set ("bipolar", true);
         if (juce::String (s.id) == "drive") k->slider.getProperties().set ("knob", "knob-red.png");
         k->slider.setDoubleClickReturnValue (true, s.def);
         k->label.setText (s.label, juce::dontSendNotification);
@@ -447,6 +450,8 @@ SnareTacticsEditor::SnareTacticsEditor (SnareTacticsProcessor& p)
     choiceBox (keysBox, "keys");
     timeAttach = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "time", timeBox);
     keysAttach = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "keys", keysBox);
+    choiceBox (modesBox, "modes");
+    modesAttach = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "modes", modesBox);
     smallLabel (timeLabel, "TIME");
     smallLabel (keysLabel, "KEYS");
     bpmLabel.setFont (mono (11.5f));
@@ -499,6 +504,26 @@ SnareTacticsEditor::SnareTacticsEditor (SnareTacticsProcessor& p)
                               });
     };
 
+    // ---- the view: SIMPLE or ADVANCED -------------------------------------------------
+    for (auto* b : { &simpleBtn, &advBtn })
+    {
+        b->setClickingTogglesState (false);
+        b->setColour (juce::TextButton::buttonOnColourId, kHot);
+        addAndMakeVisible (*b);
+    }
+    simpleBtn.setTooltip ("The controls a basic snare needs. The others keep their settings: switching the view never changes the sound.");
+    advBtn.setTooltip ("Every control.");
+    simpleBtn.onClick = [this] { proc.setAdvancedView (false); applyView(); };
+    advBtn.onClick    = [this] { proc.setAdvancedView (true);  applyView(); };
+    editsBtn.setColour (juce::TextButton::buttonOnColourId, kHot);
+    editsBtn.onClick = [this]
+    {
+        if (proc.hiddenEdits() > 0) proc.resetHidden();
+        else if (proc.canUndoReset()) proc.undoReset();
+        refreshEdits();
+    };
+    addChildComponent (editsBtn);
+
     // ---- the snare ---------------------------------------------------------------
     addAndMakeVisible (display);
     pad.onHit = [this] (float v, int artic) { proc.triggerFromUI (v, artic); };
@@ -518,6 +543,7 @@ SnareTacticsEditor::SnareTacticsEditor (SnareTacticsProcessor& p)
         proc.apvts.addParameterListener (st::specs()[i].id, this);
 
     setSize (kW, kH);
+    applyView();
     rebuildDisplay();
     lastHits = proc.hitCount();
     startTimerHz (30);
@@ -557,6 +583,44 @@ void SnareTacticsEditor::stepPreset (int delta)
 
 void SnareTacticsEditor::parameterChanged (const juce::String&, float) { dirty = true; }
 
+void SnareTacticsEditor::applyView()
+{
+    const bool adv = proc.advancedView();
+    simpleBtn.setToggleState (! adv, juce::dontSendNotification);
+    advBtn.setToggleState (adv, juce::dontSendNotification);
+    editsBtn.setVisible (! adv);
+    shownEdits = -1;
+    refreshEdits();
+    resized();
+    repaint();
+}
+
+void SnareTacticsEditor::refreshEdits()
+{
+    const int n = proc.hiddenEdits();
+    const bool undo = n == 0 && proc.canUndoReset();
+    if (n == shownEdits && undo == shownUndo) return;
+    shownEdits = n; shownUndo = undo;
+    if (n > 0)
+    {
+        editsBtn.setButtonText (juce::String (n) + (n == 1 ? " HIDDEN EDIT" : " HIDDEN EDITS"));
+        editsBtn.setTooltip (juce::String (n) + " control" + (n == 1 ? "" : "s") + " hidden in this view "
+                             + (n == 1 ? "differs" : "differ") + " from the sound as it was loaded, and still "
+                             + (n == 1 ? "shapes" : "shape") + " it. Click to put them back as loaded (it can be undone), or open ADVANCED to see them.");
+    }
+    else if (undo)
+    {
+        editsBtn.setButtonText ("UNDO RESET");
+        editsBtn.setTooltip ("Bring back the hidden controls as they were before the reset.");
+    }
+    else
+    {
+        editsBtn.setButtonText ("NO HIDDEN EDITS");
+        editsBtn.setTooltip ("Every control hidden in this view is as the sound was loaded.");
+    }
+    editsBtn.setToggleState (n > 0, juce::dontSendNotification);
+}
+
 void SnareTacticsEditor::rebuildDisplay()
 {
     dirty = false;
@@ -594,6 +658,7 @@ void SnareTacticsEditor::timerCallback()
         bpmLabel.setText (juce::String (bpm, bpm == std::round (bpm) ? 0 : 1) + " BPM", juce::dontSendNotification);
         dirty = true;
     }
+    if (! proc.advancedView() && (ticks == 0 || dirty)) refreshEdits();
     if (dirty && ++ticks >= 2) { ticks = 0; rebuildDisplay(); }
     if (proc.getCurrentProgram() != shownProgram || proc.currentName() != shownName) refreshPresetBox();
     const int h = proc.hitCount();
@@ -688,6 +753,19 @@ void SnareTacticsEditor::resized()
     nextBtn.setBounds (836, 14, 34, 36);
     saveBtn.setBounds (kW - 180, 16, 76, 32);
     loadBtn.setBounds (kW - 96, 16, 76, 32);
+    simpleBtn.setBounds (884, 16, 84, 32);
+    advBtn.setBounds (972, 16, 102, 32);
+    keysLabel.setBounds (1082, 16, 44, 32);      // 261219: ADVANCED has KEYS in the header, so row 2 has room for SETTLE
+    keysBox.setBounds (1128, 18, 124, 28);
+    editsBtn.setBounds (1078, 16, 136, 32);
+
+    //  the view: every knob the layout below does not place is hidden
+    const bool adv = proc.advancedView();
+    for (auto& k : knobs)
+    {
+        const bool show = adv || st::inSimpleView (st::specs()[k->spec].id);
+        k->slider.setVisible (show); k->label.setVisible (show);
+    }
 
     // the snare: the display, and the pad with its three buttons under it
     display.setBounds (16, 76, 980, 256);
@@ -707,19 +785,62 @@ void SnareTacticsEditor::resized()
         return r.reduced (8, 0).withTrimmedTop (30).withTrimmedBottom (10);
     };
 
-    // row 1: HEAD | WIRES | HIT
     const int y1 = 344, h1 = 172;
-    layoutKnobs (sec ("HEAD",  kHead,  { 16,   y1, 664, h1 }), { "tune", "drop", "bend", "decay", "wave", "skin", "ring", "body" });
-    layoutKnobs (sec ("WIRES", kWires, { 692,  y1, 340, h1 }), { "wires", "sizzle", "tension", "air" });
-    layoutKnobs (sec ("HIT",   kHitC,  { 1044, y1, kW - 16 - 1044, h1 }), { "strike", "stick", "clap", "spread" });
-
-    // row 2: ERA | ECHO | TRANSIENT | DRIVE | COMP | OUT
     const int y2 = y1 + h1 + 12, h2 = kH - 16 - y2;
-    layoutKnobs (sec ("ERA", kEra, { 16, y2, 259, h2 }), { "grit", "room", "gate" });
-
-    auto echo = sec ("ECHO", kEcho, { 287, y2, 197, h2 });
+    if (! adv)
     {
-        auto col = echo.removeFromRight (100);
+        modesBox.setVisible (false);
+        // SIMPLE, row 1: HEAD | WIRES | HIT;  row 2: ROOM | ECHO | ATTACK | DRIVE | COMP | OUT
+        layoutKnobs (sec ("HEAD",  kHead,  { 16,  y1, 470, h1 }), { "tune", "decay", "ring" });
+        layoutKnobs (sec ("WIRES", kWires, { 498, y1, 470, h1 }), { "wires", "sizzle", "tension" });
+        layoutKnobs (sec ("HIT",   kHitC,  { 980, y1, kW - 16 - 980, h1 }), { "strike", "stick" });
+        layoutKnobs (sec ("ROOM", kEra, { 16, y2, 150, h2 }), { "room" });
+        auto echoS = sec ("ECHO", kEcho, { 178, y2, 197, h2 });
+        {
+            auto col = echoS.removeFromRight (100);
+            layoutKnobs (echoS, { "echo" });
+            timeLabel.setBounds (col.removeFromTop (16));
+            col.removeFromTop (8);
+            timeBox.setBounds (col.removeFromTop (30).reduced (4, 0));
+            col.removeFromTop (8);
+            bpmLabel.setBounds (col.removeFromTop (18));
+        }
+        layoutKnobs (sec ("ATTACK", kTrans, { 387, y2, 150, h2 }), { "attack" });
+        auto driveS = sec ("DRIVE", kDrive, { 549, y2, 262, h2 });
+        {
+            auto engineCol = driveS.removeFromLeft (124);
+            engineLabel.setBounds (engineCol.removeFromTop (16));
+            engineCol.removeFromTop (2);
+            const int bh = juce::jmin (26, (engineCol.getHeight() - 6) / st::NUM_DRIVE_ENGINES);
+            for (auto& b : engineBtn) b.setBounds (engineCol.removeFromTop (bh).reduced (4, 2));
+            layoutKnobs (driveS, { "drive" });
+        }
+        layoutKnobs (sec ("COMP", kComp, { 823, y2, 150, h2 }), { "comp" });
+        auto outS = sec ("OUT", kOut, { 985, y2, kW - 16 - 985, h2 });
+        {
+            auto keyRow = outS.removeFromBottom (28);      // SIMPLE: KEYS here (the header has HIDDEN EDITS)
+            keysLabel.setBounds (keyRow.removeFromLeft (52));
+            keysBox.setBounds (keyRow.reduced (2, 0));
+            outS.removeFromBottom (4);
+            layoutKnobs (outS, { "level", "velo" });
+        }
+        return;
+    }
+
+    // ADVANCED, row 1: HEAD (with its MODES list in the title bar) | TWO HEADS | WIRES | HIT
+    modesBox.setVisible (true);
+    modesBox.setBounds (16 + 470 - 8 - 140, y1 + 4, 140, 22);
+    layoutKnobs (sec ("HEAD",      kHead,  { 16,   y1, 470, h1 }), { "tune", "drop", "bend", "decay", "ring", "otring", "stretch", "body" });
+    layoutKnobs (sec ("TWO HEADS", kReso,  { 498,  y1, 321, h1 }), { "reso", "bloom", "side", "overtone", "ottune" });
+    layoutKnobs (sec ("WIRES",     kWires, { 831,  y1, 357, h1 }), { "wires", "sizzle", "tension", "air", "wlag", "whold" });
+    layoutKnobs (sec ("HIT",       kHitC,  { 1200, y1, kW - 16 - 1200, h1 }), { "strike", "stick", "contact", "reach", "smack", "smacklen" });
+
+    // row 2: ERA | ECHO | TRANSIENT | DRIVE | THUMP | SETTLE (the wires letting go) | COMP | OUT
+    layoutKnobs (sec ("ERA", kEra, { 16, y2, 401, h2 }), { "skin", "wave", "grit", "room", "gate", "clap", "spread" });
+
+    auto echo = sec ("ECHO", kEcho, { 427, y2, 150, h2 });
+    {
+        auto col = echo.removeFromRight (80);
         layoutKnobs (echo, { "echo" });
         timeLabel.setBounds (col.removeFromTop (16));
         col.removeFromTop (8);
@@ -728,9 +849,9 @@ void SnareTacticsEditor::resized()
         bpmLabel.setBounds (col.removeFromTop (18));
     }
 
-    layoutKnobs (sec ("TRANSIENT", kTrans, { 496, y2, 178, h2 }), { "attack", "sustain" });
+    layoutKnobs (sec ("TRANSIENT", kTrans, { 587, y2, 133, h2 }), { "attack", "sustain" });
 
-    auto drive = sec ("DRIVE", kDrive, { 686, y2, 302, h2 });
+    auto drive = sec ("DRIVE", kDrive, { 730, y2, 250, h2 });
     {
         auto engineCol = drive.removeFromLeft (124);
         engineLabel.setBounds (engineCol.removeFromTop (16));
@@ -739,14 +860,9 @@ void SnareTacticsEditor::resized()
         for (auto& b : engineBtn) b.setBounds (engineCol.removeFromTop (bh).reduced (4, 2));
         layoutKnobs (drive, { "drive", "colour" });
     }
-    layoutKnobs (sec ("COMP", kComp, { 1000, y2, 178, h2 }), { "comp", "speed" });
+    layoutKnobs (sec ("THUMP", kHead, { 990, y2, 187, h2 }), { "thump", "thtune", "thdecay" });
+    layoutKnobs (sec ("SETTLE", kWires, { 1187, y2, 134, h2 }), { "settle", "settleat" });
+    layoutKnobs (sec ("COMP", kComp, { 1331, y2, 134, h2 }), { "comp", "speed" });
 
-    auto out = sec ("OUT", kOut, { 1190, y2, kW - 16 - 1190, h2 });
-    {
-        auto keyRow = out.removeFromBottom (28);
-        keysLabel.setBounds (keyRow.removeFromLeft (52));
-        keysBox.setBounds (keyRow.reduced (2, 0));
-        out.removeFromBottom (4);
-        layoutKnobs (out, { "level", "velo" });
-    }
+    layoutKnobs (sec ("OUT", kOut, { 1475, y2, kW - 16 - 1475, h2 }), { "level", "velo" });
 }

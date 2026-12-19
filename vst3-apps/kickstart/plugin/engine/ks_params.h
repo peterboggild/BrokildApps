@@ -59,6 +59,34 @@ struct Params
     float level   = 0.0f;     // dB
     float velo    = 0.5f;     // velocity sensitivity
     float key     = 0.0f;     // key tracking on/off
+    // KIT (261219): the snare beside the kick
+    float snare   = 0.0f;     // its wires and heads, set going by the kick
+    float sntune  = 310.0f;   // Hz, the snare's lowest ringing tone
+    float sndecay = 500.0f;   // ms to -60 dB
+    float snmix   = 0.3f;     // 0 the wires .. 1 the heads' tones
+    // RING (261219): the heads ring on once the hit has settled
+    float ring    = 0.0f;     // how much slower the late ring is than the hit's decay
+    float ringat  = -30.0f;   // dB: the level under which it rings on
+    // SECOND (261219): a two-headed kick has two body tones
+    float second  = 0.0f;     // the second tone's level against the body
+    float interval= 4.0f;     // semitones above PITCH
+    float seclen  = 0.5f;     // its decay against DECAY
+    // SHELL (261219): the shell and the resonant head ring on, a cluster of low tones
+    float shell   = 0.0f;
+    float shelllen= 600.0f;   // ms to -60 dB
+    // ROOM LOW CUT (261219)
+    float roomcut = 0.0f;     // 0 off .. 1 the room hears nothing under ~640 Hz
+    // SNAP (261219): the beater speaks far more on a hard hit
+    float snap    = 0.0f;
+    // BURST (261220): the head and the air in the shell answer the beater: a flat noise that swells, then falls
+    float burst   = 0.0f;
+    float burstat = 4.0f;     // ms to its peak
+    float burstlen= 60.0f;    // ms from the peak to -60 dB
+    float burstbright = 0.2f; // its low cut, 100 Hz .. 2 kHz
+    // DIFFUSE (261220): the room's echoes smeared, so the air does not comb
+    float diffuse = 0.0f;
+    // PUNCH (261219): a hard hit is more than a louder soft one
+    float punch   = 0.0f;
 };
 
 enum Kind { K_FLOAT = 0, K_CHOICE, K_BOOL };
@@ -125,12 +153,65 @@ inline const PSpec* specs()
           "How much a hard hit is louder, brighter and bends further." },
         { "key",    "Key track","KEY",   "",    0.0f,   1.0f,  0.0f,   0.0f,  K_BOOL,  nullptr, &Params::key,     "OUT",
           "On: the MIDI note sets the pitch, C1 = PITCH. Off: every note plays the same kick." },
+        { "snare",  "Snare",   "SNARE",  "%",   0.0f,   1.0f,  0.0f,   0.0f,  K_FLOAT, nullptr, &Params::snare,   "KIT",
+          "The snare beside the kick: the kick's air sets its wires buzzing and its heads ringing. Every recorded kit has it. 0: none." },
+        { "sntune", "Snare tune","TUNE", "Hz", 150.0f, 500.0f, 310.0f, 0.0f,  K_FLOAT, nullptr, &Params::sntune,  "KIT",
+          "The snare's lowest ringing tone; its others sit above it." },
+        { "sndecay","Snare decay","DECAY","ms", 50.0f, 2000.0f, 500.0f, 300.0f, K_FLOAT, nullptr, &Params::sndecay, "KIT",
+          "How long the snare keeps on after the kick (to 60 dB down)." },
+        { "snmix",  "Snare tone","TONE",  "%",   0.0f,   1.0f,  0.3f,   0.0f,  K_FLOAT, nullptr, &Params::snmix,   "KIT",
+          "0: only the wires' buzz. 100: only the heads' ring." },
+        { "ring",   "Ring",    "RING",   "%",   0.0f,   1.0f,  0.0f,   0.0f,  K_FLOAT, nullptr, &Params::ring,    "BODY",
+          "A real kick drops fast while the beater and the air in the shell take the energy, then its heads ring on quietly. Up: a longer quiet ring. 0: one decay all the way." },
+        { "ringat", "Ring at", "AT",     "dB", -60.0f,  -6.0f, -30.0f,  0.0f,  K_FLOAT, nullptr, &Params::ringat,  "BODY",
+          "How far the kick has fallen when the quiet ring takes over. A harder hit gets there later." },
+        { "second", "Second",  "SECOND", "%",   0.0f,   1.0f,  0.0f,   0.0f,  K_FLOAT, nullptr, &Params::second,  "BODY",
+          "A kick with two heads has two body tones: the heads moving together (PITCH, long) and against each other through the air (this one, above it, shorter). 0: one tone." },
+        { "interval","Interval","INTERVAL","st", 0.5f, 12.0f,  4.0f,   0.0f,  K_FLOAT, nullptr, &Params::interval,"BODY",
+          "How far the second tone sits above PITCH." },
+        { "seclen", "Second length","LENGTH","x", 0.1f,  1.0f,  0.5f,   0.0f,  K_FLOAT, nullptr, &Params::seclen,  "BODY",
+          "The second tone's decay against DECAY (at most as long)." },
+        { "shell",  "Shell",   "SHELL",  "%",   0.0f,   1.0f,  0.0f,   0.0f,  K_FLOAT, nullptr, &Params::shell,   "BODY",
+          "The shell and the front head ring on after the hit: a cluster of low tones around and above PITCH, measured on a recorded kick. 0: none." },
+        { "shelllen","Shell length","LENGTH","ms",100.0f,2000.0f,600.0f, 600.0f, K_FLOAT, nullptr, &Params::shelllen,"BODY",
+          "How long the shell rings (to 60 dB down)." },
+        { "roomcut","Room low cut","LOW CUT","%", 0.0f,   1.0f,  0.0f,   0.0f,  K_FLOAT, nullptr, &Params::roomcut, "ERA",
+          "What the ROOM hears: up, it takes only the beater and the snare, not the body, so the air comes without the boom. 0: everything." },
+        { "snap",   "Snap",    "SNAP",   "%",   0.0f,   1.0f,  0.0f,   0.0f,  K_FLOAT, nullptr, &Params::snap,    "HIT",
+          "How much louder and brighter the beater cracks on a hard hit than on a soft one. 0: as VELO and TONE set it." },
+        { "burst",  "Burst",   "BURST",  "%",   0.0f,   1.0f,  0.0f,   0.0f,  K_FLOAT, nullptr, &Params::burst,   "HIT",
+          "The head and the air in the shell answering the beater: a flat noise that swells for a few milliseconds and then falls. Follows the beater's velocity and SNAP. 0: none." },
+        { "burstat","Burst peak","PEAK", "ms",  0.5f,  15.0f,  4.0f,   4.0f,  K_FLOAT, nullptr, &Params::burstat, "HIT",
+          "How long the burst takes to swell to its peak after the beater lands." },
+        { "burstlen","Burst length","LENGTH","ms",10.0f,300.0f, 60.0f,  60.0f, K_FLOAT, nullptr, &Params::burstlen,"HIT",
+          "How long the burst takes to fall from its peak to 60 dB down." },
+        { "burstbright","Burst bright","BRIGHT","%", 0.0f, 1.0f, 0.2f,  0.0f,  K_FLOAT, nullptr, &Params::burstbright, "HIT",
+          "How bright the burst is: up, it loses its low middle and becomes a hiss; down, a fuller thump of air." },
+        { "diffuse","Room diffusion","DIFFUSE","%", 0.0f, 1.0f, 0.0f,   0.0f,  K_FLOAT, nullptr, &Params::diffuse, "ERA",
+          "Smears the ROOM's echoes into a wash, so the air sounds like air and not a comb. 0: the room as it was." },
+        { "punch",  "Punch",   "PUNCH",  "%",   0.0f,   1.0f,  0.0f,   0.0f,  K_FLOAT, nullptr, &Params::punch,   "SHAPE",
+          "How much harder a hard hit lands: its first swing jumps out and the beater's burst lasts longer, rising steeply with velocity, so soft hits stay as they are. 0: a hard hit is a louder soft one." },
     };
     return s;
 }
 
-constexpr int kNumParams = 21;
+constexpr int kNumParams = 40;
 
 enum { ENG_IDLE = 0, ENG_HYPER, ENG_RAZOR, ENG_NOVA, NUM_DRIVE_ENGINES };
+
+//  the SIMPLE view (261219, as ATom's and Snare Tactics'): what a basic kick needs. It is a VIEW: the panel hides the
+//  rest, but every control stays in the host and the preset, so switching views never changes the sound.
+inline bool inSimpleView (const char* id)
+{
+    static const char* const kSimple[] = { "pitch", "sweep", "bend", "decay", "click", "tone", "room", "snare",
+                                           "drive", "engine", "comp", "level", "velo", "key" };
+    for (const char* s : kSimple)
+    {
+        const char* a = s; const char* b = id;
+        while (*a && *a == *b) { ++a; ++b; }
+        if (*a == 0 && *b == 0) return true;
+    }
+    return false;
+}
 
 } // namespace ks

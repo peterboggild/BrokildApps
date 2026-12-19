@@ -18,6 +18,7 @@
 #include <set>
 #include <string>
 #include <vector>
+#include <memory>
 
 #if defined(__SSE2__) || defined(_M_X64)
  #include <xmmintrin.h>
@@ -269,6 +270,20 @@ int main (int argc, char** argv)
    #if defined(__SSE2__) || defined(_M_X64)
     _mm_setcsr (_mm_getcsr() | 0x8040);
    #endif
+    //  --cost: what each preset costs, a full-velocity hit every 250 ms for 10 s at 48 kHz (prints only)
+    if (argc > 1 && std::string (argv[1]) == "--cost")
+    {
+        for (int i = 0; i < numPresets(); ++i)
+        {
+            std::vector<Hit> hits;
+            for (int k = 0; k < 40; ++k) hits.push_back ({ k * 0.25, 38, 1.0f });
+            const auto t0 = std::chrono::steady_clock::now();
+            (void) render (presetParams (i), 48000.0, 10.0, hits);
+            const double sec = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
+            std::printf ("  %-22s %5.2f %% of one core\n", preset (i).name, 100.0 * sec / 10.0);
+        }
+        return 0;
+    }
 
     const bool levels = argc > 1 && std::strcmp (argv[1], "--levels") == 0;
     if (levels)
@@ -789,6 +804,11 @@ int main (int argc, char** argv)
     {
         Params p = presetParams (presetByName ("Big Eighties"));
         p.drive = 0.6f; p.grit = 0.2f; p.attack = 0.5f; p.clap = 0.6f; p.echo = 0.5f; p.skin = 1.0f; p.ring = 1.0f;
+        //  and every part the fitted snare added (261219): both heads, the overtones, the stick's contact, the smack,
+        //  the thump, the wires' lag and hold, the settle
+        p.bloom = 0.6f; p.reso = 2.0f; p.overtone = 0.5f; p.side = 0.5f; p.reach = 0.5f; p.otring = 0.5f;
+        p.stretch = 0.05f; p.modes = 1.0f; p.contact = 2.0f; p.smack = 0.5f; p.thump = 0.5f;
+        p.wlag = 10.0f; p.whold = 40.0f; p.settle = 0.6f;
         std::vector<Hit> hits;
         for (int i = 0; i < 80; ++i) hits.push_back ({ i * 0.125, 38, 1.0f });
         const auto t0 = std::chrono::steady_clock::now();
@@ -796,6 +816,29 @@ int main (int argc, char** argv)
         const double sec = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
         std::printf ("  cost, everything on, a hit every 125 ms: %.2f %% of one core\n", 100.0 * sec / 10.0);
         CHECK (finite (s.L), "cost run non-finite");
+    }
+
+    {
+        //  261219: switching a ringing Metal Snare to a preset with another head (Beetmachine's kit switch) and back
+        //  must not wake it up. SETTLE's decay ran apart from the head's own and blew up while SKIN was 0 (Peter:
+        //  "a loud hooting sound came, and then Beetmachine crashed").
+        auto e = std::make_unique<Engine>(); e->prepare (FS, 256);
+        const Params ms = presetParams (presetByName ("Metal Snare")), m8 = presetParams (presetByName ("808 Snare"));
+        std::vector<float> L (256), R (256);
+        auto run = [&] (const Params& p, double sec, float& peak, bool& fin)
+        {
+            for (int b = 0; b < (int) (sec * FS / 256); ++b)
+            {
+                e->process (p, L.data(), R.data(), 256);
+                for (int i = 0; i < 256; ++i) { fin = fin && std::isfinite (L[i]) && std::isfinite (R[i]); peak = std::max (peak, std::abs (L[i])); }
+            }
+        };
+        float pk0 = 0, pk1 = 0, pk2 = 0; bool fin = true;
+        for (int h = 0; h < 4; ++h) { e->noteOn (38, 1.0f); run (ms, 0.12, pk0, fin); }
+        run (m8, 3.0, pk1, fin);
+        run (ms, 3.0, pk2, fin);
+        std::printf ("  kit switch while ringing: peak %.4f, after 3 s on 808 then back %.6f\n", pk0, pk2);
+        CHECK (fin && pk2 < 1.0e-3f, "a ringing Metal Snare wakes up after a switch to another head and back (%.4f)", pk2);
     }
 
     std::printf ("\n%d checks", checks);

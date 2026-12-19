@@ -1,7 +1,7 @@
 BEETMACHINE - the kit that plays the four drum synthesisers (VST3 + standalone)
 ===============================================================================
 
-Build 261217.4. Free. Every hit is synthesised; there are no samples in it.
+Build 261219.6. Free. Every hit is synthesised; there are no samples in it.
 
 
 INSTALL

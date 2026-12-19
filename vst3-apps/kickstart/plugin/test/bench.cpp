@@ -17,6 +17,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <memory>
 
 #if defined(__SSE2__) || defined(_M_X64)
  #include <xmmintrin.h>
@@ -178,6 +179,20 @@ int main (int argc, char** argv)
    #if defined(__SSE2__) || defined(_M_X64)
     _mm_setcsr (_mm_getcsr() | 0x8040);
    #endif
+    //  --cost: what each preset costs, a full-velocity hit every 250 ms for 10 s at 48 kHz (prints only)
+    if (argc > 1 && std::string (argv[1]) == "--cost")
+    {
+        for (int i = 0; i < numPresets(); ++i)
+        {
+            std::vector<Hit> hits;
+            for (int k = 0; k < 40; ++k) hits.push_back ({ k * 0.25, 36, 1.0f });
+            const auto t0 = std::chrono::steady_clock::now();
+            (void) render (presetParams (i), 48000.0, 10.0, hits);
+            const double sec = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
+            std::printf ("  %-22s %5.2f %% of one core\n", preset (i).name, 100.0 * sec / 10.0);
+        }
+        return 0;
+    }
 
     const bool levels = argc > 1 && std::strcmp (argv[1], "--levels") == 0;
     if (levels)
@@ -543,6 +558,10 @@ int main (int argc, char** argv)
     {
         Params p = presetParams (6);                    // skin, room: the heaviest body
         p.drive = 0.6f; p.comp = 0.5f; p.grit = 0.2f; p.attack = 0.5f;
+        //  and every part the fitted kicks added (261219): the snare, the ring, the shell, the second tone, the burst,
+        //  the dense room, PUNCH
+        p.snare = 0.3f; p.ring = 0.8f; p.ringat = -18.0f; p.shell = 0.5f; p.second = 0.5f; p.snap = 0.3f;
+        p.burst = 0.3f; p.diffuse = 0.6f; p.punch = 0.5f; p.room = std::max (p.room, 0.5f);
         std::vector<Hit> hits;
         for (int i = 0; i < 40; ++i) hits.push_back ({ i * 0.25, 36, 1.0f });
         const auto t0 = std::chrono::steady_clock::now();
@@ -550,6 +569,37 @@ int main (int argc, char** argv)
         const double s = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
         std::printf ("  cost, everything on, a hit every 250 ms: %.2f %% of one core\n", 100.0 * s / 10.0);
         CHECK (finite (x), "cost run non-finite");
+    }
+
+    {
+        //  261219: a ringing Metal Kick switched to another preset (Beetmachine's kit switch) and back must not wake up
+        auto e = std::make_unique<Engine>(); e->prepare (48000.0, 256);
+        int iM = -1, i8 = -1;
+        for (int i = 0; i < numPresets(); ++i) { if (std::string (preset (i).name) == "Metal Kick") iM = i; if (std::string (preset (i).name) == "808 Boom") i8 = i; }
+        const Params pm = presetParams (iM), p8 = presetParams (i8);
+        std::vector<float> o (256);
+        bool fin = true;
+        auto run = [&] (const Params& p, double sec)
+        {
+            float pk = 0.0f;
+            for (int b = 0; b < (int) (sec * 48000.0 / 256); ++b)
+            {
+                e->process (p, o.data(), 256);
+                for (float v : o) { fin = fin && std::isfinite (v); pk = std::max (pk, std::abs (v)); }
+            }
+            return pk;
+        };
+        for (int h = 0; h < 3; ++h) { e->noteOn (36, 1.0f); run (pm, 0.15); }
+        e->noteOn (36, 1.0f);
+        const float onHit = run (pm, 0.15);
+        run (p8, 3.0);
+        const float back = run (pm, 0.5);
+        run (pm, 2.0);
+        const float later = run (pm, 0.5);
+        //  the voice follows the preset it is under, so 808 Boom's long DECAY slows the kick's last ring: it must
+        //  keep falling, never come back
+        std::printf ("  kit switch while ringing: peak at the hit %.3f, back after 3 s on 808 Boom %.6f, 2 s later %.6f\n", onHit, back, later);
+        CHECK (iM >= 0 && i8 >= 0 && fin && back < 0.01f * onHit && later < 0.5f * back, "a ringing Metal Kick wakes up after a switch and back (%.4f, %.4f)", back, later);
     }
 
     std::printf ("\n%d checks", checks);

@@ -73,6 +73,12 @@ public:
     //  for the snapshot harness: render the display now, not on the timer
     void refreshDisplayNow() { rebuildDisplay(); refreshPresetBox(); }
     int  numKnobs() const { return (int) knobs.size(); }
+    //  the view (261219), for the snapshot harness too
+    void setView (bool advanced) { proc.setAdvancedView (advanced); applyView(); }
+    int  visibleKnobs() const { int n = 0; for (auto& k : knobs) if (k->slider.isVisible()) ++n; return n; }
+    void refreshEditsNow() { refreshEdits(); }
+    juce::String editsText() const { return editsBtn.getButtonText(); }
+    void clickEdits() { if (editsBtn.onClick) editsBtn.onClick(); }
 
 private:
     void timerCallback() override;
@@ -111,6 +117,11 @@ private:
 
     juce::ComboBox presetBox;
     juce::TextButton prevBtn { "<" }, nextBtn { ">" }, saveBtn { "SAVE" }, loadBtn { "LOAD" };
+    juce::TextButton simpleBtn { "SIMPLE" }, advBtn { "ADVANCED" }, editsBtn;
+    int shownEdits = -1;
+    bool shownUndo = false;
+    void applyView();
+    void refreshEdits();
     std::unique_ptr<juce::FileChooser> chooser;
 
     HitDisplay display;

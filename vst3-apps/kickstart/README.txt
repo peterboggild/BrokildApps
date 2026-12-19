@@ -1,7 +1,7 @@
 KICKSTART - the kick drum synthesiser (VST3 + standalone)
 ==========================================================
 
-Build 260926.4. Free. Every kick is synthesised; there are no samples in it.
+Build 261219.2. Free. Every kick is synthesised; there are no samples in it.
 
 
 INSTALL
@@ -33,13 +33,18 @@ THE CONTROLS
 ------------
 
     BODY       PITCH, SWEEP, BEND, DECAY, CURVE, WAVE, SKIN
-    HIT        CLICK, TONE
-    ERA        GRIT, ROOM
-    TRANSIENT  ATTACK, SUSTAIN
+    HIT        CLICK, TONE, SNAP, BURST, PEAK, LENGTH, BRIGHT
+    KIT        SNARE, TUNE, DECAY, TONE
+    ERA        GRIT, ROOM, LOW CUT, DIFFUSE
+    RING & SHELL  RING, AT, SECOND, INTERVAL, LENGTH, SHELL, LENGTH
+    TRANSIENT  ATTACK, SUSTAIN, PUNCH
     DRIVE      ENGINE (IDLE BURN, HYPERDRIVE, RAZOR WING, SUPERNOVA),
                DRIVE, COLOUR
     COMP       COMP, SPEED
     OUT        LEVEL, VELO, KEY TRACK
+
+SIMPLE shows the fourteen controls a basic kick needs, ADVANCED all of them.
+It is only a view: switching never changes the sound.
 
 Hover over any knob for a one-line explanation. The manual has the rest.
 
@@ -52,11 +57,12 @@ User patches are saved to  Documents\Brokild patches\Kickstart.
 PRESETS
 -------
 
-31 factory presets in three banks: ACOUSTIC, CLASSIC (in the spirit of the
+32 factory presets in four banks: ACOUSTIC, CLASSIC (in the spirit of the
 808, 909, LinnDrum, DMX, Linn 9000, SP-12, MPC60, KR-55 and friends) and
 MODERN (techno rumble, gabber, hardstyle, dubstep, trap 808, psytrance and
-more). The machine names belong to their makers; the kicks are synthesised
-here from scratch.
+more), and FREDEDRUMS (Metal Kick, fitted to a recorded metal kick). The
+machine names belong to their makers; the kicks are synthesised here from
+scratch.
 
 
 LICENCE

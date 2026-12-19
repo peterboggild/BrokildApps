@@ -1,7 +1,7 @@
 SNARE TACTICS - the snare drum synthesiser (VST3 + standalone)
 ================================================================
 
-Build 260926.4. Free. Every snare is synthesised; there are no samples in it.
+Build 261219.4. Free. Every snare is synthesised; there are no samples in it.
 
 
 INSTALL
@@ -26,16 +26,19 @@ WHAT IS IN HERE
 
     Snare Tactics.vst3          the plug-in
     Snare Tactics.exe           the standalone application
-    Snare-Tactics-Manual.pdf    the manual, 16 pages
+    Snare-Tactics-Manual.pdf    the manual, 18 pages
     README.txt                  this file
 
 
 THE CONTROLS
 ------------
 
-    HEAD       TUNE, DROP, BEND, DECAY, WAVE, SKIN, RING, BODY
-    WIRES      WIRES, SIZZLE, TENSION, AIR
-    HIT        STRIKE, STICK, CLAP, SPREAD
+    HEAD       TUNE, DROP, BEND, DECAY, WAVE, SKIN, RING, BODY,
+               RESO, BLOOM, OVERTONE, OT TUNE, OT RING, STRETCH, MODES, SIDE, REACH,
+               SETTLE, AT
+    WIRES      WIRES, SIZZLE, TENSION, AIR, LAG, HOLD
+    HIT        STRIKE, STICK, CLAP, SPREAD, CONTACT, SMACK, LENGTH,
+               THUMP, LOW, LENGTH
     ERA        GRIT, ROOM, GATE
     ECHO       ECHO, TIME (synced to the host tempo)
     TRANSIENT  ATTACK, SUSTAIN
@@ -43,6 +46,9 @@ THE CONTROLS
                DRIVE, COLOUR
     COMP       COMP, SPEED
     OUT        LEVEL, VELO, KEYS
+
+SIMPLE shows the eighteen controls a basic snare needs, ADVANCED all of them.
+It is only a view: switching never changes the sound.
 
 Hover over any control for a one-line explanation. The manual has the rest.
 
@@ -57,9 +63,10 @@ User patches are saved to  Documents\Brokild patches\Snare Tactics.
 PRESETS
 -------
 
-44 factory presets in seven banks, plus Init: ACOUSTIC, MACHINES (in the
+45 factory presets in eight banks, plus Init: ACOUSTIC, MACHINES (in the
 spirit of the 808, 909, 707, LinnDrum, DMX, SP-1200, MPC60, CR-78 and the
-Simmons SDS-V), TECHNO, DUB, INDUSTRIAL, HARDCORE and MODERN. The machine
+Simmons SDS-V), TECHNO, DUB, INDUSTRIAL, HARDCORE, MODERN and FREDEDRUMS
+(Metal Snare, fitted to a recorded metal snare). The machine
 names belong to their makers; the snares are synthesised here from scratch.
 
 

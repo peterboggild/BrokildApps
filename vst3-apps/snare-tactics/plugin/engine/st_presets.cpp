@@ -150,6 +150,16 @@ namespace
 
     ST_VALUES (vInit,    {"level",-4.5f})
 
+    // ---- FREDEDRUMS (261218): a metal snare FITTED to the drummer's recording (One Kit Wonder - Metal, nine
+    //  hits) by test/fit.cpp, round 6 (DRUMS-BUGLIST 12): the values are the fit, whole; LEVEL by level-presets.js
+    ST_VALUES (vFredeSnare, {"level",-0.2f},{"tune",196.8f},{"drop",0.0f},{"bend",12.92f},{"decay",259.7f},
+               {"skin",1.0f},{"ring",0.4867f},{"body",0.9675f},{"wires",0.05963f},{"sizzle",729.9f},{"tension",0.7172f},
+               {"air",0.646f},{"strike",0.005175f},{"stick",1.0f},{"velo",1.0f},{"attack",-0.2293f},{"sustain",0.8077f},
+               {"room",0.2847f},{"comp",0.1243f},{"speed",0.617f},{"reso",2.731f},{"bloom",0.2737f},{"overtone",0.4321f},
+               {"ottune",-5.938f},{"contact",1.115f},{"wlag",13.23f},{"reach",0.5355f},{"side",0.3018f},{"otring",0.727f},
+               {"whold",39.06f},{"stretch",0.05384f},{"settle",0.9669f},{"settleat",-56.11f},{"thump",0.02625f},
+               {"thtune",0.4041f},{"thdecay",129.8f},{"smack",0.6818f},{"smacklen",119.6f})
+
 #undef ST_VALUES
 
     const Preset kPresets[] =
@@ -206,6 +216,8 @@ namespace
         { "DnB Snare",         "MODERN",     "Bright, high, all crack.", vDnb, ST_N (vDnb) },
         { "Dubstep Snare",     "MODERN",     "Snare, clap and a gated room, pushed.", vDubstep, ST_N (vDubstep) },
         { "Lo-Fi Ghost",       "MODERN",     "Dusty and dark; play it soft.", vLofi, ST_N (vLofi) },
+
+        { "Metal Snare",       "FREDEDRUMS", "A metal snare fitted to recordings: the smack of the stick, wires that wake late on ghost notes, and a ring that outlasts them.", vFredeSnare, ST_N (vFredeSnare) },
     };
 }
 

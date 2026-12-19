@@ -264,6 +264,181 @@ b/_build/ATom/ident/spike.cpp: 32nds at 200 BPM, flams at 220 BPM, 64ths at 240 
   at 2x (lower CPU), HIGH = as now; offline renders always HIGH. Spend the saving on more voices (12) so fills ring.
   Listening file: Trommesamples/ATom fit/Fills - CPU and artefact test.mp3.
 
+## 12. Snare Tactics: match a recorded snare, and a SIMPLE / ADVANCED view (Peter, 2026-12-18) - ROUND 9 SHIPPED 261219.4
+
+Peter: "now there is am OKW snare file with 9 hits ... can you a similar optimisation program to adapt the synth to
+these hits, and build more controls as necessary, again with advanced controls and basic controls separate like ATom";
+the result also goes into the FREDEDRUMS kit with the fitted toms. Recording: `MUSIC TIDEJORD/Trommesamples/OKW snare
+(9 hits).wav` (One Kit Wonder - Metal, 44.1 kHz 16-bit stereo, 9 hits 3.077 s apart from -43 to -12 dBFS; velocities not
+known, so the fit finds them). Listening files per round in `Trommesamples/Snare fit`.
+
+- Fitter `snare-tactics/plugin/test/fit.cpp` (stfit; built in b/_build/SnareTactics/bench): ATom's atfit for a snare.
+  Bands (10 ms, 1 s), the ring 120-620 ms and the early ring at fine resolution, the note's track, the first 40 ms in
+  1 ms steps in three bands, brightness of the first 10 ms, (1,1) against the note in three windows. Env: STFIT_START,
+  STFIT_DIMS (extra controls), STFIT_SIGMA / STFIT_SIGMIN, STFIT_HITFLOOR (each hit's own floor: its tail counts),
+  STFIT_VELS; prints where the band spectrogram misses (band x time).
+- Measured on the recording: the note 195 Hz decaying ~190 dB/s; a beating cluster 194/203/214/222 Hz late (two
+  heads); a short tone at ~160-175 Hz in the first 30-40 ms; the (1,1) at 306 Hz with a second at 324-336 (the
+  snare-side head's); upper tones at 2.19, 2.37, 3.05, 3.84 x the note (a membrane: 2.14, 2.30, 2.92, 3.65), starting
+  15-33 dB under the note and decaying 60-150 dB/s (slower than the note); soft hits' wires waking 9-10 ms late and
+  peaking at 25-50 ms; the wires within ~5 dB of their peak for ~100 ms on a medium hit, then ~10 dB per 100 ms; the
+  three loudest hits struck off-centre (the (1,1) up to +15 dB against the note late); wires ~20 dB under the head.
+- New controls (appended, each 0 = the old sound; 540 renders of every preset identical to the published engine):
+  RESO, BLOOM (the two heads, ATom's), SIDE (the snare-side head's own overtones, tuned by RESO), OVERTONE, OT TUNE,
+  OT RING (the upper overtones' decay against the note), STRETCH (the overtones above the (1,1), a stiff head's), CONTACT
+  (ATom's), LAG (soft hits' wires late), HOLD (the wires at full before they decay), REACH (harder hits further out).
+- SIMPLE / ADVANCED view, as ATom's: SIMPLE 15 knobs, ADVANCED all 38; hidden-edit lamp, reset, undo; saved with the
+  project. Panel 1400 -> 1440 (WAVE and SKIN moved to ERA, CLAP and SPREAD too); Beetmachine 1400 -> 1440 with it
+  (it shows the drum's own panel). stshot 16 checks, beetshot all clear.
+- Rounds (total distance): 16.8 old controls; 13.5 round 1; 13.4 round 2; 13.15 round 3 (STRETCH). Peter on round 2:
+  "the recorded ones have a little more ringing and sizzle after the hit. The synthesized ones are a little muffled
+  and honky, and dead (just a little)". Measured on round 3: its overtones 7-18 dB too loud early (the honk), its note
+  ringing ~11 dB too long late, its overtones dying a little early. RING sets the overtones' level and their ring
+  together, so the fit cannot have quiet early overtones that ring long; and the late energy at 500-800 Hz sits on tones
+  the model lacks. The WIRES knob is coarse at the bottom (the fit's 3-4 % is about the recorded balance, 20 dB under
+  the head): worth a taper.
+- Rounds 4-6: each hit's own floor (STFIT_HITFLOOR=65, so the soft hits' tails count). The honk was the 808 second
+  oscillator (1.83 x the note, 383 Hz, 7-9 dB under the note): the fit kept SKIN near half to prop up the note's level.
+  SKIN locked at 100 % (pure membrane) from round 5. OT RING now acts on the overtones above the (1,1) only (the (1,1)
+  has OVERTONE). MODES: MEMBRANE / MEASURED (a choice in the HEAD section's title bar, ADVANCED only): the measured
+  set is nine tones of the recording's medium hits (1.565 (the (1,1)), 1.30, 1.47, 1.65, 1.71, 1.85, 2.39, 3.05,
+  3.91 x the note; level at the hit and decay rate each; the note decays 190 dB/s). The evolution strategy stalls near a
+  good point, so the fitter has a coordinate polish (STFIT_POLISH=n). Polished: MEMBRANE 12.75 (round 6, the best:
+  band 2.7 dB, ring 7.5 dB, pitch 34 cents, brightness 1.0 dB), MEASURED 13.39. Still: the note rings ~10 dB too long
+  at 200-260 ms, the (1,1) starts ~10 dB too strong.
+- Installed 2026-12-19 (Snare Tactics and Beetmachine 261219.1, both houses; not committed, not published): preset
+  Metal Snare (bank FREDEDRUMS, the round-6 fit, levelled to peak -1 dBFS by level-presets.js), the snare of Beetmachine's
+  FREDEDRUMS kit (Peter: "these snares should be added to the same preset kit as the ATom toms"; kit trim -5.9 dB,
+  re-measured). Gates: sttest 72, sthost 73, stshot 16, beettest 46, beetshot all clear; the 45 older presets render
+  identical to the published engine. Not yet: the late pitch cluster (203-221 Hz) needs a richer two-head model (the
+  fit keeps its note ringing ~10 dB too long to put energy there); the WIRES knob's taper; landing page, manual, zip.
+- Round 8 (2026-12-19; Peter on round 6: "cant you measure the overtone ringing especially in the harder strokes ...
+  dying out over 1.2 second or so? They are missing in the synth snares? Also the transients ... look louder in snip").
+  Both right. Measured: hard hits fall fast for 0.2-0.3 s, then the note and tones at 217, 304, 328, 427, 489 Hz ring on
+  at 25-30 dB/s out to 1.4 s (overall -36 dB at 1.2 s); round 6 was 30-70 dB short there (the head faded out at 1.5 x
+  DECAY, ~0.43 s, so nothing could outlast it), and the fitter never looked past 1 s. Round 6's loud hits peaked
+  ~13 dB over the recording's against the body (crest 17.5 against 5-11 dB; ATTACK at 100 %, CONTACT 1.5 ms).
+  - New controls SETTLE and AT (row 2, a SETTLE section under WIRES; appended, SETTLE 0 = the old sound, the 45 older
+    presets still identical): rattling wires damp the heads while the head moves enough to throw them (above AT dB);
+    under AT every mode slides to one slow shared rate (the note's, slowed by SETTLE), and the overtones are no longer
+    cut off with the note. Tried first and dropped: the damping following the wires' own decay (let go at ~100 ms);
+    each mode keeping its own rate (the upper tones still died early).
+  - Fitter: 1.5 s of bands; a ring measure (third octaves 100-3150 Hz, five 0.2 s windows 0.45-1.45 s, floored at the
+    recording's hiss); a transient measure (the peak of the first 10 ms against the recording's, and its crest over
+    3-50 ms). Panel: ADVANCED's KEYS menu moved to the header (SIMPLE keeps it in OUT); dB values of 10 or more
+    without a decimal ("-30 dB").
+  - Result (fitter dirs r9m0 = round 8, r9m1 = with MEASURED modes, worse): distance 18.6 -> 16.8 on the new measures;
+    the ring gap 11.0 -> 6.5 dB, the transient 6.5 -> 2.2 dB (peaks within 1-4 dB); SETTLE 92 %, AT -56 dB, DECAY 379
+    ms, ATTACK 32 %. Tones at 195, 304, 427 and 489 Hz now ring on within a few dB of the recording's to 1.4 s; 217 and
+    328 Hz (the second head) still die early. Listening file "round 8, settle". Metal Snare now holds round 8
+    (levelled: -0.2 dB).
+- Round 9 (2026-12-19; Peter on round 8: "the hit itself sound muffled ... rings out too fast, and is a bit dark in the
+  hit especially... like a "smack" (acoustic) and a "dock" (synth)"; "in the synth there is 40 db differnce from hit to high
+  frequency content, for the recording its more like 25-30 db"). Measured, all right: high end (2-10 kHz) against body
+  (100-700 Hz) on the hard hits, recording -17 -9 -4 -12 dB in 0-30 / 30-150 / 150-400 / 400-900 ms, round 8 -21 -19 -15
+  -18; in the first 30 ms the recording has a low hump (~120 Hz) and a tone near 160 Hz under the note that round 8 lacked
+  by 10-15 dB, while round 8 swept into the note from above (DROP 11.6 st: energy at 250-380 Hz, the "dock"); and no
+  source at all at 1-2.5 kHz in the first 30 ms (the membrane modes stop near 800 Hz; the wires start above ~1.1 kHz),
+  where the recording has its smack 14-16 dB under the body. A louder stick click (tried as CRACK) only raised the peak:
+  dropped. A shorter CONTACT did nothing there either.
+  - New controls (appended, 0 = the old sound, the 45 older presets still identical): SMACK and LENGTH (HIT): the stick
+    excites the head's hundreds of small upper tones, a short rush of 0.7-4 kHz, more on a harder hit; THUMP, LOW (its
+    pitch against the note) and LENGTH (a THUMP section in row 2): the air in the shell, a short low tone under the note.
+  - Fitter: a balance measure (high end against body per hit in the four windows above, Peter's own measure), weighted
+    2; ring weighted 2. DROP went to 0 by itself once SMACK gave the attack its top (the fit had used the sweep for
+    brightness).
+  - Panel 1440 -> 1640 (row 1 HIT gains SMACK and LENGTH; row 2 gains THUMP); Beetmachine 1440 -> 1640 with it.
+  - Result (fitter dir r13h = round 9): the first 10 ms within 1-5 dB of the recording in every band; DROP 0; hard hits
+    -51 dB at 1.3 s against -44 (round 8 -60); SMACK 68 %, 120 ms; THUMP small (3 %, ~80 Hz). Still: 400-1000 Hz 4-8 dB
+    too strong from 10 to 250 ms (the head's mid tones), and the high end 2-5 dB short at 30-150 ms on the hardest hits.
+    Listening file "round 9, smack". Metal Snare holds round 9 (levelled: -0.2 dB).
+  - Peter on round 9 (2026-12-19): "sounds like a real snare, but a slightly different one. The original has a bit
+    more whack to it, a slight more compression. But its very good work." Next round: whack and compression (the fit's
+    COMP is 12 %; the 400-1000 Hz tones and the early body balance above).
+  - 261219.4 (2026-12-19), fault Peter found: switching Beetmachine's kit away from FREDEDRUMS and back gave "a loud
+    hooting sound ... and then Beetmachine crashed". SETTLE's slower decay was a correction applied every 32 samples apart
+    from the head's own decay; under a preset with another head (SKIN 0) the head stopped decaying but the correction
+    kept raising it, and the voice never ended. Now the decay is set every 32 samples and applied where the head decays
+    (it cannot grow), a voice cannot outlive its head after a preset change, and a voice giving a non-number is switched
+    off. sttest gained the check (it pinned at full scale before the fix); round 9 and the 45 older presets unchanged.
+
+## 13. Kickstart: match a recorded kick (Peter, 2026-12-19) - ROUND 20 SHIPPED 261219.2
+
+Peter: "please get started on the kick ... Now you know the drill. The kick should be easier, but still - its very
+important to get it just right. Please also do as many rounds as you need." Recording: `MUSIC TIDEJORD/Trommesamples/OKW
+kicks (10 hits).wav` (24-bit mono 44.1 kHz, 8 s: eight hits 1 s apart, -31 to -6 dBFS; the name says 10, the file holds
+8). It goes into the FREDEDRUMS kit with the fitted toms and snare. Listening files in `Trommesamples/Kick fit`.
+
+- Fitter `kickstart/plugin/test/kfit.cpp` (kfit; built in b/_build/Kickstart/bench, the old build folder pointed at the
+  removed VS Community and was set aside): the snare fitter's search (evolution strategy + coordinate polish, velocities
+  fitted), with a kick's measures: fine bands under 250 Hz and third octaves above (10 ms, 0.8 s), the ring 100-600 ms at
+  20-400 Hz and the hit 0-80 ms at 20-2000 Hz, the low end's log-frequency centroid in five windows (the pitch fall), the
+  first 40 ms in 1 ms steps in four bands, beater against body (2-10 kHz against 30-200 Hz) at 0-10, 10-40, 40-150 ms,
+  and the transient. Identity check `b/_build/Kickstart/ident` (ksident): the 31 published presets x 3 velocities.
+- Measured on the recording: the body starts at 67-78 Hz on hard hits and settles near 57 Hz, with head tones at ~98,
+  108, 121, 135, 148 Hz; the beater 2-8 kHz much stronger on hard hits; a two-stage decay (the body and its tones fall
+  ~150 dB/s, then ring on at ~25 dB/s out to 0.8 s); and THE SNARE BESIDE THE KICK: a 2-10 kHz rush falling 100-150
+  dB/s from ~22 dB under the beater, and tones at 306, 337, 360, 404, 430, 478, 508, 622, 897-989, 1201 Hz (the snare's
+  own: (1,1) 304, 427 ...) - its wires buzz and its heads ring when the kick hits.
+- New controls (appended, 0 = the old sound; the 31 presets identical): KIT: SNARE, TUNE, DECAY, TONE (the sympathetic
+  snare: wires 2-6 kHz and twelve head tones, a millisecond after the hit); BODY: RING and AT (the snare's SETTLE: under
+  AT the body and the head's modes slide to one slow rate).
+- Rounds: Studio Kick 30.2; round 1 (existing controls) 15.0 (ROOM 73 % carried the space; body cut short); round 2
+  (+ snare) 13.5 but the snare's decay ran to its 50 ms minimum (used as more click); round 3 (snare 200-1500 ms) 14.2.
+- Rounds 4-6 (RING, then RING with a steady late rate - CURVE had kept steepening the fall after the ring slowed it -
+  and SECOND, INTERVAL, LENGTH: a second body tone above PITCH, for the two-headed drum's two modes): 13.9, 13.9, 13.8 -
+  a plateau. The fit kept PITCH near 40-44 Hz with a 100 ms DECAY and ROOM ~72 %. Found why: the "low end" measure was a
+  log-frequency centroid, and harmonics of a lower note fake the right average; the recording's strongest late tone is
+  57 Hz inside a dense cluster 45-145 Hz, where the synth was 25-30 dB short at 57 Hz. Added a low-end shape measure
+  (1/6 octaves 25-200 Hz in 0-50, 50-200, 200-600 ms, each against its own top), weight 1.
+- Rounds 7-12: the fit still went back to ~40 Hz. Looking inside: with ROOM off the late window had no body at all -
+  ROOM was making the whole tail, and its short delay lines comb the low end (the 45/71 Hz pair around a notch at the
+  fundamental). The recording's late low end is a CLUSTER that recurs on every hit (~46-50, 57, 68-71, 93-100, 108,
+  122, 133, 149, 171, 205, 220, 240, 262 Hz): the shell and the front head ringing on. New controls: SHELL and LENGTH
+  (that measured cluster, relative to PITCH, ringing on), LOW CUT under ROOM (what the room hears: the air without the
+  boom; 0 = as before), SNAP (HIT: the beater louder and brighter on a hard hit - recorded, the beater against the body
+  in the first 10 ms runs from -25 dB on the softest hit to -8 dB on the hardest; the synth was -22 to -19).
+  Round 12: distance 18.6 (from 30.2 for Studio Kick); PITCH 51.6 Hz, sweep 9 st over 17 ms, DECAY 100 ms with RING 82 %
+  from -15 dB, SHELL 47 %, ROOM 61 % with LOW CUT 18 %, the snare 15 %, SNAP 38 %. Hard hits within ~3 dB of the
+  recording in every band and time window; the beater balance within 2-3 dB on hits 4-8. Listening file "round 12".
+- Panel: 1120 -> 1640 wide, SIMPLE / ADVANCED as ATom's and Snare Tactics' (SIMPLE: PITCH SWEEP BEND DECAY, CLICK TONE,
+  ROOM SNARE, DRIVE, COMP, LEVEL VELO + KEY TRACK); ksshot checks both views, the hidden-edit lamp and the project.
+- Round 13 (the shell cluster extended to 14 tones, 81-460 % of PITCH) 18.6; round 14 (its high tones halved)
+  18.25, the best. Preset METAL KICK (bank FREDEDRUMS, appended after Clean Sub): the round-14 controls, DRIVE and
+  GRIT off, levelled once to -1 dBFS peak (LEVEL -5.3). FREDEDRUMS's kick is now METAL KICK; the kit's trim was
+  re-measured -6.6 -> -5.5 dB (beettest: every kit within 0.3 dB of -1 dBFS).
+- Kickstart 261219.1 + Beetmachine 261219.5 installed in both houses (build ids in the installed files). Gates:
+  kstest 53 (new: a ringing Metal Kick, 3 s under 808 Boom, then back: falls, never wakes up - the snare's 261219.4
+  fault), kshost 48 (32 programs load exactly), ksshot 8, ksident 93 renders 0 differ, beettest 46, beetshot clear.
+  Listening file "round 14". Not committed, not published.
+- Peter on round 14 (2026-12-19, entry 749): on the loudest hits the recording's hit is "more complex in time, nearly
+  splitting", falls off like noise with an even spectrum, where Kickstart combs and sounds dry and dead. Measured on
+  hits 5-7 (`feat.py`, scratch): recorded, the top (>1 kHz) swells for 4-6 ms in two peaks 1-2 ms apart and falls
+  ~1 dB/ms, flat 300 Hz-6 kHz (tonal lines 9.5 dB over the local mean, noise ~9; bumps 0.7-1.3 dB); Kickstart's was a
+  spike at 0 ms (+19 dB in the first 2 ms), a 1.3 kHz click sine and the four-line ROOM ringing as a comb (lines 17.7 dB,
+  bumps 3.4 dB, tail flatness 0.21 against 0.42-0.48).
+- New controls, all 0 = the old sound (ksident 93 renders 0 differ): BURST (a flat noise that swells to PEAK ms and falls
+  over LENGTH, low cut BRIGHT 100 Hz-2 kHz, its own noise, follows the beater's velocity and SNAP), DIFFUSE (three input
+  allpasses on the room, and a dense eight-line room blended in by the knob; four lines have too few resonances), PUNCH
+  (with velocity cubed: the body's first swing up to x3 fading over 8 ms, the burst longer; not seen by the transient
+  shaper). Panel: HIT gets BURST PEAK LENGTH BRIGHT, ERA DIFFUSE, TRANSIENT PUNCH (rows re-split by knob count).
+  kfit: a LOUD term (the 3 loudest hits' first 200 ms: >1 kHz and 300-1000 Hz over time, the third-octave shape, tonal
+  lines; KFIT_W_LOUD, _SHAPE, _TONAL), a LEVEL term (each hit's 0-50 ms, 0-300 ms and peak against its recording;
+  KFIT_W_LEVEL), KFIT_TOPVEL1 (the hardest hit is MIDI 127), KFIT_DUMPVEL.
+- Rounds 15-18: the spike, the comb and the shape fixed (round 18: lines 9.9-10.4, bumps 1.3-1.8). Peter on round 18:
+  "much better", the two last hits should be louder and a bit more aggressive (entries 751-752), and the last four
+  came in pairs (753): the fit had put them at velocity 88, 91, 116, 117 (velocity moves level and brightness together,
+  and it kept the brightness). Round 20 (LEVEL term, PUNCH, hardest hit at 127): velocities 88, 101, 117, 127; peaks
+  -13.7 -11.6 -8.9 -7.1 against the recording's -14.5 -11.4 -7.9 -6.0; the hard hits' front 9.0/9.7 dB over the next
+  50 ms (recorded 9.1/10.3). Peter: "i thinks its good", publish, no fine-tuning (754, 755).
+- SHIPPED with Snare Tactics 261219.4 (round 9) and Beetmachine 261219.6 (FREDEDRUMS: Metal Kick round 20, Metal Snare
+  round 9, kit trim -4.5 dB): manuals (Kickstart 16 pages, Snare Tactics 18: the view, two pages of new controls each,
+  FREDEDRUMS), landing pages, READMEs, release assets, Beetmachine Collection re-cut (58.9 MB). Gates: kstest 53
+  (the cost check now turns on every new part: 7.2 % of a core, was 4 %), kshost 48, ksshot 8, ksident 93/0;
+  sttest 73 (cost with the new parts 11.8 %), sthost 73, stshot 16; beettest 46, beetshot clear. `kstest --cost` and
+  `sttest --cost` print each preset's cost: 808 Short 1.4 %, Metal Kick 6.8 %; 808 Snare 2.1 %, Metal Snare 10.8 %.
+  Every added part is skipped at 0, so a plain preset pays only for what it uses.
+
 ## SHIPPED
 
 - **Beetmachine 260926.2** (2026-09-26): a slot selected for the SECOND time showed "SLOT n IS EMPTY"

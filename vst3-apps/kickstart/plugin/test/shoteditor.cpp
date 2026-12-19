@@ -36,6 +36,7 @@ int main (int argc, char** argv)
     const juce::File dir = argc > 1 ? juce::File (juce::String (argv[1])) : juce::File::getCurrentWorkingDirectory();
     dir.createDirectory();
 
+    KickstartProcessor::rememberView = false;      // never touch the user's own default view
     KickstartProcessor proc;
     proc.prepareToPlay (48000.0, 256);
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
@@ -46,7 +47,10 @@ int main (int argc, char** argv)
     std::printf ("  editor %d x %d, %d knobs\n", ed->getWidth(), ed->getHeight(), ke->numKnobs());
     CHECK (ke->numKnobs() == ks::kNumParams - 2, "%d knobs for %d continuous parameters", ke->numKnobs(), ks::kNumParams - 2);
 
-    // ---- geometry: on the panel, no overlaps, nothing cut off ---------------
+    // ---- geometry: on the panel, no overlaps, nothing cut off, in both views ---------------
+    auto geometry = [&] (const char* view)
+    {
+    std::printf ("  %s view:\n", view);
     std::vector<juce::Component*> kids;
     walk (*ed, kids);
     const auto bounds = ed->getLocalBounds();
@@ -90,6 +94,52 @@ int main (int argc, char** argv)
     std::printf ("  %d components: %d outside, %d overlapping, %d cut off or too small\n",
                  (int) kids.size(), outside, overlaps, cut);
     CHECK (outside == 0 && overlaps == 0 && cut == 0, "the panel layout is broken");
+    };
+    ke->setView (true);
+    geometry ("ADVANCED");
+    ke->setView (false);
+    geometry ("SIMPLE");
+
+    // ---- the view: SIMPLE hides, never changes; hidden edits are counted, put back, and undone ----
+    {
+        int simpleFloats = 0;
+        for (int i = 0; i < ks::kNumParams; ++i) if (ks::specs()[i].kind == ks::K_FLOAT && ks::inSimpleView (ks::specs()[i].id)) ++simpleFloats;
+        proc.setCurrentProgram (1);
+        ke->setView (true);
+        const auto before = proc.currentParams();
+        const int advKnobs = ke->visibleKnobs();
+        ke->setView (false);
+        const int simKnobs = ke->visibleKnobs();
+        const auto after = proc.currentParams();
+        bool same = true;
+        for (int i = 0; i < ks::kNumParams; ++i) same = same && before.*(ks::specs()[i].member) == after.*(ks::specs()[i].member);
+        std::printf ("  view: ADVANCED shows %d knobs, SIMPLE %d (of %d simple controls); switching changed %s\n", advKnobs, simKnobs, simpleFloats, same ? "nothing" : "THE SOUND");
+        CHECK (advKnobs == ke->numKnobs() && simKnobs == simpleFloats && same, "the view does not just hide controls");
+        ke->refreshEditsNow();
+        const auto t0 = ke->editsText();
+        auto* sh = proc.apvts.getParameter ("shell");
+        const float sLoaded = proc.currentParams().shell;
+        sh->setValueNotifyingHost (sh->convertTo0to1 (0.6f));
+        ke->refreshEditsNow();
+        const auto t1 = ke->editsText();
+        ke->clickEdits();
+        const float sReset = proc.currentParams().shell;
+        const auto t2 = ke->editsText();
+        ke->clickEdits();
+        const float sUndo = proc.currentParams().shell;
+        std::printf ("  hidden edits: loaded '%s'; SHELL moved: '%s'; reset: SHELL %.2f -> %.2f, '%s'; undo: SHELL %.2f\n",
+                     t0.toRawUTF8(), t1.toRawUTF8(), 0.6, sReset, t2.toRawUTF8(), sUndo);
+        CHECK (t0 == "NO HIDDEN EDITS" && t1 == "1 HIDDEN EDIT" && std::abs (sReset - sLoaded) < 0.01f && t2 == "UNDO RESET" && std::abs (sUndo - 0.6f) < 0.01f,
+               "the hidden-edit lamp does not count, reset and undo");
+        juce::MemoryBlock mb; proc.getStateInformation (mb);
+        KickstartProcessor p2; p2.setStateInformation (mb.getData(), (int) mb.getSize());
+        std::printf ("  a project restores the view (%s) and the sound as loaded (%d hidden edits)\n", p2.advancedView() ? "ADVANCED" : "SIMPLE", p2.hiddenEdits());
+        CHECK (! p2.advancedView() && p2.hiddenEdits() == 1, "the view or the sound as loaded is not saved with the project");
+        proc.setCurrentProgram (1);
+        ke->refreshDisplayNow(); ke->refreshEditsNow();
+        shoot (*ed, dir.getChildFile ("panel-simple.png"));
+        ke->setView (true);
+    }
 
     // ---- pictures, and the display actually draws the kick ---------------------
     const int shots[] = { 9, 7, 1, 21, 20, 24 };
@@ -103,7 +153,7 @@ int main (int argc, char** argv)
     //  the kick shows as hot-orange pixels in the display area
     proc.setCurrentProgram (9);
     ke->refreshDisplayNow();
-    const auto img = ed->createComponentSnapshot ({ 16, 76, 760, 262 }, false, 1.0f);
+    const auto img = ed->createComponentSnapshot ({ 16, 76, 1240, 262 }, false, 1.0f);
     int hot = 0;
     for (int y = 0; y < img.getHeight(); ++y)
         for (int x = 0; x < img.getWidth(); ++x)

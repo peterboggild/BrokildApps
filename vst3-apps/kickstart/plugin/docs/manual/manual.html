@@ -195,13 +195,15 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <div class="toc"><span class="n">04</span><span class="t">The idea</span><span class="d">Every kick lives in one space.</span></div>
         <div class="toc"><span class="n">05</span><span class="t">Body</span><span class="d">The drum itself: seven knobs.</span></div>
         <div class="toc"><span class="n">06</span><span class="t">Hit &amp; Era</span><span class="d">The beater, the machine, the room.</span></div>
-        <div class="toc"><span class="n">07</span><span class="t">Transient</span><span class="d">More or less front, more or less tail.</span></div>
-        <div class="toc"><span class="n">08</span><span class="t">Drive</span><span class="d">Four engines, level-matched.</span></div>
-        <div class="toc"><span class="n">09</span><span class="t">Comp &amp; Out</span><span class="d">Punch, pump, level, touch and pitch.</span></div>
-        <div class="toc"><span class="n">10</span><span class="t">The display &amp; the pad</span><span class="d">What the screen is telling you.</span></div>
-        <div class="toc"><span class="n">11</span><span class="t">Recipes</span><span class="d">From one style to another.</span></div>
-        <div class="toc"><span class="n">12</span><span class="t">Presets</span><span class="d">Thirty-one, in three banks.</span></div>
-        <div class="toc"><span class="n">13</span><span class="t">Specifications</span><span class="d">And what the bench measured.</span></div>
+        <div class="toc"><span class="n">07</span><span class="t">The beater &amp; the air</span><span class="d">SNAP, the BURST, and a room without a comb.</span></div>
+        <div class="toc"><span class="n">08</span><span class="t">The drum &amp; the kit</span><span class="d">RING, SECOND, SHELL, and the snare beside it.</span></div>
+        <div class="toc"><span class="n">09</span><span class="t">Transient</span><span class="d">More or less front, more or less tail.</span></div>
+        <div class="toc"><span class="n">10</span><span class="t">Drive</span><span class="d">Four engines, level-matched.</span></div>
+        <div class="toc"><span class="n">11</span><span class="t">Comp &amp; Out</span><span class="d">Punch, pump, level, touch and pitch.</span></div>
+        <div class="toc"><span class="n">12</span><span class="t">The display &amp; the pad</span><span class="d">What the screen is telling you.</span></div>
+        <div class="toc"><span class="n">13</span><span class="t">Recipes</span><span class="d">From one style to another.</span></div>
+        <div class="toc"><span class="n">14</span><span class="t">Presets</span><span class="d">Thirty-two, in four banks.</span></div>
+        <div class="toc"><span class="n">15</span><span class="t">Specifications</span><span class="d">And what the bench measured.</span></div>
       </div>
       <div>
         <div class="box">
@@ -210,8 +212,9 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           the drum machines that made the records, and whatever techno,
           gabber and trap did next.</p>
           <p>It does not do it with one simulation per machine. It does it
-          with twenty-one controls that describe what every kick is made of
-          &mdash; and then lets you walk from one drum to the next.</p>
+          with controls that describe what every kick is made of &mdash; fourteen
+          in the SIMPLE view, all thirty-nine in ADVANCED &mdash; and then lets
+          you walk from one drum to the next.</p>
         </div>
         <div class="box" style="margin-top:6mm">
           <h4>THE FIRST TEN SECONDS</h4>
@@ -234,9 +237,12 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       <div class="c-55">
         <figure>
           <img class="shot" src="../../../img/panel.jpg" alt="" />
-          <figcaption><b>The panel.</b> The display and the HIT pad across the
-          top; below, seven sections in the order the sound meets them:
-          Body, Hit, Era, Transient, Drive, Comp, Out.</figcaption>
+          <figcaption><b>The panel, ADVANCED.</b> The display and the HIT pad
+          across the top; below, the controls in the order the sound meets them.</figcaption>
+        </figure>
+        <figure>
+          <img class="shot" src="../../../img/panel-simple.jpg" alt="" style="width:72%" />
+          <figcaption><b>SIMPLE:</b> fourteen controls, the rest kept as they are.</figcaption>
         </figure>
       </div>
       <div>
@@ -259,6 +265,12 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <div class="knob" style="--sec:var(--s-out)"><h3>5 &middot; KEEP IT</h3>
           <p><b>SAVE</b> and <b>LOAD</b> use
           <span class="mono">Documents\Brokild patches\Kickstart</span>.</p></div>
+        <div class="knob" style="--sec:var(--s-body)"><h3>6 &middot; SIMPLE OR ADVANCED</h3>
+          <p><b>SIMPLE</b> shows the fourteen controls a basic kick needs;
+          <b>ADVANCED</b> all of them. It is only a view: the hidden controls keep
+          their settings, so switching never changes the sound. In SIMPLE, the lamp
+          beside it counts hidden controls changed since the sound was loaded; click
+          it to put them back (and again to undo).</p></div>
       </div>
     </div>
   </div>
@@ -400,6 +412,110 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
   <div class="folio"><span>Hit &amp; Era</span><span class="n">06</span></div>
 </section>
 
+<!-- ================================  7  THE BEATER & THE AIR (ADVANCED)  ====== -->
+<section class="page">
+  <div class="pad">
+    <div class="sechead" style="--sec:var(--s-hit)"><span class="bar"></span><p class="kick" style="margin:0">Hit and Era, ADVANCED</p></div>
+    <h2 class="display" style="margin-top:3mm">THE BEATER &amp; THE AIR</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <div class="knob" style="--sec:var(--s-hit)"><h3>SNAP<span class="rng">0&ndash;100 %</span></h3>
+          <p>How much louder and brighter the beater cracks on a hard hit than on
+          a soft one. A real beater does: recorded, the beater against the body
+          goes from &minus;25 dB on the softest hit to &minus;8 dB on the hardest.</p></div>
+        <div class="knob" style="--sec:var(--s-hit)"><h3>BURST<span class="rng">0&ndash;100 %</span></h3>
+          <p>The head and the air in the shell answering the beater: a flat noise
+          that swells for a few milliseconds and then falls. It follows the
+          beater&rsquo;s velocity and SNAP. 0: none.</p></div>
+        <div class="knob" style="--sec:var(--s-hit)"><h3>PEAK &middot; LENGTH<span class="rng">0.5&ndash;15 ms &middot; 10&ndash;300 ms</span></h3>
+          <p>How long the burst takes to swell, and to fall from there to
+          60 dB down.</p></div>
+        <div class="knob" style="--sec:var(--s-hit)"><h3>BRIGHT<span class="rng">0&ndash;100 %</span></h3>
+          <p>The burst&rsquo;s low cut, 100 Hz to 2 kHz: up, a hiss; down, a
+          fuller thump of air.</p></div>
+        <div class="knob" style="--sec:var(--s-era)"><h3>LOW CUT<span class="rng">0&ndash;100 %</span></h3>
+          <p>What the ROOM hears. Up, it takes the beater and the snare but not
+          the body, so the air comes without the boom.</p></div>
+        <div class="knob" style="--sec:var(--s-era)"><h3>DIFFUSE<span class="rng">0&ndash;100 %</span></h3>
+          <p>Smears the room&rsquo;s echoes. At 0 the room is the small four-line
+          room it always was; up, a dense eight-line room blends in, and the air
+          sounds like air rather than a comb.</p></div>
+      </div>
+      <div>
+        <div class="box">
+          <h4>WHY A BURST, NOT A CLICK</h4>
+          <p>Measured on a recorded metal kick: on a hard hit the top end is not
+          a spike. It swells for 4&ndash;6 ms, often in two peaks a millisecond or
+          two apart, and falls about 1 dB per millisecond, flat from 300 Hz to
+          6 kHz. A click is a spike, so it cannot do that; BURST can.</p>
+        </div>
+        <div class="box" style="margin-top:6mm">
+          <h4>WHY DIFFUSE</h4>
+          <p>Four delay lines have too few resonances: on a burst of noise they
+          ring as a row of narrow peaks, a comb you hear as dry and boxy. The
+          recorded kick has none. With DIFFUSE up, Kickstart&rsquo;s neither.</p>
+        </div>
+        <div class="box" style="margin-top:6mm">
+          <h4>TRY THIS</h4>
+          <p>Load <b>Metal Kick</b>, switch to ADVANCED, and turn BURST down to
+          0: the hit goes back to being a tick on a thump.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>The beater &amp; the air</span><span class="n">07</span></div>
+</section>
+
+<!-- ===================================  8  THE DRUM & THE KIT (ADVANCED)  ====== -->
+<section class="page">
+  <div class="pad">
+    <div class="sechead" style="--sec:var(--s-body)"><span class="bar"></span><p class="kick" style="margin:0">Ring &amp; shell and Kit, ADVANCED</p></div>
+    <h2 class="display" style="margin-top:3mm">THE DRUM &amp; THE KIT</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <div class="knob" style="--sec:var(--s-body)"><h3>RING &middot; AT<span class="rng">0&ndash;100 % &middot; &minus;60 to &minus;6 dB</span></h3>
+          <p>A real kick drops fast while the beater and the air in the shell take
+          the energy, then its heads ring on quietly. RING is how much slower that
+          late ring is; AT is how far the kick has fallen when it takes over.</p></div>
+        <div class="knob" style="--sec:var(--s-body)"><h3>SECOND &middot; INTERVAL &middot; LENGTH</h3>
+          <p>A kick with two heads has two body tones: the heads moving together
+          (PITCH) and against each other through the air. SECOND is that tone&rsquo;s
+          level, INTERVAL how far above PITCH it sits (0.5&ndash;12 semitones),
+          LENGTH its decay against DECAY.</p></div>
+        <div class="knob" style="--sec:var(--s-body)"><h3>SHELL &middot; LENGTH<span class="rng">0&ndash;100 % &middot; 100 ms&ndash;2 s</span></h3>
+          <p>The shell and the front head ringing on after the hit: a cluster of
+          low tones around and above PITCH, measured on a recorded kick.</p></div>
+        <div class="knob" style="--sec:var(--s-hit)"><h3>SNARE &middot; TUNE &middot; DECAY &middot; TONE</h3>
+          <p>The snare beside the kick: the kick&rsquo;s air sets its wires buzzing
+          and its heads ringing, and every recorded kit has it. TUNE is its lowest
+          tone, DECAY how long it keeps on, TONE from the wires&rsquo; buzz to the
+          heads&rsquo; ring.</p></div>
+      </div>
+      <div>
+        <div class="box">
+          <h4>METAL KICK</h4>
+          <p>These controls were made to fit Kickstart to a recorded metal kick,
+          eight hits from soft to hard. The fitter renders Kickstart, compares it
+          with the recording band by band and millisecond by millisecond, and moves
+          the controls until they agree. Where no control could do what the
+          recording did, a control was built.</p>
+          <p>The result is the preset <b>Metal Kick</b>, in the FREDEDRUMS bank
+          and in Beetmachine&rsquo;s FREDEDRUMS kit.</p>
+        </div>
+        <div class="box" style="margin-top:6mm">
+          <h4>ALL AT ZERO</h4>
+          <p>Every one of these controls does nothing at 0 (TUNE and the lengths
+          only matter once their level is up), so every other preset sounds exactly
+          as it did before they existed.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>The drum &amp; the kit</span><span class="n">08</span></div>
+</section>
+
 <!-- ============================================  7  TRANSIENT  ====== -->
 <section class="page">
   <div class="pad">
@@ -414,6 +530,10 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <div class="knob" style="--sec:var(--s-tr)"><h3>SUSTAIN<span class="rng">bipolar</span></h3>
           <p>More or less of the tail. Down to tighten a boomy kick without
           touching DECAY; up to bring out the body and the room.</p></div>
+        <div class="knob" style="--sec:var(--s-tr)"><h3>PUNCH<span class="rng">0&ndash;100 %</span></h3>
+          <p>How much harder a hard hit lands: its first swing jumps out and the
+          burst lasts longer. It rises with velocity cubed, so soft hits stay as
+          they are, and the shaper above does not see it.</p></div>
         <p style="margin-top:5mm">Transient shapers usually have to guess.
         They follow the audio with two envelope detectors and compare them,
         and on a low kick those detectors ride on the waveform itself &mdash;
@@ -441,7 +561,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Transient</span><span class="n">07</span></div>
+  <div class="folio"><span>Transient</span><span class="n">09</span></div>
 </section>
 
 <!-- ================================================  8  DRIVE  ====== -->
@@ -481,7 +601,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Drive</span><span class="n">08</span></div>
+  <div class="folio"><span>Drive</span><span class="n">10</span></div>
 </section>
 
 <!-- ===========================================  9  COMP & OUT  ====== -->
@@ -525,7 +645,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Comp &amp; Out</span><span class="n">09</span></div>
+  <div class="folio"><span>Comp &amp; Out</span><span class="n">11</span></div>
 </section>
 
 <!-- ======================================  10  DISPLAY & PAD  ====== -->
@@ -551,7 +671,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         OUT is the output level; GR is the compressor at work.</p></div>
     </div>
   </div>
-  <div class="folio"><span>The display &amp; the pad</span><span class="n">10</span></div>
+  <div class="folio"><span>The display &amp; the pad</span><span class="n">12</span></div>
 </section>
 
 <!-- ==============================================  11  RECIPES  ====== -->
@@ -594,13 +714,13 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <li>Put it under a sampled break.</li></ol></div>
     </div>
   </div>
-  <div class="folio"><span>Recipes</span><span class="n">11</span></div>
+  <div class="folio"><span>Recipes</span><span class="n">13</span></div>
 </section>
 
 <!-- ==============================================  12  PRESETS  ====== -->
 <section class="page">
   <div class="pad">
-    <p class="kick">Thirty-one, plus Init</p>
+    <p class="kick">Thirty-two, plus Init</p>
     <h2 class="display">PRESETS</h2>
     <hr class="rule" style="margin-bottom:4.5mm" />
     <div class="grid3" style="gap:0 8mm">
@@ -613,6 +733,8 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <p class="pl"><b>Towel In The Drum</b><span>Seventies dead: all thud.</span></p>
         <p class="pl"><b>Kit In A Room</b><span>Heard from the other side of the room.</span></p>
         <p class="pl" style="margin-top:4mm"><b>Init</b><span>A plain electronic kick to start from.</span></p>
+        <h3 style="margin-top:5mm">FREDEDRUMS</h3>
+        <p class="pl"><b>Metal Kick</b><span>A metal kick fitted to recordings: the beater&rsquo;s burst, the shell ringing on, the snare beside it.</span></p>
       </div>
       <div class="bank">
         <h3>CLASSIC</h3>
@@ -640,7 +762,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
     <p style="margin-top:4mm; font-size:8.6pt; color:var(--dim)">The classic bank follows MusicRadar&rsquo;s
     ten drum machines that changed music history. Each preset is in the spirit of its machine.</p>
   </div>
-  <div class="folio"><span>Presets</span><span class="n">12</span></div>
+  <div class="folio"><span>Presets</span><span class="n">14</span></div>
 </section>
 
 <!-- ========================================  13  SPECIFICATIONS  ====== -->
@@ -655,13 +777,13 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Format</td><td>Windows VST3, 64-bit, and a standalone application</td></tr>
           <tr><td>Type</td><td>Instrument / Drum. MIDI in, stereo out</td></tr>
           <tr><td>Sound</td><td>Fully synthesised. No samples</td></tr>
-          <tr><td>Controls</td><td>21, in seven sections, plus KEY TRACK</td></tr>
+          <tr><td>Controls</td><td>39, in nine sections, plus KEY TRACK; SIMPLE shows fourteen</td></tr>
           <tr><td>Drive engines</td><td>IDLE BURN, HYPERDRIVE, RAZOR WING, SUPERNOVA</td></tr>
-          <tr><td>Presets</td><td>31 factory in three banks, plus Init</td></tr>
+          <tr><td>Presets</td><td>32 factory in four banks, plus Init</td></tr>
           <tr><td>User patches</td><td><span class="mono">Documents\Brokild patches\Kickstart</span></td></tr>
           <tr><td>Sample rates</td><td>Any. Bench-tested at 44.1, 48 and 96 kHz</td></tr>
           <tr><td>Licence</td><td>AGPLv3. Source at github.com/peterboggild/BrokildApps</td></tr>
-          <tr><td>Build</td><td class="num">260926.4</td></tr>
+          <tr><td>Build</td><td class="num">261219.2</td></tr>
         </table>
       </div>
       <div>
@@ -675,7 +797,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Drive level change</td><td class="num">within 2.4 dB</td></tr>
           <tr><td>Retrigger choke</td><td class="num">3 ms</td></tr>
           <tr><td>Latency at 48 kHz</td><td class="num">95 samples, 2 ms</td></tr>
-          <tr><td>CPU, everything on</td><td class="num">about 4 % of a core</td></tr>
+          <tr><td>CPU, everything on</td><td class="num">about 7 % of a core</td></tr>
         </table>
         <p style="margin-top:4mm; font-size:8.6pt; color:var(--dim)">
           Latency is reported to the host and compensated. Presets are
@@ -683,7 +805,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Specifications</span><span class="n">13</span></div>
+  <div class="folio"><span>Specifications</span><span class="n">15</span></div>
 </section>
 
 <!-- ================================================  14  BACK  ====== -->

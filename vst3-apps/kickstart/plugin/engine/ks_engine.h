@@ -95,6 +95,35 @@ struct Voice
     uint32_t rng = 1;
     // choke
     float  choke = 1.0f, chokeStep = 0.0f;
+    // KIT (261219): the snare beside the kick
+    float  snA = 0.0f, snMix = 0.0f, snWg = 1.0f;
+    double snE = 0.0, snK = 1.0, snAtt = 1.0, snDel = 0.0;
+    static constexpr int kSnTones = 12;
+    double snPh[kSnTones] {};
+    float  snInc[kSnTones] {};
+    Svf    snHp, snLp;
+    // RING (261219): after the hit, the decay slows
+    float  ringS = 0.0f, ringAt = -30.0f;
+    double xdAcc = 0.0, lnSlow = 0.0, mCur = 1.0;
+    int    rCnt = 0;
+    bool   ringReady = false;
+    double meKs[kModes] {};
+    // SHELL (261219)
+    static constexpr int kShellTones = 14;
+    float  shA = 0.0f;
+    double shPh[kShellTones] {}, shE = 1.0, shK = 1.0;
+    float  shR[kShellTones] {};
+    // SECOND (261219)
+    float  s2A = 0.0f, s2R = 1.0f;
+    double s2Ph = 0.0, s2E = 1.0, s2Ln = 0.0, s2K = 1.0;
+    // BURST (261220): its own noise, so the click's and the snare's stay as they were
+    float  buA = 0.0f, buNorm = 1.0f;
+    double buRise = 1.0, buE = 1.0, buK = 1.0;
+    uint32_t buRng = 1;
+    Svf    buHp, buLp;
+    // PUNCH (261219): the body's first swing, raised on a hard hit
+    float  puA = 0.0f;
+    double puE = 1.0, puK = 1.0;
     // what the transient shaper reads: this sample's envelope magnitude
     float  envNow = 0.0f;
 };
@@ -132,6 +161,7 @@ public:
     // bench taps
     float lastPitchHz() const { return lastPitch; }
     static float driveTrimFor (int engine, float drive);   // the measured trim
+    static inline double snAttMs = 3.0;                    // the snare's rise (fitter only)
 
 private:
     void renderOS (const Params& p, float* os4);   // four OS samples
@@ -155,7 +185,20 @@ private:
     std::array<std::vector<float>, kLines> line;
     std::array<int, kLines> len {}, pos {};
     std::array<float, kLines> dampZ {};
+    Svf   roomHp;                   // ROOM LOW CUT (261219)
+    float roomCutSet = -1.0f;
     bool roomLive = false;
+    // DIFFUSE (261220): three allpasses on what the room is fed
+    static constexpr int kDiff = 3;
+    std::array<std::vector<float>, kDiff> apLine;
+    std::array<int, kDiff> apPos {};
+    //  and a dense room of eight lines beside the four, blended in by DIFFUSE: four lines have too few
+    //  resonances, and on a hit's noise they show as a comb
+    static constexpr int kDense = 8;
+    std::array<std::vector<float>, kDense> dLine;
+    std::array<int, kDense> dLen {}, dPos {};
+    std::array<float, kDense> dDamp {};
+    bool diffLive = false;
 
     // drive
     float driveSm = 0.0f, colourSm = 1.0f, roomSm = 0.0f;

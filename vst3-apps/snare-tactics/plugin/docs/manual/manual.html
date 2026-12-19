@@ -181,13 +181,15 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <div class="toc"><span class="n">05</span><span class="t">Head</span><span class="d">The drum itself: eight knobs.</span></div>
         <div class="toc"><span class="n">06</span><span class="t">Wires</span><span class="d">The snare in the snare drum.</span></div>
         <div class="toc"><span class="n">07</span><span class="t">Hit</span><span class="d">Where, with what, and the clap.</span></div>
-        <div class="toc"><span class="n">08</span><span class="t">Era &amp; Echo</span><span class="d">The machine, the room, the gate, the dub.</span></div>
-        <div class="toc"><span class="n">09</span><span class="t">Transient &amp; Drive</span><span class="d">Front and back; four engines.</span></div>
-        <div class="toc"><span class="n">10</span><span class="t">Comp &amp; Out</span><span class="d">Crack or pump; level, touch and keys.</span></div>
-        <div class="toc"><span class="n">11</span><span class="t">The display &amp; the pad</span><span class="d">Head, wires, pitch, and four ways to hit.</span></div>
-        <div class="toc"><span class="n">12</span><span class="t">Recipes</span><span class="d">From one style to another.</span></div>
-        <div class="toc"><span class="n">13</span><span class="t">Presets</span><span class="d">Forty-four, in seven banks.</span></div>
-        <div class="toc"><span class="n">15</span><span class="t">Specifications</span><span class="d">And what the bench measured.</span></div>
+        <div class="toc"><span class="n">08</span><span class="t">The two heads</span><span class="d">The pair, the second tone, the overtones.</span></div>
+        <div class="toc"><span class="n">09</span><span class="t">Stick, air &amp; wires</span><span class="d">Contact, smack, thump; how the wires let go.</span></div>
+        <div class="toc"><span class="n">10</span><span class="t">Era &amp; Echo</span><span class="d">The machine, the room, the gate, the dub.</span></div>
+        <div class="toc"><span class="n">11</span><span class="t">Transient &amp; Drive</span><span class="d">Front and back; four engines.</span></div>
+        <div class="toc"><span class="n">12</span><span class="t">Comp &amp; Out</span><span class="d">Crack or pump; level, touch and keys.</span></div>
+        <div class="toc"><span class="n">13</span><span class="t">The display &amp; the pad</span><span class="d">Head, wires, pitch, and four ways to hit.</span></div>
+        <div class="toc"><span class="n">14</span><span class="t">Recipes</span><span class="d">From one style to another.</span></div>
+        <div class="toc"><span class="n">15</span><span class="t">Presets</span><span class="d">Forty-five, in eight banks.</span></div>
+        <div class="toc"><span class="n">17</span><span class="t">Specifications</span><span class="d">And what the bench measured.</span></div>
       </div>
       <div>
         <div class="box">
@@ -197,7 +199,8 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           industrial and digital hardcore did with them next.</p>
           <p>It does not carry a simulation per machine. It models what every
           snare is &mdash; a head, wires and a stick, coupled &mdash; with
-          thirty-one controls, and lets you walk from one drum to the next.</p>
+          eighteen controls in the SIMPLE view and fifty in ADVANCED, and lets
+          you walk from one drum to the next.</p>
         </div>
         <div class="box" style="margin-top:6mm">
           <h4>THE FIRST TEN SECONDS</h4>
@@ -221,9 +224,12 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       <div class="c-55">
         <figure>
           <img class="shot" src="../../../img/panel.jpg" alt="" />
-          <figcaption><b>The panel.</b> The display and the pad across the
-          top. Below, the controls in the order the sound meets them: Head,
-          Wires, Hit, then Era, Echo, Transient, Drive, Comp and Out.</figcaption>
+          <figcaption><b>The panel, ADVANCED.</b> The display and the pad across
+          the top; below, the controls in the order the sound meets them.</figcaption>
+        </figure>
+        <figure>
+          <img class="shot" src="../../../img/panel-simple.jpg" alt="" style="width:72%" />
+          <figcaption><b>SIMPLE:</b> eighteen controls, the rest kept as they are.</figcaption>
         </figure>
       </div>
       <div>
@@ -246,6 +252,12 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <div class="knob" style="--sec:var(--s-out)"><h3>5 &middot; KEEP IT</h3>
           <p><b>SAVE</b> and <b>LOAD</b> use
           <span class="mono">Documents\Brokild patches\Snare Tactics</span>.</p></div>
+        <div class="knob" style="--sec:var(--s-head)"><h3>6 &middot; SIMPLE OR ADVANCED</h3>
+          <p><b>SIMPLE</b> shows the eighteen controls a basic snare needs;
+          <b>ADVANCED</b> all of them. It is only a view: the hidden controls keep
+          their settings, so switching never changes the sound. In SIMPLE, the lamp
+          beside it counts hidden controls changed since the sound was loaded; click
+          it to put them back (and again to undo).</p></div>
       </div>
     </div>
   </div>
@@ -434,6 +446,105 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
   <div class="folio"><span>Hit</span><span class="n">07</span></div>
 </section>
 
+<!-- ===================================  8  THE TWO HEADS (ADVANCED)  ====== -->
+<section class="page">
+  <div class="pad">
+    <div class="sechead" style="--sec:var(--s-head)"><span class="bar"></span><p class="kick" style="margin:0">Head, ADVANCED</p></div>
+    <h2 class="display" style="margin-top:3mm">THE TWO HEADS</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <div class="knob" style="--sec:var(--s-head)"><h3>RESO &middot; BLOOM<span class="rng">&plusmn;7 semitones &middot; 0&ndash;100 %</span></h3>
+          <p>A snare has two heads, coupled by the air in the shell. BLOOM brings
+          in the snare-side head; RESO tunes it against the batter. Up, the note
+          is a pair that beats and blooms: one note, a second just above it that
+          rings on.</p></div>
+        <div class="knob" style="--sec:var(--s-head)"><h3>OVERTONE &middot; OT TUNE<span class="rng">0&ndash;100 % &middot; &minus;100 to +150 cents</span></h3>
+          <p>The head&rsquo;s second tone, the (1,1) mode, in its own right. It
+          moves no air, so it rings on after the note. A bare membrane puts it at
+          1.59 times the note; OT TUNE moves it from there.</p></div>
+        <div class="knob" style="--sec:var(--s-head)"><h3>OT RING &middot; STRETCH &middot; MODES</h3>
+          <p>OT RING: how long the upper overtones ring against the note &mdash;
+          the wires choke the note, so its overtones outlast it. STRETCH moves the
+          upper overtones up or down together (a real head is stiff, so they sit a
+          little high). MODES picks a perfect membrane&rsquo;s overtones or ones
+          MEASURED on a recorded snare.</p></div>
+        <div class="knob" style="--sec:var(--s-head)"><h3>SIDE &middot; REACH<span class="rng">0&ndash;100 %</span></h3>
+          <p>SIDE: the snare-side head&rsquo;s own overtones, driven by the air,
+          a second set of tones a little above the batter&rsquo;s. REACH: how far
+          out toward the edge the harder hits land, so they ring with more of the
+          second tone.</p></div>
+      </div>
+      <div>
+        <div class="box">
+          <h4>METAL SNARE</h4>
+          <p>These controls were made to fit Snare Tactics to a recorded snare,
+          nine hits from soft to hard. The fitter renders Snare Tactics, compares
+          it with the recording band by band and millisecond by millisecond, and
+          moves the controls until they agree. Where no control could do what the
+          recording did, a control was built.</p>
+          <p>The result is the preset <b>Metal Snare</b>, in the FREDEDRUMS bank
+          and in Beetmachine&rsquo;s FREDEDRUMS kit.</p>
+        </div>
+        <div class="box" style="margin-top:6mm">
+          <h4>ALL AT ZERO</h4>
+          <p>Every one of these controls does nothing at its starting value, so
+          every other preset sounds exactly as it did before they existed.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>The two heads</span><span class="n">08</span></div>
+</section>
+
+<!-- ============================  9  STICK, AIR & WIRES (ADVANCED)  ====== -->
+<section class="page">
+  <div class="pad">
+    <div class="sechead" style="--sec:var(--s-hit)"><span class="bar"></span><p class="kick" style="margin:0">Hit and Wires, ADVANCED</p></div>
+    <h2 class="display" style="margin-top:3mm">STICK, AIR &amp; WIRES</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <div class="knob" style="--sec:var(--s-hit)"><h3>CONTACT<span class="rng">0&ndash;8 ms</span></h3>
+          <p>How long the stick stays on the head. Longer: the head swells in and
+          the crack is darker. A hard hit is shorter. 0: an instant click.</p></div>
+        <div class="knob" style="--sec:var(--s-hit)"><h3>SMACK &middot; LENGTH<span class="rng">0&ndash;100 % &middot; 10&ndash;300 ms</span></h3>
+          <p>The stick sets hundreds of the head&rsquo;s small upper tones going: a
+          short rush from 0.7 to 4 kHz, the smack of a real snare, more on a
+          harder hit.</p></div>
+        <div class="knob" style="--sec:var(--s-hit)"><h3>THUMP &middot; LOW &middot; LENGTH</h3>
+          <p>The air in the shell, pushed by the head: a short low tone under the
+          note, the weight of the smack. LOW is its pitch against the note (&times;0.62:
+          a 195 Hz snare thumps at about 120 Hz).</p></div>
+        <div class="knob" style="--sec:var(--s-wires)"><h3>LAG &middot; HOLD<span class="rng">0&ndash;30 ms &middot; 0&ndash;150 ms</span></h3>
+          <p>LAG: how late the wires wake up on a soft hit &mdash; a ghost note
+          lets the head speak first. HOLD: how long they keep buzzing at full
+          before they start to die.</p></div>
+        <div class="knob" style="--sec:var(--s-wires)"><h3>SETTLE &middot; AT<span class="rng">0&ndash;100 % &middot; &minus;60 to &minus;6 dB</span></h3>
+          <p>Rattling wires damp the heads. Once the head falls under AT they
+          settle and the overtones ring on freely: a fast first decay, then a long
+          quiet ring.</p></div>
+      </div>
+      <div>
+        <div class="box">
+          <h4>SMACK, NOT DOCK</h4>
+          <p>Measured on the recorded snare: the hit&rsquo;s top end sits 25&ndash;30 dB
+          under its peak, where a plain synthesised snare sits 40 dB under &mdash;
+          heard as a dull &ldquo;dock&rdquo;. SMACK and THUMP put the rush and the
+          weight back.</p>
+        </div>
+        <div class="box" style="margin-top:6mm">
+          <h4>TRY THIS</h4>
+          <p>Load <b>Metal Snare</b>, switch to ADVANCED and turn SETTLE to 0: the
+          long ring after the hit goes, and the snare sounds like a machine
+          again.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Stick, air &amp; wires</span><span class="n">09</span></div>
+</section>
+
 <!-- ============================================  8  ERA & ECHO  ====== -->
 <section class="page">
   <div class="pad">
@@ -474,7 +585,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Era &amp; Echo</span><span class="n">08</span></div>
+  <div class="folio"><span>Era &amp; Echo</span><span class="n">10</span></div>
 </section>
 
 <!-- =====================================  9  TRANSIENT & DRIVE  ====== -->
@@ -518,7 +629,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Transient &amp; Drive</span><span class="n">09</span></div>
+  <div class="folio"><span>Transient &amp; Drive</span><span class="n">11</span></div>
 </section>
 
 <!-- ===========================================  10  COMP & OUT  ====== -->
@@ -564,7 +675,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Comp &amp; Out</span><span class="n">10</span></div>
+  <div class="folio"><span>Comp &amp; Out</span><span class="n">12</span></div>
 </section>
 
 <!-- ======================================  11  DISPLAY & PAD  ====== -->
@@ -591,7 +702,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         shot. RIM, X-STICK and CLAP below it. OUT and GR meters beside.</p></div>
     </div>
   </div>
-  <div class="folio"><span>The display &amp; the pad</span><span class="n">11</span></div>
+  <div class="folio"><span>The display &amp; the pad</span><span class="n">13</span></div>
 </section>
 
 <!-- ==============================================  12  RECIPES  ====== -->
@@ -634,7 +745,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <li>A little ROOM behind both.</li></ol></div>
     </div>
   </div>
-  <div class="folio"><span>Recipes</span><span class="n">12</span></div>
+  <div class="folio"><span>Recipes</span><span class="n">14</span></div>
 </section>
 
 <!-- =========================================  13  PRESETS (1)  ====== -->
@@ -677,13 +788,13 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Presets</span><span class="n">13</span></div>
+  <div class="folio"><span>Presets</span><span class="n">15</span></div>
 </section>
 
 <!-- =========================================  14  PRESETS (2)  ====== -->
 <section class="page">
   <div class="pad">
-    <p class="kick">Forty-four, plus Init &middot; 2 of 2</p>
+    <p class="kick">Forty-five, plus Init &middot; 2 of 2</p>
     <h2 class="display">PRESETS</h2>
     <hr class="rule" style="margin-bottom:4.5mm" />
     <div class="grid4">
@@ -717,6 +828,8 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <p class="pl"><b>DnB Snare</b><span>Bright, high, all crack.</span></p>
         <p class="pl"><b>Dubstep Snare</b><span>Snare, clap and a gated room, pushed.</span></p>
         <p class="pl"><b>Lo-Fi Ghost</b><span>Dusty and dark; play it soft.</span></p>
+        <h3 style="margin-top:5mm">FREDEDRUMS</h3>
+        <p class="pl"><b>Metal Snare</b><span>A metal snare fitted to recordings: the smack, the two heads, the long ring.</span></p>
       </div>
     </div>
     <div class="box" style="margin-top:4mm">
@@ -727,7 +840,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       of the originals; nothing is sampled from them.</p>
     </div>
   </div>
-  <div class="folio"><span>Presets</span><span class="n">14</span></div>
+  <div class="folio"><span>Presets</span><span class="n">16</span></div>
 </section>
 
 <!-- ========================================  15  SPECIFICATIONS  ====== -->
@@ -742,16 +855,16 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Format</td><td>Windows VST3, 64-bit, and a standalone application</td></tr>
           <tr><td>Type</td><td>Instrument / Drum. MIDI in, stereo out</td></tr>
           <tr><td>Sound</td><td>Fully synthesised. No samples</td></tr>
-          <tr><td>Controls</td><td>31: Head, Wires, Hit, Era, Echo, Transient, Drive, Comp, Out</td></tr>
+          <tr><td>Controls</td><td>50: Head, Wires, Hit, Era, Echo, Transient, Drive, Comp, Out; SIMPLE shows eighteen</td></tr>
           <tr><td>Articulations</td><td>Snare, rim shot, cross-stick, clap</td></tr>
           <tr><td>Keys</td><td>FIXED, GM KIT (38 / 40 / 37 / 39), CHROMATIC</td></tr>
           <tr><td>Polyphony</td><td>Four overlapping hits; the oldest fades in 3 ms</td></tr>
           <tr><td>Drive engines</td><td>IDLE BURN, HYPERDRIVE, RAZOR WING, SUPERNOVA</td></tr>
-          <tr><td>Presets</td><td>44 factory in seven banks, plus Init</td></tr>
+          <tr><td>Presets</td><td>45 factory in eight banks, plus Init</td></tr>
           <tr><td>User patches</td><td><span class="mono">Documents\Brokild patches\Snare Tactics</span></td></tr>
           <tr><td>Sample rates</td><td>Any. Bench-tested at 44.1, 48 and 96 kHz</td></tr>
           <tr><td>Licence</td><td>AGPLv3. Source at github.com/peterboggild/BrokildApps</td></tr>
-          <tr><td>Build</td><td class="num">260926.4</td></tr>
+          <tr><td>Build</td><td class="num">261219.4</td></tr>
         </table>
       </div>
       <div>
@@ -765,7 +878,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Echo time against the tempo</td><td class="num">within 0.6 ms</td></tr>
           <tr><td>Drive level change</td><td class="num">within 4.1 dB</td></tr>
           <tr><td>Latency at 48 kHz</td><td class="num">95 samples, 2 ms</td></tr>
-          <tr><td>CPU, everything on, 8 hits/s</td><td class="num">about 10 % of a core</td></tr>
+          <tr><td>CPU, everything on, 8 hits/s</td><td class="num">about 12 % of a core</td></tr>
         </table>
         <p style="margin-top:4mm; font-size:8.6pt; color:var(--dim)">
           Latency is reported to the host and compensated. Every number here
@@ -774,7 +887,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Specifications</span><span class="n">15</span></div>
+  <div class="folio"><span>Specifications</span><span class="n">17</span></div>
 </section>
 
 <!-- ================================================  16  BACK  ====== -->

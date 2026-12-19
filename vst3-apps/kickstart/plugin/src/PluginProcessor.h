@@ -57,6 +57,17 @@ public:
     bool loadUserPatch (const juce::File&);
     juce::String currentName() const { return presetName; }
 
+    //  the SIMPLE / ADVANCED view (261219, ATom's). The view hides controls, it never changes them. The REFERENCE
+    //  is the sound as last loaded or saved (a preset, a patch, a project): in the SIMPLE view the panel counts the
+    //  hidden controls that differ from it, and can put them back (with one undo).
+    bool advancedView() const { return advanced; }
+    void setAdvancedView (bool);                     // message thread; also the default for new instances
+    static inline bool rememberView = true;          // the test harnesses turn it off: they must not change the user's default
+    int  hiddenEdits() const;
+    void resetHidden();
+    bool canUndoReset() const { return undoValid; }
+    void undoReset();
+
     static juce::String idOf (int i) { return ks::specs()[i].id; }
 
 private:
@@ -67,6 +78,10 @@ private:
     std::atomic<int> uiHit { 0 };
     int currentPreset = 0;
     juce::String presetName { "Init" };
+    ks::Params reference, beforeReset;
+    bool undoValid = false;
+    bool advanced = false;
+    static juce::PropertiesFile& settings();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (KickstartProcessor)
 };

@@ -76,6 +76,11 @@ public:
     //  for the snapshot harness: render the display now, not on the timer
     void refreshDisplayNow() { rebuildDisplay(); refreshPresetBox(); }
     int  numKnobs() const { return (int) knobs.size(); }
+    void setView (bool advanced) { proc.setAdvancedView (advanced); applyView(); }
+    int  visibleKnobs() const { int n = 0; for (auto& k : knobs) if (k->slider.isVisible()) ++n; return n; }
+    void refreshEditsNow() { refreshEdits(); }
+    juce::String editsText() const { return editsBtn.getButtonText(); }
+    void clickEdits() { if (editsBtn.onClick) editsBtn.onClick(); }
     juce::Rectangle<int> displayBounds() const { return display.getBounds(); }
 
 private:
@@ -111,9 +116,9 @@ private:
     juce::Label engineLabel;
 
     //  the two other choices: the echo's TIME and the KEYS map
-    juce::ComboBox timeBox, keysBox;
+    juce::ComboBox timeBox, keysBox, modesBox;      // modesBox: MEMBRANE / MEASURED (261218, ADVANCED only)
     juce::Label timeLabel, keysLabel, bpmLabel;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> timeAttach, keysAttach;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> timeAttach, keysAttach, modesAttach;
 
     juce::ComboBox presetBox;
     juce::TextButton prevBtn { "<" }, nextBtn { ">" }, saveBtn { "SAVE" }, loadBtn { "LOAD" };
@@ -122,6 +127,13 @@ private:
     HitDisplay display;
     HitPad pad;
     juce::TextButton rimBtn { "RIM" }, xstickBtn { "X-STICK" }, clapBtn { "CLAP" };
+
+    //  the view (261218): SIMPLE or ADVANCED, and in SIMPLE the hidden controls changed since the sound was loaded
+    juce::TextButton simpleBtn { "SIMPLE" }, advBtn { "ADVANCED" }, editsBtn;
+    int shownEdits = -1;
+    bool shownUndo = false;
+    void applyView();
+    void refreshEdits();
 
     std::atomic<bool> dirty { true };
     int lastHits = 0;

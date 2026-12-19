@@ -20,8 +20,9 @@ namespace
     const juce::Colour kDrive  { 0xffff3d4a };
     const juce::Colour kComp   { 0xff4aa8ff };
     const juce::Colour kOut    { 0xffcfd3da };
+    const juce::Colour kKit    { 0xff6fd0ff };   // the snare beside the kick
 
-    constexpr int kW = 1120, kH = 716;
+    constexpr int kW = 1640, kH = 716;      // 261219: 1120 -> 1640 for the fitted controls (RING, SECOND, SHELL, KIT)
 
     int specIndex (const char* id)
     {
@@ -352,7 +353,8 @@ KickstartEditor::KickstartEditor (KickstartProcessor& p)
         if (s == "BODY") return kBody;
         if (s == "HIT")  return kHit;
         if (s == "ERA")  return kEra;
-        if (i == "attack" || i == "sustain") return kTrans;
+        if (s == "KIT")  return kKit;
+        if (i == "attack" || i == "sustain" || i == "punch") return kTrans;
         if (i == "drive" || i == "colour")   return kDrive;
         if (i == "comp" || i == "speed")     return kComp;
         return kOut;
@@ -452,6 +454,26 @@ KickstartEditor::KickstartEditor (KickstartProcessor& p)
                               });
     };
 
+    // ---- the view: SIMPLE or ADVANCED -------------------------------------------------
+    for (auto* b : { &simpleBtn, &advBtn })
+    {
+        b->setClickingTogglesState (false);
+        b->setColour (juce::TextButton::buttonOnColourId, kHot);
+        addAndMakeVisible (*b);
+    }
+    simpleBtn.setTooltip ("The controls a basic kick needs. The others keep their settings: switching the view never changes the sound.");
+    advBtn.setTooltip ("Every control.");
+    simpleBtn.onClick = [this] { proc.setAdvancedView (false); applyView(); };
+    advBtn.onClick    = [this] { proc.setAdvancedView (true);  applyView(); };
+    editsBtn.setColour (juce::TextButton::buttonOnColourId, kHot);
+    editsBtn.onClick = [this]
+    {
+        if (proc.hiddenEdits() > 0) proc.resetHidden();
+        else if (proc.canUndoReset()) proc.undoReset();
+        refreshEdits();
+    };
+    addChildComponent (editsBtn);
+
     // ---- the kick ---------------------------------------------------------------
     addAndMakeVisible (display);
     pad.onHit = [this] (float v) { proc.triggerFromUI (v); };
@@ -461,6 +483,7 @@ KickstartEditor::KickstartEditor (KickstartProcessor& p)
         proc.apvts.addParameterListener (ks::specs()[i].id, this);
 
     setSize (kW, kH);
+    applyView();
     rebuildDisplay();
     lastHits = proc.hitCount();
     startTimerHz (30);
@@ -514,8 +537,47 @@ void KickstartEditor::rebuildDisplay()
     display.setHit (std::move (w), secs, p);
 }
 
+void KickstartEditor::applyView()
+{
+    const bool adv = proc.advancedView();
+    simpleBtn.setToggleState (! adv, juce::dontSendNotification);
+    advBtn.setToggleState (adv, juce::dontSendNotification);
+    editsBtn.setVisible (! adv);
+    shownEdits = -1;
+    refreshEdits();
+    resized();
+    repaint();
+}
+
+void KickstartEditor::refreshEdits()
+{
+    const int n = proc.hiddenEdits();
+    const bool undo = n == 0 && proc.canUndoReset();
+    if (n == shownEdits && undo == shownUndo) return;
+    shownEdits = n; shownUndo = undo;
+    if (n > 0)
+    {
+        editsBtn.setButtonText (juce::String (n) + (n == 1 ? " HIDDEN EDIT" : " HIDDEN EDITS"));
+        editsBtn.setTooltip (juce::String (n) + " control" + (n == 1 ? "" : "s") + " hidden in this view "
+                             + (n == 1 ? "differs" : "differ") + " from the sound as it was loaded, and still "
+                             + (n == 1 ? "shapes" : "shape") + " it. Click to put them back as loaded (it can be undone), or open ADVANCED to see them.");
+    }
+    else if (undo)
+    {
+        editsBtn.setButtonText ("UNDO RESET");
+        editsBtn.setTooltip ("Bring back the hidden controls as they were before the reset.");
+    }
+    else
+    {
+        editsBtn.setButtonText ("NO HIDDEN EDITS");
+        editsBtn.setTooltip ("Every control hidden in this view is as the sound was loaded.");
+    }
+    editsBtn.setToggleState (n > 0, juce::dontSendNotification);
+}
+
 void KickstartEditor::timerCallback()
 {
+    if (! proc.advancedView() && (ticks == 0 || dirty)) refreshEdits();
     if (dirty && ++ticks >= 2) { ticks = 0; rebuildDisplay(); }
     //  a program change can come from the host, not only from this panel
     if (proc.getCurrentProgram() != shownProgram || proc.currentName() != shownName) refreshPresetBox();
@@ -608,8 +670,20 @@ void KickstartEditor::resized()
     saveBtn.setBounds (kW - 180, 16, 76, 32);
     loadBtn.setBounds (kW - 96, 16, 76, 32);
 
-    display.setBounds (16, 76, 760, 262);
-    pad.setBounds (788, 76, kW - 16 - 788, 262);
+    simpleBtn.setBounds (790, 16, 84, 32);
+    advBtn.setBounds (878, 16, 102, 32);
+    editsBtn.setBounds (986, 16, 136, 32);
+
+    //  the view: every knob the layout below does not place is hidden
+    const bool adv = proc.advancedView();
+    for (auto& k : knobs)
+    {
+        const bool show = adv || ks::inSimpleView (ks::specs()[k->spec].id);
+        k->slider.setVisible (show); k->label.setVisible (show);
+    }
+
+    display.setBounds (16, 76, 1240, 262);
+    pad.setBounds (1268, 76, kW - 16 - 1268, 262);
 
     auto sec = [&] (const char* title, juce::Colour c, juce::Rectangle<int> r)
     {
@@ -617,31 +691,49 @@ void KickstartEditor::resized()
         return r.reduced (8, 0).withTrimmedTop (30).withTrimmedBottom (10);
     };
 
-    // row 1: BODY | HIT | ERA
     const int y1 = 352, h1 = 172;
-    layoutKnobs (sec ("BODY", kBody, { 16, y1, 640, h1 }), { "pitch", "sweep", "bend", "decay", "curve", "wave", "skin" });
-    layoutKnobs (sec ("HIT",  kHit,  { 668, y1, 214, h1 }), { "click", "tone" });
-    layoutKnobs (sec ("ERA",  kEra,  { 894, y1, kW - 16 - 894, h1 }), { "grit", "room" });
-
-    // row 2: TRANSIENT | DRIVE | COMP | OUT
     const int y2 = y1 + h1 + 12, h2 = kH - 16 - y2;
-    layoutKnobs (sec ("TRANSIENT", kTrans, { 16, y2, 214, h2 }), { "attack", "sustain" });
-
-    auto drive = sec ("DRIVE", kDrive, { 242, y2, 400, h2 });
+    auto driveSec = [&] (juce::Rectangle<int> r, std::initializer_list<const char*> ids)
     {
+        auto drive = sec ("DRIVE", kDrive, r);
         auto engineCol = drive.removeFromLeft (132);
         engineLabel.setBounds (engineCol.removeFromTop (16));
         engineCol.removeFromTop (2);
         const int bh = juce::jmin (26, (engineCol.getHeight() - 6) / ks::NUM_DRIVE_ENGINES);
         for (auto& b : engineBtn) { b.setBounds (engineCol.removeFromTop (bh).reduced (4, 2)); }
-        layoutKnobs (drive, { "drive", "colour" });
-    }
-    layoutKnobs (sec ("COMP", kComp, { 654, y2, 214, h2 }), { "comp", "speed" });
-
-    auto out = sec ("OUT", kOut, { 880, y2, kW - 16 - 880, h2 });
+        layoutKnobs (drive, ids);
+    };
+    auto outSec = [&] (juce::Rectangle<int> r)
     {
+        auto out = sec ("OUT", kOut, r);
         auto keyRow = out.removeFromBottom (24);
         keyToggle.setBounds (keyRow.withSizeKeepingCentre (120, 24));
         layoutKnobs (out, { "level", "velo" });
+    };
+
+    if (! adv)
+    {
+        // SIMPLE, row 1: BODY | HIT | SPACE;  row 2: DRIVE | COMP | OUT
+        layoutKnobs (sec ("BODY",  kBody, { 16,  y1, 600, h1 }), { "pitch", "sweep", "bend", "decay" });
+        layoutKnobs (sec ("HIT",   kHit,  { 628, y1, 400, h1 }), { "click", "tone" });
+        layoutKnobs (sec ("SPACE", kEra,  { 1040, y1, kW - 16 - 1040, h1 }), { "room", "snare" });
+        driveSec ({ 16, y2, 600, h2 }, { "drive" });
+        layoutKnobs (sec ("COMP", kComp, { 628, y2, 400, h2 }), { "comp" });
+        outSec ({ 1040, y2, kW - 16 - 1040, h2 });
+        return;
     }
+
+    // ADVANCED, row 1: BODY | HIT | KIT (the snare beside it) | ERA
+    //  (261220: HIT gains the BURST, ERA the room's DIFFUSE; the row shares its width by knob count)
+    layoutKnobs (sec ("BODY", kBody, { 16,   y1, 496, h1 }), { "pitch", "sweep", "bend", "decay", "curve", "wave", "skin" });
+    layoutKnobs (sec ("HIT",  kHit,  { 524,  y1, 496, h1 }), { "click", "tone", "snap", "burst", "burstat", "burstlen", "burstbright" });
+    layoutKnobs (sec ("KIT",  kKit,  { 1032, y1, 290, h1 }), { "snare", "sntune", "sndecay", "snmix" });
+    layoutKnobs (sec ("ERA",  kEra,  { 1334, y1, kW - 16 - 1334, h1 }), { "grit", "room", "roomcut", "diffuse" });
+
+    // row 2: RING & SHELL | TRANSIENT | DRIVE | COMP | OUT
+    layoutKnobs (sec ("RING & SHELL", kBody, { 16, y2, 576, h2 }), { "ring", "ringat", "second", "interval", "seclen", "shell", "shelllen" });
+    layoutKnobs (sec ("TRANSIENT", kTrans, { 602, y2, 254, h2 }), { "attack", "sustain", "punch" });
+    driveSec ({ 866, y2, 330, h2 }, { "drive", "colour" });
+    layoutKnobs (sec ("COMP", kComp, { 1206, y2, 190, h2 }), { "comp", "speed" });
+    outSec ({ 1406, y2, kW - 16 - 1406, h2 });
 }

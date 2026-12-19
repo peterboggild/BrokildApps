@@ -16,10 +16,15 @@ namespace
         if (juce::String (s.id) == "gate" && v < 0.5f) return "OFF";
         if (u == "Hz") return juce::String (juce::roundToInt (v)) + " Hz";
         if (u == "st") return juce::String (v, 1) + " st";
-        if (u == "ms") return v >= 1000.0f ? juce::String (v / 1000.0f, 2) + " s" : juce::String (juce::roundToInt (v)) + " ms";
+        if (u == "ms") return v >= 1000.0f ? juce::String (v / 1000.0f, 2) + " s"
+                            : v < 10.0f && v > 0.0f ? juce::String (v, 1) + " ms" : juce::String (juce::roundToInt (v)) + " ms";
+        if (u == "rx") return "x" + juce::String (std::pow (4.0f, v), 2);
+        if (u == "x")  return "x" + juce::String (v, 2);
+        if (u == "sst") return (v > 0.0f ? "+" : "") + juce::String (v, 1) + " st";
+        if (u == "sct") { const int c = juce::roundToInt (v); return (c > 0 ? "+" : "") + juce::String (c) + " ct"; }
         if (u == "%")  return juce::String (juce::roundToInt (v * 100.0f)) + " %";
         if (u == "bi") { const int p = juce::roundToInt (v * 100.0f); return (p > 0 ? "+" : "") + juce::String (p) + " %"; }
-        if (u == "dB") return (v > 0.0f ? "+" : "") + juce::String (v, 1) + " dB";
+        if (u == "dB") return (v > 0.0f ? "+" : "") + juce::String (v, std::abs (v) >= 9.95f ? 0 : 1) + " dB";
         return juce::String (v, 2);
     }
 }
@@ -57,6 +62,63 @@ SnareTacticsProcessor::SnareTacticsProcessor()
         raw[(size_t) i] = apvts.getRawParameterValue (st::specs()[i].id);
     //  a fresh instance IS the Init preset, level and all
     applyParams (st::presetParams (0));
+    reference = st::presetParams (0);
+    //  and opens in the view last chosen (SIMPLE the first time)
+    advanced = rememberView && settings().getBoolValue ("advancedView", false);
+}
+
+juce::PropertiesFile& SnareTacticsProcessor::settings()
+{
+    static juce::PropertiesFile f ([]
+    {
+        juce::PropertiesFile::Options o;
+        o.applicationName = "Snare Tactics"; o.folderName = "Brokild"; o.filenameSuffix = ".settings";
+        o.osxLibrarySubFolder = "Application Support";
+        return o;
+    }());
+    return f;
+}
+
+void SnareTacticsProcessor::setAdvancedView (bool a)
+{
+    advanced = a;
+    if (! rememberView) return;
+    settings().setValue ("advancedView", a);
+    settings().saveIfNeeded();
+}
+
+int SnareTacticsProcessor::hiddenEdits() const
+{
+    const auto p = currentParams();
+    int n = 0;
+    for (int i = 0; i < st::kNumParams; ++i)
+    {
+        const auto& sp = st::specs()[i];
+        if (st::inSimpleView (sp.id)) continue;
+        const float span = std::max (1.0e-6f, sp.hi - sp.lo);
+        if (std::abs (p.*(sp.member) - reference.*(sp.member)) > 1.0e-3f * span) ++n;
+    }
+    return n;
+}
+
+void SnareTacticsProcessor::resetHidden()
+{
+    beforeReset = currentParams();
+    st::Params p = beforeReset;
+    for (int i = 0; i < st::kNumParams; ++i)
+        if (! st::inSimpleView (st::specs()[i].id)) p.*(st::specs()[i].member) = reference.*(st::specs()[i].member);
+    applyParams (p);
+    undoValid = true;
+}
+
+void SnareTacticsProcessor::undoReset()
+{
+    if (! undoValid) return;
+    st::Params p = currentParams();
+    for (int i = 0; i < st::kNumParams; ++i)
+        if (! st::inSimpleView (st::specs()[i].id)) p.*(st::specs()[i].member) = beforeReset.*(st::specs()[i].member);
+    applyParams (p);
+    undoValid = false;
 }
 
 bool SnareTacticsProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -92,6 +154,7 @@ void SnareTacticsProcessor::setCurrentProgram (int index)
     currentPreset = juce::jlimit (0, st::numPresets() - 1, index);
     presetName = st::preset (currentPreset).name;
     applyParams (st::presetParams (currentPreset));
+    reference = st::presetParams (currentPreset); undoValid = false;
 }
 
 //==============================================================================
@@ -142,6 +205,11 @@ void SnareTacticsProcessor::getStateInformation (juce::MemoryBlock& dest)
     auto state = apvts.copyState();
     state.setProperty ("preset", currentPreset, nullptr);
     state.setProperty ("presetName", presetName, nullptr);
+    state.setProperty ("view", advanced ? "advanced" : "simple", nullptr);
+    juce::String ref;
+    for (int i = 0; i < st::kNumParams; ++i)
+        ref << st::specs()[i].id << "=" << juce::String (reference.*(st::specs()[i].member), 6) << ";";
+    state.setProperty ("reference", ref, nullptr);
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, dest);
 }
@@ -155,6 +223,15 @@ void SnareTacticsProcessor::setStateInformation (const void* data, int size)
         currentPreset = (int) tree.getProperty ("preset", 0);
         presetName = tree.getProperty ("presetName", st::preset (currentPreset).name).toString();
         apvts.replaceState (tree);
+        //  the view this project was left in (a project from before 261218: the view last chosen)
+        if (tree.hasProperty ("view")) advanced = tree.getProperty ("view").toString() == "advanced";
+        //  the sound as it was loaded; a project from before 261218 has none, so it is the sound as it is now
+        reference = currentParams();
+        const auto ref = juce::StringArray::fromTokens (tree.getProperty ("reference", "").toString(), ";", "");
+        for (const auto& kv : ref)
+            if (kv.contains ("="))
+                st::setById (reference, kv.upToFirstOccurrenceOf ("=", false, false).toRawUTF8(), kv.fromFirstOccurrenceOf ("=", false, false).getFloatValue());
+        undoValid = false;
     }
 }
 
@@ -176,7 +253,7 @@ bool SnareTacticsProcessor::saveUserPatch (const juce::File& f, const juce::Stri
         vals->setProperty (st::specs()[i].id, p.*(st::specs()[i].member));
     obj->setProperty ("params", juce::var (vals));
     const bool ok = f.replaceWithText (juce::JSON::toString (juce::var (obj), false));
-    if (ok) presetName = name;
+    if (ok) { presetName = name; reference = p; undoValid = false; }
     return ok;
 }
 
@@ -192,6 +269,7 @@ bool SnareTacticsProcessor::loadUserPatch (const juce::File& f)
         for (const auto& kv : d->getProperties())
             st::setById (p, kv.name.toString().toRawUTF8(), (float) (double) kv.value);
     applyParams (p);
+    reference = p; undoValid = false;
     presetName = v["name"].toString().isNotEmpty() ? v["name"].toString() : f.getFileNameWithoutExtension();
     return true;
 }

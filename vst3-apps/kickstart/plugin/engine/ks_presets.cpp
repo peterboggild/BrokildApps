@@ -93,6 +93,17 @@ namespace
     KS_VALUES (vSub,     {"level",-2.1f},{"pitch",45},{"sweep",8},{"bend",30},{"decay",900},{"curve",0.5f},
                {"click",0.12f},{"tone",0.5f},{"drive",0.15f},{"engine",1})
 
+    // ---- FREDEDRUMS (261219): a recorded metal kick, fitted by test/kfit.cpp (DRUMS-BUGLIST 13): the values are the fit, whole
+    //  round 20 (261219): the hit as a swelling burst of noise, the room diffused, no comb, PUNCH on hard hits
+    KS_VALUES (vFredeKick, {"level",-5.3f},{"pitch",50.97f},{"sweep",9.539f},{"bend",19.04f},{"decay",124.1f},
+               {"curve",0.493f},{"wave",0.2998f},{"skin",0.3551f},{"click",0.2619f},{"tone",0.4987f},{"room",0.5371f},
+               {"roomcut",0.05488f},{"attack",-0.7825f},{"sustain",0.1904f},{"comp",0.01229f},{"speed",0.3588f},
+               {"velo",0.9936f},{"snare",0.08737f},{"sntune",371.9f},{"sndecay",677.8f},{"snmix",0.4433f},
+               {"ring",0.7975f},{"ringat",-14.64f},{"second",0.8921f},{"interval",1.287f},{"seclen",0.6743f},
+               {"shell",0.5216f},{"shelllen",593.8f},{"snap",0.171f},{"burst",0.09529f},{"burstat",2.915f},
+               {"burstlen",47.27f},{"burstbright",0.3824f},{"diffuse",0.5035f},{"punch",0.3258f},{"drive",0.0f},
+               {"grit",0.0f},{"colour",1.0f})
+
 KS_VALUES (vInit, {"level",-2.8f})
 
 #undef KS_VALUES
@@ -133,6 +144,8 @@ KS_VALUES (vInit, {"level",-2.8f})
         { "House Thump",     "MODERN",   "Four to the floor, warm.", vHouse, KS_N (vHouse) },
         { "Lo-Fi Dust",      "MODERN",   "A kick left in a drawer since 1991.", vLofi, KS_N (vLofi) },
         { "Clean Sub",       "MODERN",   "Almost no click, a long held sub, harmonics so it reads on a phone.", vSub, KS_N (vSub) },
+
+        { "Metal Kick",      "FREDEDRUMS", "A metal kick fitted to recordings: the beater, the shell ringing on, and the snare beside it.", vFredeKick, KS_N (vFredeKick) },
     };
 }
 

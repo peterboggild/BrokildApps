@@ -107,6 +107,14 @@ struct Voice
     // wires, fixed at the hit
     Svf    wHp, wLp;
     float  wGain = 1.0f, wLag = 0.0f, wAtt = 1.0f, wBuzz = 0.0f, wSymp = 0.0f;
+    double wHold = 0.0;        // HOLD (261218): OS samples the wires stay at full before their decay starts
+    // SETTLE (261219): the heads' damping follows the wires; 0 = the old fixed decay
+    float  settle = 0.0f;
+    double xdAcc = 0.0, mSum = 0.0, mCur = 1.0;
+    float  settleAt = -30.0f;
+    int    sCnt = 0;
+    double lnMe[10] {}, lnP[2] {};
+    double meKs[10] {}, kPs[2] {};     // the decay per sample with SETTLE, set every 32 samples
     bool   wLpOn = true;
     // stick and shell
     Svf    sHp;
@@ -125,7 +133,29 @@ struct Voice
     uint32_t rng = 1;
     // steal
     float  choke = 1.0f, chokeStep = 0.0f;
+    // 261218: the two heads (BLOOM), the (1,1) mode (OVERTONE / OT TUNE), the stick's contact
+    int    nP = 0;                 // 0: the batter alone, as before; 2: the coupled pair
+    float  rP[2] {}, aP[2] {};
+    double kP[2] {}, eP[2] {}, phP[2] {};
+    float  mRatio[kModes] {};      // each mode's ratio to the note (OT TUNE moves the (1,1))
+    double tc = 0.0, stTp = 0.0;   // contact length and the burst's peak, OS samples
+    float  twA[kModes] {};         // SIDE: the snare-side head's overtones, beside the batter's
+    double twPh[kModes] {};
+    float  twR = 1.0f;
+    // THUMP (261219): the air in the shell
+    float  thA = 0.0f, thInc = 0.0f;
+    // SMACK (261219): the head's dense upper tones
+    float  skA = 0.0f;
+    double skE = 0.0, skK = 1.0;
+    Svf    skHp, skLp;
+    double thE = 0.0, thK = 1.0, thPh = 0.0;
+    Svf    sLp;
+    float  noiseTop = 0.0f;
 };
+
+//  the two heads and the air between them (ATom's two-mass model)
+struct Pair { int n = 0; float ratio[2] {}, amp[2] {}, decayMul[2] {}; };
+Pair solvePair (float resoSemis, float bloom);
 
 //==============================================================================
 class Engine
@@ -172,6 +202,8 @@ public:
     //  processing after it can be measured on a steady tone - a hard clipper's
     //  upper harmonics move with level, and a decaying tone smears them
     static inline bool benchSteady = false;
+    //  CONTACT's burst is low-passed at contactLpK / (contact in ms) Hz: a longer, softer contact is darker
+    static inline double contactLpK = 8000.0;
 
     //  what a note means under a KEYS setting (the bench and the panel ask)
     static int articFor (int keys, int note);

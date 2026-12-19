@@ -8,7 +8,7 @@
   "icon": "more",
   "cta": "Download all 5 →",
   "preview": "assets/app-previews/beetmachine-collection.jpg",
-  "note": "Windows VST3 · 58 MB · five drum instruments · all manuals included.",
+  "note": "Windows VST3 · 59 MB · five drum instruments · all manuals included.",
   "tags": [
     "vst3"
   ],
@@ -16,8 +16,8 @@
     {
       "name": "Brokild-Beetmachine-Collection-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Brokild-Beetmachine-Collection-win64.zip",
-      "bytes": 60779454,
-      "sha256": "1595e89178121c2fc074a6214bc0423c301955a0c0c3a44047a3f9fa937c9747"
+      "bytes": 61742320,
+      "sha256": "3962cce5492e94a1f323b72c28f8c72606ea13a36b70ea7a55c89f305be3d993"
     }
   ]
 }

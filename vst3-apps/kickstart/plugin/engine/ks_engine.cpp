@@ -295,6 +295,15 @@ void Engine::prepare (double sampleRate, int)
         len[(size_t) i] = std::max (8, (int) std::lround (roomMs[i] * ms));
         line[(size_t) i].assign ((size_t) len[(size_t) i], 0.0f);
     }
+    //  DIFFUSE: three allpasses, short and mutually prime, so each echo becomes a wash
+    const float apMs[kDiff] = { 1.13f, 1.79f, 2.71f };
+    for (int i = 0; i < kDiff; ++i) apLine[(size_t) i].assign ((size_t) std::max (8, (int) std::lround (apMs[i] * ms)), 0.0f);
+    const float denseMs[kDense] = { 3.7f, 5.3f, 7.1f, 8.9f, 11.3f, 13.1f, 16.3f, 19.7f };
+    for (int i = 0; i < kDense; ++i)
+    {
+        dLen[(size_t) i] = std::max (8, (int) std::lround (denseMs[i] * ms));
+        dLine[(size_t) i].assign ((size_t) dLen[(size_t) i], 0.0f);
+    }
 
     //  the transient detectors run at the OS rate
     auto co = [&] (double msT) { return (float) (1.0 - std::exp (-1.0 / (msT * ms))); };
@@ -324,6 +333,9 @@ void Engine::reset()
     for (auto& l : line) std::fill (l.begin(), l.end(), 0.0f);
     pos.fill (0); dampZ.fill (0.0f);
     roomLive = false;
+    for (auto& l : apLine) std::fill (l.begin(), l.end(), 0.0f);
+    for (auto& l : dLine) std::fill (l.begin(), l.end(), 0.0f);
+    apPos.fill (0); dPos.fill (0); dDamp.fill (0.0f); diffLive = false;
     driveSm = 0.0f; colourSm = 1.0f; roomSm = 0.0f;
     adaaPrev = 0.0;
     std::fill (laBuf.begin(), laBuf.end(), 0.0f); laPos = 0;
@@ -374,11 +386,16 @@ void Engine::process (const Params& p, float* out, int n)
         const float V = clampf (P.velo, 0.0f, 1.0f);
         v.velGain  = (1.0f - V) + V * std::pow (v.vel, 1.3f);
         v.clickVel = (1.0f - V) + V * v.vel * v.vel;
+        //  SNAP (261219): recorded, the beater against the body (2-10 kHz against 30-200 Hz, first 10 ms) goes from
+        //  -25 dB on the softest hit to -8 dB on the hardest; up to +18 dB at full velocity
+        if (P.snap > 0.0f) v.clickVel *= 1.0f + 7.0f * clampf (P.snap, 0.0f, 1.0f) * v.vel * v.vel * v.vel;
         v.sweepVel = 1.0f - 0.35f * V + 0.35f * V * v.vel;
         v.keyMul = P.key > 0.5f ? (float) std::pow (2.0, (pendingNote - 36) / 12.0) : 1.0f;
 
         //  the beater, fixed at the moment of the hit
-        const float t = clampf (P.tone, 0.0f, 1.0f);
+        //  SNAP also makes a hard hit's click brighter: a harder stroke is a shorter contact (up to two octaves)
+        const float t = P.snap > 0.0f ? clampf (P.tone + 0.33f * clampf (P.snap, 0.0f, 1.0f) * v.vel * v.vel * v.vel, 0.0f, 1.0f)
+                                      : clampf (P.tone, 0.0f, 1.0f);
         v.cfc  = 180.0f * std::pow (2.0f, t * 6.0f);                 // 180 Hz .. 11.5 kHz
         const float lenMs = 14.0f * std::pow (2.0f, -2.6f * t);        // 14 .. 2.3 ms
         v.ceK  = std::exp (-1.0 / (lenMs / 2.5 * 0.001 * fo));
@@ -388,8 +405,72 @@ void Engine::process (const Params& p, float* out, int n)
         const double bw = v.cfc / 0.7;
         v.cnorm = (float) std::min (60.0, 0.6 / (0.57735 * std::sqrt (PI * bw / fo)));
         for (auto& m : v.me) m = 1.0;
+        v.ringS = 0.97f * clampf (P.ring, 0.0f, 1.0f);
+        v.ringAt = clampf (P.ringat, -60.0f, -6.0f);
+        //  SECOND (261219): the second body tone of a two-headed kick (recorded: 55-60 Hz for the first 100 ms,
+        //  then 46 Hz rings on, with 57 and 67 Hz beside it)
+        //  SHELL (261219): recorded, the late low end is a cluster at the same places on every hit: ~0.81, 1, 1.21,
+        //  1.63, 1.75, 1.9, 2.14, 2.33, 2.61, 3, 3.6, 3.85, 4.2, 4.6 x the main tone, 5-20 dB under it, ringing on after
+        //  the body has dropped
+        v.shA = clampf (P.shell, 0.0f, 1.0f);
+        if (v.shA > 0.0f)
+        {
+            static const float rat[Voice::kShellTones] = { 0.81f, 1.0f, 1.21f, 1.63f, 1.75f, 1.9f, 2.14f, 2.33f, 2.61f, 3.0f, 3.6f, 3.85f, 4.2f, 4.6f };
+            for (int q = 0; q < Voice::kShellTones; ++q) v.shR[q] = rat[q];
+            v.shE = 1.0;
+            v.shK = std::exp (-LN60 / (clampf (P.shelllen, 100.0f, 2000.0f) * 0.001 * fo));
+        }
+        v.s2A = clampf (P.second, 0.0f, 1.0f);
+        if (v.s2A > 0.0f)
+        {
+            v.s2R = std::exp2 (clampf (P.interval, 0.5f, 12.0f) / 12.0f);
+            v.s2Ln = -LN60 / (std::max (10.0f, P.decay) * clampf (P.seclen, 0.1f, 1.0f) * 0.001 * fo);
+            v.s2K = std::exp (v.s2Ln);
+        }
+        //  KIT (261219): the snare beside the kick. The kick's air reaches it a millisecond later and sets its wires
+        //  buzzing (2-6 kHz, falling above) and its heads ringing (recorded: tones at 310, 337, 430, 480 Hz and a 2-10 kHz rush,
+        //  10-15 dB under the body at 40 ms, outlasting it)
+        v.snA = 0.35f * clampf (P.snare, 0.0f, 1.0f) * v.velGain;
+        if (v.snA > 0.0f)
+        {
+            v.snMix = clampf (P.snmix, 0.0f, 1.0f);
+            v.snE = 1.0;
+            v.snK = std::exp (-LN60 / (clampf (P.sndecay, 50.0f, 2000.0f) * 0.001 * fo));
+            v.snDel = 0.001 * fo; v.snAtt = snAttMs * 0.001 * fo;
+            v.snHp.set (2000.0f, (float) fo, 0.707f); v.snLp.set (std::min (6000.0f, (float) (0.4 * fo)), (float) fo, 0.6f);
+            v.snWg = (float) std::sqrt (0.5 * fo / 4500.0);
+            //  (recorded beside the kick: 306, 337, 360, 404, 430, 478, 508, 622, 897, 933, 989, 1201 Hz)
+            static const float rat[Voice::kSnTones] = { 1.0f, 1.087f, 1.17f, 1.30f, 1.387f, 1.548f, 1.64f, 2.0f, 2.9f, 3.0f, 3.19f, 3.87f };
+            for (int q = 0; q < Voice::kSnTones; ++q) v.snInc[q] = clampf (P.sntune, 150.0f, 500.0f) * rat[q] / (float) fo;
+        }
         v.rng = 0x9E3779B9u * (++hitSeed) ^ 0x2545F491u;
         if (v.rng == 0) v.rng = 1;
+        //  BURST (261220): recorded, a hard hit's top (above 1 kHz) is not a spike but a noise that swells over 4-6 ms
+        //  and falls about 1 dB/ms, flat from 300 Hz to 6 kHz. Its own noise, so the click's and the snare's are
+        //  unchanged; it follows the beater's velocity (VELO and SNAP)
+        //  PUNCH (261219): recorded, a hard hit's first 10 ms peak stands 6 dB over what follows on a medium hit, 10 dB on the
+        //  hardest: the first swing grows faster than the ring. Rises with velocity cubed; the transient shaper does not see it
+        v.puA = 0.0f;
+        if (P.punch > 0.0f)
+        {
+            v.puA = 2.0f * clampf (P.punch, 0.0f, 1.0f) * v.vel * v.vel * v.vel;
+            v.puE = 1.0; v.puK = std::exp (-1.0 / (0.008 * fo));
+        }
+        v.buA = 0.0f;
+        if (P.burst > 0.0f)
+        {
+            v.buA = 2.0f * clampf (P.burst, 0.0f, 1.0f) * v.clickVel;
+            v.buRise = std::max (1.0, clampf (P.burstat, 0.5f, 15.0f) * 0.001 * fo);
+            v.buE = 1.0;
+            //  PUNCH: a hard hit's burst lasts longer (recorded: the beater against the body 10-40 ms in rises 4 dB on the hardest hits)
+            const float pl = 1.0f + 1.5f * clampf (P.punch, 0.0f, 1.0f) * v.vel * v.vel * v.vel;
+            v.buK = std::exp (-LN60 / (clampf (P.burstlen, 10.0f, 300.0f) * pl * 0.001 * fo));
+            const float lo = 100.0f * std::pow (20.0f, clampf (P.burstbright, 0.0f, 1.0f)), hi = std::min (6500.0f, (float) (0.4 * fo));   // recorded, the hit falls off above 6 kHz
+            v.buHp.set (lo, (float) fo, 0.707f); v.buLp.set (hi, (float) fo, 0.707f);
+            v.buNorm = (float) std::sqrt (3.0 / (2.0 * (hi - lo) / fo));     // uniform white -> unit rms in the band
+            v.buRng = (v.rng * 0x9E3779B1u) ^ 0x7F4A7C15u;
+            if (v.buRng == 0) v.buRng = 1;
+        }
         pendingNote = -1;
         hits.fetch_add (1, std::memory_order_relaxed);
     }
@@ -508,9 +589,20 @@ void Engine::renderOS (const Params& p, float* o4)
         {
             if (! v.on) continue;
 
-            const double xd = v.t * invD;
-            float ae = cp == 1.0f ? (float) std::exp (-LN60 * xd)
-                                  : (float) std::exp (-LN60 * std::pow (xd, (double) cp));
+            double xd;
+            float ae;
+            if (v.ringS > 0.0f)
+            {
+                //  RING: the loud part follows DECAY and CURVE, the settled part falls at one steady rate
+                xd = v.xdAcc - v.lnSlow / LN60;
+                ae = (float) std::exp (-LN60 * (cp == 1.0f ? v.xdAcc : std::pow (v.xdAcc, (double) cp)) + v.lnSlow);
+            }
+            else
+            {
+                xd = v.t * invD;
+                ae = cp == 1.0f ? (float) std::exp (-LN60 * xd)
+                                : (float) std::exp (-LN60 * std::pow (xd, (double) cp));
+            }
             //  the last 20 % fades to an exact zero so a voice ENDS rather
             //  than being cut at some tiny level
             if (xd > 1.3) ae *= 1.0f - smooth01 ((float) ((xd - 1.3) / 0.2));
@@ -538,6 +630,29 @@ void Engine::renderOS (const Params& p, float* o4)
                 }
             }
             body *= ae;
+            if (v.puA > 0.0f) { body *= 1.0f + v.puA * (float) v.puE; v.puE *= v.puK; }
+            if (v.shA > 0.0f && v.shE > 1.0e-6)
+            {
+                static const float lv[Voice::kShellTones] = { 0.56f, 1.0f, 0.32f, 0.25f, 0.28f, 0.22f, 0.18f, 0.16f, 0.2f, 0.14f, 0.06f, 0.1f, 0.06f, 0.06f };
+                float sh = 0.0f;
+                const float fp = p.pitch * v.keyMul;          // the shell does not follow the sweep
+                for (int q = 0; q < Voice::kShellTones; ++q)
+                {
+                    v.shPh[q] += fp * v.shR[q] / fo;
+                    if (v.shPh[q] >= 1.0) v.shPh[q] -= 1.0;
+                    sh += lv[q] * sin2pi (v.shPh[q]);
+                }
+                const float rise = v.t < 0.004 * fo ? smooth01 ((float) (v.t / (0.004 * fo))) : 1.0f;
+                body += 0.35f * v.shA * sh * rise * (float) v.shE;
+                v.shE *= v.shK;
+            }
+            if (v.s2A > 0.0f && v.s2E > 1.0e-6)
+            {
+                v.s2Ph += f * v.s2R / fo;
+                if (v.s2Ph >= 1.0) v.s2Ph -= std::floor (v.s2Ph);
+                body += v.s2A * sin2pi (v.s2Ph) * (float) v.s2E;
+                v.s2E *= v.s2K;
+            }
 
             if (skin > 0.0f)
             {
@@ -551,7 +666,7 @@ void Engine::renderOS (const Params& p, float* o4)
                         if (v.phM[k] >= 1.0) v.phM[k] -= std::floor (v.phM[k]);
                         m += sin2pi (v.phM[k]) * (float) v.me[k] * kModeAmp[k];
                     }
-                    v.me[k] *= meK[k];
+                    v.me[k] *= v.ringReady ? v.meKs[k] : meK[k];
                 }
                 body += skin * m * std::min (1.0f, ae * 4.0f);
             }
@@ -574,6 +689,41 @@ void Engine::renderOS (const Params& p, float* o4)
             const float gain = 0.75f * v.velGain;
             float vo = body * gain + clk;
             float ve = ae * gain + (float) v.ce * clickAmt * v.clickVel;
+            if (v.buA > 0.0f && v.buE > 1.0e-6)
+            {
+                v.buRng ^= v.buRng << 13; v.buRng ^= v.buRng >> 17; v.buRng ^= v.buRng << 5;
+                const float white = (float) (int32_t) v.buRng * (1.0f / 2147483648.0f);
+                float lp, bp, lp2, bp2;
+                v.buHp.tick (white, lp, bp);
+                v.buLp.tick (white - v.buHp.k * bp - lp, lp2, bp2);
+                const bool rising = v.t < v.buRise;
+                const float e = v.buA * (rising ? smooth01 ((float) (v.t / v.buRise)) : 1.0f) * (float) v.buE;
+                vo += e * lp2 * v.buNorm;
+                ve += e;
+                if (! rising) v.buE *= v.buK;
+            }
+            if (v.snA > 0.0f && v.t >= v.snDel && v.snE > 1.0e-6)
+            {
+                const double ts = v.t - v.snDel;
+                const float rise = ts < v.snAtt ? smooth01 ((float) (ts / v.snAtt)) : 1.0f;
+                v.rng ^= v.rng << 13; v.rng ^= v.rng >> 17; v.rng ^= v.rng << 5;
+                const float white = (float) (int32_t) v.rng * (1.0f / 2147483648.0f);
+                float lp, bp, lp2, bp2;
+                v.snHp.tick (white, lp, bp);
+                v.snLp.tick (white - v.snHp.k * bp - lp, lp2, bp2);
+                static const float amp[Voice::kSnTones] = { 1.0f, 0.7f, 0.5f, 0.5f, 0.8f, 0.6f, 0.4f, 0.35f, 0.3f, 0.35f, 0.3f, 0.2f };
+                float tones = 0.0f;
+                for (int q = 0; q < Voice::kSnTones; ++q)
+                {
+                    v.snPh[q] += v.snInc[q];
+                    if (v.snPh[q] >= 1.0) v.snPh[q] -= 1.0;
+                    tones += amp[q] * sin2pi (v.snPh[q]);
+                }
+                const float e = v.snA * rise * (float) v.snE;
+                vo += e * ((1.0f - v.snMix) * lp2 * v.snWg + v.snMix * 0.3f * tones);
+                ve += e;
+                v.snE *= v.snK;
+            }
 
             if (v.chokeStep > 0.0f)
             {
@@ -584,8 +734,30 @@ void Engine::renderOS (const Params& p, float* o4)
             x += vo; env += ve;
 
             v.pe *= peK;
+            if (v.ringS > 0.0f)
+            {
+                //  RING: the hit decays at DECAY while it is loud; under AT every part slides to one slow rate
+                //  (recorded: the kick and its tones at 98-180 Hz fall ~150 dB/s, then ring on at ~25 dB/s)
+                v.xdAcc += invD * v.mCur;
+                v.lnSlow -= LN60 * invD * (1.0 - v.ringS) * (1.0 - v.mCur);
+                if (++v.rCnt == 32)
+                {
+                    v.rCnt = 0;
+                    const double lvl = 20.0 * std::log10 ((double) ae * v.velGain + 1.0e-9);
+                    v.mCur = std::clamp ((lvl - v.ringAt) / 12.0 + 1.0, 0.0, 1.0);
+                    if (v.s2A > 0.0f) v.s2K = std::exp (v.s2Ln * v.mCur - LN60 * invD * (1.0 - v.ringS) * (1.0 - v.mCur));
+                    if (skin > 0.0f)
+                    {
+                        const double lnS = -LN60 * invD * (1.0 - v.ringS) * (1.0 - v.mCur);
+                        for (int k = 0; k < kModes; ++k) v.meKs[k] = std::exp (std::log (meK[k]) * v.mCur + lnS);
+                        v.ringReady = true;
+                    }
+                    else v.ringReady = false;
+                }
+            }
             v.t += 1.0;
-            if (xd > 1.5 && v.ce <= 1.0e-7) v.on = false;
+            if (xd > 1.5 && v.ce <= 1.0e-7 && (v.snA <= 0.0f || v.snE <= 1.0e-6) && (v.shA <= 0.0f || v.shE <= 1.0e-6)
+                && (v.buA <= 0.0f || v.buE <= 1.0e-6)) v.on = false;
         }
 
         // ================= GRIT ==============================================
@@ -631,13 +803,68 @@ void Engine::renderOS (const Params& p, float* o4)
             const float h2 = 0.5f * (o[0] + o[1] - o[2] - o[3]);
             const float h3 = 0.5f * (o[0] - o[1] - o[2] + o[3]);
             const float hh[kLines] = { h0, h1, h2, h3 };
+            //  LOW CUT: what the room is fed (off at 0, so the room is as it was)
+            float xin = x;
+            if (p.roomcut > 0.0f)
+            {
+                if (p.roomcut != roomCutSet) { roomCutSet = p.roomcut; roomHp.set (40.0f * std::exp2 (4.0f * clampf (p.roomcut, 0.0f, 1.0f)), (float) fo, 0.707f); }
+                float lp, bp;
+                roomHp.tick (x, lp, bp);
+                xin = x - roomHp.k * bp - lp;
+            }
+            //  DIFFUSE: three allpasses smear what the room is fed (off at 0, so the room is as it was)
+            if (p.diffuse > 0.0f)
+            {
+                diffLive = true;
+                const float gd = 0.72f * clampf (p.diffuse, 0.0f, 1.0f);
+                for (int k = 0; k < kDiff; ++k)
+                {
+                    auto& L = apLine[(size_t) k]; int& ps = apPos[(size_t) k];
+                    const float d = L[(size_t) ps], w = xin + gd * d;
+                    xin = d - gd * w;
+                    L[(size_t) ps] = w;
+                    if (++ps >= (int) L.size()) ps = 0;
+                }
+            }
+            else if (diffLive)
+            {
+                for (auto& l : apLine) std::fill (l.begin(), l.end(), 0.0f);
+                for (auto& l : dLine) std::fill (l.begin(), l.end(), 0.0f);
+                apPos.fill (0); dPos.fill (0); dDamp.fill (0.0f); diffLive = false;
+            }
+            float roomOut = 0.5f * (o[0] + o[1] + o[2] + o[3]);
+            if (diffLive)
+            {
+                //  the dense room: eight lines, an 8x8 Hadamard (three butterflies), the same decay and damping laws
+                float d[kDense];
+                for (int i = 0; i < kDense; ++i)
+                {
+                    const float r = dLine[(size_t) i][(size_t) dPos[(size_t) i]];
+                    dDamp[(size_t) i] += dampA * (r - dDamp[(size_t) i]);
+                    d[i] = dDamp[(size_t) i];
+                }
+                float dsum = 0.0f;
+                for (int i = 0; i < kDense; ++i) dsum += d[i];
+                for (int st = 1; st < kDense; st <<= 1)
+                    for (int i = 0; i < kDense; ++i)
+                        if ((i & st) == 0) { const float a = d[i], b = d[i + st]; d[i] = a + b; d[i + st] = a - b; }
+                const float sc = 0.35355339f;          // 1/sqrt(8): the mix loses nothing
+                for (int i = 0; i < kDense; ++i)
+                {
+                    const float gD = std::pow (10.0f, -3.0f * (float) dLen[(size_t) i] / (rtNow * (float) fo));
+                    dLine[(size_t) i][(size_t) dPos[(size_t) i]] = xin * 0.25f * ((i & 1) ? -1.0f : 1.0f) + d[i] * sc * gD;
+                    if (++dPos[(size_t) i] >= dLen[(size_t) i]) dPos[(size_t) i] = 0;
+                }
+                const float df = clampf (p.diffuse, 0.0f, 1.0f);
+                roomOut = (1.0f - df) * roomOut + df * 0.5f * dsum;
+            }
             const float sgn[kLines] = { 1.0f, -1.0f, 1.0f, -1.0f };
             for (int i = 0; i < kLines; ++i)
             {
-                line[(size_t) i][(size_t) pos[(size_t) i]] = x * 0.35f * sgn[i] + hh[i] * roomG[i];
+                line[(size_t) i][(size_t) pos[(size_t) i]] = xin * 0.35f * sgn[i] + hh[i] * roomG[i];
                 if (++pos[(size_t) i] >= len[(size_t) i]) pos[(size_t) i] = 0;
             }
-            x += 0.5f * (o[0] + o[1] + o[2] + o[3]) * roomSm * 0.9f;
+            x += roomOut * roomSm * 0.9f;
         }
         else if (roomLive)
         {

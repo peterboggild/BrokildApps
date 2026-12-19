@@ -262,8 +262,8 @@
       including the part drum machines leave out, that the wires are
       <i>driven by the head</i> &mdash; and puts a gated room, a dub echo, four
       drives and a compressor after them. Studio snares, the classic machines,
-      techno, dub, industrial and digital hardcore, from thirty-one controls.
-      No samples.
+      techno, dub, industrial and digital hardcore, from eighteen controls in the
+      SIMPLE view and fifty in ADVANCED. No samples.
     </p>
 
     <div class="btnrow">
@@ -271,16 +271,16 @@
         Download for Windows <small>VST3 + standalone</small>
       </a>
       <a class="btn btn-ghost" href="Snare-Tactics-Manual.pdf">
-        Read the manual <small>PDF, 16 pages</small>
+        Read the manual <small>PDF, 18 pages</small>
       </a>
       <a class="btn btn-ghost" href="https://github.com/peterboggild/BrokildApps/tree/main/vst3-apps/snare-tactics/plugin" target="_blank" rel="noopener">
         Browse the source
       </a>
     </div>
-    <p class="smallnote">Windows VST3 + standalone &middot; free download &middot; source included &middot; build 260926.4</p>
+    <p class="smallnote">Windows VST3 + standalone &middot; free download &middot; source included &middot; build 261219.4</p>
 
     <figure class="hero-shot">
-      <img src="img/panel.jpg" alt="The Snare Tactics panel: a display drawing the head in orange over the whole snare in steel with the head's pitch curve, a round pad with a chrome hoop for rim shots, and nine sections of controls - Head, Wires, Hit, Era, Echo, Transient, Drive, Comp and Out" />
+      <img src="img/panel.jpg" alt="The Snare Tactics panel: a display drawing the head in orange over the whole snare in steel with the head's pitch curve, a round pad with a chrome hoop for rim shots, and two rows of controls - Head, Wires, Hit, Era and Echo; the second head, the stick and the wires, Transient, Drive, Comp and Out" />
     </figure>
   </div>
 </header>
@@ -401,8 +401,9 @@
 <section class="block">
   <div class="wrap">
     <h2>The controls</h2>
-    <p class="sub">Thirty-one, in nine sections, left to right in the order the
-      sound meets them.</p>
+    <p class="sub">Left to right in the order the sound meets them. The SIMPLE
+      view shows the eighteen a basic snare needs; ADVANCED shows all fifty. It is
+      only a view: switching never changes the sound.</p>
 
     <div class="cards">
       <div class="c" style="--sec:#ff5a1f"><div class="n">Head</div><h4>The drum itself</h4>
@@ -412,6 +413,18 @@
         <p><b>WAVE</b> sine, triangle (909), square. <b>SKIN</b> from two
         oscillators to a membrane. <b>RING</b> damped to wide open.
         <b>BODY</b> its level.</p></div>
+      <div class="c" style="--sec:#ff5a1f"><div class="n">Two heads</div><h4>The real drum (ADVANCED)</h4>
+        <p><b>BLOOM</b> and <b>RESO</b>: the snare-side head, coupled by the air,
+        so the note is a pair that beats and blooms. <b>OVERTONE</b>, <b>OT TUNE</b>,
+        <b>OT RING</b>: the head&rsquo;s second tone and the overtones that outlast
+        the note. <b>STRETCH</b>, <b>MODES</b>, <b>SIDE</b>, <b>REACH</b>: where the
+        overtones sit and how hard hits reach them.</p></div>
+      <div class="c" style="--sec:#f0a818"><div class="n">Stick &amp; air</div><h4>The smack (ADVANCED)</h4>
+        <p><b>CONTACT</b>: how long the stick stays on the head. <b>SMACK</b>: the
+        short rush of the head&rsquo;s small upper tones. <b>THUMP</b>: the air in
+        the shell, a short low tone under the note. <b>LAG</b>, <b>HOLD</b>,
+        <b>SETTLE</b>: wires that wake late on a ghost note, keep buzzing, then let
+        the heads ring on.</p></div>
       <div class="c" style="--sec:#3aa9dc"><div class="n">Wires</div><h4>The snare in the snare drum</h4>
         <p><b>WIRES</b> their level &mdash; the 808&rsquo;s SNAPPY. <b>SIZZLE</b>
         their decay. <b>TENSION</b> loose (dark, late, buzzing at the head&rsquo;s
@@ -461,7 +474,7 @@
 <section class="block">
   <div class="wrap">
     <h2>Presets</h2>
-    <p class="sub">Forty-four factory presets in seven banks, plus Init &mdash;
+    <p class="sub">Forty-five factory presets in eight banks, plus Init &mdash;
       one bank for each of the places a snare has to go.</p>
 
     <div class="banks">
@@ -486,6 +499,8 @@
         <li>Gabber Snare</li></ul></div>
       <div class="bank"><h4>MODERN</h4><ul>
         <li>Trap Snare Clap</li><li>DnB Snare</li><li>Dubstep Snare</li><li>Lo-Fi Ghost</li></ul></div>
+      <div class="bank"><h4>FREDEDRUMS</h4><ul>
+        <li>Metal Snare &mdash; fitted to a recorded metal snare</li></ul></div>
     </div>
     <p style="margin-top:1.3rem">
       Every preset is level-matched by measurement, so flicking through the
@@ -499,7 +514,7 @@
   <div class="wrap">
     <h2>Measured</h2>
     <p class="sub">The bench renders real audio and measures what each control
-      is <i>for</i> &mdash; 72 engine checks, 72 in a real plugin host and 12 on
+      is <i>for</i> &mdash; 73 engine checks, 73 in a real plugin host and 16 on
       the panel, all clear.</p>
 
     <div class="facts">
@@ -510,7 +525,7 @@
       <div class="fact"><div class="v">&minus;88 dB</div><div class="l">aliasing with RAZOR WING at 100 %. It all runs at 4x</div></div>
       <div class="fact"><div class="v">0.01 cents</div><div class="l">how far the settled head sits from TUNE, at 44.1, 48 and 96 kHz</div></div>
       <div class="fact"><div class="v">2 ms</div><div class="l">latency, 95 samples at 48 kHz, reported to the host and compensated</div></div>
-      <div class="fact"><div class="v">10 %</div><div class="l">of one CPU core with everything on and eight hits a second</div></div>
+      <div class="fact"><div class="v">12 %</div><div class="l">of one CPU core with everything on and eight hits a second</div></div>
     </div>
   </div>
 </section>
@@ -543,17 +558,17 @@
       <tr><td>Format</td><td>Windows VST3 (64-bit), plus a standalone application</td></tr>
       <tr><td>Type</td><td>Instrument / Drum &mdash; MIDI in, stereo out</td></tr>
       <tr><td>Sound</td><td>Fully synthesised. No samples</td></tr>
-      <tr><td>Controls</td><td>31, in nine sections: Head, Wires, Hit, Era, Echo, Transient, Drive, Comp, Out</td></tr>
+      <tr><td>Controls</td><td>50: Head, Wires, Hit, Era, Echo, Transient, Drive, Comp, Out. SIMPLE shows eighteen</td></tr>
       <tr><td>Articulations</td><td>Snare, rim shot, cross-stick, clap &mdash; on the GM notes, the pad and the keyboard</td></tr>
       <tr><td>Polyphony</td><td>Four overlapping hits; a fifth fades the oldest over 3 ms</td></tr>
       <tr><td>Drive engines</td><td>IDLE BURN, HYPERDRIVE, RAZOR WING, SUPERNOVA &mdash; level-matched</td></tr>
       <tr><td>Echo</td><td>Ping-pong tape echo, 1/16 to 1/2, synced to the host tempo</td></tr>
       <tr><td>Oversampling</td><td>4x, always</td></tr>
       <tr><td>Latency</td><td>95 samples at 48 kHz (2 ms), reported to the host</td></tr>
-      <tr><td>Presets</td><td>44 factory in seven banks, plus Init. User patches in <code>Documents\Brokild patches\Snare Tactics</code></td></tr>
-      <tr><td>CPU</td><td>About 10 % of one core with everything on</td></tr>
+      <tr><td>Presets</td><td>45 factory in eight banks, plus Init. User patches in <code>Documents\Brokild patches\Snare Tactics</code></td></tr>
+      <tr><td>CPU</td><td>About 12 % of one core with everything on</td></tr>
       <tr><td>Sample rates</td><td>Any. Bench-tested at 44.1, 48 and 96 kHz</td></tr>
-      <tr><td>Build</td><td>260926.4</td></tr>
+      <tr><td>Build</td><td>261219.4</td></tr>
       <tr><td>Licence</td><td>AGPLv3, <a href="https://github.com/peterboggild/BrokildApps/tree/main/vst3-apps/snare-tactics/plugin" target="_blank" rel="noopener">source on GitHub</a></td></tr>
       <tr><td>Price</td><td>Free. No account, no registration, no telemetry.</td></tr>
     </table>

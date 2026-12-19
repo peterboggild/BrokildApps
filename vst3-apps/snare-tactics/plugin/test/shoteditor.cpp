@@ -31,6 +31,7 @@ int main (int argc, char** argv)
     const juce::File dir = argc > 1 ? juce::File (juce::String (argv[1])) : juce::File::getCurrentWorkingDirectory();
     dir.createDirectory();
 
+    SnareTacticsProcessor::rememberView = false;      // never touch the user's own default view
     SnareTacticsProcessor proc;
     proc.prepareToPlay (48000.0, 256);
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
@@ -43,7 +44,10 @@ int main (int argc, char** argv)
     std::printf ("  editor %d x %d, %d knobs\n", ed->getWidth(), ed->getHeight(), se->numKnobs());
     CHECK (se->numKnobs() == continuous, "%d knobs for %d continuous parameters", se->numKnobs(), continuous);
 
-    // ---- geometry: on the panel, no overlaps, nothing cut off ---------------
+    // ---- geometry: on the panel, no overlaps, nothing cut off, in both views -----
+    auto geometry = [&] (const char* view)
+    {
+    std::printf ("  %s view:\n", view);
     std::vector<juce::Component*> kids;
     for (auto* k : ed->getChildren()) kids.push_back (k);
     const auto bounds = ed->getLocalBounds();
@@ -101,6 +105,53 @@ int main (int argc, char** argv)
     std::printf ("  %d components: %d outside, %d overlapping, %d cut off or too small\n",
                  (int) kids.size(), outside, overlaps, cut);
     CHECK (outside == 0 && overlaps == 0 && cut == 0, "the panel layout is broken");
+    };
+    se->setView (true);
+    geometry ("ADVANCED");
+    se->setView (false);
+    geometry ("SIMPLE");
+
+    // ---- the view: SIMPLE hides, never changes; hidden edits are counted, put back, and undone ----
+    {
+        int simpleFloats = 0;
+        for (int i = 0; i < st::kNumParams; ++i) if (st::specs()[i].kind == st::K_FLOAT && st::inSimpleView (st::specs()[i].id)) ++simpleFloats;
+        proc.setCurrentProgram (st::presetByName ("Studio Snare"));
+        se->setView (true);
+        const auto before = proc.currentParams();
+        const int advKnobs = se->visibleKnobs();
+        se->setView (false);
+        const int simKnobs = se->visibleKnobs();
+        const auto after = proc.currentParams();
+        bool same = true;
+        for (int i = 0; i < st::kNumParams; ++i) same = same && before.*(st::specs()[i].member) == after.*(st::specs()[i].member);
+        std::printf ("  view: ADVANCED shows %d knobs, SIMPLE %d (of %d simple controls); switching changed %s\n", advKnobs, simKnobs, simpleFloats, same ? "nothing" : "THE SOUND");
+        CHECK (advKnobs == continuous && simKnobs == simpleFloats && same, "the view does not just hide controls");
+        se->refreshEditsNow();
+        const auto t0 = se->editsText();
+        auto* bl = proc.apvts.getParameter ("bloom");
+        const float bLoaded = proc.currentParams().bloom;
+        bl->setValueNotifyingHost (bl->convertTo0to1 (0.6f));
+        se->refreshEditsNow();
+        const auto t1 = se->editsText();
+        se->clickEdits();
+        const float bReset = proc.currentParams().bloom;
+        const auto t2 = se->editsText();
+        se->clickEdits();
+        const float bUndo = proc.currentParams().bloom;
+        std::printf ("  hidden edits: loaded '%s'; BLOOM moved: '%s'; reset: BLOOM %.2f -> %.2f, '%s'; undo: BLOOM %.2f\n",
+                     t0.toRawUTF8(), t1.toRawUTF8(), 0.6, bReset, t2.toRawUTF8(), bUndo);
+        CHECK (t0 == "NO HIDDEN EDITS" && t1 == "1 HIDDEN EDIT" && std::abs (bReset - bLoaded) < 0.01f && t2 == "UNDO RESET" && std::abs (bUndo - 0.6f) < 0.01f,
+               "the hidden-edit lamp does not count, reset and undo");
+        juce::MemoryBlock mb; proc.getStateInformation (mb);
+        SnareTacticsProcessor p2; p2.setStateInformation (mb.getData(), (int) mb.getSize());
+        std::printf ("  a project restores the view (%s) and the sound as loaded (%d hidden edits)\n", p2.advancedView() ? "ADVANCED" : "SIMPLE", p2.hiddenEdits());
+        CHECK (! p2.advancedView() && p2.hiddenEdits() == 1, "the view or the sound as loaded is not saved with the project");
+        proc.setCurrentProgram (st::presetByName ("Studio Snare"));
+        se->refreshDisplayNow(); se->refreshEditsNow();
+        shoot (*ed, dir.getChildFile ("panel-simple.png"));
+        shoot (*ed, dir.getChildFile ("panel-simple-2x.png"), 2.0f);
+        se->setView (true);
+    }
 
     // ---- pictures, and the display actually draws the snare ---------------------
     const char* shots[] = { "909 Snare", "808 Snare", "Studio Snare", "Big Eighties", "Tubby Throw", "Metal Shop", "Warehouse Clap", "Amen Chop" };

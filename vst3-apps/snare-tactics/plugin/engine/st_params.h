@@ -67,6 +67,26 @@ struct Params
     float level   = 0.0f;     // dB
     float velo    = 0.5f;
     float keys    = 1.0f;     // 0 FIXED, 1 GM KIT, 2 CHROMATIC
+    // 261218 (fitted to a recorded snare): appended, every one 0 = the sound as before
+    float reso     = 0.0f;    // semitones, the snare-side head against the batter
+    float bloom    = 0.0f;    // 0 one head .. 1 two heads coupled by the air in the shell
+    float overtone = 0.0f;    // the (1,1) mode in its own right, ringing past the note
+    float ottune   = 0.0f;    // cents, where the (1,1) sits
+    float contact  = 0.0f;    // ms the stick stays on the head (0 = an instant click)
+    float wlag     = 0.0f;    // ms the wires lag on a soft hit
+    float reach    = 0.0f;    // how far out harder hits land
+    float side     = 0.0f;    // the snare-side head's own overtones, tuned by RESO
+    float otring   = 0.0f;    // the overtones' ring against the note: -1 a quarter .. +1 four times
+    float whold    = 0.0f;    // ms the wires buzz at full before they start to die
+    float stretch  = 0.0f;    // the overtones above the (1,1), moved up or down together
+    float modes    = 0.0f;    // 0 MEMBRANE (a perfect membrane's overtones), 1 MEASURED (a recorded snare's)
+    float settle   = 0.0f;    // how much less the heads are damped once the wires have settled
+    float settleat = -30.0f;  // dB: the head level under which the wires let go of it
+    float thump    = 0.0f;    // the air in the shell: a short low tone under the note at the hit
+    float thtune   = 0.62f;   // its pitch against the note
+    float thdecay  = 40.0f;   // ms it takes to fall 60 dB
+    float smack    = 0.0f;    // the head's dense upper tones the stick excites: a short band of noise 0.7-4 kHz
+    float smacklen = 60.0f;   // ms it takes to fall 60 dB
 };
 
 enum Kind { K_FLOAT = 0, K_CHOICE };
@@ -155,11 +175,66 @@ inline const PSpec* specs()
         { "keys",   "Keys",    "KEYS",   "",    0.0f,   2.0f,   1.0f,   0.0f, K_CHOICE,
           "FIXED|GM KIT|CHROMATIC", &Params::keys, "OUT",
           "FIXED: every note is the snare. GM KIT: 38 snare, 40 rim shot, 37 cross-stick, 39 clap. CHROMATIC: D1 = TUNE." },
+        //  261218: appended, so no host or preset sees an old parameter move. Each at 0 is the sound as before.
+        { "reso",   "Reso",    "RESO",   "sst", -7.0f,  7.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::reso,   "HEAD",
+          "The snare-side head against the batter, in semitones. With BLOOM up the two heads ring as a pair: one note, a second just above it that rings on." },
+        { "bloom",  "Bloom",   "BLOOM",  "%",   0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::bloom,  "HEAD",
+          "0: the batter alone. Up: both heads, coupled by the air in the shell, so the note is a pair that beats and blooms." },
+        { "overtone","Overtone","OVERTONE","%", 0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::overtone, "HEAD",
+          "The head's second tone, the (1,1) mode, in its own right. It moves no air, so it rings on after the note." },
+        { "ottune", "Overtone tune","OT TUNE","sct", -100.0f, 150.0f, 0.0f, 0.0f, K_FLOAT, nullptr, &Params::ottune, "HEAD",
+          "Where the second tone sits, in cents. A bare membrane puts it at 1.59 x the note." },
+        { "contact","Contact", "CONTACT","ms",  0.0f,   8.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::contact, "HIT",
+          "How long the stick stays on the head. Longer: the head swells in and the crack is darker. A hard hit is shorter. 0: an instant click." },
+        { "wlag",   "Wire lag","LAG",     "ms", 0.0f,  30.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::wlag,    "WIRES",
+          "How late the wires wake up on a soft hit. A hard hit throws them at once; a ghost note lets the head speak first." },
+        { "reach",  "Reach",   "REACH",  "%",   0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::reach,   "HIT",
+          "How far out toward the edge the harder hits land, so they ring with more of the second tone." },
+        { "side",   "Side",    "SIDE",   "%",   0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::side,    "HEAD",
+          "The snare-side head's own overtones, tuned by RESO. The air in the shell drives it, so it rings beside the batter's: a second set of tones a little above them." },
+        { "otring", "Overtone ring","OT RING","rx", -1.0f,  1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::otring,  "HEAD",
+          "How long the upper overtones (above the second tone) ring against the note. On a real snare the wires choke the note, so its overtones outlast it: up." },
+        { "whold",  "Wire hold","HOLD",  "ms",  0.0f, 150.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::whold,   "WIRES",
+          "How long the wires keep buzzing at full before they start to die: the heads are still shaking them. 0: they die from the hit." },
+        { "stretch","Stretch", "STRETCH","%",  -0.10f,  0.15f,  0.0f,   0.0f, K_FLOAT, nullptr, &Params::stretch, "HEAD",
+          "Moves the overtones above the second tone up or down together. A real head is stiff, so its upper tones sit a little above a perfect membrane's: up." },
+        { "modes",  "Modes",   "MODES",  "",    0.0f,   1.0f,   0.0f,   0.0f, K_CHOICE,
+          "MEMBRANE|MEASURED", &Params::modes, "HEAD",
+          "The head's overtones. MEMBRANE: a perfect membrane's. MEASURED: the tones, levels and decays measured on a recorded metal snare (two heads, the wires and the shell all in them). DECAY, RING, STRETCH and OT RING act on both." },
+        { "settle", "Settle",  "SETTLE", "%",   0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::settle,  "WIRES",
+          "Rattling wires damp the heads. Once the head falls under AT they settle, the overtones ring on freely: a fast first decay, then a long quiet ring (the note too, more slowly). 0: everything dies with DECAY." },
+        { "settleat","Settle at","AT",   "dB", -60.0f,  -6.0f, -30.0f,   0.0f, K_FLOAT, nullptr, &Params::settleat, "WIRES",
+          "How quiet the head must be before the wires stop rattling and let it ring (SETTLE). Lower: the wires hold on longer; a soft hit lets go almost at once." },
+        { "thump",  "Thump",   "THUMP",  "%",   0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::thump,   "HEAD",
+          "The air in the shell, pushed by the head: a short low tone under the note, the weight of the smack. 0: none." },
+        { "thtune", "Thump tune","LOW",  "x",   0.3f,   1.0f,   0.62f,  0.0f, K_FLOAT, nullptr, &Params::thtune,  "HEAD",
+          "The thump's pitch against the note (x0.62: a 195 Hz snare thumps at about 120 Hz)." },
+        { "thdecay","Thump decay","LENGTH","ms", 4.0f, 150.0f,  40.0f,  0.0f, K_FLOAT, nullptr, &Params::thdecay, "HEAD",
+          "How long the thump rings: the head and the wires soon damp the air in the shell." },
+        { "smack",  "Smack",   "SMACK",  "%",   0.0f,   1.0f,   0.0f,   0.0f, K_FLOAT, nullptr, &Params::smack,   "HIT",
+          "The stick sets hundreds of the head's small upper tones going, a short rush from 0.7 to 4 kHz: the smack of a real snare, more on a harder hit. 0: none." },
+        { "smacklen","Smack length","LENGTH","ms",10.0f, 300.0f,  60.0f,  0.0f, K_FLOAT, nullptr, &Params::smacklen, "HIT",
+          "How long the smack lasts (to 60 dB down)." },
     };
     return s;
 }
 
-constexpr int kNumParams = 31;
+constexpr int kNumParams = 50;
+
+//  the SIMPLE view (261218, as ATom's): what a basic snare needs. It is a VIEW: the panel hides the rest, but every
+//  control stays in the host and the preset, so switching views never changes the sound.
+inline bool inSimpleView (const char* id)
+{
+    static const char* const kSimple[] = { "tune", "decay", "ring", "wires", "sizzle", "tension", "strike", "stick",
+                                           "velo", "room", "echo", "time", "attack", "drive", "engine", "comp", "level", "keys" };
+    for (const char* s : kSimple)
+    {
+        const char* a = s; const char* b = id;
+        while (*a && *a == *b) { ++a; ++b; }
+        if (*a == 0 && *b == 0) return true;
+    }
+    return false;
+}
 
 enum { ENG_IDLE = 0, ENG_HYPER, ENG_RAZOR, ENG_NOVA, NUM_DRIVE_ENGINES };
 enum { KEYS_FIXED = 0, KEYS_GM, KEYS_CHROMATIC };

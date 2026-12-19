@@ -12,9 +12,9 @@
 
 namespace beetui
 {
-    constexpr int W = 1400, H = 1044;
+    constexpr int W = 1640, H = 1044;      // 261218: 1400 -> 1440, Snare Tactics' panel grew to 1440; 261219: 1640
     constexpr int HEADER_H = 56;
-    constexpr int CARD_Y = 62, CARD_H = 250, CARD_W = 165, CARD_GAP = 8, CARDS_X = 12;
+    constexpr int CARD_Y = 62, CARD_H = 250, CARD_W = 165, CARD_GAP = 8, CARDS_X = 132;
     constexpr int PANEL_Y = 316, PANEL_H = 724;
 }
 

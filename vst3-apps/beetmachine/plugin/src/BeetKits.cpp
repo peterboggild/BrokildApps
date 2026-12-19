@@ -353,12 +353,13 @@ namespace beet
         //  --- 261216.1: FREDEDRUMS, the band's own kit (DRUMS-BUGLIST 10). The three
         //  toms are a TAMA Starclassic Bubinga (One Kit Wonder - Metal), each ATom
         //  FITTED to the drummer's recording of that tom by atom/plugin/test/fit.cpp (261217.4: round 3b, the hit's noise and the overtone's ring):
-        //  the tweaks are the fit, whole. The kick, snare and cymbals stand in until
-        //  their recordings come (Rock Toms kit's).
+        //  the tweaks are the fit, whole. 261218: the snare is Snare Tactics' Metal Snare, fitted to the
+        //  drummer's snare the same way (DRUMS-BUGLIST 12); 261219: the kick is Kickstart's Metal Kick, fitted
+        //  the same way (DRUMS-BUGLIST 13). The cymbals stand in until their recordings come (Rock Toms kit's).
         { "FREDEDRUMS",
-          { { KICK,  "Rock Kick",         0.0f,  0.00f, 0 },
+          { { KICK,  "Metal Kick",        0.0f,  0.00f, 0 },
             { TOM,   "TAMA SCB",         -2.0f, -0.30f, 0,  "tom=0 tune=139.1 spread=3.5 decay=1981 ring=0.531 reso=-1.40 bloom=0.196 shell=0.439 strike=0.0138 stick=0.600 attack=0.0369 sustain=0.189 room=0.221 comp=0.647 speed=0.213 body=0.547 tension=3.12 overtone=0.394 highs=0.112 contact=1.66 split=22.2 ottune=51.9 otbend=0.120 level=0.0" },
-            { SNARE, "Studio Snare",     -1.0f,  0.00f, 0 },
+            { SNARE, "Metal Snare",      -1.0f,  0.00f, 0 },
             { TOM,   "TAMA SCB",         -2.0f,  0.05f, 0,  "tom=1 tune=121.9 spread=3.5 decay=2648 ring=0.704 reso=-2.13 bloom=0.516 shell=0.460 strike=0.145 stick=0.488 attack=-0.414 sustain=0.343 room=0.158 comp=0.734 speed=0.006 body=0.751 tension=2.75 overtone=0.198 highs=0.110 contact=2.26 split=13.8 ottune=63.6 otbend=0.153 level=-1.8" },
             { HATS,  "Studio Hi-Hat 14", -6.0f, -0.25f, 0 },
             { HATS,  "Loose Hat",        -7.0f, -0.25f, S5 },
@@ -402,7 +403,7 @@ namespace beet
         -2.9f,  // ROCK TOMS     +1.9
         -3.8f,  // 808 TOMS      +2.8
         -2.9f,  // SIMMONS       +1.9
-        -6.2f,  // FREDEDRUMS    +5.2 (261217.4: round-3b toms)
+        -4.5f,  // FREDEDRUMS    +4.9 (261219: Metal Snare round 9 + Metal Kick round 20)
     };
     static_assert (sizeof (TRIM_DB) / sizeof (TRIM_DB[0]) == sizeof (KITS) / sizeof (KITS[0]),
                    "one trim per kit, in KITS order");
