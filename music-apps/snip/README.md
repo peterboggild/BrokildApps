@@ -6,6 +6,7 @@ Double-click **Snip.cmd** to open it in its own window (Edge app mode; works off
 - **Edit:** set the cursor, select, cut/copy/paste (works across files), delete, trim, normalise to −X dB, gain, fade in/out, silence, undo/redo.
 - **Convert:** resample with a Kaiser windowed-sinc filter (about 90 dB stopband). Save as WAV 16-bit (TPDF dither), 24-bit, 32-bit int or 32-bit float, or as MP3 at 128–320 kbps.
 - **Channels:** split stereo into separate mono files, keep left or right, mix to mono, swap channels, merge with a second mono file into stereo, or duplicate mono to stereo.
+- **Analyser** (A): a panel below the waveform with a spectrogram lined up with the waveform (select and zoom in it), or the power spectrum (F) of the selection or of what is on screen, which follows the playhead live while playing. FFT size, log/linear axis, range, gain, channel and colour map.
 
 Press `?` in the app to see all shortcuts.
 
