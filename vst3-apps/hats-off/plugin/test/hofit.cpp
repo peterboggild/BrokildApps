@@ -151,6 +151,8 @@ std::vector<double> windows()              // ms: 0, 10, 20, 40, 80 ... up to kL
     return w;
 }
 constexpr int kFine = 40;
+constexpr int kRing = 9;
+constexpr double kRingF[kRing] = { 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000 };
 
 struct Feat
 {
@@ -159,6 +161,7 @@ struct Feat
     double peak = 0, rms50 = 0, rms300 = 0;
     double tonalEarly = 0, tonalLate = 0;
     double tonalLow = 0;                  // the same, 300-1000 Hz, 0-800 ms
+    double ring[kRing] = {};              // seconds for a band to fall 30 dB from its peak (20 ms frames), capped at the hit's length
     double grain[8] = {};                 // envelope flicker, dB rms: slow (2 ms vs 30 ms) at 1.3, 2, 3.2, 5 kHz,
                                           // fast (0.3 ms vs 5 ms: modulation of a few hundred Hz) at 2, 3.2, 5, 8 kHz
 };
@@ -251,11 +254,35 @@ Feat features (const std::vector<float>& x, size_t on)
             F.grain[q] = cnt ? std::sqrt (acc / (double) cnt) : 0.0;
         }
     }
+    {
+        //  ring time per band: the spectrogram's late windows are few and long, so how long a band rings barely
+        //  moves it; this asks directly (as ringtime.js does): 20 ms frames of a ~1/3-octave band, peak to -30 dB
+        const size_t end = std::min (x.size(), on + (size_t) (kLen * kSr)), fr = (size_t) (0.02 * kSr);
+        for (int q = 0; q < kRing; ++q)
+        {
+            const double w = 2 * PI * kRingF[q] / kSr, al = std::sin (w) / (2 * 4.3), a0 = 1 + al, c = std::cos (w);
+            const double b0 = al / a0, b2 = -al / a0, a1 = -2 * c / a0, a2 = (1 - al) / a0;
+            double x1 = 0, x2 = 0, y1 = 0, y2 = 0, acc = 0; size_t k = 0;
+            std::vector<double> env;
+            for (size_t i = on; i < end; ++i)
+            {
+                const double v = b0 * x[i] + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v;
+                acc += v * v; if (++k == fr) { env.push_back (10 * std::log10 (acc / (double) fr + 1e-24)); acc = 0; k = 0; }
+            }
+            if (env.empty()) continue;
+            size_t pi = 0; for (size_t i = 1; i < env.size(); ++i) if (env[i] > env[pi]) pi = i;
+            double t = (double) (env.size() - pi) * 0.02;
+            for (size_t i = pi + 1; i < env.size(); ++i)
+                if (env[i] < env[pi] - 30) { const double f = (env[i - 1] - (env[pi] - 30)) / std::max (1e-9, env[i - 1] - env[i]);
+                                              t = ((double) (i - 1 - pi) + f) * 0.02; break; }
+            F.ring[q] = std::max (0.02, t);
+        }
+    }
     return F;
 }
 
-struct Score { double total = 0, spec = 0, fine = 0, level = 0, tonal = 0, band = 0, grain = 0, tonalLow = 0; int bandAt = 0; };
-double wFine = 0.4, wLevel = 2.0, wTonal = 1.0, wBand = 1.0, wGrain = 3.0, wTonalLow = 1.5, gFloor = 60.0;
+struct Score { double total = 0, spec = 0, fine = 0, level = 0, tonal = 0, band = 0, grain = 0, tonalLow = 0, ring = 0; int bandAt = 0; };
+double wFine = 0.4, wLevel = 2.0, wTonal = 1.0, wBand = 1.0, wGrain = 3.0, wTonalLow = 1.5, wRing = 2.0, gFloor = 60.0;
 
 Score compare (const std::vector<Feat>& rec, const std::vector<Feat>& ren, double& offsetOut)
 {
@@ -293,13 +320,16 @@ Score compare (const std::vector<Feat>& rec, const std::vector<Feat>& ren, doubl
         S.tonal += std::max (0.0, ren[h].tonalEarly - rec[h].tonalEarly) + std::max (0.0, ren[h].tonalLate - rec[h].tonalLate);
         for (int q = 0; q < 8; ++q) S.grain += std::abs (ren[h].grain[q] - rec[h].grain[q]) / 8.0;
         S.tonalLow += std::max (0.0, ren[h].tonalLow - rec[h].tonalLow);
+        if (h >= rec.size() / 2)          //  the loud half: the soft hits sink into the recording's noise before -30 dB
+            for (int q = 0; q < kRing; ++q) S.ring += 10 * std::abs (std::log10 (ren[h].ring[q] / rec[h].ring[q])) / kRing;
     }
+    S.ring /= std::max<double> (1, (double) (rec.size() - rec.size() / 2));
     const double H = (double) rec.size();
     S.spec /= nS; S.fine /= H; S.level /= H; S.tonal /= H; S.grain /= H; S.tonalLow /= H;
     for (int b = 0; b < kBands; ++b)
         for (int q = 0; q < 2; ++q)
             if (bandN[q][b] > 0 && std::abs (bandSum[q][b] / bandN[q][b]) > S.band) { S.band = std::abs (bandSum[q][b] / bandN[q][b]); S.bandAt = b; }
-    S.total = S.spec + wFine * S.fine + wLevel * S.level + wTonal * S.tonal + wBand * S.band + wGrain * S.grain + wTonalLow * S.tonalLow;
+    S.total = S.spec + wFine * S.fine + wLevel * S.level + wTonal * S.tonal + wBand * S.band + wGrain * S.grain + wTonalLow * S.tonalLow + wRing * S.ring;
     return S;
 }
 
@@ -375,7 +405,7 @@ int main (int argc, char** argv)
 {
     if (argc < 6) { std::printf ("hofit <wav> <first s> <spacing s> <hits> <outdir> [gens] [seed] [id=v ...]\n"); return 2; }
     auto envW = [] (const char* n, double& w) { if (const char* s = std::getenv (n)) w = std::atof (s); };
-    envW ("HOFIT_W_FINE", wFine); envW ("HOFIT_W_LEVEL", wLevel); envW ("HOFIT_W_TONAL", wTonal); envW ("HOFIT_W_BAND", wBand); envW ("HOFIT_W_GRAIN", wGrain); envW ("HOFIT_W_TONALLOW", wTonalLow); envW ("HOFIT_FLOOR", gFloor);
+    envW ("HOFIT_W_FINE", wFine); envW ("HOFIT_W_LEVEL", wLevel); envW ("HOFIT_W_TONAL", wTonal); envW ("HOFIT_W_BAND", wBand); envW ("HOFIT_W_GRAIN", wGrain); envW ("HOFIT_W_TONALLOW", wTonalLow); envW ("HOFIT_W_RING", wRing); envW ("HOFIT_FLOOR", gFloor);
     if (const char* a = std::getenv ("HOFIT_ARTIC")) kArtic = std::atoi (a);
     gTopVel1 = std::getenv ("HOFIT_TOPVEL1") != nullptr;
     if (const char* ex = std::getenv ("HOFIT_DIMS"))
@@ -503,8 +533,8 @@ int main (int argc, char** argv)
     double off = 0;
     std::vector<std::vector<float>> ren;
     const Score S = evalU (J, best, off, &ren);
-    std::printf ("\nBEST total %.3f  spectrogram %.2f dB  fine %.2f dB  hit levels %.2f dB  tonal %.2f dB  worst band %.2f dB at %.0f Hz  grain %.2f dB  tone 300-1000 Hz %.2f dB  level offset %+.1f dB\n",
-                 S.total, S.spec, S.fine, S.level, S.tonal, S.band, 160.0 * std::exp2 (S.bandAt / 3.0), S.grain, S.tonalLow, off);
+    std::printf ("\nBEST total %.3f  spectrogram %.2f dB  fine %.2f dB  hit levels %.2f dB  tonal %.2f dB  worst band %.2f dB at %.0f Hz  grain %.2f dB  tone 300-1000 Hz %.2f dB  ring %.2f dB  level offset %+.1f dB\n",
+                 S.total, S.spec, S.fine, S.level, S.tonal, S.band, 160.0 * std::exp2 (S.bandAt / 3.0), S.grain, S.tonalLow, S.ring, off);
     const Params P = paramsFor (J, best);
     const auto vels = velsFor (best);
     std::printf ("params:");
