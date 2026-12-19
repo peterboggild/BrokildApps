@@ -439,6 +439,20 @@ kicks (10 hits).wav` (24-bit mono 44.1 kHz, 8 s: eight hits 1 s apart, -31 to -6
   `sttest --cost` print each preset's cost: 808 Short 1.4 %, Metal Kick 6.8 %; 808 Snare 2.1 %, Metal Snare 10.8 %.
   Every added part is skipped at 0, so a plain preset pays only for what it uses.
 
+## 14. Hats Off: match recorded cymbals (Peter, 2026-12-19) - AWAITING RECORDINGS
+- Peter: "could we also do cymbals? (hat, ride, china, crash) - what recordings would you need (they are much longer -
+  is that a problem?)" (GODAW entry 755).
+- Wanted, one file per cymbal, the same shape as the kick and snare files: 6-10 single hits from soft to hard, each left
+  to ring out completely before the next (a crash or china 6-10 s apart, a ride 8-12 s, hats 2-3 s), no other drums
+  sounding. Hi-hat: closed (stick on the top), pedal (foot only), open (and, if possible, half-open). Ride: bow and bell
+  as separate files. Crash and china: one file each. The close mic or the overheads, whichever the kit is mixed from;
+  WAV at the session's own rate, no processing.
+- Length is not a problem: the fitter renders as long as the hit lasts (frames are a parameter), a fit just runs
+  longer; the late part is measured with coarser frames. The hats' choke (closed after open) needs one extra file if
+  wanted: an open hat closed by the pedal after ~1 s.
+- Hats Off already has the parts (bronze plate modes + noise wash, OPEN, BLOOM, TRASH, SIZE, bell/edge articulations),
+  so the job is the kick's and the snare's: measure what the model cannot do, build that, fit, rounds by ear.
+
 ## SHIPPED
 
 - **Beetmachine 260926.2** (2026-09-26): a slot selected for the SECOND time showed "SLOT n IS EMPTY"
