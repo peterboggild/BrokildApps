@@ -455,6 +455,33 @@ int main (int argc, char** argv)
                      peakOf (r), stepRoll, stepOne);
         CHECK (finite (r) && peakOf (r) <= 1.0f, "a roll is not bounded");
         CHECK (stepRoll <= stepOne * 3.0f, "a roll steps %.4f, one hit %.4f", stepRoll, stepOne);
+
+        //  ONE DRUM (261219): a new hit chokes the one ringing, so hits never stack. A roll of Metal Snare (the longest
+        //  ring) every 44 ms: never more than one hit heard, and the one before gone 6 ms later; a clap beside it keeps
+        //  its own voice
+        {
+            Engine e; e.prepare (FS, 256); e.setTempo (120.0);
+            const Params m = presetParams (presetByName ("Metal Snare"));
+            std::vector<float> L (256), R (256);
+            int maxHeard = 0, maxOn = 0, maxOnLate = 0;
+            for (int k = 0; k < 16; ++k)
+            {
+                e.noteOnArtic (k % 5 == 4 ? ART_RIM : ART_SNARE, 0.9f);
+                for (int b = 0; b < (int) (0.044 * FS / 256); ++b)
+                {
+                    e.process (m, L.data(), R.data(), 256);
+                    maxHeard = std::max (maxHeard, e.voicesHeard()); maxOn = std::max (maxOn, e.voicesOn());
+                    if (b * 256 > 0.008 * FS) maxOnLate = std::max (maxOnLate, e.voicesOn());
+                }
+            }
+            e.noteOnArtic (ART_SNARE, 0.9f); e.noteOnArtic (ART_CLAP, 0.9f);
+            e.process (m, L.data(), R.data(), 256);
+            const int withClap = e.voicesHeard();
+            std::printf ("  a Metal Snare roll every 44 ms: at most %d heard, %d sounding, %d 8 ms after a hit; snare + clap: %d heard\n",
+                         maxHeard, maxOn, maxOnLate, withClap);
+            CHECK (maxHeard == 1 && maxOn <= 2 && maxOnLate == 1, "snare hits stack (%d heard, %d on, %d late)", maxHeard, maxOn, maxOnLate);
+            CHECK (withClap == 2, "a clap chokes the snare or the snare the clap (%d heard)", withClap);
+        }
     }
 
     // ---- 6. the head: SKIN, STRIKE, RING, WAVE -------------------------------------------------

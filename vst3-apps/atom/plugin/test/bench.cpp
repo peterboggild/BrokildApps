@@ -753,6 +753,32 @@ int main (int argc, char** argv)
                      peakOf (r), stepFill, stepOne);
         CHECK (finite (r) && peakOf (r) <= 1.0f, "a fill is not bounded");
         CHECK (stepFill <= stepOne * 3.0f, "a fill steps %.4f, one hit %.4f", stepFill, stepOne);
+
+        //  A TOM CHOKES ITSELF (261219): 16th notes at 170 BPM on one tom of TAMA SCB, then round three toms: one hit
+        //  heard per drum, never two; the drums beside it ring on
+        {
+            Engine e; e.prepare (FS, 256);
+            const Params m = presetParams (presetByName ("TAMA SCB"));
+            std::vector<float> L (256), R (256);
+            int maxSame = 0, maxAll = 0, maxOn = 0;
+            auto run = [&] (double sec, int drum)
+            {
+                for (int b = 0; b < (int) (sec * FS / 256); ++b)
+                {
+                    e.process (m, L.data(), R.data(), 256);
+                    for (int d = 0; d < kNumDrums; ++d) maxSame = std::max (maxSame, e.voicesHeard (d));
+                    maxAll = std::max (maxAll, e.voicesHeard()); maxOn = std::max (maxOn, e.voicesOn());
+                }
+                (void) drum;
+            };
+            for (int k = 0; k < 16; ++k) { e.noteOnDrum (2, ART_TOM, 0.9f); run (60.0 / 170.0 / 4.0, 2); }
+            const int sameDrum = maxSame;
+            for (int k = 0; k < 12; ++k) { e.noteOnDrum (1 + k % 3, ART_TOM, 0.9f); run (60.0 / 170.0 / 4.0, 1 + k % 3); }
+            std::printf ("  a 16th roll on one tom: at most %d heard; round three toms: %d heard per tom, %d in all, %d sounding\n",
+                         sameDrum, maxSame, maxAll, maxOn);
+            CHECK (sameDrum == 1 && maxSame == 1, "a tom stacks on itself (%d, %d heard)", sameDrum, maxSame);
+            CHECK (maxAll == 3, "the toms beside it do not ring on (%d heard)", maxAll);
+        }
     }
 
     // ---- 10. TRANSIENT ---------------------------------------------------------------------------

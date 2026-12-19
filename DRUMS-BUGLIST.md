@@ -438,6 +438,16 @@ kicks (10 hits).wav` (24-bit mono 44.1 kHz, 8 s: eight hits 1 s apart, -31 to -6
   sttest 73 (cost with the new parts 11.8 %), sthost 73, stshot 16; beettest 46, beetshot clear. `kstest --cost` and
   `sttest --cost` print each preset's cost: 808 Short 1.4 %, Metal Kick 6.8 %; 808 Snare 2.1 %, Metal Snare 10.8 %.
   Every added part is skipped at 0, so a plain preset pays only for what it uses.
+- ONE DRUM, ONE HIT (Peter, 2026-12-19: "snare using 10% is a bit wild. Make sure it chokes, so that it can never stack";
+  "toms and kicks should also not stack"). Snare Tactics 261219.5: a snare, rim shot or cross-stick fades every drum hit
+  still ringing over 6 ms under the new attack; a clap only its own (sttest: a Metal Snare roll every 44 ms, never more
+  than 1 heard, the last gone 8 ms after; snare + clap 2 heard). Metal Snare 10.8 -> 4.4 % of a core, everything-on
+  11.8 -> 5.4 %. ATom 261219.1: a tom chokes itself, 6 ms, the other toms ring on (attest 91: a 16th roll on one tom 1
+  heard; round three toms 1 each, 3 in all); its fill cost (every tom ringing) 13.8 %, unchanged by the choke.
+  Kickstart: already one kick (two voices, the last fades over 3 ms). Beetmachine 261219.7 carries both; its CHOKED BY
+  buttons stay the choke between slots (closed hat cuts open hat). The single-hit identity checks: Snare Tactics 540
+  renders 0 differ; ATom 162, 6 differ = TAMA SCB, whose 261217.4 refit postdates the identity copy (the 26 others
+  identical). Published with manuals (polyphony and CPU lines), pages, release assets, the collection re-cut.
 
 ## 14. Hats Off: match recorded cymbals (Peter, 2026-12-19) - AWAITING RECORDINGS
 - Peter: "could we also do cymbals? (hat, ride, china, crash) - what recordings would you need (they are much longer -

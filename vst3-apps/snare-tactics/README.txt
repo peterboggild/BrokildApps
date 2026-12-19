@@ -1,7 +1,7 @@
 SNARE TACTICS - the snare drum synthesiser (VST3 + standalone)
 ================================================================
 
-Build 261219.4. Free. Every snare is synthesised; there are no samples in it.
+Build 261219.5. Free. Every snare is synthesised; there are no samples in it.
 
 
 INSTALL

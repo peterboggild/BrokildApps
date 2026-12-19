@@ -7,7 +7,7 @@
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/snare-tactics.jpg",
-  "note": "Windows VST3 + standalone · build 261219.4 · free download · 50 controls (SIMPLE / ADVANCED) · snare, rim shot, cross-stick, clap · gated room + dub echo · 4 Battlestar drives · 45 presets · manual included.",
+  "note": "Windows VST3 + standalone · build 261219.5 · free download · 50 controls (SIMPLE / ADVANCED) · snare, rim shot, cross-stick, clap · gated room + dub echo · 4 Battlestar drives · 45 presets · manual included.",
   "tags": [
     "vst3",
     "synth"
@@ -16,8 +16,8 @@
     {
       "name": "Snare-Tactics-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Snare-Tactics-VST3-win64.zip",
-      "bytes": 12352956,
-      "sha256": "8962d9960b3fc876364de8a5d1f3e8a4ed767cc10b309fb7633e1e0fda2785fc"
+      "bytes": 12364335,
+      "sha256": "d8cdd01e0c53438f4cbc363f108917c910864a957696f41539cc409b55a4cceb"
     }
   ]
 }

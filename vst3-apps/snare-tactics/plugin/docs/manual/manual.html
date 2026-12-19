@@ -650,9 +650,10 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           It looks 1.5 ms ahead, so even fast it catches the front.</p></div>
         <div class="box" style="margin-top:5mm">
           <h4>ROLLS</h4>
-          <p>Four hits sound at once and they overlap the way a real drum does.
-          A fifth fades the oldest over 3 ms rather than cutting it, so a
-          32nd-note roll at 170 BPM stays smooth.</p>
+          <p>One drum, one hit at a time: a new hit takes over the head, and the
+          hit still ringing fades out over 6 ms under its attack. Hits never
+          stack, and a 32nd-note roll at 170 BPM stays smooth. A clap has its own
+          voice, so a snare and a clap can sound together.</p>
         </div>
       </div>
       <div>
@@ -858,13 +859,13 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Controls</td><td>50: Head, Wires, Hit, Era, Echo, Transient, Drive, Comp, Out; SIMPLE shows eighteen</td></tr>
           <tr><td>Articulations</td><td>Snare, rim shot, cross-stick, clap</td></tr>
           <tr><td>Keys</td><td>FIXED, GM KIT (38 / 40 / 37 / 39), CHROMATIC</td></tr>
-          <tr><td>Polyphony</td><td>Four overlapping hits; the oldest fades in 3 ms</td></tr>
+          <tr><td>Polyphony</td><td>One drum: a new hit fades the last over 6 ms; the clap its own</td></tr>
           <tr><td>Drive engines</td><td>IDLE BURN, HYPERDRIVE, RAZOR WING, SUPERNOVA</td></tr>
           <tr><td>Presets</td><td>45 factory in eight banks, plus Init</td></tr>
           <tr><td>User patches</td><td><span class="mono">Documents\Brokild patches\Snare Tactics</span></td></tr>
           <tr><td>Sample rates</td><td>Any. Bench-tested at 44.1, 48 and 96 kHz</td></tr>
           <tr><td>Licence</td><td>AGPLv3. Source at github.com/peterboggild/BrokildApps</td></tr>
-          <tr><td>Build</td><td class="num">261219.4</td></tr>
+          <tr><td>Build</td><td class="num">261219.5</td></tr>
         </table>
       </div>
       <div>
@@ -878,7 +879,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Echo time against the tempo</td><td class="num">within 0.6 ms</td></tr>
           <tr><td>Drive level change</td><td class="num">within 4.1 dB</td></tr>
           <tr><td>Latency at 48 kHz</td><td class="num">95 samples, 2 ms</td></tr>
-          <tr><td>CPU, everything on, 8 hits/s</td><td class="num">about 12 % of a core</td></tr>
+          <tr><td>CPU, everything on, 8 hits/s</td><td class="num">about 5 % of a core</td></tr>
         </table>
         <p style="margin-top:4mm; font-size:8.6pt; color:var(--dim)">
           Latency is reported to the host and compensated. Every number here

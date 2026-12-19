@@ -194,6 +194,10 @@ public:
 
     // bench taps
     float lastPitchHz() const { return lastPitch; }
+    //  voices sounding, and those heard (not fading out); drum -1: all drums
+    int voicesOn() const { int n = 0; for (auto& v : voices) n += v.on ? 1 : 0; return n; }
+    int voicesHeard (int drum = -1) const
+    { int n = 0; for (auto& v : voices) n += (v.on && v.chokeStep == 0.0f && (drum < 0 || v.drum == drum)) ? 1 : 0; return n; }
     double echoSeconds() const { return echoT; }
     static float driveTrimFor (int engine, float drive);
     static inline bool benchSteady = false;

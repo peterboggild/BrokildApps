@@ -196,6 +196,9 @@ public:
 
     // bench taps
     float lastPitchHz() const { return lastPitch; }
+    //  voices still sounding: all, and those not already fading out
+    int voicesOn() const { int n = 0; for (auto& v : voices) n += v.on ? 1 : 0; return n; }
+    int voicesHeard() const { int n = 0; for (auto& v : voices) n += (v.on && v.chokeStep == 0.0f) ? 1 : 0; return n; }
     double echoSeconds() const { return echoT; }
     static float driveTrimFor (int engine, float drive);
     //  bench only: freeze the head (no tension glide, no decay), so the

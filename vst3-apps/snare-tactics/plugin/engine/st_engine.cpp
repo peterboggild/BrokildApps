@@ -442,6 +442,17 @@ void Engine::setTempo (double b)
 //==============================================================================
 void Engine::startVoice (int artic, int note, float vel)
 {
+    //  ONE DRUM (261219, Peter: "make sure it chokes, so that it can never stack"): a snare, rim shot or cross-stick
+    //  takes over the head, so every drum hit still ringing fades out over 6 ms under the new one's attack; a clap
+    //  chokes only the clap before it, so a snare and a clap can still sound together. The room and the echo come
+    //  after the voices and keep their tails.
+    {
+        const bool clap = artic == ART_CLAP;
+        const float step = (float) (1.0 / (0.006 * fo));
+        for (auto& v : voices)
+            if (v.on && v.chokeStep == 0.0f && ((v.artic == ART_CLAP) == clap))
+                v.chokeStep = step;
+    }
     //  at most four are heard; the oldest of those is faded over 3 ms rather
     //  than cut (a cut clicks), and its slot is one of the two spares
     int audible = 0;

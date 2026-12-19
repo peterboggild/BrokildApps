@@ -159,7 +159,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         </p>
       </div>
       <div style="text-align:right">
-        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261217.4</p>
+        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261219.1</p>
       </div>
     </div>
   </div>
@@ -512,8 +512,9 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           tuned by the note, with A1 (45) at its own pitch &mdash; tom melodies.</p></div>
         <div class="box">
           <h4>FILLS</h4>
-          <p>Six drums ring at once and overlap as real ones do; a seventh fades
-          the oldest rather than cutting it.</p>
+          <p>Each drum chokes itself: a new hit on a tom fades that tom&rsquo;s last
+          hit over 6 ms, since one head rings once. The other toms ring on, so a
+          fill round the kit still overlaps as real drums do.</p>
         </div>
       </div>
     </div>
@@ -660,12 +661,12 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Drums</td><td>Six: 10", 12", 13", 14", 16" and 18" floor</td></tr>
           <tr><td>Articulations</td><td>Tom and rim shot</td></tr>
           <tr><td>Keys</td><td>FIXED, GM KIT (50 48 47 45 43 41), CHROMATIC</td></tr>
-          <tr><td>Polyphony</td><td>Six ringing drums; the oldest fades</td></tr>
+          <tr><td>Polyphony</td><td>Six drums, one hit each: a new hit fades that drum&rsquo;s last</td></tr>
           <tr><td>Drive engines</td><td>IDLE BURN, HYPERDRIVE, RAZOR WING, SUPERNOVA</td></tr>
           <tr><td>Presets</td><td>26 factory in seven banks, plus Init</td></tr>
           <tr><td>User patches</td><td><span class="mono">Documents\Brokild patches\ATom</span></td></tr>
           <tr><td>Licence</td><td>AGPLv3. Source at github.com/peterboggild/BrokildApps</td></tr>
-          <tr><td>Build</td><td class="num">261217.4</td></tr>
+          <tr><td>Build</td><td class="num">261219.1</td></tr>
         </table>
       </div>
       <div>
@@ -678,7 +679,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Aliasing, RAZOR WING at 100 %</td><td class="num">&minus;90 dB</td></tr>
           <tr><td>Echo, 1/8D at 120 BPM</td><td class="num">375 ms, left then right</td></tr>
           <tr><td>Latency at 48 kHz</td><td class="num">95 samples, 2.0 ms</td></tr>
-          <tr><td>CPU, a busy fill, everything on</td><td class="num">about 12 % of a core</td></tr>
+          <tr><td>CPU, a busy fill, everything on</td><td class="num">about 14 % of a core</td></tr>
         </table>
         <p style="margin-top:4mm; font-size:8.6pt; color:var(--dim)">
           Latency is reported to the host and compensated. Every number here
@@ -715,7 +716,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <p class="display" style="font-size:14pt">BROKILD</p>
         <p style="font-size:9.2pt; color:var(--dim); margin-top:2.5mm">
           Free, and free to pass on.<br>peterboggild.github.io/BrokildApps</p>
-        <p class="mono" style="margin-top:6mm; color:var(--amber); letter-spacing:.14em">BUILD 261217.4 &middot; WINDOWS VST3</p>
+        <p class="mono" style="margin-top:6mm; color:var(--amber); letter-spacing:.14em">BUILD 261219.1 &middot; WINDOWS VST3</p>
       </div>
     </div>
   </div>

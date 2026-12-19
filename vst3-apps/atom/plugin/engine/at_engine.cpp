@@ -444,6 +444,15 @@ void Engine::setTempo (double b)
 //==============================================================================
 void Engine::startVoice (int drum, int artic, float vel, float keyMul)
 {
+    //  A TOM CHOKES ITSELF (261219, Peter: "a tom will choke itself, not other toms"; "toms ... should also not
+    //  stack"): a new hit on a drum takes over its heads, so that drum's hit still ringing fades out over 6 ms under
+    //  the new one's attack. The other drums ring on. The room comes after the voices and keeps its tail.
+    {
+        const float step = (float) (1.0 / (0.006 * fo));
+        for (auto& v : voices)
+            if (v.on && v.chokeStep == 0.0f && v.drum == drum)
+                v.chokeStep = step;
+    }
     //  at most six are heard; the oldest of those is faded over 3 ms rather
     //  than cut (a cut clicks), and its slot is one of the two spares
     int audible = 0;
