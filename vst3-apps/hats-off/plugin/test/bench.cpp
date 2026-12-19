@@ -689,6 +689,33 @@ int main (int argc, char** argv)
         CHECK (quietest > -35.0, "a preset is nearly silent (%.1f dB)", quietest);
     }
 
+    // ---- 14b. ONE CYMBAL (261219): a re-hit takes over, so cymbals never stack; CHOKE off keeps a closed hat
+    //  over a ringing open one ------------------------------------------------------------------------------
+    {
+        auto heard = [] (const Params& p, const std::vector<std::pair<int, float>>& hits, double gap)
+        {
+            Engine e; e.prepare (48000.0, 256); e.setTempo (120.0);
+            std::vector<float> L (256), R (256);
+            int mx = 0;
+            for (auto& h : hits)
+            {
+                e.noteOnArtic (h.first, h.second);
+                for (int b = 0; b < (int) (gap * 48000.0 / 256); ++b) { e.process (p, L.data(), R.data(), 256); mx = std::max (mx, e.voicesHeard()); }
+            }
+            return mx;
+        };
+        std::vector<std::pair<int, float>> roll; for (int i = 0; i < 16; ++i) roll.push_back ({ ART_DIALLED, 0.9f });
+        const int crash = heard (presetParams (presetByName ("Crash 18")), roll, 0.1);
+        Params h = presetParams (presetByName ("Studio Hi-Hat 14")); h.choke = 0.0f;
+        const int noChoke = heard (h, { { ART_OPEN, 0.9f }, { ART_CLOSED, 0.9f } }, 0.2);
+        std::vector<std::pair<int, float>> opens; for (int i = 0; i < 6; ++i) opens.push_back ({ ART_OPEN, 0.9f });
+        const int openRoll = heard (h, opens, 0.15);
+        std::printf ("  a crash hit every 100 ms: at most %d heard; CHOKE off, open then closed: %d heard; open after open: %d\n", crash, noChoke, openRoll);
+        CHECK (crash == 1, "a cymbal stacks on itself (%d heard)", crash);
+        CHECK (noChoke == 2, "CHOKE off no longer lets a closed hat sound over an open one (%d)", noChoke);
+        CHECK (openRoll == 1, "open hats stack (%d heard)", openRoll);
+    }
+
     // ---- 15. cost ---------------------------------------------------------------------------------------
     {
         Params p = presetParams (presetByName ("Dark Ride 22"));
@@ -698,7 +725,7 @@ int main (int argc, char** argv)
         const auto t0 = std::chrono::steady_clock::now();
         const auto s = renderSt (p, 10.0, hits);
         const double sec = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
-        std::printf ("  cost, a 22-inch ride on eighths with six ringing, everything on: %.1f %% of one core\n", 100.0 * sec / 10.0);
+        std::printf ("  cost, a 22-inch ride on eighths (one ringing: a re-hit takes over), everything on: %.1f %% of one core\n", 100.0 * sec / 10.0);
         CHECK (finite (s.L), "cost run non-finite");
     }
 

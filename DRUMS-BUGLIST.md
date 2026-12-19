@@ -449,19 +449,74 @@ kicks (10 hits).wav` (24-bit mono 44.1 kHz, 8 s: eight hits 1 s apart, -31 to -6
   renders 0 differ; ATom 162, 6 differ = TAMA SCB, whose 261217.4 refit postdates the identity copy (the 26 others
   identical). Published with manuals (polyphony and CPU lines), pages, release assets, the collection re-cut.
 
-## 14. Hats Off: match recorded cymbals (Peter, 2026-12-19) - AWAITING RECORDINGS
-- Peter: "could we also do cymbals? (hat, ride, china, crash) - what recordings would you need (they are much longer -
-  is that a problem?)" (GODAW entry 755).
-- Wanted, one file per cymbal, the same shape as the kick and snare files: 6-10 single hits from soft to hard, each left
-  to ring out completely before the next (a crash or china 6-10 s apart, a ride 8-12 s, hats 2-3 s), no other drums
-  sounding. Hi-hat: closed (stick on the top), pedal (foot only), open (and, if possible, half-open). Ride: bow and bell
-  as separate files. Crash and china: one file each. The close mic or the overheads, whichever the kit is mixed from;
-  WAV at the session's own rate, no processing.
-- Length is not a problem: the fitter renders as long as the hit lasts (frames are a parameter), a fit just runs
-  longer; the late part is measured with coarser frames. The hats' choke (closed after open) needs one extra file if
-  wanted: an open hat closed by the pedal after ~1 s.
-- Hats Off already has the parts (bronze plate modes + noise wash, OPEN, BLOOM, TRASH, SIZE, bell/edge articulations),
-  so the job is the kick's and the snare's: measure what the model cannot do, build that, fit, rounds by ear.
+## 14. Hats Off: match recorded cymbals (Peter, 2026-12-19) - PAUSED MID-FIT (Peter needs the PC, 2026-12-19 evening)
+- Peter: "could we also do cymbals? (hat, ride, china, crash) - what recordings would you need" (GODAW entry 755);
+  "fit the different cymbals and hats with the same engine / parameters" (770); presets per cymbal, not a cymbal set
+  inside one Hats Off (778); new knobs only when a request or problem needs one (776).
+- What he listens for: the IMPACT (the first tens of ms, at every velocity; 773-774); no ringing tone standing out around
+  400-600 Hz (786); smooth noise, not grainy (784-785, 796); not too much energy below 1 kHz.
+
+### The recordings
+`Dropbox/MUSIC TIDEJORD/Trommesamples/Cymbal fit/`: One Kit Wonder rendered from Tidespor (song "Hat and Cymbal
+Recording", `ui/tests/app/cymbal-render.mjs`), 8 hits each soft to hard, the first at 2.0 s: Hat closed (2.5 s apart),
+Hat pedal (2.5), Hat open (3), Hat half-open (3), Hat open pedal closes, Ride bow (10), Ride bell (10), Crash 1/2/3 (8),
+Splash (6), China, China 2 (8). Peter's names for the sounds: GODAW entry 769. Listening files ("... - recorded, then
+Hats Off (round N).mp3") are in the same folder.
+
+### Engine changes so far (all appended parameters; 0 / the default = the old sound; NOT built as the plug-in, NOT
+### published; source committed)
+- One drum one hit: a new hit fades the same cymbal's ringing over 6 ms; CHOKE off, open then closed both sound
+  (bench 14b).
+- DAMP (0-1): without RING AT the top dies sooner from 4 kHz up (pow(4000/f, 1.2 d)).
+- RING AT (Hz, 0 = off): with DAMP, the ring time peaks there: t60 x 2^(d (1.5 - L^2)), L = octaves from RING AT
+  (2.8x at the peak at DAMP 1, unchanged 1.2 octaves away, a quarter at 2 octaves). `dampFactor` in ho_engine.cpp,
+  used by the modes and the wash.
+- WASH FROM (Hz, 0 = from max(1.5 kHz, 5 x lowest mode) as before): how low the noise wash reaches.
+- MID / MID GAIN (Hz, dB; 0 dB = bypassed bit for bit): a bell in the EQ (SVF band-pass added, Q 1).
+- DECAY's top raised 8 s -> 20 s (the recorded crash rings longer than 8 s allowed). Saved values keep their meaning
+  (state stores real values); automation lanes' normalised mapping moves.
+- Bench (`hotest`) 56 checks ALL CLEAR with all of it. NOT yet checked: the panel (`hoshot`; METAL now 11 knobs:
+  ... decay, damp, ringat, washlo, noise; EQ 4: cut, air, mid, midgain), the host test, the manual, presets.
+
+### The fitter: `test/hofit.cpp` (+ `test/fit-tools/`)
+- Same search as kfit/stfit (evolution 32/8 then a coordinate polish; 18 threads). Env: HOFIT_ARTIC, LEN, PRESET, START
+  (a params.txt), DIMS, SIGMA, SIGMIN, POLISH, TOPVEL1, W_FINE/LEVEL/TONAL/BAND/GRAIN/TONALLOW, FLOOR.
+  Args: <wav> <first s> <spacing s> <hits> <outdir> <gens> <dims>. Run past SAC with `b/_build/runsac.sh`.
+- Score = spectrogram (21 third-octaves x time windows) + 0.4 impact (0-40 ms, 3 bands) + 2 hit levels + tonal
+  + 1 WORST BAND (one band's mean error, first 640 ms and after separately, so early-loud/late-quiet cannot cancel)
+  + 3 GRAIN (envelope flicker: slow 2 ms/30 ms at 1.3-5 kHz AND fast 0.3 ms/5 ms at 2-8 kHz; the fast scale is what
+  hears TRASH's few-hundred-Hz modulation, which Peter hears as grainy) + 1.5 TONE 300-1000 Hz (lines standing out
+  there, only when more than the recording).
+- Onsets: the recording's hit is found past what is already ringing (an open hat's tail fooled it before).
+- Built in `b/_build/HatsOff/bench2` (bench/ is the older build). Fit folders in `b/_build/HatsOff/fit/`: c1..c1g =
+  Crash 1 attempts, r1-<sound> = round 1 of the other eleven, r2-crash1/china/china2, r3-crash1 (stopped, incomplete).
+- fit-tools: `ab2listen.js <ab.wav> <out.wav> 8` (recorded hits then the synth's, 16-bit stereo; then
+  `vst3-apps/atom/plugin/tools/wav2mp3.js <indir> <outdir>`, file names must start "ATom-"), `ringtime.js <ab.wav> 8 4`
+  (time to fall 30 dB per third-octave, recorded | synth), `grain.js` / `grainfast.js` (flicker per band),
+  batch1-3.sh (the rounds as run).
+
+### Where each sound stands
+- Crash 1 (best so far: r2-crash1, file "round 4"): grain matched; still too much 0.6-1.6 kHz early and its 250-1000 Hz
+  rings twice as long as the recording (1.8-2.2 s vs 1.0-1.4 s); the recording rings longest at 1.3-3 kHz, has a loud
+  but short 400-500 Hz body. Scoring showed the fitter avoided the ring hump because shortening the lows lost that body:
+  round 3 was to start from RING AT 2 kHz, DAMP 0.45, MID 450 Hz +6 dB (batch3.sh) - stopped before it finished.
+- China (r2-china, file "round 2"): ring times close (synth ~20 % long, most at the top); tone below 1 kHz fine; still
+  grainy (fast flicker ~0.8 dB over the recording at 2-5 kHz, TRASH 0.86) and a little too much below 1 kHz.
+- China 2 (r2-china2): rings 1.6-3x too long; round 1 was very grainy (TRASH at max). Not sent.
+- Crash 2, Crash 3, Splash, Ride bow, Ride bell, Hat closed, Hat half-open: round 1 only (old fitter, before RING AT /
+  WASH FROM / MID / the checks); Hat open's round 1 was spoiled by the onset bug (fixed); Hat pedal's recorded levels
+  are uneven (the library's round robin). Round-1 files for Crash 2/3 and the chinas are in the folder.
+
+### Next, in order
+1. Round 3 for Crash 1, China, China 2 (`bash b/_build/HatsOff/fit/batch3.sh`, but drop its first `until ... BATCH
+   DONE` wait), each ~10-15 min at full CPU. Check with ringtime.js and grainfast.js before sending.
+2. If the chinas stay grainy at any TRASH that still sounds like a china: a smoother TRASH (e.g. the modulation through
+   a low-pass, or noise-driven instead of the three lowest modes), as a new appended parameter so old chinas are kept.
+3. The other nine sounds with the new fitter (round 2), then the IMPACT round for every sound (first 40 ms weighted
+   up, checked per velocity; existing STICK, STRIKE, CHICK, ATTACK, VELO; GODAW 774).
+4. The hat as one preset (closed, pedal, open, half-open, choke; fit the "open, pedal closes" file), the ride bow +
+   bell as one, crashes, splash, chinas: presets in a FREDEDRUMS bank (778); into Beetmachine's FREDEDRUMS kit.
+5. Plug-in: panel check (hoshot), host test, manual (new knobs), presets level, then publish Hats Off with Beetmachine.
 
 ## 15. Fit to your own sample, inside each drum (Peter, 2026-12-19) - IDEA, AWAITING GO
 

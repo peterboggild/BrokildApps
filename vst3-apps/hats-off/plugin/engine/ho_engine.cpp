@@ -23,6 +23,17 @@ namespace
     inline float db2lin (float db) { return std::pow (10.0f, db * 0.05f); }
     inline float smooth01 (float x) { x = clampf (x, 0.0f, 1.0f); return x * x * (3.0f - 2.0f * x); }
 
+    //  DAMP (and RING AT): a multiplier on a ring time at frequency f. Without RING AT the top dies sooner from 4 kHz up;
+    //  with it the ring peaks at RING AT (up to 2^1.5 = 2.8x DECAY at DAMP 1) and falls away on both sides of it,
+    //  unchanged 1.2 octaves away, a quarter at two octaves.
+    inline float dampFactor (const Params& P, float f)
+    {
+        const float d = clampf (P.damp, 0.0f, 1.0f);
+        if (P.ringat < 100.0f) return std::pow (4000.0f / f, 1.2f * d);
+        const float L = std::log2 (f / P.ringat);
+        return std::exp2 (d * (1.5f - L * L));
+    }
+
     inline float sin2pi (double x)
     {
         double r = x - std::floor (x + 0.5);
@@ -405,7 +416,7 @@ void Engine::reset()
 {
     for (auto& v : voices) v = Voice();
     hitSeed = 0;
-    cutL.clear(); cutR.clear(); airL.clear(); airR.clear();
+    cutL.clear(); cutR.clear(); airL.clear(); airR.clear(); midL.clear(); midR.clear();
     gritPh = 1.0; gritL = gritR = 0.0f;
     tFA = tSA = tFR = tSR = 0.0f;
     for (auto& l : line) std::fill (l.begin(), l.end(), 0.0f);
@@ -468,6 +479,16 @@ void Engine::startVoice (int artic, int note, float vel, float strikeOverride)
         for (auto& v : voices)
             if (v.on && v.chokeStep == 0.0f) v.chokeStep = (float) (1.0 / (0.012 * fo));
 
+    // ---- ONE CYMBAL (261219, Peter: "remember not to stack cymbals"): a sound here is one cymbal or one pair of hats,
+    //  so a new hit takes over what is still ringing, fading it over 6 ms under the new attack. With CHOKE off a hat
+    //  hit takes over only its own kind (open after open, closed after closed): a closed hat can sound over an open one.
+    {
+        const float step = (float) (1.0 / (0.006 * fo));
+        for (auto& v : voices)
+            if (v.on && v.chokeStep == 0.0f && (P.choke > 0.5f || v.isHatClosed == closedHit))
+                v.chokeStep = step;
+    }
+
     // ---- a slot: six heard; the oldest of those fades over 3 ms -------------
     int audible = 0;
     Voice* oldest = nullptr;
@@ -528,6 +549,8 @@ void Engine::startVoice (int artic, int note, float vel, float strikeOverride)
             const float f = pl.f[k];
             //  higher modes die faster on a free cymbal; clamped, the lows go first
             float t60 = decayS * std::pow (1000.0f / f, 0.35f - 0.45f * (1.0f - o)) * trashDecay;
+            //  DAMP: above 4 kHz the shimmer dies sooner, below it the body rings on (0: exactly 1)
+            if (P.damp > 0.0f) t60 *= dampFactor (P, f);
             if (pl.dome[k]) t60 *= 1.5f;
             t60 = clampf (t60, 0.006f, 30.0f);
             longest = std::max (longest, (double) t60);
@@ -575,7 +598,8 @@ void Engine::startVoice (int artic, int note, float vel, float strikeOverride)
         if (washRms > 1.0e-4f)
         {
             const float tilt = clampf (1.3f - 1.6f * strike - 0.8f * bright - 0.9f * (1.0f - o), -0.6f, 1.4f);
-            const float wLo = std::max (1500.0f, 5.0f * pl.fLo), wHi = std::min (17000.0f, 0.42f * (float) fo);
+            const float wLo = P.washlo >= 100.0f ? std::max (P.washlo, 1.1f * pl.fLo) : std::max (1500.0f, 5.0f * pl.fLo),
+                        wHi = std::min (17000.0f, 0.42f * (float) fo);
             const float ratio = std::pow (wHi / wLo, 1.0f / (kWash - 1));
             float e = 0.0f, amp[kWash];
             for (int b = 0; b < kWash; ++b) { const float fc = wLo * std::pow (ratio, (float) b); amp[b] = std::pow (fc / 1000.0f, -0.6f * tilt); e += amp[b] * amp[b]; }
@@ -587,6 +611,7 @@ void Engine::startVoice (int artic, int note, float vel, float strikeOverride)
                 const float bwRms = std::sqrt ((1.0f / 3.0f) * (0.5f * (float) PI * fc / q) / (0.5f * (float) fo));
                 v.wAmp[b] = washRms * amp[b] / std::sqrt (e) / bwRms;
                 float t60 = decayS * std::pow (1000.0f / fc, 0.35f - 0.45f * (1.0f - o)) * trashDecay * 0.9f;
+                if (P.damp > 0.0f) t60 *= dampFactor (P, fc);
                 t60 = clampf (t60, 0.006f, 30.0f);
                 longest = std::max (longest, (double) t60);
                 v.wK[b] = std::exp (-(double) LN60 / (t60 * fo));
@@ -670,6 +695,8 @@ void Engine::process (const Params& p, float* outL, float* outR, int n)
     const float airF = 3000.0f * std::pow (2.0f, 2.9f * clampf (P.air, 0.0f, 1.0f));
     airL.set (airF, (float) fo, 0.707f);
     airR.set (airF, (float) fo, 0.707f);
+    midL.set (clampf (P.mid, 150.0f, 8000.0f), (float) fo, 1.0f);
+    midR.set (clampf (P.mid, 150.0f, 8000.0f), (float) fo, 1.0f);
 
     float peak = 0.0f;
     const bool compOn = P.comp > 0.0f;
@@ -807,6 +834,8 @@ void Engine::renderOS (const Params& p, float* oL, float* oR)
     const float width = clampf (p.width, 0.0f, 1.0f);
     const bool airOn = p.air < 0.985f;
     const bool cutOn = p.cut > 20.5f;     // at its floor, exactly bypassed
+    const bool midOn = std::abs (p.midgain) > 0.005f;
+    const float midG = std::pow (10.0f, clampf (p.midgain, -18.0f, 18.0f) / 20.0f) - 1.0f;
     float roomG[kLines];
     const float rtNow = 0.25f + 2.6f * std::pow (roomSm, 1.4f);
     for (int i = 0; i < kLines; ++i)
@@ -982,6 +1011,7 @@ void Engine::renderOS (const Params& p, float* oL, float* oR)
         // ================= EQ ================================================
         if (cutOn) { xL = cutL.hp (xL); xR = cutR.hp (xR); }
         if (airOn) { xL = airL.lpOnly (xL); xR = airR.lpOnly (xR); }
+        if (midOn) { xL += midG * midL.bpNorm (xL); xR += midG * midR.bpNorm (xR); }
 
         // ================= GRIT ==============================================
         if (g > 0.0f)

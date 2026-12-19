@@ -65,6 +65,15 @@ struct Params
     float level   = 0.0f;
     float velo    = 0.5f;
     float keys    = 1.0f;     // 0 FIXED, 1 GM KIT, 2 CHROMATIC
+    // DAMP (261219): the top dies faster than the middle (a recorded crash: its shimmer gone in a second, its body ringing on)
+    float damp    = 0.0f;
+    // RING AT (261219): with DAMP, the frequency that rings longest; the ring falls away on both sides of it (0: off)
+    float ringat  = 0.0f;
+    // WASH FROM (261219): how low the noise wash reaches (0: from 1.5 kHz, as before)
+    float washlo  = 0.0f;
+    // MID (261219): a bell in the EQ, for a cymbal's body and its boxy middle (0 dB: off)
+    float mid     = 1000.0f;
+    float midgain = 0.0f;
 };
 
 enum Kind { K_FLOAT = 0, K_CHOICE };
@@ -100,7 +109,7 @@ inline const PSpec* specs()
           "The energy cascade: after the hit, energy flows up into the high modes and the cymbal gets brighter. A crash's swell." },
         { "trash",  "Trash",   "TRASH",  "%",   0.0f,   1.0f,  0.0f,   0.0f, K_FLOAT, nullptr, &Params::trash,   "METAL",
           "The china: a rough, trashy, upturned edge." },
-        { "decay",  "Decay",   "DECAY",  "ms", 30.0f, 8000.0f, 1500.0f, 800.0f, K_FLOAT, nullptr, &Params::decay, "METAL",
+        { "decay",  "Decay",   "DECAY",  "ms", 30.0f, 20000.0f, 1500.0f, 800.0f, K_FLOAT, nullptr, &Params::decay, "METAL",
           "How long the free cymbal rings to -60 dB. A closed hat is much shorter: that is OPEN's job." },
         { "noise",  "Noise",   "NOISE",  "%",   0.0f,   1.0f,  0.0f,   0.0f, K_FLOAT, nullptr, &Params::noise,   "METAL",
           "A noise layer: the CR-78's and 606's hats, and the air of a 909." },
@@ -153,11 +162,21 @@ inline const PSpec* specs()
         { "keys",   "Keys",    "KEYS",   "",    0.0f,   2.0f,  1.0f,   0.0f, K_CHOICE,
           "FIXED|GM KIT|CHROMATIC", &Params::keys, "OUT",
           "FIXED: every note as dialled. GM KIT: 42 closed, 44 pedal, 46 open, 53 bell, 49 52 55 57 crash. CHROMATIC: F#1 = PITCH." },
+        { "damp",   "Damp",    "DAMP",   "%",   0.0f,   1.0f,  0.0f,   0.0f, K_FLOAT, nullptr, &Params::damp,    "METAL",
+          "How much faster the top dies than the middle: above 4 kHz the shimmer goes sooner, below it the body rings on, as a real crash does. With RING AT set, how quickly the ring falls away on both sides of that frequency. 0: as DECAY and OPEN set it." },
+        { "ringat", "Ring at",  "RING AT", "Hz",  0.0f, 12000.0f, 0.0f, 2000.0f, K_FLOAT, nullptr, &Params::ringat, "METAL",
+          "The pitch that rings longest: a real crash sings on in its middle while its lows and its shimmer die sooner. DAMP sets how much longer it rings there and how steeply the rest falls away. 0: off, DAMP works from 4 kHz." },
+        { "washlo", "Wash from", "WASH FROM", "Hz", 0.0f, 4000.0f, 0.0f, 1000.0f, K_FLOAT, nullptr, &Params::washlo, "METAL",
+          "How low the cymbal's noise wash reaches. Lower: the body is a dense rush, not a few ringing tones. 0: from 1.5 kHz, as before." },
+        { "mid",    "Mid",     "MID",    "Hz", 150.0f, 8000.0f, 1000.0f, 1000.0f, K_FLOAT, nullptr, &Params::mid,     "EQ",
+          "Where MID GAIN lifts or cuts: a cymbal's body sits around 300-600 Hz, its boxy brass tone above it." },
+        { "midgain", "Mid gain", "MID GAIN", "dB", -18.0f, 18.0f, 0.0f, 0.0f, K_FLOAT, nullptr, &Params::midgain, "EQ",
+          "Lift or cut around MID, an octave or so wide. 0: off." },
     };
     return s;
 }
 
-constexpr int kNumParams = 31;
+constexpr int kNumParams = 36;
 
 enum { ENG_IDLE = 0, ENG_HYPER, ENG_RAZOR, ENG_NOVA, NUM_DRIVE_ENGINES };
 enum { KEYS_FIXED = 0, KEYS_GM, KEYS_CHROMATIC };

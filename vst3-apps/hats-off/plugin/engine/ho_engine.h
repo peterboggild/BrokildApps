@@ -164,6 +164,7 @@ public:
     float meterGrDb() const  { return mGr.load (std::memory_order_relaxed); }
     int   hitCount() const   { return hits.load (std::memory_order_relaxed); }
     int   voicesOn() const;
+    int   voicesHeard() const { int n = 0; for (auto& v : voices) n += (v.on && v.chokeStep == 0.0f) ? 1 : 0; return n; }
 
     static void renderHit (const Params& p, double sampleRate, int artic, float vel,
                            std::vector<float>& left, std::vector<float>& right, int n);
@@ -193,7 +194,7 @@ private:
     uint32_t hitSeed = 0;
 
     // EQ
-    Svf cutL, cutR, airL, airR;
+    Svf cutL, cutR, airL, airR, midL, midR;
     int eqTick = 0;
 
     double gritPh = 1.0;

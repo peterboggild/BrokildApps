@@ -734,7 +734,7 @@ void HatsOffEditor::resized()
     };
 
     const int y1 = 344, h1 = 172;
-    layoutKnobs (sec ("METAL", kMetal, { 16, y1, 664, h1 }), { "pitch", "size", "bronze", "density", "bloom", "trash", "decay", "noise" });
+    layoutKnobs (sec ("METAL", kMetal, { 16, y1, 664, h1 }), { "pitch", "size", "bronze", "density", "bloom", "trash", "decay", "damp", "ringat", "washlo", "noise" });
     auto hat = sec ("HAT", kHat, { 692, y1, 340, h1 });
     {
         auto chokeRow = hat.removeFromBottom (26);
@@ -743,7 +743,7 @@ void HatsOffEditor::resized()
         layoutKnobs (hat, { "open", "sizzle", "chick" });
     }
     layoutKnobs (sec ("HIT", kHitC, { 1044, y1, 164, h1 }), { "strike", "stick" });
-    layoutKnobs (sec ("EQ",  kEq,   { 1220, y1, kW - 16 - 1220, h1 }), { "cut", "air" });
+    layoutKnobs (sec ("EQ",  kEq,   { 1220, y1, kW - 16 - 1220, h1 }), { "cut", "air", "mid", "midgain" });
 
     const int y2 = y1 + h1 + 12, h2 = kH - 16 - y2;
     layoutKnobs (sec ("ERA", kEra, { 16, y2, 259, h2 }), { "grit", "room", "width" });
