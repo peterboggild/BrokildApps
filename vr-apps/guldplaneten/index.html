@@ -58,6 +58,8 @@
   .seg > span{flex:0 0 58px}
   .seg button{padding:8px 13px;font-size:11px}
   .seg button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber);background:#241a0c}
+  #stageSeg > span{flex:1 0 100%}
+  #stageSeg button{padding:8px 10px}
   .modehint{font-size:11.5px;color:var(--paper-dim);margin:0 0 16px;min-height:2.6em;line-height:1.5}
   .btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
   button{font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;
@@ -122,6 +124,14 @@
       <button id="gameTest" aria-pressed="false">Test</button>
     </div>
     <p class="modehint" id="gameHint"></p>
+    <div class="seg" id="stageSeg">
+      <span>Start ved</span>
+      <button id="stageStart" aria-pressed="true">Begyndelsen</button>
+      <button id="stageMoon" aria-pressed="false">Efter Månen</button>
+      <button id="stageMars" aria-pressed="false">Efter Mars</button>
+      <button id="stageGold" aria-pressed="false">Efter Guldplaneten</button>
+    </div>
+    <p class="modehint" id="stageHint"></p>
     <div class="seg">
       <span>Flyvning</span>
       <button id="modeAuto" aria-pressed="true">Autopilot</button>
@@ -1941,7 +1951,7 @@ const MODES={
    * reads as a bus rather than an aircraft. Enough bank to lean into the
    * turn, with the auto-levelling still holding the horizon. */
   easy:{key:"easy",name:"Let",dof:2,p:.48,r:.22,y:.55,level:.7,assist:.8,vign:.52,
-    hint:"To akser: rattet drejer næsen, træk/skub løfter og sænker den. Horisonten holder sig selv vandret, og skibet kan ikke stalle."},
+    hint:"To akser: rattet drejer næsen, træk/skub løfter og sænker den. Horisonten holder sig selv vandret, og skibet kan ikke stalle. Ingen startsekvens: tryk bare på den røde knap."},
   hard:{key:"hard",name:"Svær",dof:3,p:.85,r:1.15,y:.22,level:0,assist:0,vign:.26,
     hint:"Alle tre akser: krængning, pitch og giring, ingen automatisk oprettelse, ingen hjælp til opdrift. Du skal krænge for at dreje."}
 };
@@ -5827,6 +5837,11 @@ function tripDist(to){
 const NUMTEX=[];
 for(let n=1;n<=5;n++)NUMTEX.push(tex(labelCanvas(String(n),
   {w:128,h:128,size:86,bg:"#1a1206",border:"#f2a33c",color:"#ffd27a"})));
+/* The five switches are the passenger's side of the cabin, and a child's
+ * arms reach neither them nor the cushion that slides you over there. On
+ * Let the sequence is done for you: the red button, by the throttle and
+ * under the pilot's own hand, is live from the start. */
+function skipSequence(){return MODE.key==="easy";}
 function newSequence(){
   St.order=[0,1,2,3,4];
   for(let i=4;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=St.order[i];St.order[i]=St.order[j];St.order[j]=t;}
@@ -5837,6 +5852,8 @@ function newSequence(){
     controls[ctrlIndex].num.material.map=NUMTEX[place];
     controls[ctrlIndex].num.material.needsUpdate=true;
   });
+  bigBtn.armed=skipSequence();
+  if(bigBtn.armed){log("TRYK PÅ RØD");return;}
   controls[St.order[0]].armed=true;
   log("SEKVENS 1/5");
 }
@@ -6021,6 +6038,10 @@ function log(s){msgLines.push(s);if(msgLines.length>24)msgLines.shift();drawMsg(
 /* ---------- actions ---------- */
 function pressControl(c){
   if((St.phase!=="preflight"&&!St.seqing)||c.done)return;
+  if(bigBtn.armed&&St.step===0){          // Let: nothing to run through
+    c.press=1;Audio_.click();showMsg("Skibet er klar — tryk på den store røde knap.");
+    return;
+  }
   c.press=1;
   if(c.armed){
     c.armed=false;c.done=true;St.step++;Audio_.ok();
@@ -6608,7 +6629,8 @@ function pressLift(){
     liftBtn.group.visible=false;
     Audio_.click();
     log("STARTSEKVENS");
-    showMsg("Kør startsekvensen: tryk på de fem knapper i rækkefølge, så den store røde.",8);
+    showMsg(bigBtn.armed?"Skibet er klar — tryk på den store røde knap."
+      :"Kør startsekvensen: tryk på de fem knapper i rækkefølge, så den store røde.",8);
     return;
   }
 }
@@ -6749,6 +6771,96 @@ function restartFlight(){
   log("KLAR IGEN");showMsg("Tilbage på rampen. Gå ombord igen.");
 }
 
+/* Out of the well and back to the chart: everything that belongs to a
+ * surface packed away. Climbing out of a world ends here, and so does
+ * starting at a later stage. */
+function enterOrbit(){
+  St.phase="space";menu.visible=true;St.climbing=false;
+  terrainKey=null;clearChunks();
+  terrainRoot.visible=false;skirt.visible=false;setHomeScenery(false);
+  setFarRing(null,false);
+  alienRoot.visible=false;questRoot.visible=false;trail.visible=false;
+  bubble.mesh.visible=false;bubble.t=0;
+  beams.visible=false;clearMarsMap();
+  bulb.on=false;bulb.sprite.visible=false;
+  againBtn.group.visible=false;hatchBtn.group.visible=false;
+  landBtn.group.visible=false;hyperBtn.group.visible=false;
+  setCloudDeck(null);
+  skyUniforms.alpha.value=0;
+  stars.material.opacity=1;deepSky.visible=true;
+  deepSky.children.forEach(c=>{c.material.opacity=.55;});
+}
+/* ------------------------------------------------------------------ *
+ *  START AT A LATER STAGE
+ *
+ *  Nothing is saved between visits, so getting back to Guldplaneten used
+ *  to mean the launch, the Moon and Mars all over again. A stage puts you
+ *  in the seat, in orbit over the world you have just finished with, with
+ *  exactly what you would have been carrying, and the destination board
+ *  up. The choice is made on the start page and takes effect at once;
+ *  START only opens the door, so leaving VR and coming back in never
+ *  throws away a trip that is under way.
+ * ------------------------------------------------------------------ */
+const STAGES={
+  start:{hint:"Hele rejsen: fra rampen på Jorden."},
+  moon:{at:"moon",name:"Efter Månen",
+    hint:"I kredsløb om Månen med fuld tank. Næste tur er Mars, hvor kortet ligger.",
+    say:"Tanken er fuld. Kortet til Guldplaneten ligger på Mars — vælg Mars."},
+  mars:{at:"mars",name:"Efter Mars",
+    hint:"I kredsløb om Mars med fuld tank og kortet. Guldplaneten er den næste.",
+    say:"Fuld tank, og kortet er installeret. Guldplaneten er åben — vælg den."},
+  gold:{at:"gold",name:"Efter Guldplaneten",
+    hint:"Kronet på Guldplaneten, med brændstof til turen hjem til Jorden.",
+    say:"Du er Konge af Guldplaneten, og tanken er fuld — vælg Jorden og flyv hjem."}
+};
+let stageKey="start", stageSay="";
+function showStage(key){
+  stageKey=key;
+  for(const k in stageBtns)stageBtns[k].setAttribute("aria-pressed",String(k===key));
+  stageHint.textContent=STAGES[key].hint;
+}
+function startStage(key){
+  const g=STAGES[key];
+  /* Everything that can be in the middle of happening, stopped: a stage
+   * can be picked after coming out of a flight as well as before one. */
+  overlay.state="off";overlay.after=null;overlay.onYes=null;overlay.onNo=null;
+  overlay.mesh.visible=false;overlay.hit.visible=false;overlay.ok.visible=false;
+  overlay.yes.visible=false;overlay.no.visible=false;
+  fadePending=null;
+  PARTY.on=false;PARTY.then=null;
+  HOP.on=false;SETTLE.on=false;St.climbing=false;St.seqing=false;
+  SURVEY.on=false;SURVEY.done=false;if(SURVEY.root)SURVEY.root.visible=false;
+  GAME.survey=false;GAME.moonSeen=false;
+  /* The stages belong to the story; the test mode has everything open
+   * already and only ever starts on the pad. */
+  if(g.at)setGameMode("explorer");else setGameMode(GAME.mode);
+  restartFlight();
+  stageSay="";
+  if(g.at){
+    const past=["moon","mars","gold"].indexOf(g.at);
+    GAME.moonTaken=true;GAME.fuelHeld=true;GAME.fuelDone=true;GAME.fuel=TANK;
+    if(past>=1){GAME.mapHeld=true;GAME.mapDone=true;}
+    if(past>=2){
+      GAME.goldSeen=true;GAME.crowned=true;GAME.homeFuel=true;goldCap.visible=true;
+    }
+    GAME.at=g.at;GAME.beenOut=true;
+    WALK.active=false;WALK.fly=false;WALK.jet=false;WALK.hx=0;WALK.hz=0;
+    cockpitVisible(true);enterMark.visible=false;tpMark.group.visible=false;
+    site.visible=false;
+    controls.forEach(c=>{c.armed=false;c.num.visible=false;});bigBtn.armed=false;
+    St.dest=g.at;
+    SHIP.pos.set(0,15200,0);SHIP.onGround=false;
+    enterOrbit();
+    setLimb(g.at);
+    aimPitch(-horizonPitch(g.at,SHIP.pos.y),1);
+    syncWorld();
+    stageSay=g.say;
+    log("START: "+g.name.toUpperCase());
+    showMsg(g.say,9);
+  }
+  refreshMenu();drawStatus();drawMap();
+  showStage(key);
+}
 /* ---------- UI ---------- */
 const ui=document.getElementById("ui"), hud=document.getElementById("hud");
 const msgEl=document.getElementById("msg"), touchbar=document.getElementById("touchbar");
@@ -6764,7 +6876,15 @@ const modeHint=document.getElementById("modeHint");
 const gameBtns={explorer:document.getElementById("gameExplorer"),
                 test:document.getElementById("gameTest")};
 const gameHint=document.getElementById("gameHint");
-for(const k in gameBtns)gameBtns[k].addEventListener("click",()=>setGameMode(k));
+const stageBtns={start:document.getElementById("stageStart"),moon:document.getElementById("stageMoon"),
+                 mars:document.getElementById("stageMars"),gold:document.getElementById("stageGold")};
+const stageHint=document.getElementById("stageHint");
+/* Changing the game from a later stage goes back to the pad: the mode
+ * empties the tank and the hold, and the ship has to follow. */
+for(const k in gameBtns)gameBtns[k].addEventListener("click",()=>{
+  setGameMode(k);if(stageKey!=="start")startStage("start");
+});
+for(const k in stageBtns)stageBtns[k].addEventListener("click",()=>startStage(k));
 let msgTimer=0;
 /* showMsg wrote to a DOM element, which does not exist inside a headset.
  * Every "Fusionskerne 1 af 3", every warning, every bit of guidance has
@@ -6959,7 +7079,12 @@ function setSkin(name){
   for(const k in skinBtns)skinBtns[k].setAttribute("aria-pressed",String(k===name));
 }
 function setMode(key){
+  const was=skipSequence();
   MODE=MODES[key]||MODES.auto;
+  /* Changed on the ground with a launch still ahead: the red button goes
+   * live, or the five switches come back. */
+  if(was!==skipSequence()&&
+     (St.seqing||St.phase==="preflight"||(St.phase==="eva"&&!St.dest)))newSequence();
   for(const k in modeBtns)modeBtns[k].setAttribute("aria-pressed",String(k===MODE.key));
   modeHint.textContent=MODE.hint;
   if(modePlate.material.map)modePlate.material.map.dispose();
@@ -7041,6 +7166,7 @@ btnVR.addEventListener("click",async()=>{
 btnFlat.addEventListener("click",()=>{
   Audio_.init();Audio_.resume();
   ui.hidden=true;hud.hidden=false;touchbar.hidden=false;
+  if(stageSay){showMsg(stageSay,9);stageSay="";}
 });
 const _rcq=new THREE.Quaternion(), _rcf=new THREE.Vector3(), _rcp=new THREE.Vector3();
 function recenter(final){
@@ -7070,7 +7196,12 @@ function recenter(final){
   rig.position.x=THREE.MathUtils.clamp(rig.position.x,seatX-1.2,seatX+1.2);
   rig.position.y=THREE.MathUtils.clamp(rig.position.y,-1.4,1.4);
   rig.position.z=THREE.MathUtils.clamp(rig.position.z,-1.2,1.2);
-  if(final)showMsg("Sædet er centreret — du kigger nu lige frem.",5);
+  if(final){
+    /* The first centring is on the way in, and it must not wipe what the
+     * stage had to say. */
+    showMsg(stageSay||"Sædet er centreret — du kigger nu lige frem.",stageSay?9:5);
+    stageSay="";
+  }
 }
 window.addEventListener("resize",()=>{
   camera.aspect=window.innerWidth/window.innerHeight;
@@ -7222,7 +7353,7 @@ function buildTouchbar(){
   /* The five switches and the red button are on the strip wherever the
    * sequence is running, not only on the pad. */
   if(St.phase==="preflight"||St.seqing){
-    controls.forEach(c=>{
+    if(!(bigBtn.armed&&St.step===0))controls.forEach(c=>{
       const b=mkBtn(CTRL_LABELS[c.index],c.armed?"lit":"",()=>pressControl(c));
       if(c.done)b.style.opacity=".45";
       tbMain.appendChild(b);
@@ -8039,7 +8170,7 @@ function enterShip(){
         ? "Guldplanetens kort er installeret. Du har brændstof nok — afsted."
         : "Guldplanetens kort er installeret. Nu mangler du brændstof — der ligger tre fusionskerner på Månen.",9);
     }else{
-      showMsg(St.dest?"Ombord igen.":"Ombord. Kør startsekvensen.");
+      showMsg(St.dest?"Ombord igen.":(bigBtn.armed?"Ombord. Tryk på den store røde knap.":"Ombord. Kør startsekvensen."));
     }
   });
 }
@@ -8726,20 +8857,7 @@ function updateFlight(dt){
       /* Out of the well and back to the chart. Everything that belongs to
        * the surface is packed away, the planet you just left stays under
        * you as its own limb, and the destination menu comes back up. */
-      St.phase="space";menu.visible=true;St.climbing=false;
-      terrainKey=null;clearChunks();
-      terrainRoot.visible=false;skirt.visible=false;setHomeScenery(false);
-      setFarRing(null,false);
-      alienRoot.visible=false;questRoot.visible=false;trail.visible=false;
-      bubble.mesh.visible=false;bubble.t=0;
-      beams.visible=false;clearMarsMap();
-      bulb.on=false;bulb.sprite.visible=false;
-      againBtn.group.visible=false;hatchBtn.group.visible=false;
-      landBtn.group.visible=false;hyperBtn.group.visible=false;
-      setCloudDeck(null);
-      skyUniforms.alpha.value=0;
-      stars.material.opacity=1;deepSky.visible=true;
-      deepSky.children.forEach(c=>{c.material.opacity=.55;});
+      enterOrbit();
       Audio_.ok();
       log("KREDSLØB IGEN");
       showMsg(GAME.mapDone
@@ -9005,7 +9123,7 @@ function startOutside(){
   setCloudDeck("earth");
   syncWorld();
 }
-setLimb("earth");setMode("auto");setGameMode("explorer");newSequence();drawStatus();drawMap();drawMsg();syncWorld();
+setLimb("earth");setMode("auto");setGameMode("explorer");showStage("start");newSequence();drawStatus();drawMap();drawMsg();syncWorld();
 startOutside();
 try{
   if(window.claude&&window.claude.hot)
