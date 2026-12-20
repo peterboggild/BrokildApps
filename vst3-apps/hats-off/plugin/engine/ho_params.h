@@ -86,6 +86,9 @@ struct Params
     float krschhat   = 3000.0f;
     float krschhvel  = 0.0f;
     float krschhtime = 1.0f;
+    // KRSCHH WIDTH (261220, Peter: "add KRSCHH wherever it makes sense"): how wide a band KRSCHH lifts, in octaves
+    // (the Gaussian's spread); 0.6 = as before. A recorded crash's resonances span 1.3-4.7 kHz, about two octaves
+    float krschhwide = 0.6f;
 };
 
 enum Kind { K_FLOAT = 0, K_CHOICE };
@@ -196,11 +199,13 @@ inline const PSpec* specs()
           "How much more KRSCHH a harder hit brings: up, a soft hit is a smooth wash and a hard one sings. 0: the same at every velocity." },
         { "krschhtime", "Krschh time", "KRSCHH TIME", "x", 0.25f, 4.0f, 1.0f, 1.0f, K_FLOAT, nullptr, &Params::krschhtime, "METAL",
           "How long the KRSCHH resonances ring against the rest of the cymbal: below 1 they flash and fall away, above 1 they sing on. 1: as DECAY sets it." },
+        { "krschhwide", "Krschh width", "KRSCHH WIDTH", "oct", 0.3f, 2.0f, 0.6f, 0.6f, K_FLOAT, nullptr, &Params::krschhwide, "METAL",
+          "How wide a band of resonances KRSCHH lifts: narrow, a few tones around KRSCHH AT sing; wide, a whole region of the cymbal does." },
     };
     return s;
 }
 
-constexpr int kNumParams = 42;
+constexpr int kNumParams = 43;
 
 enum { ENG_IDLE = 0, ENG_HYPER, ENG_RAZOR, ENG_NOVA, NUM_DRIVE_ENGINES };
 enum { KEYS_FIXED = 0, KEYS_GM, KEYS_CHROMATIC };

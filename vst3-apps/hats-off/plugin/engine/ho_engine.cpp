@@ -236,7 +236,7 @@ namespace
             const float c = clampf (p.krschhat, 500.0f, 12000.0f), g = clampf (p.krschh, 0.0f, 24.0f) * (1.0f - kv + kv * clampf (vel, 0.0f, 1.0f));
             for (int i = 0; i < N; ++i)
             {
-                const float L = std::log2 (pl.f[i] / c) / 0.6f;
+                const float L = std::log2 (pl.f[i] / c) / clampf (p.krschhwide, 0.3f, 2.0f);
                 pl.kw[i] = std::exp (-0.5f * L * L);
                 pl.amp[i] *= std::pow (10.0f, g * pl.kw[i] / 20.0f);
             }

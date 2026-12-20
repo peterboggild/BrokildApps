@@ -784,6 +784,6 @@ void HatsOffEditor::resized()
     //  the third row (261220): how the ring is shaped, the KRSCHH resonances, the two tone bells
     const int y3 = y2 + h2 + 12, h3 = kH - 16 - y3;
     layoutKnobs (sec ("RING",   kRing,   { 16,  y3, 360, h3 }), { "damp", "ringat", "washlo" });
-    layoutKnobs (sec ("KRSCHH", kKrschh, { 388, y3, 496, h3 }), { "krschh", "krschhat", "krschhvel", "krschhtime" });
+    layoutKnobs (sec ("KRSCHH", kKrschh, { 388, y3, 496, h3 }), { "krschh", "krschhat", "krschhvel", "krschhtime", "krschhwide" });
     layoutKnobs (sec ("TONE",   kEq,     { 896, y3, kW - 16 - 896, h3 }), { "mid", "midgain", "high", "highgain" });
 }
