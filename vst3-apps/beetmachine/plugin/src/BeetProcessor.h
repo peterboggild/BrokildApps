@@ -66,7 +66,7 @@ public:
     int  slotOut (int s) const                { return slots[(size_t) s].out.load(); }
     void setSlotOut (int s, int mode)         { slots[(size_t) s].out = juce::jlimit (0, 2, mode); }
     unsigned slotChokedBy (int s) const       { return slots[(size_t) s].chokedBy.load(); }
-    void setSlotChokedBy (int s, unsigned m)  { slots[(size_t) s].chokedBy = m & ~(1u << s) & 0xffu; }
+    void setSlotChokedBy (int s, unsigned m)  { slots[(size_t) s].chokedBy = m & ~(1u << s) & ((1u << beet::NUM_SLOTS) - 1u); }
     bool slotSolo (int s) const               { return slots[(size_t) s].solo.load(); }
     void setSlotSolo (int s, bool on)         { slots[(size_t) s].solo = on; }
     bool slotOutputConnected (int s) const;   // is the slot's own output pair enabled by the host?

@@ -689,6 +689,17 @@ int main (int argc, char** argv)
         CHECK (quietest > -35.0, "a preset is nearly silent (%.1f dB)", quietest);
     }
 
+    // ---- 14a. WASH (GODAW 857): 0 dB is the sound as it was, bit for bit; down, the tones stand clear of the noise --
+    {
+        Params p = presetParams (presetByName ("Ride Bell")); p.strike = 0.0f;
+        const auto a = one (p); Params q = p; q.wash = 0.0f; const auto b = one (q);
+        Params d = p; d.wash = -24.0f; const auto c = one (d); Params u = p; u.wash = 6.0f; const auto e = one (u);
+        const double f0 = flatness (a, 9600, 16384, 1500, 8000), f1 = flatness (c, 9600, 16384, 1500, 8000), f2 = flatness (e, 9600, 16384, 1500, 8000);
+        std::printf ("  WASH on the ride bell, spectral flatness 1.5-8 kHz: -24 dB %.4f, 0 dB %.4f, +6 dB %.4f\n", f1, f0, f2);
+        CHECK (a.size() == b.size() && std::memcmp (a.data(), b.data(), a.size() * sizeof (float)) == 0, "WASH 0 changes the sound");
+        CHECK (f1 < 0.5 * f0 && f2 > f0, "WASH does not move the noise against the tones (%.4f / %.4f / %.4f)", f1, f0, f2);
+    }
+
     // ---- 14b. ONE CYMBAL (261219): a re-hit takes over, so cymbals never stack; CHOKE off keeps a closed hat
     //  over a ringing open one ------------------------------------------------------------------------------
     {

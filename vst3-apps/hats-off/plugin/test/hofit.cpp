@@ -366,7 +366,7 @@ std::vector<Dim> gDims =
     { "decay", 30.f, 20000.f, true }, { "noise", 0.f, 1.f, false }, { "open", 0.f, 1.f, false },
     { "sizzle", 0.f, 1.f, false }, { "chick", 0.f, 1.f, false }, { "strike", 0.f, 1.f, false },
     { "stick", 0.f, 1.f, false }, { "cut", 20.f, 4000.f, true }, { "air", 0.f, 1.f, false },
-    { "attack", -1.f, 1.f, false }, { "sustain", -1.f, 1.f, false }, { "velo", 0.2f, 1.f, false }, { "damp", 0.f, 1.f, false }, { "ringat", 300.f, 12000.f, true }, { "washlo", 0.f, 4000.f, false }, { "mid", 150.f, 8000.f, true }, { "midgain", -18.f, 18.f, false }, { "high", 1500.f, 12000.f, true }, { "highgain", -18.f, 18.f, false }, { "krschh", 0.f, 24.f, false }, { "krschhat", 500.f, 12000.f, true }, { "krschhvel", 0.f, 1.f, false }, { "krschhtime", 0.25f, 4.f, true }, { "krschhwide", 0.3f, 2.f, true },
+    { "attack", -1.f, 1.f, false }, { "sustain", -1.f, 1.f, false }, { "velo", 0.2f, 1.f, false }, { "damp", 0.f, 1.f, false }, { "ringat", 300.f, 12000.f, true }, { "washlo", 0.f, 4000.f, false }, { "mid", 150.f, 8000.f, true }, { "midgain", -18.f, 18.f, false }, { "high", 1500.f, 12000.f, true }, { "highgain", -18.f, 18.f, false }, { "krschh", 0.f, 24.f, false }, { "krschhat", 500.f, 12000.f, true }, { "krschhvel", 0.f, 1.f, false }, { "krschhtime", 0.25f, 4.f, true }, { "krschhwide", 0.3f, 2.f, true }, { "wash", -36.f, 6.f, false },
 };
 int kD = 0, gHits = 0;
 bool gTopVel1 = false;

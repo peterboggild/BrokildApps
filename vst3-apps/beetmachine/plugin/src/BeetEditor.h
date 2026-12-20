@@ -14,7 +14,7 @@ namespace beetui
 {
     constexpr int W = 1640, H = 1228;      // 261218: 1400 -> 1440 (Snare Tactics); 261219: 1640; 261220: H 1044 -> 1228, Hats Off grew a third row
     constexpr int HEADER_H = 56;
-    constexpr int CARD_Y = 62, CARD_H = 250, CARD_W = 165, CARD_GAP = 8, CARDS_X = 132;
+    constexpr int CARD_Y = 62, CARD_H = 250, CARD_W = 165, CARD_GAP = 8, CARDS_X = 45;       // nine cards: 9 x 165 + 8 x 8 = 1549, centred in W
     constexpr int PANEL_Y = 316, PANEL_H = 908;
 }
 

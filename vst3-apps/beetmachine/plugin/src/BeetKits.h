@@ -13,7 +13,10 @@ namespace beet
 {
     //  appended only: a saved slot is its type's NUMBER, so a new drum goes last
     enum SlotType { EMPTY = 0, KICK, SNARE, HATS, TOM, NUM_TYPES };
-    constexpr int NUM_SLOTS = 8;
+    //  nine since 261220 (GODAW 859: there was room for one more). The factory kits fill the first eight and leave the
+    //  ninth empty unless they name it (zero-filled: EMPTY), and an empty slot costs nothing.
+    constexpr int NUM_SLOTS = 9;
+    constexpr int FIRST_SLOTS = 8;      // what projects and kits from before that hold; also the first slots' place in the host's list
 
     enum OutMode { OUT_MIX = 0, OUT_OWN, OUT_BOTH, NUM_OUT_MODES };
 

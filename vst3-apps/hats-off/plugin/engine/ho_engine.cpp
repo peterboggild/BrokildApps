@@ -610,7 +610,8 @@ void Engine::startVoice (int artic, int note, float vel, float strikeOverride)
         //  frequency, the same strike tilt, the same damping as the hat closes, the
         //  same bloom - and DENSITY brings them in.
         const float dens = clampf (P.density, 0.0f, 1.0f);
-        const float washRms = 0.64f * std::pow (dens, 1.5f);
+        //  WASH: its level against the modes (0 dB: untouched)
+        const float washRms = 0.64f * std::pow (dens, 1.5f) * (P.wash == 0.0f ? 1.0f : db2lin (clampf (P.wash, -36.0f, 6.0f)));
         if (washRms > 1.0e-4f)
         {
             const float tilt = clampf (1.3f - 1.6f * strike - 0.8f * bright - 0.9f * (1.0f - o), -0.6f, 1.4f);

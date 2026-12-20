@@ -24,7 +24,7 @@ namespace
 juce::AudioProcessorValueTreeState::ParameterLayout BeetProcessor::layout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout l;
-    for (int s = 0; s < beet::NUM_SLOTS; ++s)
+    auto strip = [&l] (int s)
     {
         const juce::String n = "Slot " + juce::String (s + 1) + " ";
         l.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { pid (s, "level"), 1 }, n + "Level",
@@ -38,11 +38,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout BeetProcessor::layout()
                            const int p = juce::roundToInt (v * 100.0f);
                            return p == 0 ? juce::String ("C") : (p < 0 ? "L" + juce::String (-p) : "R" + juce::String (p)); })));
         l.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { pid (s, "mute"), 1 }, n + "Mute", false));
-    }
+    };
+    for (int s = 0; s < beet::FIRST_SLOTS; ++s) strip (s);
     l.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "master", 1 }, "Master",
                juce::NormalisableRange<float> (-24.0f, 6.0f, 0.1f), 0.0f,
                juce::AudioParameterFloatAttributes().withLabel ("dB")));
     bwfx_juce::addMacroParameters (l);        // BWFX MACRO 1..5, the rack's whole host surface
+    //  the slots after the first eight go LAST, so the host's list keeps the places it had
+    for (int s = beet::FIRST_SLOTS; s < beet::NUM_SLOTS; ++s) strip (s);
     return l;
 }
 
@@ -67,7 +70,7 @@ BeetProcessor::BeetProcessor()
     }
     pMaster = apvts.getRawParameterValue ("master");
 
-    loadKit (0);          // a fresh instance is a whole kit, not eight empty bays
+    loadKit (0);          // a fresh instance is a whole kit, not empty bays
     startTimerHz (15);    // the rack's service() (IR builds) must run with the editor closed
 }
 
@@ -635,6 +638,16 @@ void BeetProcessor::setStateInformation (const void* data, int size)
         }
     }
     noteMapMode = juce::jlimit (0, 2, (int) tree.getProperty ("noteMap", MAP_C1));
+    //  a project or kit from before the ninth slot says nothing about it: an empty bay on its own row's note,
+    //  whatever this instance had there
+    for (int s = slotsTree.getNumChildren(); s < beet::NUM_SLOTS; ++s)
+    {
+        setSlotType (s, beet::EMPTY);
+        slots[(size_t) s].note = noteMapMode.load() == MAP_GM ? beet::GM_ROW[s] : beet::C1_ROW[s];
+        setSlotOut (s, beet::OUT_MIX);
+        setSlotChokedBy (s, 0);
+        setSlotSolo (s, false);
+    }
     ++layoutVersion;
 }
 

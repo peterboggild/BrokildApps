@@ -47,6 +47,8 @@ int main (int argc, char** argv)
     std::printf ("\nBEETMACHINE panel\n");
     ed->selectSlot (0);
     auto* k = drumPanel();
+    //  its KIND, not its address: the next panel may be made where this one was freed (it was, 261220)
+    const std::string kickKind = k != nullptr ? typeid (*k).name() : "";
     check (k != nullptr && k->isVisible(), "slot 1 selected: the Kickstart panel is shown");
     if (k) check (k->getBounds().getBottom() <= beetui::H && k->getY() >= beetui::PANEL_Y && k->getRight() <= beetui::W,
                   "and it sits inside its bay (" + k->getBounds().toString() + ")");
@@ -55,7 +57,7 @@ int main (int argc, char** argv)
 
     ed->selectSlot (4);
     auto* h = drumPanel();
-    check (h != nullptr && h != k, "slot 5 selected: a different drum panel (Hats Off) replaces it");
+    check (h != nullptr && kickKind != typeid (*h).name(), "slot 5 selected: a different drum panel (Hats Off) replaces it");
     if (h) check (h->getBounds().getBottom() <= beetui::H && h->getRight() <= beetui::W, "and it fits (" + h->getBounds().toString() + ")");
     shoot (*ed, dir.getChildFile ("beet-hats.png"));
     shoot (*ed, dir.getChildFile ("beet-hats-2x.png"), 2.0f);
@@ -70,7 +72,7 @@ int main (int argc, char** argv)
         for (auto* c : ed->contentComponent().getChildren())
             if (auto* sc = dynamic_cast<SlotCard*> (c)) cs.push_back (sc);
         auto shown = [] (juce::Component* c) { int n = 0; for (auto* k : c->getChildren()) n += k->isVisible() ? 1 : 0; return n; };
-        check (cs.size() == (size_t) beet::NUM_SLOTS, "eight slot cards");
+        check (cs.size() == (size_t) beet::NUM_SLOTS, "nine slot cards");
         if (cs.size() == (size_t) beet::NUM_SLOTS)
             check (shown (cs[7]) + 8 == shown (cs[6]), "the empty card hides its preset row, pad, knobs and M/S ("
                    + juce::String (shown (cs[7])) + " shown against " + juce::String (shown (cs[6])) + ")");
@@ -179,7 +181,11 @@ int main (int argc, char** argv)
         ed.reset (dynamic_cast<BeetEditor*> (p.createEditor()));
         ed->setSize (beetui::W, beetui::H);
     }                                                        panelFor (0, "state loaded with the window closed");
-    for (int s = 0; s < beet::NUM_SLOTS; ++s)                panelFor (s, "every slot in turn");
+    for (int s = 0; s < beet::NUM_SLOTS; ++s)                if (p.slotType (s) != beet::EMPTY) panelFor (s, "every slot in turn");
+    ed->selectSlot (8);
+    check (p.slotType (8) == beet::EMPTY && drumPanel() == nullptr, "slot 9, empty in this kit, shows no panel");
+    p.setSlotType (8, beet::SNARE);                           panelFor (8, "given a drum");
+    p.setSlotType (8, beet::EMPTY);
 
     //  ATom (261215.1): a tom kit, every tom slot's panel there, and each
     //  visited TWICE (the second visit is where a stale editor shows)

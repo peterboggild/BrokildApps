@@ -232,7 +232,7 @@ void SlotCard::resized()
     solo.setBounds (124, 164, 34, 22);
 
     for (int j = 0; j < beet::NUM_SLOTS; ++j)
-        choke[(size_t) j].setBounds (8 + j * 19, 210, 18, 16);
+        choke[(size_t) j].setBounds (6 + j * 17, 210, 16, 16);
     for (int m = 0; m < beet::NUM_OUT_MODES; ++m)
         out[(size_t) m].setBounds (8 + m * 50, 230, 48, 16);
 }
@@ -314,8 +314,8 @@ BeetEditor::BeetEditor (BeetProcessor& proc)
     kitNext.onClick = [this] { p.loadKit ((p.kitIndex() + 1) % beet::numKits()); };
 
     for (auto* b : { &mapC1, &mapGM }) { b->setClickingTogglesState (false); content.addAndMakeVisible (*b); }
-    mapC1.setTooltip ("Notes C1 upwards: slot 1 on C1, slot 2 on C#1 ... slot 8 on G1");
-    mapGM.setTooltip ("General MIDI drum notes: kicks 36/35, snares 38/40, closed hat 42, open hat 46, ride 51, crash 49");
+    mapC1.setTooltip ("Notes C1 upwards: slot 1 on C1, slot 2 on C#1 ... slot 9 on G#1");
+    mapGM.setTooltip ("General MIDI drum notes: kicks 36/35, snares 38/40, closed hat 42, open hat 46, ride 51, crash 49, second crash 57");
     mapC1.onClick = [this] { p.setNoteMap (BeetProcessor::MAP_C1); refreshHeader(); };
     mapGM.onClick = [this] { p.setNoteMap (BeetProcessor::MAP_GM); refreshHeader(); };
 

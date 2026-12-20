@@ -209,7 +209,7 @@ int main()
         const float masterBefore = b->apvts.getParameter ("master")->getValue();
         check (b->loadKitFile (f), "the kit file loads");
         bool same = true; juce::String diff;
-        for (int s = 0; s < 8; ++s)
+        for (int s = 0; s < beet::NUM_SLOTS; ++s)
         {
             if (a->slotType (s) != b->slotType (s)) { same = false; diff << "type" << s << " "; }
             if (a->slotOut (s) != b->slotOut (s)) { same = false; diff << "out" << s << " "; }
@@ -256,6 +256,7 @@ int main()
                 else        g.push_back ({ t + 0.5 * q, beet::C1_ROW[4], 1.0f });
                 g.push_back ({ t, beet::C1_ROW[6], 1.0f });                          // ride
                 if (b == 0) g.push_back ({ t, beet::C1_ROW[7], 1.0f });              // crash
+                if (b == 2) g.push_back ({ t, beet::C1_ROW[8], 1.0f });              // slot 9, in the kits that use it
             }
         double worst = 0.0, quietest = 1.0e9; juce::String worstKit, quietKit, table;
         for (int k = 0; k < beet::numKits(); ++k)
@@ -333,7 +334,7 @@ int main()
             const int slot = t == beet::KICK ? 0 : t == beet::SNARE ? 2 : t == beet::HATS ? 4 : 6;
             auto q = fresh (true);
             if (t == beet::TOM) q->setSlotType (slot, beet::TOM);   // no tom in the default kit
-            for (int s = 0; s < 8; ++s) q->setSlotOut (s, beet::OUT_OWN);
+            for (int s = 0; s < beet::NUM_SLOTS; ++s) q->setSlotOut (s, beet::OUT_OWN);
             q->setSlotPreset (slot, 1);
             neutral (*q, slot);                // level 0 dB, centre: the check is about TIME, not level
             auto out = render (*q, { { 0.0, beet::C1_ROW[slot], 0.85f } }, 0.5);
@@ -353,12 +354,13 @@ int main()
         for (int s = 0; s < beet::NUM_SLOTS; ++s)
         {
             auto p = fresh (true);
+            if (p->slotType (s) == beet::EMPTY) { p->setSlotType (s, beet::HATS); p->setSlotPreset (s, 3); }   // slot 9
             p->setNoteMap (map == 0 ? BeetProcessor::MAP_C1 : BeetProcessor::MAP_GM);
-            for (int i = 0; i < 8; ++i) p->setSlotOut (i, beet::OUT_OWN);
+            for (int i = 0; i < beet::NUM_SLOTS; ++i) p->setSlotOut (i, beet::OUT_OWN);
             auto out = render (*p, { { 0.01, row[s], 0.9f } }, 0.4);
             const double mine = energy (out, 2 + 2 * s, 0, out.getNumSamples());
             double others = energy (out, 0, 0, out.getNumSamples());
-            for (int i = 0; i < 8; ++i) if (i != s) others += energy (out, 2 + 2 * i, 0, out.getNumSamples());
+            for (int i = 0; i < beet::NUM_SLOTS; ++i) if (i != s) others += energy (out, 2 + 2 * i, 0, out.getNumSamples());
             if (! (mine > 1e-3 && others == 0.0)) { allRight = false; bad << "slot " << (s + 1) << " (note " << row[s] << ") "; }
         }
         check (allRight, juce::String (map == 0 ? "C1 row" : "GM row") + ": each note plays its slot, on that slot's own output only", bad);
@@ -376,7 +378,7 @@ int main()
         old->getStateInformation (mb);
         auto back = fresh (true);
         back->setStateInformation (mb.getData(), (int) mb.getSize());
-        for (int i = 0; i < 8; ++i) back->setSlotOut (i, beet::OUT_OWN);
+        for (int i = 0; i < beet::NUM_SLOTS; ++i) back->setSlotOut (i, beet::OUT_OWN);
         auto out = render (*back, { { 0.01, 60, 0.9f } }, 0.3);
         check (back->slotNote (0) == 60 && back->slotNote (7) == 67 && back->noteMap() == BeetProcessor::MAP_CUSTOM
                && energy (out, 2, 0, out.getNumSamples()) > 1e-3,
@@ -384,7 +386,7 @@ int main()
     }
     {
         auto p = fresh (true);
-        for (int i = 0; i < 8; ++i) p->setSlotOut (i, beet::OUT_OWN);
+        for (int i = 0; i < beet::NUM_SLOTS; ++i) p->setSlotOut (i, beet::OUT_OWN);
         p->setSlotNote (2, beet::C1_ROW[0]);                                   // slot 3 now shares slot 1's note
         auto out = render (*p, { { 0.01, beet::C1_ROW[0], 0.9f } }, 0.3);
         check (energy (out, 2, 0, out.getNumSamples()) > 1e-3 && energy (out, 6, 0, out.getNumSamples()) > 1e-3,
@@ -394,7 +396,7 @@ int main()
     {
         //  OWN with the host having left the pair switched off falls back to the mix
         auto p = fresh (false);
-        for (int i = 0; i < 8; ++i) p->setSlotOut (i, beet::OUT_OWN);
+        for (int i = 0; i < beet::NUM_SLOTS; ++i) p->setSlotOut (i, beet::OUT_OWN);
         auto out = render (*p, { { 0.01, beet::C1_ROW[0], 0.9f } }, 0.3);
         check (energy (out, 0, 0, out.getNumSamples()) > 1e-3, "OWN with the output pair off in the host falls back to the mix (never silent)");
     }
@@ -406,7 +408,7 @@ int main()
         auto a = fresh (true);
         auto mixOut = render (*a, groove, 2.2);
         auto b = fresh (true);
-        for (int i = 0; i < 8; ++i) b->setSlotOut (i, beet::OUT_OWN);
+        for (int i = 0; i < beet::NUM_SLOTS; ++i) b->setSlotOut (i, beet::OUT_OWN);
         auto ownOut = render (*b, groove, 2.2);
         //  the mix carries the kit's output trim (after the rack); the own
         //  outputs do not - they go to their own tracks at their own levels
@@ -416,7 +418,7 @@ int main()
             for (int c = 0; c < 2; ++c)
             {
                 double sum = 0;
-                for (int s = 0; s < 8; ++s) sum += ownOut.getSample (2 + 2 * s + c, i);
+                for (int s = 0; s < beet::NUM_SLOTS; ++s) sum += ownOut.getSample (2 + 2 * s + c, i);
                 sum *= trim;
                 worst = juce::jmax (worst, std::abs (sum - (double) mixOut.getSample (c, i)));
                 peak = juce::jmax (peak, std::abs ((double) mixOut.getSample (c, i)));
@@ -426,7 +428,7 @@ int main()
     }
     {
         auto p = fresh (true);
-        for (int i = 0; i < 8; ++i) p->setSlotOut (i, beet::OUT_BOTH);
+        for (int i = 0; i < beet::NUM_SLOTS; ++i) p->setSlotOut (i, beet::OUT_BOTH);
         auto out = render (*p, { { 0.01, beet::C1_ROW[0], 0.9f } }, 0.3);
         check (energy (out, 0, 0, out.getNumSamples()) > 1e-3 && energy (out, 2, 0, out.getNumSamples()) > 1e-3, "BOTH sends to the mix and the slot's pair");
     }
@@ -446,12 +448,12 @@ int main()
         //  open hat (slot 6), then the closed hat (slot 5) at 0.3 s
         const double tc = 0.3;
         auto a = fresh (true);
-        for (int i = 0; i < 8; ++i) a->setSlotOut (i, beet::OUT_OWN);
+        for (int i = 0; i < beet::NUM_SLOTS; ++i) a->setSlotOut (i, beet::OUT_OWN);
         a->setSlotChokedBy (5, 1u << 4);
         presetByName (*a, 5, "Crash 16");
         auto with = render (*a, { { 0.0, beet::C1_ROW[5], 0.9f }, { tc, beet::C1_ROW[4], 0.9f } }, 0.8);
         auto b = fresh (true);
-        for (int i = 0; i < 8; ++i) b->setSlotOut (i, beet::OUT_OWN);
+        for (int i = 0; i < beet::NUM_SLOTS; ++i) b->setSlotOut (i, beet::OUT_OWN);
         b->setSlotChokedBy (5, 1u << 4);
         presetByName (*b, 5, "Crash 16");
         auto without = render (*b, { { 0.0, beet::C1_ROW[5], 0.9f } }, 0.8);
@@ -473,7 +475,7 @@ int main()
                "largest step " + juce::String (stepChoke, 5) + " vs " + juce::String (stepSelf, 5));
 
         auto c = fresh (true);
-        for (int i = 0; i < 8; ++i) c->setSlotOut (i, beet::OUT_OWN);
+        for (int i = 0; i < beet::NUM_SLOTS; ++i) c->setSlotOut (i, beet::OUT_OWN);
         c->setSlotChokedBy (5, 1u << 4);
         presetByName (*c, 5, "Crash 16");
         auto again = render (*c, { { 0.0, beet::C1_ROW[5], 0.9f }, { tc, beet::C1_ROW[4], 0.9f }, { 0.5, beet::C1_ROW[5], 0.9f } }, 0.8);
@@ -481,7 +483,7 @@ int main()
         check (energy (again, 12, a2, a2 + 4800) > 1e-3, "a choked slot plays again on its next hit");
 
         auto d = fresh (true);
-        for (int i = 0; i < 8; ++i) d->setSlotOut (i, beet::OUT_OWN);
+        for (int i = 0; i < beet::NUM_SLOTS; ++i) d->setSlotOut (i, beet::OUT_OWN);
         d->setSlotChokedBy (5, 0);                  // the kit sets it; this check needs it OFF
         presetByName (*d, 5, "Crash 16");
         auto noChoke = render (*d, { { 0.0, beet::C1_ROW[5], 0.9f }, { tc, beet::C1_ROW[4], 0.9f } }, 0.8);
@@ -493,19 +495,19 @@ int main()
     {
         std::vector<Note> busy;
         for (int b = 0; b < 32; ++b)
-            for (int s = 0; s < 8; ++s) busy.push_back ({ b * 0.125 + s * 0.011, beet::C1_ROW[s], 0.8f });
+            for (int s = 0; s < beet::NUM_SLOTS; ++s) busy.push_back ({ b * 0.125 + s * 0.011, beet::C1_ROW[s], 0.8f });
         auto full = fresh (false);
         auto t0 = juce::Time::getMillisecondCounterHiRes();
         auto o1 = render (*full, busy, 4.0);
         const double msFull = juce::Time::getMillisecondCounterHiRes() - t0;
 
         auto empty = fresh (false);
-        for (int s = 0; s < 8; ++s) empty->setSlotType (s, beet::EMPTY);
+        for (int s = 0; s < beet::NUM_SLOTS; ++s) empty->setSlotType (s, beet::EMPTY);
         t0 = juce::Time::getMillisecondCounterHiRes();
         auto o2 = render (*empty, busy, 4.0);
         const double msEmpty = juce::Time::getMillisecondCounterHiRes() - t0;
-        std::printf ("  full kit, a hit every 16th on all 8 slots: %.1f ms for 4 s = %.1f %% of one core\n", msFull, msFull / 40.0);
-        std::printf ("  eight empty slots, same MIDI:              %.2f ms for 4 s = %.3f %% of one core\n", msEmpty, msEmpty / 40.0);
+        std::printf ("  full kit, a hit every 16th on every slot: %.1f ms for 4 s = %.1f %% of one core\n", msFull, msFull / 40.0);
+        std::printf ("  empty slots, same MIDI:                    %.2f ms for 4 s = %.3f %% of one core\n", msEmpty, msEmpty / 40.0);
         check (energy (o2, 0, 0, o2.getNumSamples()) == 0.0, "empty slots are silent");
         check (msEmpty < msFull * 0.02, "empty slots cost next to nothing (under 2 % of a full kit)");
         auto quiet = fresh (false);
@@ -534,7 +536,7 @@ int main()
         b->setStateInformation (mb.getData(), (int) mb.getSize());
 
         bool same = true; juce::String diff;
-        for (int s = 0; s < 8; ++s)
+        for (int s = 0; s < beet::NUM_SLOTS; ++s)
         {
             if (a->slotType (s) != b->slotType (s)) { same = false; diff << "type" << s << " "; }
             if (a->slotNote (s) != b->slotNote (s)) { same = false; diff << "note" << s << " "; }
@@ -553,6 +555,46 @@ int main()
         check (same, "save and reload restores every slot, including each drum's own settings", diff);
         check (std::abs (a->apvts.getParameter ("s2_level")->getValue() - b->apvts.getParameter ("s2_level")->getValue()) < 1e-6f,
                "and the slot strip parameters");
+    }
+
+    //  --- the ninth slot (GODAW 859) -----------------------------------------
+    std::printf ("\nslot 9\n");
+    {
+        //  a project as it was saved with eight slots: no ninth SLOT, no s9_ parameters
+        auto eight = [] (BeetProcessor& p)
+        {
+            juce::MemoryBlock mb; p.getStateInformation (mb);
+            auto xml = juce::AudioProcessor::getXmlFromBinary (mb.getData(), (int) mb.getSize());
+            auto* sl = xml->getChildByName ("SLOTS");
+            while (sl->getNumChildElements() > 8) sl->removeChildElement (sl->getChildElement (8), true);
+            for (int i = xml->getNumChildElements(); --i >= 0;)
+                if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("s9_")) xml->removeChildElement (xml->getChildElement (i), true);
+            juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary (*xml, old); return old;
+        };
+        for (int map : { (int) BeetProcessor::MAP_C1, (int) BeetProcessor::MAP_GM })
+        {
+            auto a = fresh (false); a->loadKit (3); a->setNoteMap (map); const auto old = eight (*a);
+            auto b = fresh (false);
+            b->setSlotType (8, beet::TOM); b->setSlotNote (8, 99); b->setSlotSolo (8, true); b->setSlotChokedBy (8, 1u);
+            b->setStateInformation (old.getData(), (int) old.getSize());
+            bool first = true; for (int s = 0; s < 8; ++s) first = first && a->slotType (s) == b->slotType (s) && a->slotNote (s) == b->slotNote (s);
+            check (first && b->slotType (8) == beet::EMPTY && ! b->slotSolo (8) && b->slotChokedBy (8) == 0
+                   && b->slotNote (8) == (map == BeetProcessor::MAP_GM ? beet::GM_ROW[8] : beet::C1_ROW[8]) && b->noteMap() == map,
+                   juce::String ("an eight-slot project (") + (map == BeetProcessor::MAP_GM ? "GM" : "C1") + ") opens as it was, with slot 9 an empty bay on its own note");
+        }
+        auto p = fresh (true);
+        const auto& prm = p->getParameters();
+        auto idAt = [&] (int i) { auto* r = dynamic_cast<juce::RangedAudioParameter*> (prm[i]); return r != nullptr ? r->getParameterID() : juce::String(); };
+        check (idAt (0) == "s1_level" && idAt (23) == "s8_mute" && idAt (24) == "master" && idAt (prm.size() - 3) == "s9_level" && idAt (prm.size() - 1) == "s9_mute",
+               "slot 9's controls are last in the host's list; the others keep their places");
+        p->setSlotType (8, beet::HATS); p->setSlotPreset (8, 3);
+        p->setSlotChokedBy (8, 1u); p->setSlotChokedBy (0, 1u << 8);
+        check (p->slotChokedBy (8) == 1u && p->slotChokedBy (0) == (1u << 8), "slot 9 can be choked and can choke");
+        for (int i = 0; i < beet::NUM_SLOTS; ++i) p->setSlotOut (i, beet::OUT_OWN);
+        auto o = render (*p, { { 0.01, beet::C1_ROW[8], 0.9f } }, 0.4);
+        check (energy (o, 18, 0, o.getNumSamples()) > 0.0 && energy (o, 0, 0, o.getNumSamples()) == 0.0, "its note G#1 plays it, on its own output pair");
+        auto k = fresh (false); k->setSlotType (8, beet::TOM); k->loadKit (0);
+        check (k->slotType (8) == beet::EMPTY, "a kit that does not use slot 9 leaves it empty");
     }
 
     //  --- BWFX on the main mix ----------------------------------------------

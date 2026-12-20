@@ -364,7 +364,7 @@ HatsOffEditor::HatsOffEditor (HatsOffProcessor& p)
     auto colourFor = [] (const char* section, const char* id)
     {
         const juce::String s (section), i (id);
-        if (i == "damp" || i == "ringat" || i == "washlo") return kRing;
+        if (i == "damp" || i == "ringat" || i == "washlo" || i == "wash") return kRing;
         if (i.startsWith ("krschh")) return kKrschh;
         if (s == "METAL") return kMetal;
         if (s == "HAT")   return kHat;
@@ -783,7 +783,7 @@ void HatsOffEditor::resized()
 
     //  the third row (261220): how the ring is shaped, the KRSCHH resonances, the two tone bells
     const int y3 = y2 + h2 + 12, h3 = kH - 16 - y3;
-    layoutKnobs (sec ("RING",   kRing,   { 16,  y3, 360, h3 }), { "damp", "ringat", "washlo" });
-    layoutKnobs (sec ("KRSCHH", kKrschh, { 388, y3, 496, h3 }), { "krschh", "krschhat", "krschhvel", "krschhtime", "krschhwide" });
+    layoutKnobs (sec ("RING",   kRing,   { 16,  y3, 400, h3 }), { "damp", "ringat", "washlo", "wash" });
+    layoutKnobs (sec ("KRSCHH", kKrschh, { 428, y3, 456, h3 }), { "krschh", "krschhat", "krschhvel", "krschhtime", "krschhwide" });
     layoutKnobs (sec ("TONE",   kEq,     { 896, y3, kW - 16 - 896, h3 }), { "mid", "midgain", "high", "highgain" });
 }
