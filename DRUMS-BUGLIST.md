@@ -449,7 +449,7 @@ kicks (10 hits).wav` (24-bit mono 44.1 kHz, 8 s: eight hits 1 s apart, -31 to -6
   renders 0 differ; ATom 162, 6 differ = TAMA SCB, whose 261217.4 refit postdates the identity copy (the 26 others
   identical). Published with manuals (polyphony and CPU lines), pages, release assets, the collection re-cut.
 
-## 14. Hats Off: match recorded cymbals (Peter, 2026-12-19) - PAUSED MID-FIT (Peter needs the PC, 2026-12-19 evening)
+## 14. Hats Off: match recorded cymbals (Peter, 2026-12-19) - FITTING (rounds 2-4 run overnight 2026-12-19/20)
 - Peter: "could we also do cymbals? (hat, ride, china, crash) - what recordings would you need" (GODAW entry 755);
   "fit the different cymbals and hats with the same engine / parameters" (770); presets per cymbal, not a cymbal set
   inside one Hats Off (778); new knobs only when a request or problem needs one (776).
@@ -494,26 +494,37 @@ Hats Off (round N).mp3") are in the same folder.
   `vst3-apps/atom/plugin/tools/wav2mp3.js <indir> <outdir>`, file names must start "ATom-"), `ringtime.js <ab.wav> 8 4`
   (time to fall 30 dB per third-octave, recorded | synth), `grain.js` / `grainfast.js` (flicker per band),
   batch1-3.sh (the rounds as run).
+- RING term (2026-12-19 night, commit dd5f46b, built in `b/_build/HatsOff/bench3`): seconds for each of 9 bands
+  (250 Hz-10 kHz) to fall 30 dB from its peak, loud half of the hits, 10 |log10(synth/recorded)| averaged; weight
+  HOFIT_W_RING (2; the ring round used 3). The spectrogram's late windows are few and long, so before it a cymbal
+  ringing twice too long or half as long cost almost nothing.
+- `fit/status.js` (the list, also `Cymbal fit/STATUS.md`; scores there leave the ring term out so rounds compare),
+  `fit/make-listen.sh` (the listening mp3 of every finished fit), batch4.sh (round 2 of the nine), batch5.sh (the
+  ring round), batch6.sh (the rides).
 
-### Where each sound stands
-- Crash 1 (best so far: r2-crash1, file "round 4"): grain matched; still too much 0.6-1.6 kHz early and its 250-1000 Hz
-  rings twice as long as the recording (1.8-2.2 s vs 1.0-1.4 s); the recording rings longest at 1.3-3 kHz, has a loud
-  but short 400-500 Hz body. Scoring showed the fitter avoided the ring hump because shortening the lows lost that body:
-  round 3 was to start from RING AT 2 kHz, DAMP 0.45, MID 450 Hz +6 dB (batch3.sh) - stopped before it finished.
-- China (r2-china, file "round 2"): ring times close (synth ~20 % long, most at the top); tone below 1 kHz fine; still
-  grainy (fast flicker ~0.8 dB over the recording at 2-5 kHz, TRASH 0.86) and a little too much below 1 kHz.
-- China 2 (r2-china2): rings 1.6-3x too long; round 1 was very grainy (TRASH at max). Not sent.
-- Crash 2, Crash 3, Splash, Ride bow, Ride bell, Hat closed, Hat half-open: round 1 only (old fitter, before RING AT /
-  WASH FROM / MID / the checks); Hat open's round 1 was spoiled by the onset bug (fixed); Hat pedal's recorded levels
-  are uneven (the library's round robin). Round-1 files for Crash 2/3 and the chinas are in the folder.
+### Where each sound stands (2026-12-20 01:45; ring = time to fall 30 dB, recorded vs synth; grain = fast flicker)
+Listening round N = fit round rN, except Crash 1 (its rounds 3-4 were trial fits): r3 = round 5, r4 = round 6.
+- Crash 1: best round 5 (r3). Rings ~1.9 s everywhere vs the recording's 1.1-1.4 s below 1 kHz, 2.2 s at 2 kHz; the
+  ring round (round 6, RING AT held to 1-4 kHz) did not get the shape; grain ~1 dB over at 800-1300 Hz.
+- Crash 2: best round 3 (ring round): rings close (2.0-2.6 vs 1.6-3.0 s); grain ~1 dB over at 800-1300 Hz.
+- Crash 3: best round 3: still long below 1 kHz (2.3-3.1 vs 1.4-2.1 s); grain +0.6 dB at 800-1300 Hz.
+- Splash: best round 3: rings close below 1 kHz, 1-2 kHz 0.5 s short, top long; grain +0.4-0.7 dB at 0.8-2 kHz.
+- China: best round 2 on score; round 3/4 ring right (0.5-0.6 s) with grain at or under the recording.
+- China 2: round 2 best on score, round 4 rings right (0.8-0.9 s) - listen to both.
+- Ride bow, Ride bell: rang far too short in the middle (bow 1.8-3.3 vs 5 s) because the fitter ducked the whole tail
+  with SUSTAIN -0.9 and put RING AT low; batch6 (r4) refits both with RING AT off and SUSTAIN >= 0.
+- Hats (round 2): closed and pedal ring right (pedal 0.07 s long), grain close; half-open and open ring right but are
+  0.4-1 dB grainier above 1.3 kHz. Hat pedal's recorded levels are uneven (the library's round robin).
+- Common faults left: the crashes' extra grain at 800-1300 Hz (few modes there beating; WASH FROM low did not cure
+  it), and Crash 1/3 ringing too long below 1 kHz. A SMOOTH knob (TRASH leaving the wash unshaken) was tried and made no
+  measurable difference on China 2; not added (patch kept as `b/_build/HatsOff/fit/smooth-knob.patch`).
 
 ### Next, in order
-1. Round 3 for Crash 1, China, China 2 (`bash b/_build/HatsOff/fit/batch3.sh`, but drop its first `until ... BATCH
-   DONE` wait), each ~10-15 min at full CPU. Check with ringtime.js and grainfast.js before sending.
-2. If the chinas stay grainy at any TRASH that still sounds like a china: a smoother TRASH (e.g. the modulation through
-   a low-pass, or noise-driven instead of the three lowest modes), as a new appended parameter so old chinas are kept.
-3. The other nine sounds with the new fitter (round 2), then the IMPACT round for every sound (first 40 ms weighted
-   up, checked per velocity; existing STICK, STRIKE, CHICK, ATTACK, VELO; GODAW 774).
+1. Listen (Peter) and pick per sound; the rides' batch6 result.
+2. The crashes' 800-1300 Hz grain and Crash 1/3's low ring: look at the engine (mode density there, the ring law
+   below 1 kHz) before more fitting.
+3. The IMPACT round for every sound (first 40 ms weighted up, checked per velocity; existing STICK, STRIKE, CHICK,
+   ATTACK, VELO; GODAW 774).
 4. The hat as one preset (closed, pedal, open, half-open, choke; fit the "open, pedal closes" file), the ride bow +
    bell as one, crashes, splash, chinas: presets in a FREDEDRUMS bank (778); into Beetmachine's FREDEDRUMS kit.
 5. Plug-in: panel check (hoshot), host test, manual (new knobs), presets level, then publish Hats Off with Beetmachine.
