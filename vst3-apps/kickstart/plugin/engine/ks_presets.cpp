@@ -104,6 +104,14 @@ namespace
                {"burstlen",47.27f},{"burstbright",0.3824f},{"diffuse",0.5035f},{"punch",0.3258f},{"drive",0.0f},
                {"grit",0.0f},{"colour",1.0f})
 
+    KS_VALUES (vFredeKick2, {"level",-3.1f},{"pitch",47.87f},{"sweep",8.799f},{"bend",36.2f},{"decay",122.1f},
+               {"curve",0.4533f},{"wave",0.015f},{"skin",0.314f},{"click",0.2005f},{"tone",0.5566f},{"room",0.1897f},
+               {"roomcut",0},{"attack",-0.7894f},{"sustain",0.2196f},{"comp",0},{"speed",0.2511f},{"velo",0.9936f},
+               {"snare",0.03472f},{"sntune",355.8f},{"sndecay",516.9f},{"snmix",0.2684f},{"ring",0.8064f},
+               {"ringat",-14.7f},{"second",0.906f},{"interval",0.5863f},{"seclen",0.5883f},{"shell",0.4139f},
+               {"shelllen",515.6f},{"snap",0.1056f},{"burst",0.08208f},{"burstat",2.7f},{"burstlen",49.89f},
+               {"burstbright",0.5091f},{"diffuse",0.6565f},{"punch",0.3314f},{"drive",0},{"grit",0},{"colour",1})
+
 KS_VALUES (vInit, {"level",-2.8f})
 
 #undef KS_VALUES
@@ -146,6 +154,7 @@ KS_VALUES (vInit, {"level",-2.8f})
         { "Clean Sub",       "MODERN",   "Almost no click, a long held sub, harmonics so it reads on a phone.", vSub, KS_N (vSub) },
 
         { "Metal Kick",      "FREDEDRUMS", "A metal kick fitted to recordings: the beater, the shell ringing on, and the snare beside it.", vFredeKick, KS_N (vFredeKick) },
+        { "Metal Kick v2",   "FREDEDRUMS", "The second recording of the band's metal kick, fitted the same way: tuned a little lower.", vFredeKick2, KS_N (vFredeKick2) },
     };
 }
 

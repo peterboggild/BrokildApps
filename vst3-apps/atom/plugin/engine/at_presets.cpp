@@ -88,6 +88,24 @@ namespace
                {"body",0.683f},{"tension",3.12f},{"overtone",0.307f},{"highs",0.112f},
                {"contact",1.77f},{"split",13.8f},{"ottune",63.6f},{"otbend",0.154f})
 
+    AT_VALUES (vFredeTom1, {"level",-0.3f},{"tom",0},{"tune",139.3f},{"drop",0.2064f},{"bend",47.98f},{"decay",1956},
+               {"ring",0.5311f},{"reso",-1.358f},{"bloom",0.1961f},{"shell",0.4578f},{"strike",0.01372f},
+               {"stick",0.6013f},{"velo",1},{"attack",0.05804f},{"sustain",0.2018f},{"room",0.2198f},{"comp",0.6439f},
+               {"speed",0.2134f},{"body",0.5478f},{"tension",3.2f},{"overtone",0.4067f},{"highs",0.1116f},
+               {"contact",1.664f},{"split",20.85f},{"ottune",52.06f},{"otbend",0.1185f})
+
+    AT_VALUES (vFredeTom2, {"level",-1.9f},{"tom",1},{"tune",121},{"drop",0.4124f},{"bend",93.39f},{"decay",2744},
+               {"ring",0.6976f},{"reso",-2.321f},{"bloom",0.5526f},{"shell",0.4567f},{"strike",0.1452f},
+               {"stick",0.475f},{"velo",1},{"attack",-0.4463f},{"sustain",0.301f},{"room",0.1518f},{"comp",0.7438f},
+               {"speed",0.0063f},{"body",0.7644f},{"tension",2.623f},{"overtone",0.1721f},{"highs",0.1015f},
+               {"contact",2.506f},{"split",13.27f},{"ottune",63.84f},{"otbend",0.1501f})
+
+    AT_VALUES (vFredeTom3, {"level",-0.1f},{"tom",4},{"tune",126.3f},{"drop",0.002303f},{"bend",162.5f},{"decay",2186},
+               {"ring",0.7949f},{"reso",4.941f},{"bloom",0.06915f},{"shell",0.299f},{"strike",0.1985f},
+               {"stick",0.3418f},{"velo",0.9885f},{"attack",-0.7402f},{"sustain",-0.6463f},{"room",0.4048f},
+               {"comp",0.4457f},{"speed",0.3927f},{"body",0.6842f},{"tension",6.606f},{"overtone",0.3326f},
+               {"highs",0.1698f},{"contact",1.719f},{"split",12.12f},{"ottune",63.65f},{"otbend",0.3663f})
+
     AT_VALUES (vInit,    {"level",0.4f})
 
 #undef AT_VALUES
@@ -127,6 +145,9 @@ namespace
         { "Lo-Fi Toms",        "MODERN",     "Dusty and dark; play them soft.", vLofi, AT_N (vLofi) },
 
         { "TAMA SCB",          "FREDEDRUMS", "TAMA Starclassic Bubinga, fitted to recordings: hard hits bend up and glide back.", vTamaScb, AT_N (vTamaScb) },
+        { "Metal Tom 1 v2",     "FREDEDRUMS", "The band's TAMA tom 1, second recording, fitted on its own (TOM 1): FREDEDRUMS v2.", vFredeTom1, AT_N (vFredeTom1) },
+        { "Metal Tom 2 v2",     "FREDEDRUMS", "The band's TAMA tom 2, second recording, fitted on its own (TOM 2): FREDEDRUMS v2.", vFredeTom2, AT_N (vFredeTom2) },
+        { "Metal Tom 3 v2",     "FREDEDRUMS", "The band's TAMA tom 3, second recording, fitted on its own (TOM 5): FREDEDRUMS v2.", vFredeTom3, AT_N (vFredeTom3) },
     };
 }
 

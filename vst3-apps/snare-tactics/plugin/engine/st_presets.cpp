@@ -160,6 +160,14 @@ namespace
                {"whold",39.06f},{"stretch",0.05384f},{"settle",0.9669f},{"settleat",-56.11f},{"thump",0.02625f},
                {"thtune",0.4041f},{"thdecay",129.8f},{"smack",0.6818f},{"smacklen",119.6f})
 
+    ST_VALUES (vFredeSnare2, {"level",3.3f},{"tune",191.3f},{"drop",0},{"bend",24.78f},{"decay",241.7f},{"skin",1},
+               {"ring",0.2305f},{"body",1},{"wires",0.1131f},{"sizzle",482.3f},{"tension",1},{"air",0.7334f},
+               {"strike",0.008978f},{"stick",0.895f},{"velo",0.899f},{"attack",-0.7341f},{"sustain",0.06532f},
+               {"room",0.2274f},{"comp",0.1727f},{"speed",0.1862f},{"reso",3.063f},{"bloom",0},{"overtone",0.4497f},
+               {"ottune",-11.4f},{"contact",0.9165f},{"wlag",18.5f},{"reach",0.6866f},{"side",0.0075f},
+               {"otring",0.7408f},{"whold",9.885f},{"stretch",0.06739f},{"settle",0.5364f},{"settleat",-46.43f},
+               {"thump",0.084f},{"thtune",0.4074f},{"thdecay",88.75f},{"smack",0.7311f},{"smacklen",77.08f})
+
 #undef ST_VALUES
 
     const Preset kPresets[] =
@@ -218,6 +226,7 @@ namespace
         { "Lo-Fi Ghost",       "MODERN",     "Dusty and dark; play it soft.", vLofi, ST_N (vLofi) },
 
         { "Metal Snare",       "FREDEDRUMS", "A metal snare fitted to recordings: the smack of the stick, wires that wake late on ghost notes, and a ring that outlasts them.", vFredeSnare, ST_N (vFredeSnare) },
+        { "Metal Snare v2",    "FREDEDRUMS", "The second recording of the band's metal snare, fitted the same way.", vFredeSnare2, ST_N (vFredeSnare2) },
     };
 }
 

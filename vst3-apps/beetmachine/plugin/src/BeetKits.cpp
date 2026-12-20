@@ -365,6 +365,20 @@ namespace beet
             { HATS,  "Loose Hat",        -7.0f, -0.25f, S5 },
             { TOM,   "TAMA SCB",         -1.5f,  0.40f, 0,  "tom=4 tune=124.4 spread=3.5 decay=2151 ring=0.807 reso=5.23 bloom=0.0754 shell=0.315 strike=0.198 stick=0.349 attack=-0.783 sustain=-0.616 room=0.409 comp=0.473 speed=0.380 body=0.683 tension=6.21 overtone=0.307 highs=0.184 contact=1.77 split=12.0 ottune=67.3 otbend=0.343 level=-1.2" },
             { HATS,  "Crash 16",         -7.0f, -0.35f, 0 } } },
+
+        //  --- 261220: FREDEDRUMS V2 (GODAW 817-818), the drummer's second recordings of the same kit, a little
+        //  retuned: each drum fitted again from its v1 fit and kept as its own preset (Metal Kick v2, Metal Snare v2,
+        //  Metal Tom 1-3 v2, which carry their TOM switch); FREDEDRUMS stays as it was. The cymbals stand in as in
+        //  FREDEDRUMS until the cymbal fits (DRUMS-BUGLIST 14) are settled.
+        { "FREDEDRUMS V2",
+          { { KICK,  "Metal Kick v2",     0.0f,  0.00f, 0 },
+            { TOM,   "Metal Tom 1 v2",   -2.0f, -0.30f, 0 },
+            { SNARE, "Metal Snare v2",   -1.0f,  0.00f, 0 },
+            { TOM,   "Metal Tom 2 v2",   -2.0f,  0.05f, 0 },
+            { HATS,  "Studio Hi-Hat 14", -6.0f, -0.25f, 0 },
+            { HATS,  "Loose Hat",        -7.0f, -0.25f, S5 },
+            { TOM,   "Metal Tom 3 v2",   -1.5f,  0.40f, 0 },
+            { HATS,  "Crash 16",         -7.0f, -0.35f, 0 } } },
     };
 
     int numKits() { return (int) (sizeof (KITS) / sizeof (KITS[0])); }
@@ -404,6 +418,7 @@ namespace beet
         -3.8f,  // 808 TOMS      +2.8
         -2.9f,  // SIMMONS       +1.9
         -4.5f,  // FREDEDRUMS    +4.9 (261219: Metal Snare round 9 + Metal Kick round 20)
+        -6.6f,  // FREDEDRUMS V2 +5.6 (261220: Metal Kick, Snare, Tom 1-3 v2)
     };
     static_assert (sizeof (TRIM_DB) / sizeof (TRIM_DB[0]) == sizeof (KITS) / sizeof (KITS[0]),
                    "one trim per kit, in KITS order");

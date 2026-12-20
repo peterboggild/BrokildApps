@@ -118,7 +118,7 @@ int main()
             if ((p->slotChokedBy (5) & (1u << 4)) == 0) { allChoked = false; unchoked.add (beet::kit (k).name); }
         }
         check (allChoked, "in every kit the open hat (slot 6) is choked by the closed hat (slot 5)", unchoked.joinIntoString (", "));
-        check (beet::numKits() == 28, "28 kits (24, since 261215.1 three with ATom toms, since 261216.1 FREDEDRUMS)", juce::String (beet::numKits()));
+        check (beet::numKits() == 29, "29 kits (24, since 261215.1 three with ATom toms, since 261216.1 FREDEDRUMS, since 261220 FREDEDRUMS V2)", juce::String (beet::numKits()));
 
         //  a kit's tweaks land on the drum, in real units, after its preset
         auto realValue = [] (juce::AudioProcessor* d, const juce::String& id) -> float {
