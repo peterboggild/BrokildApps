@@ -194,7 +194,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>This manual is for Tidespor 0.2.51.</p>
+<p>This manual is for Tidespor 0.2.62.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -253,7 +253,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li>A clip is moved by the strip along its top; its edges trim it; the small squares at its top corners set its fades. See <a href="#editing">Editing</a>.</li>
 <li>The <strong>ruler</strong> above has three bands: the parts at the top, the loop brace in the middle, the bar numbers below. Click the bar numbers to move the playhead.</li>
 </ul>
-<p>Zoom with <kbd>=</kbd> and <kbd>−</kbd> (or the − and + at the top left of the timeline), and <kbd>Z</kbd> to fill the view with the selection (<kbd>Z</kbd> again goes back). <kbd>Alt+=</kbd> and <kbd>Alt+−</kbd> make every track taller or lower. The mouse wheel scrolls; over a fader or slider it moves the control.</p>
+<p>Zoom with <kbd>=</kbd> and <kbd>−</kbd> (or the − and + at the top left of the timeline), and <kbd>Z</kbd> to fill the view with the selection (<kbd>Z</kbd> again goes back). <kbd>Alt+=</kbd> and <kbd>Alt+−</kbd> make every track taller or lower. The mouse wheel scrolls (Shift + wheel: sideways; the middle button drags the view); over a fader or slider it moves the control. Ctrl + wheel zooms round the playhead, which stays where it is.</p>
 </div>
 <h2 id="the-bottom-panel">The bottom panel</h2>
 <div data-block>
@@ -740,7 +740,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="effects-and-plugins">Effects and plugins</h1>
 <div data-block>
-<p>Every track, group, return and the master has a <strong>chain</strong> of effects: Tidespor's own and VST3 plugins, in any order. An instrument is always first; a Mixalot is always last.</p>
+<p>Every track, group, return and the master has a <strong>chain</strong> of effects: Tidespor's own and VST3 plugins, in any order. An instrument is always first; a Mixalot is always last, except on the master, where an effect can be moved after Mixalot: Master (with ▶ or by dragging it), for an EQ or another maximiser at the very end. A new effect still goes in before it.</p>
 </div>
 <h2 id="putting-effects-on">Putting effects on</h2>
 <div data-block>
@@ -773,8 +773,17 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>Compressor</td><td>threshold, ratio, attack, release, knee, makeup, mix; auto release and auto makeup</td></tr>
 <tr><td>Saturator</td><td>drive in three characters (soft, tube, hard), tone, output, mix, level match</td></tr>
 <tr><td>Filter</td><td>low-pass, high-pass, band-pass or notch, 12 or 24 dB, with resonance; sweeps without clicks</td></tr>
+<tr><td>Match EQ</td><td>makes a track (or the mix) sound like a reference: it learns both, and the difference becomes an EQ curve, with Amount, Smoothing and limits on boost and cut (below)</td></tr>
 </tbody></table>
 <p><strong>Brokild World FX</strong>: Tube, Sweep, Ensemble, Harmonic, Gate, Grit, Strip, Echo, Space, Shimmer and Rotary, each an effect of its own, with the same sound as in the Brokild synths.</p>
+<h3 id="match-eq">Match EQ</h3>
+<p>Match EQ learns two spectra and makes an EQ curve of the difference: the <strong>reference</strong> (how it should sound) and the <strong>source</strong> (what comes into it).</p>
+<ul>
+<li><strong>Reference, from the song:</strong> pick a track, a group, a return or the master, press <strong>● Learn</strong>. The song starts; play the part to learn from, then press <strong>■ Stop</strong>.</li>
+<li><strong>Reference, from a file:</strong> choose <em>From a file</em>, <strong>Open file…</strong>, then click on the waveform to start there, or drag to choose a stretch, and press <strong>● Learn this stretch</strong>. Only what is learned is kept in the song, not the file.</li>
+<li><strong>Source:</strong> <strong>● Learn</strong> beside <em>Source</em>, play the part, <strong>■ Stop</strong>. It learns what comes into the effect.</li>
+</ul>
+<p>Quiet passages are left out while learning, and the two are matched for loudness, so only their colour counts. <strong>Amount</strong> sets how much of the curve is used (50 % is half of it in dB), <strong>Smoothing</strong> how finely it may follow (1/24 octave closely, 1 octave only the broad tilt), <strong>Max boost</strong> and <strong>Max cut</strong> limit it. <strong>Linear phase</strong> changes no phase at all but is 85 ms late (the mix is kept in time); use it on the master, keep it off on tracks. The graph shows the reference (orange), the source (blue) and the curve (white).</p>
 </div>
 <h2 id="vst3-plugins">VST3 plugins</h2>
 <div data-block>
@@ -862,7 +871,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <ol>
 <li><strong>The pans</strong>: tracks named "… L" and "… R" go full left and right; the toms are spread from 35 % right to 35 % left.</li>
 <li><strong>The tracks</strong>: each Mixalot on its track's busiest part of the song.</li>
-<li><strong>The groups</strong>, the innermost first, each hearing its tracks as they are now set.</li>
+<li><strong>The groups</strong>, the innermost first, each hearing its tracks as they are now set. In a guitar or bass group, its sub-groups (Clean, Gain, Fuzz…) are first balanced against each other, before the group's own Mixalot listens: each sub-group's Mixalot turns its OUT so they sound equally loud, a Solo sub-group 2 dB above. Their faders are left as you set them. (A sub-group's Mixalot: Guitar keeps its level, so without this, parts recorded 20 dB apart would stay 20 dB apart.)</li>
 <li><strong>The balance</strong>: each top-level group's fader set to sit right against the others (none above +6 dB).</li>
 <li><strong>The master</strong>: Mixalot: Master listens to the whole song as it now sounds and sets its glue and its maximiser to the loudness target. Its compressor works in three bands (a new Mixalot: Master starts that way, and Setup all switches it to three bands unless its compressor padlock is closed), and each band is set on its own: its threshold for a gentle amount of compression on its own loud parts, then its make-up so that band keeps its loudness, so the tone of the mix does not move.</li>
 </ol>
@@ -872,6 +881,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h2 id="a-mixalot-s-own-window">A Mixalot's own window</h2>
 <div data-block>
 <p>Right-click a Mixalot → <em>Open its window</em> (or the button on its card in the effects) for its full panel, as Tidemix shows it: its knobs and EQ curve, presets (factory and your own), <strong>LISTEN</strong> / <strong>FIND</strong> to set it from what it hears now, <strong>padlocks</strong> on the parts that Setup all may not touch, <strong>KEEP LEVEL</strong>, and its meters and spectrum before and after while the song plays. The master's window runs Setup all.</p>
+<p>A built-in Mixalot's card in the effects shows a miniature of its window (click it to open the window; it follows the settings) and only the controls you have brought to it, as a VST3's Controls: choose one in <strong>Add a control…</strong>, or click <strong>+ Control</strong> and turn a control in its window (each one you turn while it is lit comes onto the card). Right-click a control on the card for its automation, or <em>Remove from the card</em>; a control with automation stays on the card. They are kept with the song.</p>
 <figure class="shot"><a href="shots/mixalotwindow.jpg" target="_blank"><img src="shots/mixalotwindow.jpg" alt="Mixalot: Drum's own window" loading="lazy"></a><figcaption>Mixalot: Drum's own window</figcaption></figure>
 <p class="provisional"><strong>Provisional:</strong> Setup all has been tried on test songs; how its balance sits with the band's own mixes is still to be heard.</p>
 </div>
@@ -1276,6 +1286,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>Split here</td><td></td><td></td></tr>
 <tr><td>Split at the playhead</td><td></td><td><kbd>Ctrl+E</kbd></td></tr>
 <tr><td>Rename…</td><td></td><td></td></tr>
+<tr><td>Edit audio…</td><td>its recording in the audio editor; a save makes an edited copy that its clips play, Ctrl+Z brings back the original</td><td></td></tr>
 <tr><td>Warp markers</td><td>place markers on this clip</td><td><kbd>W</kbd></td></tr>
 <tr><td>Quantize</td><td>pull the note starts onto the grid</td><td><kbd>Q</kbd></td></tr>
 <tr><td>Stretch</td><td>warp markers and tune are played</td><td></td></tr>
