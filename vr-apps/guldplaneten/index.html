@@ -137,7 +137,6 @@
       <span>Flyvning</span>
       <button id="modeAuto" aria-pressed="true">Autopilot</button>
       <button id="modeEasy" aria-pressed="false">Let</button>
-      <button id="modeHard" aria-pressed="false">Svær</button>
     </div>
     <p class="modehint" id="modeHint"></p>
     <div class="seg">
@@ -1809,7 +1808,10 @@ const againBtn=(function(){
 /* The way out, on the port wall beside the real hatch rather than on the
  * console: you reach for a door where the door is. */
 const hatchBtn=(function(){
-  const g=new THREE.Group();g.position.set(-.9,1.22,.2);g.rotation.y=Math.PI/2;ship.add(g);
+  const g=new THREE.Group();/* Low and a little ahead, level with a child's shoulder. At 1.22 it was
+   * at eye height and straight out to the side, a long stretch up and back
+   * for short arms. The flight mode switch took its old place. */
+  g.position.set(-.9,.97,.10);g.rotation.y=Math.PI/2;ship.add(g);
   g.add(new THREE.Mesh(new THREE.BoxGeometry(.3,.12,.03),M.hullDark));
   const face=new THREE.Mesh(new THREE.PlaneGeometry(.28,.1),
     new THREE.MeshBasicMaterial({map:tex(labelCanvas("GÅ UD",
@@ -1829,7 +1831,7 @@ const hatchBtn=(function(){
 
 /* STOP MISSION: the one button that is there in every phase. */
 const stopBtn=(function(){
-  const g=new THREE.Group();g.position.set(-.9,1.02,-.16);g.rotation.y=Math.PI/2;ship.add(g);
+  const g=new THREE.Group();g.position.set(-.9,1.02,-.20);g.rotation.y=Math.PI/2;ship.add(g);
   g.add(new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.03),M.hullDark));
   const face=new THREE.Mesh(new THREE.PlaneGeometry(.23,.12),
     new THREE.MeshBasicMaterial({map:tex(labelCanvas("STOP MISSION",
@@ -1954,11 +1956,11 @@ const throttle={value:0,group:new THREE.Group(),arm:null};
 })();
 
 /* ---------- flight modes ---------- *
- *  Not three difficulty numbers but three different machines, by how many
- *  axes you are responsible for:
- *    auto — none. The ship flies and lands itself; you ride and press buttons.
- *    easy — two. The wheel points the nose; the horizon stays level for you.
- *    hard — three. Pitch, roll and yaw, no levelling, no lift assist.        */
+ *  Two, by how much you are responsible for:
+ *    auto — nothing. The ship flies and lands itself; you ride and press buttons.
+ *    easy — two axes. The wheel points the nose; the horizon stays level for you.
+ *  There was a third, Svær, with no help at all. The owner took it out:
+ *  the players are children.                                              */
 const MODES={
   auto:{key:"auto",name:"Autopilot",dof:0,p:0,r:0,y:0,level:1,assist:1,vign:.78,
     hint:"Skibet flyver og lander selv. Du kører sekvensen, vælger destination og trykker på knapperne — og kigger ud ad vinduet. Mindst risiko for køresyge."},
@@ -1966,9 +1968,7 @@ const MODES={
    * reads as a bus rather than an aircraft. Enough bank to lean into the
    * turn, with the auto-levelling still holding the horizon. */
   easy:{key:"easy",name:"Let",dof:2,p:.48,r:.22,y:.55,level:.7,assist:.8,vign:.52,
-    hint:"To akser: rattet drejer næsen, træk/skub løfter og sænker den. Horisonten holder sig selv vandret, og skibet kan ikke stalle. Ingen startsekvens: tryk bare på den røde knap."},
-  hard:{key:"hard",name:"Svær",dof:3,p:.85,r:1.15,y:.22,level:0,assist:0,vign:.26,
-    hint:"Alle tre akser: krængning, pitch og giring, ingen automatisk oprettelse, ingen hjælp til opdrift. Du skal krænge for at dreje."}
+    hint:"To akser: rattet drejer næsen, træk/skub løfter og sænker den. Horisonten holder sig selv vandret, og skibet kan ikke stalle. Ingen startsekvens: tryk bare på den røde knap."}
 };
 let MODE=MODES.auto;
 
@@ -2131,15 +2131,14 @@ const modePlate=(function(){
   /* Aft to the pilot's shoulder. With the seat moved to port these sat
    * barely more than an arm's length ahead of his left eye, filling that
    * corner of the windscreen. They are set once, so beside him is right. */
-  const g=new THREE.Group();g.position.set(-.88,1.0,.12);g.rotation.y=Math.PI/2;ship.add(g);
+  const g=new THREE.Group();g.position.set(-.88,1.22,.2);g.rotation.y=Math.PI/2;ship.add(g);
   g.add(new THREE.Mesh(new THREE.BoxGeometry(.22,.1,.03),M.hullDark));
   const face=new THREE.Mesh(new THREE.PlaneGeometry(.2,.085),new THREE.MeshBasicMaterial({transparent:true}));
   face.position.z=.018;g.add(face);
   const hit=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,.12),new THREE.MeshBasicMaterial({visible:false}));
   g.add(hit);
   makeInteractive(hit,{poke:.075,onPress:()=>{
-    const order=["auto","easy","hard"];
-    setMode(order[(order.indexOf(MODE.key)+1)%3]);
+    setMode(MODE.key==="auto"?"easy":"auto");
   }});
   return face;
 })();
@@ -5635,7 +5634,7 @@ const grabs=new Map();
 const _v=new THREE.Vector3(),_v2=new THREE.Vector3(),_q=new THREE.Quaternion();
 function startGrab(controller,type){
   if(type==="yoke"&&MODE.dof===0&&St.phase!=="preflight"){
-    showMsg("Autopiloten flyver. Skift til LET eller SVÆR for at styre selv.");
+    showMsg("Autopiloten flyver. Skift til LET for at styre selv.");
   }
   if(type==="yoke"){
     yokeGroup.worldToLocal(_v.setFromMatrixPosition(controller.matrixWorld));
@@ -6997,8 +6996,7 @@ const btnVR=document.getElementById("btnVR"), btnFlat=document.getElementById("b
 const skinBtns={steel:document.getElementById("skinSteel"),
                 black:document.getElementById("skinBlack"),
                 red:document.getElementById("skinRed")};
-const modeBtns={auto:document.getElementById("modeAuto"),easy:document.getElementById("modeEasy"),
-                hard:document.getElementById("modeHard")};
+const modeBtns={auto:document.getElementById("modeAuto"),easy:document.getElementById("modeEasy")};
 const modeHint=document.getElementById("modeHint");
 const gameBtns={free:document.getElementById("gameFree"),
                 story:document.getElementById("gameStory")};
@@ -7424,7 +7422,7 @@ window.addEventListener("keydown",e=>{
   }
   keys[e.code]=true;
   if(e.code==="KeyB")setSkin(SKIN_ORDER[(SKIN_ORDER.indexOf(currentSkin)+1)%SKIN_ORDER.length]);
-  if(e.code==="KeyM"){const o=["auto","easy","hard"];setMode(o[(o.indexOf(MODE.key)+1)%3]);}
+  if(e.code==="KeyM")setMode(MODE.key==="auto"?"easy":"auto");
 });
 window.addEventListener("keyup",e=>{keys[e.code]=false;if(e.code==="Space")WALK.jet=false;});
 
@@ -8598,22 +8596,18 @@ function updateFlight(dt){
      * which is probably why it survived: it flew like an aircraft, just
      * the wrong aircraft. Autopilot answers to no axes, so only Let and
      * Svær ever showed it. */
-    if(MODE.dof===2){
-      /* Push the wheel away: nose down. Pull it back: nose up.
-       *
-       * The bank. I set MODE.easy.r to .42 one release ago and it did
-       * nothing, because THIS branch passed a hardcoded 0 and then ran
-       * the wing-leveller over the top of it - so even a bank from
-       * somewhere else was flattened within the second. Let now leans
-       * into its turns, and the leveller stands down in proportion to
-       * how hard the wheel is over, so it still rights itself the
-       * moment you let go. */
-      rotateShip(pitchIn*dt*MODE.p*scale,roll*dt*MODE.y*scale,roll*dt*MODE.r*scale);
-      if(MODE.level>0)
-        levelWings(dt*MODE.level*(1-Math.min(1,Math.abs(roll)*1.5)));
-    }else{
-      rotateShip(pitchIn*dt*MODE.p*scale,roll*dt*MODE.y*scale,roll*dt*MODE.r*scale);
-    }
+    /* Push the wheel away: nose down. Pull it back: nose up.
+     *
+     * The bank. I set MODE.easy.r to .42 one release ago and it did
+     * nothing, because THIS branch passed a hardcoded 0 and then ran
+     * the wing-leveller over the top of it - so even a bank from
+     * somewhere else was flattened within the second. Let now leans
+     * into its turns, and the leveller stands down in proportion to
+     * how hard the wheel is over, so it still rights itself the
+     * moment you let go. */
+    rotateShip(pitchIn*dt*MODE.p*scale,roll*dt*MODE.y*scale,roll*dt*MODE.r*scale);
+    if(MODE.level>0)
+      levelWings(dt*MODE.level*(1-Math.min(1,Math.abs(roll)*1.5)));
   }
 
   if(ph==="preflight"){

@@ -106,7 +106,12 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  const q=await open(false);
  await q.click('#modeEasy');await q.waitForTimeout(400);s=await st(q);ok('Let: red live, no switches',s.red&&s.seq===0,JSON.stringify(s));
  await q.click('#modeAuto');s=await st(q);ok('Autopilot: sequence back',!s.red&&s.seq===1);
- await q.click('#modeHard');s=await st(q);ok('Svær: sequence',!s.red&&s.seq===1);
+ ok('only Autopilot and Let',await q.evaluate(()=>Object.keys(MODES).join()==='auto,easy'&&Object.keys(modeBtns).length===2&&!/svær/i.test(document.getElementById('startPanel').innerText)));
+ const sw=await q.evaluate(()=>{const h=pickables.find(o=>o.parent===modePlate.parent),k=[];for(let i=0;i<3;i++){h.userData.onPress();k.push(MODE.key);}return k.join();});
+ ok('the switch in the cockpit goes between the two',sw==='easy,auto,easy',sw);
+ // Let is flown by the wheel
+ const tn=await q.evaluate(async()=>{startStage('mars');const y=()=>{axes();return Math.atan2(-FWD.x,-FWD.z);};const a=y();keys.KeyA=true;await new Promise(r=>setTimeout(r,4000));const b=y();keys.KeyA=false;startStage('start');return b-a;});
+ ok('Let: the wheel to the left turns left',tn>.02,tn.toFixed(3));
  await q.click('#modeEasy');await q.click('#btnFlat');await q.evaluate(()=>enterShip());
  await until(q,()=>{if(St.phase==='eva'&&!fadePending&&fadeDir===0)enterShip();return St.phase==='preflight';});
  await q.waitForTimeout(800);s=await st(q);ok('aboard: told to press red',/røde/.test(s.msg)&&/RØDE/.test(s.obj),s.msg+' | '+s.obj);
@@ -168,6 +173,11 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  ok('a card with OK: laser anywhere on it',await x.evaluate(()=>window.__after===1));
  r=await x.evaluate(async()=>{await __aim(()=>yokeWheel,__wheel());const ray=controllers.some(c=>c.userData.ray.visible);const d=__dev.controllers.right;d.updateButtonValue('trigger',1);await __fr();await __fr();const g=grabs.size;d.updateButtonValue('trigger',0);await __fr();return {ray,g};});
  ok('no card: no laser, the trigger takes the wheel as before',!r.ray&&r.g===1,JSON.stringify(r));
+ // GÅ UD for a child: from the left shoulder, some 20 cm below the eye
+ const gu=await x.evaluate(()=>{const c=renderer.xr.getCamera(camera);const e=new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);const sh=e.clone().add(new THREE.Vector3(-.12,-.20,.04));
+   const P=o=>o.getWorldPosition(new THREE.Vector3());const w=[hatchBtn.group,stopBtn.group,modePlate.parent,againBtn.group];
+   return {reach:+P(hatchBtn.group).distanceTo(sh).toFixed(2),below:+(e.y-P(hatchBtn.group).y).toFixed(2),gaps:w.slice(1).map(o=>+P(o).distanceTo(P(w[0])).toFixed(2))};});
+ ok('GÅ UD: within 40 cm of a child\'s shoulder, below the eye, clear of its neighbours',gu.reach<.40&&gu.below>.12&&Math.min(...gu.gaps)>.2,JSON.stringify(gu));
  // STOP MISSION, by finger distance and by laser
  const dist=await x.evaluate(()=>{const c=renderer.xr.getCamera(camera);const e=new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);const w=o=>+o.getWorldPosition(new THREE.Vector3()).distanceTo(e).toFixed(2);
    return {red:w(bigBtn.cap),start:w(liftBtn.group),stop:w(stopBtn.group),hatch:w(hatchBtn.group),switches:controls.map(c=>w(c.group))};});
@@ -177,6 +187,15 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  await x.evaluate(async()=>{await __aim(()=>overlay.yes,__wheel());await __trigger();});await until(x,()=>St.phase==='space');
  v=await st(x);ok('and JA goes home to orbit',v.at==='earth'&&v.limb==='earth'&&v.menu&&v.map&&v.fuel===3,JSON.stringify(v));
  await x.evaluate(()=>{__dev.quaternion.set(0,.45,0,.893);});await x.waitForTimeout(2500);await x.screenshot({path:out+'/gp_vr_stop.png'});
+ // on the ground, looking left: press GÅ UD with the fingertip
+ await x.evaluate(()=>{startStage('moon');St.phase='approach';St.dest='moon';buildBody('moon');pressLand();SHIP.pos.y-=900;});
+ await until(x,()=>{if(St.alt>60&&SHIP.pos.y>400)SHIP.pos.y-=100;return St.phase==='landed';});await x.waitForTimeout(1500);
+ await x.screenshot({path:out+'/gp_vr_out.png'});
+ await x.evaluate(async()=>{const c=controllers.find(c=>c.userData.handedness==='right'),d=__dev.controllers.right,tip=new THREE.Vector3();
+  for(let i=0;i<4;i++){c.userData.hand.indexTip.getWorldPosition(tip);const g=hatchBtn.group.getWorldPosition(new THREE.Vector3());const v=headYaw.worldToLocal(g).sub(headYaw.worldToLocal(tip.clone()));d.position.set(d.position.x+v.x,d.position.y+v.y,d.position.z+v.z);await __fr();}});
+ await until(x,()=>WALK.active);ok('GÅ UD by fingertip',true);
+ await until(x,()=>fadeAmt<=0);await x.evaluate(()=>{__dev.controllers.right.position.set(.25,1.3,-.4);startStage('mars');});
+
  await x.evaluate(()=>renderer.xr.getSession().end());await until(x,()=>!renderer.xr.isPresenting);
  await x.evaluate(()=>{GAME.fuel=1;});await x.click('#btnVR');await until(x,()=>renderer.xr.isPresenting);
  v=await st(x);ok('leaving VR and back keeps the trip',v.fuel===1&&v.phase==='space');
