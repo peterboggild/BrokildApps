@@ -1,7 +1,7 @@
 KICKSTART - the kick drum synthesiser (VST3 + standalone)
 ==========================================================
 
-Build 261219.2. Free. Every kick is synthesised; there are no samples in it.
+Build 261220.1. Free. Every kick is synthesised; there are no samples in it.
 
 
 INSTALL
@@ -57,7 +57,7 @@ User patches are saved to  Documents\Brokild patches\Kickstart.
 PRESETS
 -------
 
-32 factory presets in four banks: ACOUSTIC, CLASSIC (in the spirit of the
+33 factory presets in four banks: ACOUSTIC, CLASSIC (in the spirit of the
 808, 909, LinnDrum, DMX, Linn 9000, SP-12, MPC60, KR-55 and friends) and
 MODERN (techno rumble, gabber, hardstyle, dubstep, trap 808, psytrance and
 more), and FREDEDRUMS (Metal Kick, fitted to a recorded metal kick). The

@@ -3,7 +3,7 @@
 # ring 3, balance 1.5, tone counted both ways. Usage: rescore.sh [key ...]; prints one line per fit, writes rescore.txt
 cd /c/Users/peter/b/_build/HatsOff/fit
 D="C:/Users/peter/Dropbox/MUSIC TIDEJORD/Trommesamples/Cymbal fit"
-mkdir -p rescore; cp ../bench5/Release/hofit.exe rescore/hofit.exe
+mkdir -p rescore; cp hofit-wash.exe rescore/hofit.exe   # the newest fitter: an older one ignores knobs it does not know
 while IFS='|' read -r key file gap preset artic; do
   [ -z "$key" ] && continue
   [ $# -gt 0 ] && [[ " $* " != *" $key "* ]] && continue

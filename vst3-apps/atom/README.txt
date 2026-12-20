@@ -1,7 +1,7 @@
 ATOM - the tom-tom synthesiser (VST3 + standalone)
 ==================================================
 
-Build 261219.1. Free. Every tom is synthesised; there are no samples in it.
+Build 261220.1. Free. Every tom is synthesised; there are no samples in it.
 Six drums in one instance, from a 10-inch rack tom down to an 18-inch floor
 tom.
 
@@ -70,7 +70,7 @@ three toms each.
 PRESETS
 -------
 
-26 factory presets in seven banks, plus Init: ACOUSTIC (studio, rock, jazz,
+29 factory presets in seven banks, plus Init: ACOUSTIC (studio, rock, jazz,
 seventies, concert, floor, mallets, rototoms, a buzzing kit), EIGHTIES
 (gated, big room, in the spirit of the Simmons SDS-V, LinnDrum and DMX),
 MACHINES (in the spirit of the 808, 909, Syndrum and SP-1200), DUB,

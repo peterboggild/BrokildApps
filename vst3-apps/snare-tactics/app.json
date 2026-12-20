@@ -1,13 +1,13 @@
 {
   "slug": "snare-tactics",
   "name": "Snare Tactics (VST3)",
-  "description": "A snare drum synthesiser: no samples, every hit synthesised. Studio snares, the classic drum machines, and snares for techno, dub, industrial and digital hardcore, from a head, a set of wires and a stick. The wires are the trick: driven by the head, they lag the stick, buzz at the drum's own pitch when loose and ring along with it. Rim shot, cross-stick and clap on the GM notes, a gated 80s room, a tempo-synced dub echo, four drives from Battlestar Overdrive, and forty-four presets in seven banks. Kickstart's sibling.",
+  "description": "A snare drum synthesiser: no samples, every hit synthesised. Studio snares, the classic drum machines, and snares for techno, dub, industrial and digital hardcore, from a head, a set of wires and a stick. The wires are the trick: driven by the head, they lag the stick, buzz at the drum's own pitch when loose and ring along with it. Rim shot, cross-stick and clap on the GM notes, a gated 80s room, a tempo-synced dub echo, four drives from Battlestar Overdrive, and forty-six presets in eight banks. Kickstart's sibling.",
   "status": "live",
   "url": "vst3-apps/snare-tactics/index.html",
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/snare-tactics.jpg",
-  "note": "Windows VST3 + standalone · build 261219.5 · free download · 50 controls (SIMPLE / ADVANCED) · snare, rim shot, cross-stick, clap · gated room + dub echo · 4 Battlestar drives · 45 presets · manual included.",
+  "note": "Windows VST3 + standalone · build 261220.1 · free download · 50 controls (SIMPLE / ADVANCED) · snare, rim shot, cross-stick, clap · gated room + dub echo · 4 Battlestar drives · 46 presets · manual included.",
   "tags": [
     "vst3",
     "synth"
@@ -16,8 +16,8 @@
     {
       "name": "Snare-Tactics-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Snare-Tactics-VST3-win64.zip",
-      "bytes": 12364335,
-      "sha256": "d8cdd01e0c53438f4cbc363f108917c910864a957696f41539cc409b55a4cceb"
+      "bytes": 12345171,
+      "sha256": "d0f7a7afe11938c3ad54932461fe20682e1672201be446102d5bf6f34bccb093"
     }
   ]
 }

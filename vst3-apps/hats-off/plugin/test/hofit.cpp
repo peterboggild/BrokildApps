@@ -20,6 +20,7 @@
 #include "../engine/ho_engine.h"
 #include "../engine/ho_presets.h"
 
+#include <immintrin.h>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -426,8 +427,13 @@ Score evalU (const Job& J, const std::vector<double>& u, double& off, std::vecto
 }
 } // namespace
 
+//  as the plug-in runs (ScopedNoDenormals): a cymbal that is over in half a second otherwise spends the rest of its eight
+//  on denormals, six times slower (the china took an hour, 261220)
+inline void noDenormals() { _MM_SET_FLUSH_ZERO_MODE (_MM_FLUSH_ZERO_ON); _MM_SET_DENORMALS_ZERO_MODE (_MM_DENORMALS_ZERO_ON); }
+
 int main (int argc, char** argv)
 {
+    noDenormals();
     if (argc < 6) { std::printf ("hofit <wav> <first s> <spacing s> <hits> <outdir> [gens] [seed] [id=v ...]\n"); return 2; }
     auto envW = [] (const char* n, double& w) { if (const char* s = std::getenv (n)) w = std::atof (s); };
     envW ("HOFIT_W_FINE", wFine); envW ("HOFIT_W_LEVEL", wLevel); envW ("HOFIT_W_TONAL", wTonal); envW ("HOFIT_W_BAND", wBand); envW ("HOFIT_W_GRAIN", wGrain); envW ("HOFIT_W_TONALLOW", wTonalLow); envW ("HOFIT_W_RING", wRing); envW ("HOFIT_W_BAL", wBal); gTonal2 = std::getenv ("HOFIT_TONAL2") != nullptr; envW ("HOFIT_FLOOR", gFloor);
@@ -508,7 +514,7 @@ int main (int argc, char** argv)
         std::atomic<int> next { 0 };
         std::vector<std::thread> th;
         for (unsigned t = 0; t < std::min<unsigned> (nth, (unsigned) pop.size()); ++t)
-            th.emplace_back ([&] { for (int i; (i = next++) < (int) pop.size(); ) { double off; sc[(size_t) i] = evalU (J, pop[(size_t) i], off).total; } });
+            th.emplace_back ([&] { noDenormals(); for (int i; (i = next++) < (int) pop.size(); ) { double off; sc[(size_t) i] = evalU (J, pop[(size_t) i], off).total; } });
         for (auto& t : th) t.join();
     };
     for (int g = 0; g < gens; ++g)

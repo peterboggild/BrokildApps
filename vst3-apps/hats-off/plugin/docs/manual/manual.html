@@ -159,7 +159,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         </p>
       </div>
       <div style="text-align:right">
-        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 260926.4</p>
+        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261220.2</p>
       </div>
     </div>
   </div>
@@ -185,10 +185,11 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <div class="toc"><span class="n">08</span><span class="t">Era &amp; Echo</span><span class="d">The machine, the room, the width, the dub.</span></div>
         <div class="toc"><span class="n">09</span><span class="t">Transient &amp; Drive</span><span class="d">Front and back; four engines.</span></div>
         <div class="toc"><span class="n">10</span><span class="t">Comp &amp; Out</span><span class="d">Roll or pump; level, touch and keys.</span></div>
-        <div class="toc"><span class="n">11</span><span class="t">The display &amp; the pad</span><span class="d">The hit, its brightness, a cymbal from above.</span></div>
-        <div class="toc"><span class="n">12</span><span class="t">Recipes</span><span class="d">From one style to another.</span></div>
-        <div class="toc"><span class="n">13</span><span class="t">Presets</span><span class="d">Forty-four, in six banks.</span></div>
-        <div class="toc"><span class="n">15</span><span class="t">Specifications</span><span class="d">And what the bench measured.</span></div>
+        <div class="toc"><span class="n">11</span><span class="t">Ring, Krschh &amp; Tone</span><span class="d">Where it rings, the resonances that sing, two wide bells.</span></div>
+        <div class="toc"><span class="n">12</span><span class="t">The display &amp; the pad</span><span class="d">The hit, its brightness, a cymbal from above.</span></div>
+        <div class="toc"><span class="n">13</span><span class="t">Recipes</span><span class="d">From one style to another.</span></div>
+        <div class="toc"><span class="n">14</span><span class="t">Presets</span><span class="d">Fifty-four, in seven banks.</span></div>
+        <div class="toc"><span class="n">16</span><span class="t">Specifications</span><span class="d">And what the bench measured.</span></div>
       </div>
       <div>
         <div class="box">
@@ -198,7 +199,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           dub and dubstep did with them next.</p>
           <p>It does not carry a simulation per machine. It models what every
           cymbal is &mdash; a plate that rings, closed or free &mdash; and the
-          circuit that imitated it, with thirty-one controls, and lets you walk
+          circuit that imitated it, with forty-four controls, and lets you walk
           from one to the next.</p>
         </div>
         <div class="box" style="margin-top:6mm">
@@ -226,7 +227,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <img class="shot" src="../../../img/panel.jpg" alt="" />
           <figcaption><b>The panel.</b> The display and the cymbal pad across
           the top. Below, the controls in the order the sound meets them:
-          Metal, Hat, Hit, EQ, then Era, Echo, Transient, Drive, Comp and Out.</figcaption>
+          Metal, Hat, Hit, EQ, then Era, Echo, Transient, Drive, Comp and Out; last Ring, Krschh and Tone.</figcaption>
         </figure>
       </div>
       <div>
@@ -570,7 +571,68 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
   <div class="folio"><span>Comp &amp; Out</span><span class="n">10</span></div>
 </section>
 
-<!-- ======================================  11  DISPLAY & PAD  ====== -->
+<!-- ======================================  11  RING, KRSCHH & TONE  ====== -->
+<section class="page">
+  <div class="pad">
+    <div class="sechead" style="--sec:var(--s-metal)"><span class="bar"></span><p class="kick" style="margin:0">The third row</p></div>
+    <h2 class="display" style="margin-top:3mm">RING, KRSCHH &amp; TONE</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div>
+        <p class="kick" style="color:var(--s-metal); margin-bottom:3mm">Ring</p>
+        <div class="knob" style="--sec:var(--s-metal)"><h3>DAMP</h3>
+          <p>How much faster the top dies than the middle. A real crash loses
+          its shimmer first while its body rings on. At 0, DECAY and OPEN alone
+          set how long it rings.</p></div>
+        <div class="knob" style="--sec:var(--s-metal)"><h3>RING AT<span class="rng">0&ndash;12 kHz</span></h3>
+          <p>The pitch that rings longest. A crash sings on in its middle while
+          its lows and its shimmer die sooner; DAMP sets how steeply the rest
+          falls away. At 0 it is off, and DAMP works from 4 kHz up.</p></div>
+        <div class="knob" style="--sec:var(--s-metal)"><h3>WASH FROM<span class="rng">0&ndash;4 kHz</span></h3>
+          <p>How low the noise wash reaches. Lower, the body becomes a dense
+          rush instead of a few ringing tones.</p></div>
+        <div class="knob" style="--sec:var(--s-metal)"><h3>WASH<span class="rng">&minus;36&ndash;+6 dB</span></h3>
+          <p>How loud that wash is against the cymbal&rsquo;s own tones. Down, the
+          tones stand clear: a clean ride, the ping of a bell. Up, a whiter
+          crash.</p></div>
+        <p class="kick" style="color:var(--s-eq); margin:5mm 0 3mm">Tone</p>
+        <div class="knob" style="--sec:var(--s-eq)"><h3>MID &amp; MID GAIN</h3>
+          <p>A wide bell, about an octave, to lift or cut the body (300&ndash;600
+          Hz) or the boxy brass tone above it.</p></div>
+        <div class="knob" style="--sec:var(--s-eq)"><h3>HIGH &amp; HIGH GAIN</h3>
+          <p>A wider bell, about two octaves, around the shimmer (3&ndash;10 kHz):
+          brighter or darker without touching the very top, which is AIR&rsquo;s.</p></div>
+      </div>
+      <div>
+        <p class="kick" style="color:var(--s-hat); margin-bottom:3mm">Krschh</p>
+        <div class="knob" style="--sec:var(--s-hat)"><h3>KRSCHH<span class="rng">0&ndash;24 dB</span></h3>
+          <p>The sound a crash makes, as a word. It lifts the cymbal&rsquo;s own
+          resonances around KRSCHH AT out of the wash: a row of separate
+          ringing tones, where a real crash sings. The plate&rsquo;s energy
+          stays the same, so its other modes step back.</p></div>
+        <div class="knob" style="--sec:var(--s-hat)"><h3>KRSCHH AT</h3>
+          <p>Where the resonances are lifted.</p></div>
+        <div class="knob" style="--sec:var(--s-hat)"><h3>KRSCHH WIDTH</h3>
+          <p>How wide a band is lifted, in octaves: narrow, a few tones sing;
+          wide, a whole region of the cymbal does.</p></div>
+        <div class="knob" style="--sec:var(--s-hat)"><h3>KRSCHH VEL</h3>
+          <p>How much more KRSCHH a harder hit brings. Up, a soft hit is a smooth
+          wash and a hard one sings.</p></div>
+        <div class="knob" style="--sec:var(--s-hat)"><h3>KRSCHH TIME</h3>
+          <p>How long those resonances ring against the rest: below 1 they flash
+          and fall away, above 1 they sing on.</p></div>
+        <div class="box" style="margin-top:3mm">
+          <h4>ALL OFF AT REST</h4>
+          <p>Every knob on this row starts where it does nothing, so a preset
+          made before the row existed sounds exactly as it did.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Ring, Krschh &amp; Tone</span><span class="n">11</span></div>
+</section>
+
+<!-- ======================================  12  DISPLAY & PAD  ====== -->
 <section class="page">
   <div class="pad">
     <p class="kick">The top of the panel</p>
@@ -593,7 +655,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         CLOSED, PEDAL and OPEN below it; OUT and GR meters beside.</p></div>
     </div>
   </div>
-  <div class="folio"><span>The display &amp; the pad</span><span class="n">11</span></div>
+  <div class="folio"><span>The display &amp; the pad</span><span class="n">12</span></div>
 </section>
 
 <!-- ==============================================  12  RECIPES  ====== -->
@@ -636,13 +698,13 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <li>A little SUPERNOVA for a cracked one.</li></ol></div>
     </div>
   </div>
-  <div class="folio"><span>Recipes</span><span class="n">12</span></div>
+  <div class="folio"><span>Recipes</span><span class="n">13</span></div>
 </section>
 
 <!-- =========================================  13  PRESETS (1)  ====== -->
 <section class="page">
   <div class="pad">
-    <p class="kick">Forty-four, plus Init &middot; 1 of 2</p>
+    <p class="kick">Fifty-four, plus Init &middot; 1 of 2</p>
     <h2 class="display">PRESETS</h2>
     <hr class="rule" style="margin-bottom:4.5mm" />
     <div class="grid3" style="gap:0 8mm">
@@ -678,13 +740,13 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Presets</span><span class="n">13</span></div>
+  <div class="folio"><span>Presets</span><span class="n">14</span></div>
 </section>
 
 <!-- =========================================  14  PRESETS (2)  ====== -->
 <section class="page">
   <div class="pad">
-    <p class="kick">Forty-four, plus Init &middot; 2 of 2</p>
+    <p class="kick">Fifty-four, plus Init &middot; 2 of 2</p>
     <h2 class="display">PRESETS</h2>
     <hr class="rule" style="margin-bottom:4.5mm" />
     <div class="grid3" style="gap:0 8mm">
@@ -712,7 +774,23 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <p class="pl"><b>Psytrance Hat</b><span>A bright, wide, half-open hat.</span></p>
       </div>
     </div>
-    <div class="box" style="margin-top:6mm">
+    <div class="bank" style="margin-top:4mm">
+      <h3>FREDEDRUMS</h3>
+      <p style="margin:0 0 1.5mm">One band&rsquo;s own cymbals, each fitted to recordings of it, soft to hard. A preset here is one sound: every note plays it.</p>
+      <div class="grid3" style="gap:0 8mm">
+        <div>
+          <p class="pl"><b>Metal Hat Closed &middot; Half-Open &middot; Open</b><span>The same pair of hats, three ways.</span></p>
+        </div>
+        <div>
+          <p class="pl"><b>Metal Ride &middot; Metal Ride Bell</b><span>One ride, on the bow and on the bell.</span></p>
+          <p class="pl"><b>Metal Splash &middot; Metal China</b><span>The short ones.</span></p>
+        </div>
+        <div>
+          <p class="pl"><b>Metal Crash 1 &middot; 2 &middot; 3</b><span>Three crashes; the third is the fullest.</span></p>
+        </div>
+      </div>
+    </div>
+    <div class="box" style="margin-top:4mm">
       <h4>LEVEL-MATCHED</h4>
       <p>Every preset is levelled by measurement: &minus;17 dB RMS over the
       first 80 ms, the part of a cymbal the ear judges its loudness by, and no
@@ -721,7 +799,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       originals; nothing is sampled from them.</p>
     </div>
   </div>
-  <div class="folio"><span>Presets</span><span class="n">14</span></div>
+  <div class="folio"><span>Presets</span><span class="n">15</span></div>
 </section>
 
 <!-- ========================================  15  SPECIFICATIONS  ====== -->
@@ -742,10 +820,10 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Polyphony</td><td>Six ringing cymbals; the oldest fades</td></tr>
           <tr><td>The plate</td><td>Up to 64 modes and 8 bell partials, plus an 8-band wash</td></tr>
           <tr><td>Drive engines</td><td>IDLE BURN, HYPERDRIVE, RAZOR WING, SUPERNOVA</td></tr>
-          <tr><td>Presets</td><td>44 factory in six banks, plus Init</td></tr>
+          <tr><td>Presets</td><td>54 factory in seven banks, plus Init</td></tr>
           <tr><td>User patches</td><td><span class="mono">Documents\Brokild patches\Hats Off</span></td></tr>
           <tr><td>Licence</td><td>AGPLv3. Source at github.com/peterboggild/BrokildApps</td></tr>
-          <tr><td>Build</td><td class="num">260926.4</td></tr>
+          <tr><td>Build</td><td class="num">261220.2</td></tr>
         </table>
       </div>
       <div>
@@ -768,7 +846,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Specifications</span><span class="n">15</span></div>
+  <div class="folio"><span>Specifications</span><span class="n">16</span></div>
 </section>
 
 <!-- ================================================  16  BACK  ====== -->
@@ -796,7 +874,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <p class="display" style="font-size:14pt">BROKILD</p>
         <p style="font-size:9.2pt; color:var(--dim); margin-top:2.5mm">
           Free, and free to pass on.<br>peterboggild.github.io/BrokildApps</p>
-        <p class="mono" style="margin-top:6mm; color:var(--amber); letter-spacing:.14em">BUILD 260926.4 &middot; WINDOWS VST3</p>
+        <p class="mono" style="margin-top:6mm; color:var(--amber); letter-spacing:.14em">BUILD 261220.2 &middot; WINDOWS VST3</p>
       </div>
     </div>
   </div>

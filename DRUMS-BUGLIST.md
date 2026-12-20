@@ -457,7 +457,18 @@ kicks (10 hits).wav` (24-bit mono 44.1 kHz, 8 s: eight hits 1 s apart, -31 to -6
   renders 0 differ; ATom 162, 6 differ = TAMA SCB, whose 261217.4 refit postdates the identity copy (the 26 others
   identical). Published with manuals (polyphony and CPU lines), pages, release assets, the collection re-cut.
 
-## 14. Hats Off: match recorded cymbals (Peter, 2026-12-19) - FITTING (rounds 2-4 run overnight 2026-12-19/20)
+## 14. Hats Off: match recorded cymbals (Peter, 2026-12-19) - SHIPPED 2026-12-20 (Hats Off and Beetmachine 261220.2)
+**Where it ended:** ten presets in the bank FREDEDRUMS (Metal Hat Closed / Half-Open / Open, Metal Ride, Metal Ride Bell,
+Metal Crash 1-3, Metal Splash, Metal China), written by `hats-off/plugin/tools/fit-presets.js` from `test/fits/*.txt`;
+Beetmachine's FREDEDRUMS V2 plays them (ride in the new slot 9). China 2 dropped, the pedal fitted but not a preset (a
+pedal note is an articulation, which a one-sound preset cannot be). Splash is round 6 and Crash 1 round 8, Peter's picks.
+- **WASH** (new knob): the wash's level had hung on DENSITY alone, so no fit could make a clean ride or a bell's ping.
+  The ride bell went from 57 to 43 on the common scale.
+- **Compare rounds only with `test/fit-tools/rescore.sh`** (one set of weights, the NEWEST fitter: an older one ignores
+  knobs it does not know, and mis-scored the whole WASH round at first).
+- **hofit ran on denormals**: a china is over in half a second and the other seven ran 15x slower. Fixed (FTZ/DAZ).
+- Still weakest: Crash 3 (45) and the ride bell (43); open hat and crashes ring too long at the top.
+
 - Peter: "could we also do cymbals? (hat, ride, china, crash) - what recordings would you need" (GODAW entry 755);
   "fit the different cymbals and hats with the same engine / parameters" (770); presets per cymbal, not a cymbal set
   inside one Hats Off (778); new knobs only when a request or problem needs one (776).
@@ -613,3 +624,6 @@ The limits to say out loud:
 - **Beetmachine demos**: six on the landing page (`test/beetrender.cpp` -> Kickstart's `wav2mp3.js`,
   now with a prefix argument). No hat pattern puts closed and open on the same step - the closed hat
   chokes the open one, so a shared step would silence it the instant it starts.
+- **Beetmachine + Hats Off 261220.2, Kickstart / Snare Tactics / ATom 261220.1** (2026-12-20, published): SAVE KIT and
+  YOUR KITS, a ninth slot (empty in projects from before it; its controls last in the host's list), FREDEDRUMS V2 (second
+  recordings of kick, snare and toms, and the band's cymbals), Hats Off's third row (RING, WASH, KRSCHH, TONE).

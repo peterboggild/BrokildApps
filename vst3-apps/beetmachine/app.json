@@ -1,13 +1,13 @@
 {
   "slug": "beetmachine",
   "name": "Beetmachine (VST3)",
-  "description": "The kit that plays the four drum synthesisers. Eight slots, each empty or holding a real Kickstart, Snare Tactics, Hats Off or ATom, and a click on a slot opens that drum's own full panel underneath. A MIDI pattern from C1 upwards, or on the General MIDI notes, plays a whole kit. Any slot can cut off any other, so a closed hat chokes the open one; each slot has its level, pan, mute and solo, and goes to the stereo mix, to its own output, or both. Empty slots cost nothing. Twenty-eight themed kits, from STUDIO and 808 to DUB SPACE, DNB, DOOM, BLACK METAL and HARD TECHNO, many with their own BWFX rack.",
+  "description": "The kit that plays the four drum synthesisers. Nine slots, each empty or holding a real Kickstart, Snare Tactics, Hats Off or ATom, and a click on a slot opens that drum's own full panel underneath. A MIDI pattern from C1 upwards, or on the General MIDI notes, plays a whole kit. Any slot can cut off any other, so a closed hat chokes the open one; each slot has its level, pan, mute and solo, and goes to the stereo mix, to its own output, or both. Empty slots cost nothing. Twenty-nine themed kits, from STUDIO and 808 to DUB SPACE, DNB, DOOM, BLACK METAL and HARD TECHNO, many with their own BWFX rack.",
   "status": "live",
   "url": "vst3-apps/beetmachine/index.html",
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/beetmachine.jpg",
-  "note": "Windows VST3 + standalone · build 261219.7 · free download · 8 slots · Kickstart, Snare Tactics, Hats Off, ATom inside · chokes · 8 extra outputs · 28 kits · BWFX rack · manual included.",
+  "note": "Windows VST3 + standalone · build 261220.2 · free download · 9 slots · Kickstart, Snare Tactics, Hats Off, ATom inside · chokes · 9 extra outputs · 29 kits · BWFX rack · manual included.",
   "tags": [
     "vst3",
     "synth"
@@ -16,8 +16,8 @@
     {
       "name": "Beetmachine-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Beetmachine-VST3-win64.zip",
-      "bytes": 13940271,
-      "sha256": "e434bab227ca763865c85580949b4bf1b18fa0a86cb155c7012a079725570a1c"
+      "bytes": 13944802,
+      "sha256": "e8043d2e2e88e4383f295a6b6cf5736ef0da6ea8eaf03bbd4b23d66c3e7f73b4"
     }
   ]
 }

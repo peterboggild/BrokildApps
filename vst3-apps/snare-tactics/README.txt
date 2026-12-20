@@ -1,7 +1,7 @@
 SNARE TACTICS - the snare drum synthesiser (VST3 + standalone)
 ================================================================
 
-Build 261219.5. Free. Every snare is synthesised; there are no samples in it.
+Build 261220.1. Free. Every snare is synthesised; there are no samples in it.
 
 
 INSTALL
@@ -63,7 +63,7 @@ User patches are saved to  Documents\Brokild patches\Snare Tactics.
 PRESETS
 -------
 
-45 factory presets in eight banks, plus Init: ACOUSTIC, MACHINES (in the
+46 factory presets in eight banks, plus Init: ACOUSTIC, MACHINES (in the
 spirit of the 808, 909, 707, LinnDrum, DMX, SP-1200, MPC60, CR-78 and the
 Simmons SDS-V), TECHNO, DUB, INDUSTRIAL, HARDCORE, MODERN and FREDEDRUMS
 (Metal Snare, fitted to a recorded metal snare). The machine

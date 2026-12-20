@@ -368,17 +368,18 @@ namespace beet
 
         //  --- 261220: FREDEDRUMS V2 (GODAW 817-818), the drummer's second recordings of the same kit, a little
         //  retuned: each drum fitted again from its v1 fit and kept as its own preset (Metal Kick v2, Metal Snare v2,
-        //  Metal Tom 1-3 v2, which carry their TOM switch); FREDEDRUMS stays as it was. The cymbals stand in as in
-        //  FREDEDRUMS until the cymbal fits (DRUMS-BUGLIST 14) are settled.
+        //  Metal Tom 1-3 v2, which carry their TOM switch); FREDEDRUMS stays as it was. The cymbals are the
+        //  band's own, fitted to their recordings (DRUMS-BUGLIST 14), with the ride in slot 9.
         { "FREDEDRUMS V2",
           { { KICK,  "Metal Kick v2",     0.0f,  0.00f, 0 },
             { TOM,   "Metal Tom 1 v2",   -2.0f, -0.30f, 0 },
             { SNARE, "Metal Snare v2",   -1.0f,  0.00f, 0 },
             { TOM,   "Metal Tom 2 v2",   -2.0f,  0.05f, 0 },
-            { HATS,  "Studio Hi-Hat 14", -6.0f, -0.25f, 0 },
-            { HATS,  "Loose Hat",        -7.0f, -0.25f, S5 },
+            { HATS,  "Metal Hat Closed", -6.0f, -0.25f, 0 },
+            { HATS,  "Metal Hat Open",   -7.0f, -0.25f, S5 },
             { TOM,   "Metal Tom 3 v2",   -1.5f,  0.40f, 0 },
-            { HATS,  "Crash 16",         -7.0f, -0.35f, 0 } } },
+            { HATS,  "Metal Crash 1",    -7.0f, -0.35f, 0 },
+            { HATS,  "Metal Ride",        0.0f,  0.35f, 0 } } },      // level-matched by its peak, so 8 dB under the others
     };
 
     int numKits() { return (int) (sizeof (KITS) / sizeof (KITS[0])); }

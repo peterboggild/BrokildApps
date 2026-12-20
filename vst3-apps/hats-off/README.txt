@@ -1,7 +1,7 @@
 HATS OFF - the hi-hat and cymbal synthesiser (VST3 + standalone)
 ================================================================
 
-Build 260926.4. Free. Every hat and cymbal is synthesised; there are no
+Build 261220.2. Free. Every hat and cymbal is synthesised; there are no
 samples in it.
 
 
@@ -27,7 +27,7 @@ WHAT IS IN HERE
 
     Hats Off.vst3           the plug-in
     Hats Off.exe            the standalone application
-    Hats-Off-Manual.pdf     the manual, 16 pages
+    Hats-Off-Manual.pdf     the manual, 17 pages
     README.txt              this file
 
 
@@ -60,9 +60,10 @@ User patches are saved to  Documents\Brokild patches\Hats Off.
 PRESETS
 -------
 
-44 factory presets in six banks, plus Init: ACOUSTIC (hats, rides, crashes,
+54 factory presets in seven banks, plus Init: ACOUSTIC (hats, rides, crashes,
 splash, china), VINTAGE (in the spirit of the 808, 909, 606, CR-78,
-LinnDrum, 707/727 and SP-1200), TECHNO, DUB, DUBSTEP and MODERN. The machine
+LinnDrum, 707/727 and SP-1200), TECHNO, DUB, DUBSTEP, MODERN and FREDEDRUMS
+(one band's own cymbals, fitted to recordings of them). The machine
 names belong to their makers; the cymbals are synthesised here from scratch.
 
 

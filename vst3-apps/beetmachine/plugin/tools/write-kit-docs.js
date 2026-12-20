@@ -17,7 +17,7 @@ let m;
 while ((m = kitRe.exec(body)) !== null) {
   const slots = [...m[2].matchAll(/\{\s*(KICK|SNARE|HATS|TOM|EMPTY),\s*"([^"]*)",\s*([-0-9.f]+),\s*([-0-9.f]+),\s*([A-Z0-9|]+)(?:,\s*"([^"]*)")?\s*\}/g)]
     .map(s => ({ type: s[1], preset: s[2], choke: s[5], tweaks: s[6] || '' }));
-  if (slots.length !== 8) throw new Error('kit ' + m[1] + ': ' + slots.length + ' slots parsed');
+  if (slots.length !== 8 && slots.length !== 9) throw new Error('kit ' + m[1] + ': ' + slots.length + ' slots parsed');
   kits.push({ name: m[1], slots, rack: m[3] ? JSON.parse(m[3]) : null });
 }
 if (kits.length < 10) throw new Error('only ' + kits.length + ' kits parsed');
@@ -71,10 +71,10 @@ edit('plugin/docs/manual/manual.html', s => {
     return 'ATom ' + (t ? TOMS[+t[1]] : 'tom') + '<span class="rk" style="color:#d2784a">' + esc(x.preset) + '</span>';
   };
   const row = k => '      <tr><td>' + esc(k.name) + (k.rack ? '<span class="rk">' + rackText(k) + '</span>' : '') + '</td>' +
-    k.slots.map(x => '<td>' + cell(x) + '</td>').join('') + '</tr>\n';
+    k.slots.slice(0, 8).map((x, i) => '<td>' + cell(x) + (i === 7 && k.slots[8] ? '<span class="rk" style="color:#f0a030">9: ' + esc(k.slots[8].preset) + '</span>' : '') + '</td>').join('') + '</tr>\n';
   const table = list =>
     '    <table class="kits">\n' +
-    '      <colgroup><col style="width:27mm" /><col /><col /><col /><col /><col /><col /><col /><col /></colgroup>\n' +
+    '      <colgroup><col style="width:32mm" /><col /><col /><col /><col /><col /><col /><col /><col /></colgroup>\n' +
     '      <tr><th>Kit</th><th>1 kick</th><th>2 kick</th><th>3 snare</th><th>4 snare</th><th>5 hat</th><th>6 open hat</th><th>7</th><th>8</th></tr>\n' +
     list.map(row).join('') + '    </table>\n';
   const pages =
@@ -86,7 +86,8 @@ edit('plugin/docs/manual/manual.html', s => {
     '    <p style="margin-top:4mm; font-size:9.4pt">Slots 1&ndash;2 are Kickstart,\n' +
     '    3&ndash;4 Snare Tactics and 5&ndash;8 Hats Off, and every name is one of that\n' +
     '    drum&rsquo;s own presets. The kits with toms put ATom in slots 2, 4 and 7.\n' +
-    '    The open hat in slot 6 is choked by the closed hat in slot 5.</p>\n' +
+    '    The open hat in slot 6 is choked by the closed hat in slot 5.\n' +
+    '    Slot 9 is yours: only FREDEDRUMS V2 uses it.</p>\n' +
     '  </div>\n  <div class="folio"><span>The kits</span><span class="n">10</span></div>\n</section>\n\n' +
     '<!-- ==============================================  11  THE KITS, CONTINUED  ====== -->\n' +
     '<section class="page">\n  <div class="pad">\n' +
@@ -94,7 +95,8 @@ edit('plugin/docs/manual/manual.html', s => {
     '    <hr class="rule" style="margin-bottom:4mm" />\n' + table(kits.slice(half)) +
     '    <p style="margin-top:4mm; font-size:9.4pt">A kit sets sounds, levels, pans,\n' +
     '    chokes and the <b>BWFX rack</b>; the ' + words[nRack] + ' kits with an effect named under them bring\n' +
-    '    their own. FREDEDRUMS gives each tom its own fit to recordings. Every kit is level-matched.</p>\n' +
+    '    their own. FREDEDRUMS and FREDEDRUMS V2 are one band\'s kit, fitted to recordings\n' +
+    '    of it; V2 has its cymbals too, with the ride in slot 9. Every kit is level-matched.</p>\n' +
     '  </div>\n  <div class="folio"><span>The kits</span><span class="n">11</span></div>\n</section>\n\n' +
     //  the rack itself: the standard BWFX rack, the one every Brokild synth wears
     '<!-- ==============================================  12  THE BWFX RACK  ====== -->\n' +
@@ -178,7 +180,7 @@ edit('index.html', s => {
     '        a slot on its OWN output goes round it.</figcaption>\n' +
     '    </figure>\n', 'index');
   s = s.replace(/<h2>[A-Za-z-]+ kits<\/h2>\n    <p class="sub">[^<]*<\/p>/,
-    '<h2>' + NWc + ' kits</h2>\n    <p class="sub">Each one names eight of the drums&rsquo; own presets, slots 1 to 8, and ' +
+    '<h2>' + NWc + ' kits</h2>\n    <p class="sub">Each one names eight of the drums&rsquo; own presets, slots 1 to 8 (FREDEDRUMS V2 uses the ninth as well), and ' +
     words[nRack] + ' bring their own BWFX rack. A kit sets the rack; the rest load with an empty one.</p>');
   s = s.replace(/and [a-z-]+ themed kits to start from\./, 'and ' + NW + ' themed kits to start from.');
   s = s.replace(/<tr><td>Kits<\/td><td>[^<]*<\/td><\/tr>/, '<tr><td>Kits</td><td>' + NWc + ' themed kits, ' + nRack + ' with their own BWFX rack</td></tr>');

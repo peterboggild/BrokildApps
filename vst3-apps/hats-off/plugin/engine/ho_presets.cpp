@@ -109,6 +109,75 @@ namespace
     HO_VALUES (vPsyHat,   {"level",0.7f},{"bronze",0.4f},{"noise",0.3f},{"open",0.35f},{"decay",700},{"cut",6500},{"width",0.6f},
                {"comp",0.3f})
 
+    // ---- FREDEDRUMS: written by tools/fit-presets.js from test/fits (edit there) ----
+    HO_VALUES (vMetalHatClosed, {"level",-10.6f},{"size",24},{"density",1},{"bloom",0.469f},{"open",1},
+               {"sizzle",0.6965f},{"chick",0.05356f},{"strike",0.7597f},{"stick",0.3441f},{"decay",524},{"cut",605.3f},
+               {"width",0.4f},{"air",0.9929f},{"pitch",6.381f},{"bronze",0.6313f},{"trash",0.6137f},{"noise",1},
+               {"attack",0.3501f},{"sustain",0.1732f},{"velo",1},{"damp",0.2449f},{"ringat",300},{"washlo",100.2f},
+               {"mid",1182},{"midgain",-9.067f},{"high",3585},{"highgain",-2.88f},{"krschh",6.92f},{"krschhat",5284},
+               {"krschhvel",0},{"krschhtime",1},{"krschhwide",1},{"wash",-2},{"keys",0})
+    HO_VALUES (vMetalHatHalfOpen, {"level",-9.5f},{"size",16.45f},{"density",0.9453f},{"bloom",0.05309f},
+               {"open",0.8053f},{"sizzle",0.4866f},{"chick",0.1866f},{"strike",0.364f},{"stick",0.2436f},
+               {"decay",3034},{"cut",925.8f},{"width",0.4f},{"air",0.8782f},{"pitch",8.122f},{"bronze",0.3602f},
+               {"trash",0.6244f},{"noise",0.575f},{"attack",-0.8212f},{"sustain",0.3785f},{"velo",0.9523f},
+               {"damp",0.4206f},{"ringat",326},{"washlo",308.3f},{"mid",1168},{"midgain",-10.2f},{"high",4253},
+               {"highgain",-1.01f},{"krschh",9.543f},{"krschhat",4710},{"krschhvel",0.1635f},{"krschhtime",1.215f},
+               {"krschhwide",0.9053f},{"wash",2.327f},{"keys",0})
+    HO_VALUES (vMetalHatOpen, {"level",-12.5f},{"size",9.472f},{"density",0.971f},{"bloom",0.4309f},{"open",0.704f},
+               {"sizzle",0.3132f},{"chick",0.6612f},{"strike",0.8005f},{"stick",0.03563f},{"decay",10780},{"cut",530},
+               {"width",0.4f},{"air",0.9792f},{"pitch",0.4359f},{"bronze",0.6353f},{"trash",0.3635f},{"noise",0.4014f},
+               {"attack",-0.05001f},{"sustain",-0.8846f},{"velo",0.9706f},{"damp",0.01f},{"ringat",736.3f},
+               {"washlo",500.9f},{"mid",4227},{"midgain",4.202f},{"high",5000},{"highgain",0},{"krschh",6.72f},
+               {"krschhat",6394},{"krschhvel",0.01f},{"krschhtime",1.945f},{"krschhwide",1.079f},{"wash",-2.06f},
+               {"keys",0})
+    HO_VALUES (vMetalRide, {"level",-20.7f},{"size",21.31f},{"density",0.7863f},{"bloom",0},{"open",0.7538f},
+               {"sizzle",0.001803f},{"strike",0.9598f},{"stick",0.9141f},{"decay",3962},{"cut",622.8f},{"width",0.6f},
+               {"room",0.15f},{"choke",0},{"pitch",11.49f},{"bronze",0.2234f},{"trash",0.06785f},{"noise",0.2283f},
+               {"chick",0.25f},{"air",0.7853f},{"attack",0.7882f},{"sustain",0.1833f},{"velo",1},{"damp",0.879f},
+               {"ringat",2.703f},{"washlo",233.4f},{"mid",464.4f},{"midgain",8.554f},{"high",4120},{"highgain",4.316f},
+               {"krschh",4.146f},{"krschhat",2984},{"krschhvel",0.1236f},{"krschhtime",4},{"krschhwide",0.9385f},
+               {"wash",-6.409f},{"keys",0})
+    HO_VALUES (vMetalRideBell, {"level",-7},{"size",18.12f},{"density",0.9148f},{"bloom",0},{"open",0.8267f},
+               {"sizzle",0.1416f},{"strike",0},{"stick",0.3573f},{"decay",3576},{"cut",3236},{"width",0.4f},
+               {"choke",0},{"pitch",-2.867f},{"bronze",1},{"trash",0.1537f},{"noise",0},{"chick",0.3395f},
+               {"air",0.3295f},{"attack",0.4184f},{"sustain",0.1111f},{"velo",1},{"damp",1},{"ringat",9.695f},
+               {"washlo",3749},{"mid",250.8f},{"midgain",-4.935f},{"high",9239},{"highgain",10.54f},{"krschh",17.89f},
+               {"krschhat",633.5f},{"krschhvel",0.3014f},{"krschhtime",0.8365f},{"krschhwide",0.9893f},
+               {"wash",-12.07f},{"keys",0})
+    HO_VALUES (vMetalCrash1, {"level",-9.6f},{"size",19.48f},{"density",0.9844f},{"bloom",0.7833f},{"open",0.9249f},
+               {"sizzle",0.6462f},{"strike",0.7883f},{"stick",0.5788f},{"decay",5030},{"cut",410.3f},{"width",0.65f},
+               {"choke",0},{"pitch",11.73f},{"bronze",0.4015f},{"trash",0.08564f},{"noise",0},{"chick",0.101f},
+               {"air",0.1349f},{"attack",0.1265f},{"sustain",0.4054f},{"velo",1},{"damp",0.03872f},{"ringat",1037},
+               {"washlo",540.5f},{"mid",402.1f},{"midgain",4.319f},{"high",6720},{"highgain",6.614f},{"krschh",16.52f},
+               {"krschhat",3789},{"krschhvel",0.1549f},{"krschhtime",1.763f},{"keys",0})
+    HO_VALUES (vMetalCrash2, {"level",-15.2f},{"size",23.28f},{"density",0.9781f},{"bloom",0.5431f},{"open",0.7683f},
+               {"sizzle",0.04499f},{"strike",0.9239f},{"stick",0.2981f},{"decay",10720},{"cut",329},{"width",0.65f},
+               {"choke",0},{"pitch",0.5388f},{"bronze",0.4734f},{"trash",0.1717f},{"noise",0},{"chick",0.09207f},
+               {"air",0.2673f},{"attack",-0.9155f},{"sustain",0.553f},{"velo",1},{"damp",0.2053f},{"ringat",1000},
+               {"washlo",453.3f},{"mid",370.4f},{"midgain",10.82f},{"high",12000},{"highgain",15.89f},{"krschh",18.3f},
+               {"krschhat",3937},{"krschhvel",0.2536f},{"krschhtime",1.631f},{"krschhwide",1.067f},{"wash",-0.7163f},
+               {"keys",0})
+    HO_VALUES (vMetalCrash3, {"level",-18.9f},{"size",21.57f},{"density",0.903f},{"bloom",0.3961f},{"open",0.772f},
+               {"sizzle",0.2953f},{"strike",0.8134f},{"stick",0.2109f},{"decay",9143},{"cut",388.8f},{"width",0.65f},
+               {"choke",0},{"pitch",12},{"bronze",0.6502f},{"trash",0.181f},{"noise",0.5732f},{"chick",0.7506f},
+               {"air",0.3737f},{"attack",-0.9516f},{"sustain",0.5966f},{"velo",0.9412f},{"damp",0},{"ringat",1605},
+               {"washlo",491.9f},{"mid",375.6f},{"midgain",12.98f},{"high",5715},{"highgain",10.82f},{"krschh",19.82f},
+               {"krschhat",4555},{"krschhvel",0.366f},{"krschhtime",1.367f},{"krschhwide",1.042f},{"wash",-2.64f},
+               {"keys",0})
+    HO_VALUES (vMetalSplash, {"level",-14.1f},{"size",21.04f},{"density",0.9667f},{"bloom",0.9535f},{"open",0.9815f},
+               {"sizzle",0.00133f},{"strike",0.4058f},{"stick",0.6536f},{"decay",3916},{"cut",1261},{"width",0.5f},
+               {"choke",0},{"pitch",-0.6522f},{"bronze",0.98f},{"trash",0.08697f},{"noise",0.01724f},{"chick",0.5888f},
+               {"air",0.64f},{"attack",-1},{"sustain",0.1147f},{"velo",0.9548f},{"damp",0.06582f},{"ringat",363.9f},
+               {"washlo",703.1f},{"mid",643.4f},{"midgain",-5.76f},{"high",7000},{"highgain",5.28f},{"krschh",10.96f},
+               {"krschhat",4393},{"krschhvel",0.12f},{"krschhtime",1},{"keys",0})
+    HO_VALUES (vMetalChina, {"level",-7.5f},{"size",16.85f},{"density",0.912f},{"bloom",0.4382f},{"trash",0.9366f},
+               {"open",0.9003f},{"sizzle",0.05712f},{"strike",0.8698f},{"stick",0.3294f},{"decay",1585},{"cut",1402},
+               {"width",0.55f},{"choke",0},{"pitch",5.002f},{"bronze",0.542f},{"noise",0.2514f},{"chick",0.5313f},
+               {"air",0.6737f},{"attack",-0.459f},{"sustain",0.00133f},{"velo",0.9664f},{"damp",0.3467f},
+               {"ringat",2625},{"washlo",1392},{"mid",151},{"midgain",13.63f},{"high",4098},{"highgain",-6.857f},
+               {"krschh",2.144f},{"krschhat",1927},{"krschhvel",0.3472f},{"krschhtime",0.3741f},{"krschhwide",1.152f},
+               {"wash",5.235f},{"keys",0})
+    // ---- FREDEDRUMS end ----
     HO_VALUES (vInit,     {"level",-3.9f})
 
 #undef HO_VALUES
@@ -166,6 +235,18 @@ namespace
         { "Lo-Fi Hat",          "MODERN",   "A hat left in a drawer since 1994.", vLofi, HO_N (vLofi) },
         { "Metal Plate",        "MODERN",   "A 24-inch sheet of trash through SUPERNOVA.", vPlate, HO_N (vPlate) },
         { "Psytrance Hat",      "MODERN",   "A bright, wide, half-open hat.", vPsyHat, HO_N (vPsyHat) },
+        // FREDEDRUMS: written by tools/fit-presets.js
+        { "Metal Hat Closed",     "FREDEDRUMS", "The band's hi-hat, closed, fitted to recordings.", vMetalHatClosed, HO_N (vMetalHatClosed) },
+        { "Metal Hat Half-Open",  "FREDEDRUMS", "The same hi-hat half open: the plates sizzle.", vMetalHatHalfOpen, HO_N (vMetalHatHalfOpen) },
+        { "Metal Hat Open",       "FREDEDRUMS", "The same hi-hat, open.", vMetalHatOpen, HO_N (vMetalHatOpen) },
+        { "Metal Ride",           "FREDEDRUMS", "The band's ride on the bow, fitted to recordings.", vMetalRide, HO_N (vMetalRide) },
+        { "Metal Ride Bell",      "FREDEDRUMS", "The same ride on its bell: the ping.", vMetalRideBell, HO_N (vMetalRideBell) },
+        { "Metal Crash 1",        "FREDEDRUMS", "The first of the band's three crashes, fitted to recordings.", vMetalCrash1, HO_N (vMetalCrash1) },
+        { "Metal Crash 2",        "FREDEDRUMS", "The second crash.", vMetalCrash2, HO_N (vMetalCrash2) },
+        { "Metal Crash 3",        "FREDEDRUMS", "The third crash, the fullest.", vMetalCrash3, HO_N (vMetalCrash3) },
+        { "Metal Splash",         "FREDEDRUMS", "The band's splash, fitted to recordings.", vMetalSplash, HO_N (vMetalSplash) },
+        { "Metal China",          "FREDEDRUMS", "The band's china, fitted to recordings.", vMetalChina, HO_N (vMetalChina) },
+        // FREDEDRUMS end
     };
 }
 
