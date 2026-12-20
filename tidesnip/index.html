@@ -37,7 +37,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/
 #bar{display:flex;flex-wrap:wrap;gap:6px 0;align-items:center;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
 .grp{display:flex;gap:3px;align-items:center;padding:0 9px;border-right:1px solid var(--line)}
 .grp:first-child{padding-left:0}
-.grp:last-child{border-right:0;margin-left:auto}
+.grp:last-of-type{border-right:0;margin-left:auto}
+#docName{margin-left:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:48vw}
 button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer;white-space:nowrap}
 button:hover:not(:disabled){border-color:#4d5566;background:#2c313b}
 button:disabled{opacity:.35;cursor:default}
@@ -59,6 +60,8 @@ label.chk{color:var(--dim);display:flex;gap:3px;align-items:center;margin-left:4
 #anBar .lbl{margin-left:8px}
 #anBar select{padding:2px 3px}
 #anBar button{padding:2px 8px}
+#anBar #anBand{margin-left:10px;background:#c62828;border-color:#ff6b6b;color:#fff;font-weight:600}
+#anBar #anBand:hover{background:#e53935}
 #anInfo{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #anWrap{flex:1;position:relative;min-height:0}
 #anc{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
@@ -150,6 +153,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
       <button id="bHelp" title="Keyboard shortcuts (?)">?</button>
       <a id="back" href="../tidespor/" style="color:var(--dim);margin-left:8px;text-decoration:none" hidden>← Tidespor, Tidemix, Tidesnip</a>
     </div>
+    <span id="docName"></span>
   </div>
   <div id="main">
     <canvas id="wave"></canvas>
@@ -166,6 +170,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
       <span class="lbl">Gain</span><select id="anGain" title="Moves the level range up (quiet material) or down"></select>
       <span class="lbl">Ch</span><select id="anCh" title="Channel analysed"><option value="mix">Mix</option><option value="L">Left</option><option value="R">Right</option></select>
       <span class="lbl sgOnly">Colours</span><select id="anCmap" class="sgOnly" title="Colour map"></select>
+      <button id="anBand" hidden title="Stop listening to the band and hear the whole sound again (Esc, when nothing is selected)">Clear band</button>
       <span id="anInfo"></span>
       <button id="anClose" title="Hide the analyser (A)">×</button>
     </div>
@@ -186,7 +191,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
     <tr><td>Wheel</td><td>zoom at mouse</td></tr>
     <tr><td>Shift+wheel</td><td>scroll</td></tr>
     <tr><td>Bottom strip</td><td>click/drag to navigate</td></tr>
-    <tr><td>Shift+drag ↕</td><td>in the spectrogram: listen to a frequency band (a click returns)</td></tr>
+    <tr><td>Shift+drag ↕</td><td>in the spectrogram: listen to a frequency band (Clear band returns)</td></tr>
   </table>
   <table>
     <tr><td>Space</td><td>play / stop (selection, or from cursor)</td></tr>
@@ -216,7 +221,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
   </table>
   <p style="color:var(--dim);margin:4px 0 0;column-span:all">Edits apply to the selection, or the whole file if nothing is selected. The clipboard survives opening another file, so you can copy from one track and paste into another (rate is converted). Ctrl+V with no file open starts a new one.</p>
   <p style="color:var(--dim);margin:4px 0 0;column-span:all">Analyser (A): the <b>spectrogram</b> is lined up with the waveform (select, zoom and scroll in it as in the waveform); the <b>spectrum</b> is the average power spectrum of the selection, or of what is on screen, with the peak hold as a faint line. Point at either to read frequency, note and level; drag the line above it to resize.</p>
-  <p style="color:var(--dim);margin:4px 0 0;column-span:all"><b>Listen to a band:</b> hold Shift and drag up or down in the spectrogram. Playback then has only that band (a steep linear-phase filter: 6 dB down at the edges, more than 85 dB down 20 Hz outside them), and the waveform shows what the band contributes as a red curve on the blue. Drag to the bottom or top edge for everything below or above. Click anywhere in the waveform or spectrogram (or press Esc) to hear the whole sound again.</p>
+  <p style="color:var(--dim);margin:4px 0 0;column-span:all"><b>Listen to a band:</b> hold Shift and drag up or down in the spectrogram. Playback then has only that band (a steep linear-phase filter: 6 dB down at the edges, more than 85 dB down 20 Hz outside them), and the waveform shows what the band contributes as a red curve on the blue. Drag to the bottom or top edge for everything below or above. The band stays while you click, select and move the playhead; the red <b>Clear band</b> button in the analyser bar (or Esc, when nothing is selected) gives the whole sound back.</p>
 </div></div>
 <input id="fileIn" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.opus" hidden>
 <script src="vendor/lame.min.js"></script>
@@ -656,6 +661,7 @@ function drawOverview(pp){
   else { og.fillStyle='#fff'; og.fillRect(S.cursor*k,0,DPR,OH); }
 }
 function status(){
+  docTitle(); $('anBand').hidden=!BAND;
   const st=$('status');
   if(!S.ch){ st.innerHTML='<span>No file</span>'; return; }
   const n=len(), sr=S.sr, parts=[];
@@ -669,9 +675,23 @@ function status(){
     parts.push(`<span>Cursor <b>${fmtTime(S.cursor/sr)}</b></span>`);
     parts.push(`<span>Peak <b>${dB(rangePeak(0,n))} dBFS</b></span>`);
   }
-  if(BAND) parts.push(`<span style="color:#ff6b6b">Band <b>${bandTxt(BAND)}</b>${bandBusy?' · filtering…':''} · click to hear all</span>`);
+  if(BAND) parts.push(`<span style="color:#ff6b6b">Band <b>${bandTxt(BAND)}</b>${bandBusy?' · filtering…':''}</span>`);
   const pp=playPos(); if(pp!=null) parts.push(`<span style="color:#4ade80">▶ ${fmtTime(pp/sr)}</span>`);
   st.innerHTML=parts.join('');
+}
+// The window title names the open file and its format; after a save, the format it was saved in.
+const APPNAME=document.title.split(' — ')[0];
+function docTitle(){
+  let t=APPNAME;
+  if(S.ch){
+    const f=String(S.tfmt||S.srcBits||''), sr=S.sr, n=S.ch.length;
+    const bits=/^mp3/.test(f)?'MP3':/^\d+f$/.test(f)?f.slice(0,-1)+' bit float':/^\d+$/.test(f)?f+' bit':f;
+    const parts=[S.name+(S.dirty?' •':''), (+(sr/1000).toFixed(3))+' kHz'];
+    if(bits) parts.push(bits);
+    parts.push(n===1?'Mono':n===2?'Stereo':n+' channels');
+    t+=': '+parts.join(' - ');
+  }
+  if(document.title!==t){ document.title=t; const d=$('docName'); d.textContent=S.ch?t:''; d.title=S.ch?t:''; }
 }
 function esc(s){ return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function buttons(){
@@ -986,7 +1006,7 @@ function bandOverlaySg(sr){
   ag.fillStyle='rgba(0,0,0,.55)'; ag.fillRect(0,0,AW,Math.max(0,yHi)); ag.fillRect(0,yLo,AW,Math.max(0,AH-yLo));
   ag.fillStyle='#ff4a4a'; if(b.hi<sr/2) ag.fillRect(0,Math.round(yHi),AW,Math.max(1,DPR)); if(b.lo>0) ag.fillRect(0,Math.round(yLo),AW,Math.max(1,DPR));
   ag.font=`600 ${11*DPR}px Segoe UI, sans-serif`; ag.textBaseline='middle';
-  anText(AW-8*DPR,clamp(yHi+12*DPR,12*DPR,AH-12*DPR),(bandDraft?'':'band ')+bandTxt(b)+(bandDraft?'':' · click to hear all'),'#ff8a8a','right');
+  anText(AW-8*DPR,clamp(yHi+12*DPR,12*DPR,AH-12*DPR),(bandDraft?'':'band ')+bandTxt(b)+'','#ff8a8a','right');
 }
 function bandOverlaySp(sr,pt,ph){
   if(!BAND) return; const xl=BAND.lo<=0?0:anT(BAND.lo,sr)*AW, xh=BAND.hi>=sr/2?AW:anT(BAND.hi,sr)*AW;
@@ -1128,7 +1148,7 @@ function syncRate(){
 const EXT=/\.(wav|mp3|flac|ogg|m4a|aac|opus|aiff?|webm)$/i;
 function loadDoc(r,name,handle){
   stop(); pbuf=null; BAND=null; setTimeout(anSyncUi,0);
-  S.ch=r.ch; S.sr=r.sr; S.srcBits=r.bits; S.name=name; S.handle=handle; S.dirty=false;
+  S.ch=r.ch; S.sr=r.sr; S.srcBits=r.bits; S.name=name; S.handle=handle; S.dirty=false; S.tfmt=r.mp3?'mp3':r.bits;
   S.undo=[]; S.redo=[]; S.sel=null; S.cursor=0; S.fit=true; S.editId++;
   const map={'8':'16','16':'16','24':'24','32':'32','32f':'32f','64f':'32f'};
   S.fmt=r.mp3?'mp3-320':(map[r.bits]||'24'); $('sFmt').value=S.fmt;
@@ -1258,7 +1278,7 @@ async function save(as,selOnly){
     else {
       const w=await handle.createWritable(); await w.write(blob); await w.close(); name=handle.name;
     }
-    if(!selOnly){ S.dirty=false; S.name=name; if(handle) S.handle=handle; }
+    if(!selOnly){ S.dirty=false; S.name=name; if(handle) S.handle=handle; S.tfmt=S.fmt; }
     toast(`Saved ${name}${note}`); update();
   } catch(e){ alert('Save failed:\n'+(e&&e.message||e)); }
   finally{ busy(false); }
@@ -1295,7 +1315,7 @@ function selMove(e){
   dragTo(x); update();
 }
 cv.addEventListener('pointerdown',selDown); cv.addEventListener('pointermove',selMove);
-const endDrag=()=>{ if(!drag) return; const wasPlaying=!!P; if(!drag.moved) BAND=null; drag=null; if(wasPlaying) play(); update(); }; // a click (not a drag) also ends band listening
+const endDrag=()=>{ if(!drag) return; const wasPlaying=!!P; drag=null; if(wasPlaying) play(); update(); }; // a band stays: Clear band ends it
 cv.addEventListener('pointerup',endDrag); cv.addEventListener('pointercancel',endDrag);
 cv.addEventListener('dblclick',()=>{ if(S.ch){ setSel(0,len()); update(); } });
 function selWheel(e){
@@ -1368,7 +1388,7 @@ addEventListener('keydown',e=>{
   else if(kl==='f'&&!e.altKey) anSwitch();
   else if(!S.ch) h=false;
   else if(k==='Delete'||k==='Backspace') delSel();
-  else if(k==='Escape'){ stop(); S.sel=null; BAND=null; update(); }
+  else if(k==='Escape'){ stop(); if(S.sel) S.sel=null; else BAND=null; update(); }
   else if(k==='Home'||k==='End'){ const to=k==='Home'?0:n; if(e.shiftKey) setSel(S.sel?(k==='Home'?S.sel.b:S.sel.a):S.cursor,to); else { S.sel=null; S.cursor=to; } ensureVisible(to); update(); }
   else if(k==='ArrowLeft'||k==='ArrowRight'){
     const d=(k==='ArrowLeft'?-1:1)*Math.max(1,Math.round(W*S.spp/(e.altKey?400:40)));
@@ -1423,6 +1443,7 @@ function demo(){
   S.dirty=false; loadDoc({ch:[L,R],sr,bits:'24'},'demo.wav',null);
 }
 $('bDemo').addEventListener('click',demo);
+$('anBand').addEventListener('click',()=>bandClear());
 const installed=matchMedia('(display-mode: standalone)').matches;
 if(location.protocol!=='file:'&&!installed) $('back').hidden=false;
 // Installed app: offline cache, and files double-clicked in Explorer arrive through launchQueue.
