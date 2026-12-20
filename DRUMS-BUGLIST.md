@@ -116,7 +116,7 @@ no chokes. Beetmachine's own palm button on the slot does both.
 
 ---
 
-## 9. Beetmachine: SAVE KIT / LOAD KIT (Peter, 2026-12-12) - AWAITING GO
+## 9. Beetmachine: SAVE KIT / LOAD KIT (Peter, 2026-12-12) - BUILT AND INSTALLED 261220.1 (not published)
 
 "i can save Beetmachine patches, but there is no folder for it?" Beetmachine has no save of its own: the SAVE in a
 slot is the drum's (Kickstart, Snare Tactics, Hats Off) and writes that one drum to its own folder
@@ -124,6 +124,14 @@ slot is the drum's (Kickstart, Snare Tactics, Hats Off) and writes that one drum
 project. Proposed: SAVE KIT / LOAD KIT on Beetmachine's panel, a kit file (each slot's drum and its state, the
 levels, outputs and chokes, the BWFX rack) in Documents\Brokild patches\Beetmachine, listed beside the 24 factory
 kits. In Tidespor the proposed "user instrument" (Beetmachine with its effects) would cover the chain as well.
+
+**Built 2026-12-20 (GODAW 822, Beetmachine 261220.1, installed in both houses):** SAVE KIT on the panel (beside
+BWFX) asks a name (and before replacing one) and writes the whole state - each slot's drum and its state, levels,
+pans, outputs, chokes, the kit trim, the BWFX rack - as `Documents\Brokild patches\Beetmachine\<name>.beetkit` (XML,
+`app="beetmachine-kit"`). The kit menu lists them under YOUR KITS below the factory kits; loading keeps the player's
+notes, note map and master level; the project remembers the kit's name (`userKit`). beettest 52 (6 new: the round trip
+is exact). Same build: the Hats Off panel's third row (RING, KRSCHH, TONE; 724 -> 908 px) and Beetmachine's drum
+area 908 px (window 1640 x 1228); FREDEDRUMS V2.
 
 ## 10. ATom: match a recorded tom (Peter, 2026-12-15: "If i had recording of real toms, could you tune ATom to match?") - FIRST FIT SHIPPED 261216.1
 

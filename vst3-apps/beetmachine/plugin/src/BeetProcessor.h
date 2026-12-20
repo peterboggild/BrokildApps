@@ -99,6 +99,15 @@ public:
     //  kits
     void loadKit (int index);
 
+    //  YOUR KITS (DRUMS-BUGLIST 9, 261220): a whole kit in one file - each slot's drum and its state, the levels,
+    //  pans, outputs, chokes, the kit trim and the BWFX rack - in Documents\Brokild patches\Beetmachine. Loading
+    //  one, like a factory kit, keeps your notes, note map and master level.
+    static juce::File kitFolder();
+    juce::Array<juce::File> userKits() const;            // the .beetkit files there, by name
+    bool saveKitFile (const juce::File& f);
+    bool loadKitFile (const juce::File& f);
+    juce::String userKitName() const                     { return userKit; }
+
     //  the BWFX rack on the main mix. A kit leaves it alone: a kit is the
     //  drums' sounds, levels, pans and chokes, and the rack is the bus.
     bwfx::Rack& rack() { return bwfxRack; }
@@ -171,6 +180,7 @@ private:
     juce::int64 clock = 0;
 
     int currentKit = 0;
+    juce::String userKit;               // the loaded user kit's name ("" = a factory kit)
     //  the loaded kit's output trim (dB), on the main mix after the rack. Set by
     //  loadKit, saved with the project; a project without it plays at 0 dB.
     std::atomic<float> kitTrim { 0.0f };

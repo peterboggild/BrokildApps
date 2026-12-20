@@ -26,8 +26,10 @@ namespace
     const juce::Colour kDrive  { 0xffff3d4a };
     const juce::Colour kComp   { 0xff4a7dff };
     const juce::Colour kOut    { 0xffcfd3da };
+    const juce::Colour kRing   { 0xffd4a35a };
+    const juce::Colour kKrschh { 0xffffa62b };
 
-    constexpr int kW = 1400, kH = 724;
+    constexpr int kW = 1400, kH = 908;      // 261220: 724 -> 908, a third row (RING, KRSCHH, TONE) for the fitted controls
 
     int specIndex (const char* id)
     {
@@ -362,6 +364,8 @@ HatsOffEditor::HatsOffEditor (HatsOffProcessor& p)
     auto colourFor = [] (const char* section, const char* id)
     {
         const juce::String s (section), i (id);
+        if (i == "damp" || i == "ringat" || i == "washlo") return kRing;
+        if (i.startsWith ("krschh")) return kKrschh;
         if (s == "METAL") return kMetal;
         if (s == "HAT")   return kHat;
         if (s == "HIT")   return kHitC;
@@ -734,7 +738,7 @@ void HatsOffEditor::resized()
     };
 
     const int y1 = 344, h1 = 172;
-    layoutKnobs (sec ("METAL", kMetal, { 16, y1, 664, h1 }), { "pitch", "size", "bronze", "density", "bloom", "trash", "decay", "damp", "ringat", "washlo", "krschh", "krschhat", "krschhvel", "krschhtime", "noise" });
+    layoutKnobs (sec ("METAL", kMetal, { 16, y1, 664, h1 }), { "pitch", "size", "bronze", "density", "bloom", "trash", "decay", "noise" });
     auto hat = sec ("HAT", kHat, { 692, y1, 340, h1 });
     {
         auto chokeRow = hat.removeFromBottom (26);
@@ -743,9 +747,9 @@ void HatsOffEditor::resized()
         layoutKnobs (hat, { "open", "sizzle", "chick" });
     }
     layoutKnobs (sec ("HIT", kHitC, { 1044, y1, 164, h1 }), { "strike", "stick" });
-    layoutKnobs (sec ("EQ",  kEq,   { 1220, y1, kW - 16 - 1220, h1 }), { "cut", "air", "mid", "midgain", "high", "highgain" });
+    layoutKnobs (sec ("EQ",  kEq,   { 1220, y1, kW - 16 - 1220, h1 }), { "cut", "air" });
 
-    const int y2 = y1 + h1 + 12, h2 = kH - 16 - y2;
+    const int y2 = y1 + h1 + 12, h2 = 180;
     layoutKnobs (sec ("ERA", kEra, { 16, y2, 259, h2 }), { "grit", "room", "width" });
     auto echo = sec ("ECHO", kEcho, { 287, y2, 197, h2 });
     {
@@ -776,4 +780,10 @@ void HatsOffEditor::resized()
         out.removeFromBottom (4);
         layoutKnobs (out, { "level", "velo" });
     }
+
+    //  the third row (261220): how the ring is shaped, the KRSCHH resonances, the two tone bells
+    const int y3 = y2 + h2 + 12, h3 = kH - 16 - y3;
+    layoutKnobs (sec ("RING",   kRing,   { 16,  y3, 360, h3 }), { "damp", "ringat", "washlo" });
+    layoutKnobs (sec ("KRSCHH", kKrschh, { 388, y3, 496, h3 }), { "krschh", "krschhat", "krschhvel", "krschhtime" });
+    layoutKnobs (sec ("TONE",   kEq,     { 896, y3, kW - 16 - 896, h3 }), { "mid", "midgain", "high", "highgain" });
 }

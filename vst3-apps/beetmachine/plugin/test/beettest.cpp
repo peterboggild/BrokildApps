@@ -187,6 +187,52 @@ int main()
         p->loadKit (0);
     }
 
+    //  --- YOUR KITS (DRUMS-BUGLIST 9, 261220): SAVE KIT writes the whole kit; loading it gives it back, but keeps
+    //  the player's notes, note map and master level, as a factory kit does
+    {
+        std::printf ("\nyour kits\n");
+        auto a = fresh (false);
+        a->loadKit (beet::numKits() - 1);
+        a->setSlotOut (4, beet::OUT_BOTH);
+        a->setSlotChokedBy (6, 0b00000011u);
+        if (auto* prm = a->apvts.getParameter ("s2_level")) prm->setValueNotifyingHost (0.3f);
+        if (auto* d = a->slotProcessor (0)) if (auto* prm = d->getParameters()[2]) prm->setValueNotifyingHost (0.123f);
+        a->rack().fromJson (R"({"modules":{"reverb":{"on":1,"p":{"mix":14}}}})");
+        const auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beettest-kit.beetkit");
+        f.deleteFile();
+        check (a->saveKitFile (f) && f.existsAsFile(), "SAVE KIT writes a kit file");
+
+        auto b = fresh (false);
+        b->loadKit (0);
+        b->setSlotNote (3, 50);
+        if (auto* prm = b->apvts.getParameter ("master")) prm->setValueNotifyingHost (0.7f);
+        const float masterBefore = b->apvts.getParameter ("master")->getValue();
+        check (b->loadKitFile (f), "the kit file loads");
+        bool same = true; juce::String diff;
+        for (int s = 0; s < 8; ++s)
+        {
+            if (a->slotType (s) != b->slotType (s)) { same = false; diff << "type" << s << " "; }
+            if (a->slotOut (s) != b->slotOut (s)) { same = false; diff << "out" << s << " "; }
+            if (a->slotChokedBy (s) != b->slotChokedBy (s)) { same = false; diff << "choke" << s << " "; }
+            if (a->slotProcessor (s) != nullptr && b->slotProcessor (s) != nullptr)
+            {
+                juce::MemoryBlock ma, mb2; a->slotProcessor (s)->getStateInformation (ma); b->slotProcessor (s)->getStateInformation (mb2);
+                if (! (ma == mb2)) { same = false; diff << "drum" << s << " "; }
+            }
+        }
+        if (std::abs (a->apvts.getParameter ("s2_level")->getValue() - b->apvts.getParameter ("s2_level")->getValue()) > 1e-6f) { same = false; diff << "level "; }
+        if (a->rack().toJson() != b->rack().toJson()) { same = false; diff << "rack "; }
+        if (std::abs (a->kitTrimDb() - b->kitTrimDb()) > 1e-6f) { same = false; diff << "trim "; }
+        check (same, "the loaded kit is the saved one: drums and their state, levels, outputs, chokes, rack, trim", diff);
+        check (b->slotNote (3) == 50 && std::abs (b->apvts.getParameter ("master")->getValue() - masterBefore) < 1e-6f,
+               "loading a kit keeps the player's notes and master level");
+        check (b->userKitName() == "beettest-kit", "the kit is known by its name afterwards", b->userKitName());
+        juce::MemoryBlock st; b->getStateInformation (st);
+        auto c = fresh (false); c->setStateInformation (st.getData(), (int) st.getSize());
+        check (c->userKitName() == "beettest-kit", "and a project remembers which kit of yours it is");
+        f.deleteFile();
+    }
+
     //  --- headroom (DRUMS-BUGLIST 6) -------------------------------------------
     //  Every kit, at the DEFAULT master, playing a busy groove with all eight
     //  slots at full velocity: two bars at 120 BPM, kicks on the beats and the

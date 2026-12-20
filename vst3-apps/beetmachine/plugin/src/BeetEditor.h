@@ -12,10 +12,10 @@
 
 namespace beetui
 {
-    constexpr int W = 1640, H = 1044;      // 261218: 1400 -> 1440, Snare Tactics' panel grew to 1440; 261219: 1640
+    constexpr int W = 1640, H = 1228;      // 261218: 1400 -> 1440 (Snare Tactics); 261219: 1640; 261220: H 1044 -> 1228, Hats Off grew a third row
     constexpr int HEADER_H = 56;
     constexpr int CARD_Y = 62, CARD_H = 250, CARD_W = 165, CARD_GAP = 8, CARDS_X = 132;
-    constexpr int PANEL_Y = 316, PANEL_H = 724;
+    constexpr int PANEL_Y = 316, PANEL_H = 908;
 }
 
 class SlotCard  : public juce::Component
@@ -100,6 +100,13 @@ private:
     juce::TooltipWindow tips { this, 500 };
 
     juce::ComboBox kit;
+    //  YOUR KITS (261220): SAVE KIT writes the whole kit to a file; the kit menu lists them under the factory kits
+    juce::TextButton saveKit { "SAVE KIT" };
+    juce::Array<juce::File> kitFiles;
+    std::unique_ptr<juce::AlertWindow> askWindow;
+    void rebuildKitMenu();
+    void askKitName();
+    void writeKit (const juce::String& name);
     juce::TextButton kitPrev { "<" }, kitNext { ">" }, mapC1 { "C1" }, mapGM { "GM" }, panic { "STOP" };
     juce::Slider master;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> masterAtt;

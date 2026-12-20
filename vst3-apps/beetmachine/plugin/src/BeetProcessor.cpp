@@ -1,5 +1,6 @@
 #include "BeetProcessor.h"
 #include "BeetEditor.h"
+#include <brokild_paths.h>
 
 // The four drums, from their own source folders.
 #include "../../../kickstart/plugin/src/PluginProcessor.h"
@@ -244,8 +245,66 @@ void BeetProcessor::setNoteMap (int map)
     noteMapMode = map;
 }
 
+juce::File BeetProcessor::kitFolder()
+{
+    return brokild::patchFolder ("Beetmachine", { "beetmachine-kit" }, "*.beetkit");
+}
+
+juce::Array<juce::File> BeetProcessor::userKits() const
+{
+    auto dir = kitFolder();
+    juce::Array<juce::File> files;
+    if (dir.isDirectory()) files = dir.findChildFiles (juce::File::findFiles, false, "*.beetkit");
+    std::sort (files.begin(), files.end(), [] (const juce::File& a, const juce::File& b)
+               { return a.getFileNameWithoutExtension().compareNatural (b.getFileNameWithoutExtension()) < 0; });
+    return files;
+}
+
+bool BeetProcessor::saveKitFile (const juce::File& f)
+{
+    juce::MemoryBlock mb;
+    getStateInformation (mb);
+    auto xml = getXmlFromBinary (mb.getData(), (int) mb.getSize());
+    if (xml == nullptr) return false;
+    xml->setAttribute ("app", "beetmachine-kit");
+    xml->setAttribute ("userKit", f.getFileNameWithoutExtension());
+    if (! xml->writeTo (f)) return false;
+    userKit = f.getFileNameWithoutExtension();
+    ++layoutVersion;
+    return true;
+}
+
+bool BeetProcessor::loadKitFile (const juce::File& f)
+{
+    auto xml = juce::XmlDocument::parse (f);
+    if (xml == nullptr || xml->getStringAttribute ("app") != "beetmachine-kit") return false;
+    auto tree = juce::ValueTree::fromXml (*xml);
+    if (! tree.isValid() || ! tree.hasType (apvts.state.getType())) return false;
+
+    //  a kit never moves the player's notes, note map or master level (as a factory kit does not)
+    const auto now = apvts.copyState();
+    if (auto m = now.getChildWithProperty ("id", "master"); m.isValid())
+        if (auto km = tree.getChildWithProperty ("id", "master"); km.isValid())
+            km.setProperty ("value", m.getProperty ("value"), nullptr);
+    tree.setProperty ("noteMap", noteMapMode.load(), nullptr);
+    auto slotsTree = tree.getChildWithName ("SLOTS");
+    for (int s = 0; s < beet::NUM_SLOTS && s < slotsTree.getNumChildren(); ++s)
+        slotsTree.getChild (s).setProperty ("note", slots[(size_t) s].note.load(), nullptr);
+    tree.setProperty ("userKit", f.getFileNameWithoutExtension(), nullptr);
+
+    if (auto out = tree.createXml())
+    {
+        juce::MemoryBlock mb;
+        copyXmlToBinary (*out, mb);
+        setStateInformation (mb.getData(), (int) mb.getSize());
+        return true;
+    }
+    return false;
+}
+
 void BeetProcessor::loadKit (int index)
 {
+    userKit.clear();
     currentKit = juce::jlimit (0, beet::numKits() - 1, index);
     const auto& k = beet::kit (currentKit);
     missingPresets.clear();
@@ -510,6 +569,7 @@ void BeetProcessor::getStateInformation (juce::MemoryBlock& dest)
     auto state = apvts.copyState();
     state.setProperty ("build", BEET_BUILD_ID, nullptr);
     state.setProperty ("kit", currentKit, nullptr);
+    state.setProperty ("userKit", userKit, nullptr);
     state.setProperty ("kitTrimDb", (double) kitTrim.load(), nullptr);
     state.setProperty ("noteMap", noteMapMode.load(), nullptr);
     state.setProperty ("bwfx", juce::String (bwfxRack.toJson()), nullptr);   // one opaque string
@@ -548,6 +608,9 @@ void BeetProcessor::setStateInformation (const void* data, int size)
     auto slotsTree = tree.getChildWithName ("SLOTS");
     tree.removeChild (slotsTree, nullptr);
     currentKit = juce::jlimit (0, beet::numKits() - 1, (int) tree.getProperty ("kit", 0));
+    userKit = tree.getProperty ("userKit", juce::String()).toString();
+    tree.removeProperty ("userKit", nullptr);
+    tree.removeProperty ("app", nullptr);
     const juce::String rackBlob = tree.getProperty ("bwfx", juce::String()).toString();
     tree.removeProperty ("bwfx", nullptr);
     //  a project saved before 260926.9 carries no trim: it plays at 0 dB, as it did

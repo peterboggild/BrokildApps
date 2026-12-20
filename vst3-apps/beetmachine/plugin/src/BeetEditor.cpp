@@ -289,12 +289,23 @@ BeetEditor::BeetEditor (BeetProcessor& proc)
     addAndMakeVisible (content);
     content.setBounds (0, 0, W, H);
 
-    for (int i = 0; i < beet::numKits(); ++i) kit.addItem (beet::kit (i).name, i + 1);
-    kit.setTooltip ("Themed kits. Loading one changes the sounds, levels, pans and chokes, never your notes or output routing.");
+    rebuildKitMenu();
+    kit.setTooltip ("Themed kits, and YOUR KITS below them (SAVE KIT). Loading one changes the sounds, levels, pans and chokes, never your notes or output routing.");
     kit.onChange = [this] {
-        const int k = kit.getSelectedId() - 1;
-        if (k >= 0 && k != p.kitIndex()) p.loadKit (k);
+        const int id = kit.getSelectedId();
+        if (id > 1000)
+        {
+            const int u = id - 1001;
+            if (u < kitFiles.size() && ! p.loadKitFile (kitFiles[u])) rebuildKitMenu();
+            refreshHeader();
+            return;
+        }
+        const int k = id - 1;
+        if (k >= 0 && (k != p.kitIndex() || p.userKitName().isNotEmpty())) p.loadKit (k);
     };
+    saveKit.setTooltip ("Save this whole kit - every slot's drum and its settings, levels, pans, outputs, chokes and the BWFX rack - as YOUR KIT, in Documents\\Brokild patches\\Beetmachine. It is then in the kit menu.");
+    saveKit.onClick = [this] { askKitName(); };
+    content.addAndMakeVisible (saveKit);
     content.addAndMakeVisible (kit);
     for (auto* b : { &kitPrev, &kitNext }) { b->getProperties().set ("role", "tiny"); content.addAndMakeVisible (*b); }
     kitPrev.setTooltip ("Previous kit");
@@ -498,6 +509,7 @@ void BeetEditor::resized()
     mapGM.setBounds (670, 16, 44, 26);
     master.setBounds (830, 4, 48, 48);
     rackButton.setBounds (920, 15, 96, 28);
+    saveKit.setBounds (1030, 15, 96, 28);
     panic.setBounds (1550, 3, 50, 50);
     if (overlay != nullptr) overlay->setBounds (getLocalBounds());
     if (rackWeb != nullptr) { if (rackShown) rackWeb->setBounds (getLocalBounds()); else parkRackWeb(); }
@@ -591,9 +603,65 @@ void BeetEditor::Content::paint (juce::Graphics& g)
     }
 }
 
+void BeetEditor::rebuildKitMenu()
+{
+    kit.clear (juce::dontSendNotification);
+    for (int i = 0; i < beet::numKits(); ++i) kit.addItem (beet::kit (i).name, i + 1);
+    kitFiles = p.userKits();
+    if (! kitFiles.isEmpty())
+    {
+        kit.addSeparator();
+        kit.addSectionHeading ("YOUR KITS");
+        for (int i = 0; i < kitFiles.size(); ++i) kit.addItem (kitFiles[i].getFileNameWithoutExtension(), 1001 + i);
+    }
+}
+
+void BeetEditor::askKitName()
+{
+    const juce::String now = p.userKitName().isNotEmpty() ? p.userKitName() : juce::String (beet::kit (p.kitIndex()).name) + " (mine)";
+    askWindow = std::make_unique<juce::AlertWindow> ("SAVE KIT", "A name for this kit:", juce::MessageBoxIconType::NoIcon, this);
+    askWindow->addTextEditor ("name", now);
+    askWindow->addButton ("SAVE", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    askWindow->addButton ("CANCEL", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    askWindow->enterModalState (true, juce::ModalCallbackFunction::create ([this] (int r)
+    {
+        const auto name = askWindow != nullptr ? askWindow->getTextEditorContents ("name").trim() : juce::String();
+        askWindow.reset();
+        if (r != 1 || name.isEmpty()) return;
+        const auto f = BeetProcessor::kitFolder().getChildFile (juce::File::createLegalFileName (name) + ".beetkit");
+        if (f.existsAsFile())
+        {
+            juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "SAVE KIT",
+                "There is already a kit called \"" + f.getFileNameWithoutExtension() + "\". Replace it?", "REPLACE", "CANCEL", this,
+                juce::ModalCallbackFunction::create ([this, name] (int ok) { if (ok == 1) writeKit (name); }));
+            return;
+        }
+        writeKit (name);
+    }), false);
+}
+
+void BeetEditor::writeKit (const juce::String& name)
+{
+    const auto dir = BeetProcessor::kitFolder();
+    const auto f = dir.getChildFile (juce::File::createLegalFileName (name) + ".beetkit");
+    if (! dir.isDirectory() || ! p.saveKitFile (f))
+    {
+        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "SAVE KIT", "Could not write " + f.getFullPathName(), "OK", this);
+        return;
+    }
+    rebuildKitMenu();
+    refreshHeader();
+}
+
 void BeetEditor::refreshHeader()
 {
-    kit.setSelectedId (p.kitIndex() + 1, juce::dontSendNotification);
+    int userId = 0;
+    if (p.userKitName().isNotEmpty())
+        for (int i = 0; i < kitFiles.size(); ++i)
+            if (kitFiles[i].getFileNameWithoutExtension() == p.userKitName()) userId = 1001 + i;
+    if (userId != 0) kit.setSelectedId (userId, juce::dontSendNotification);
+    else if (p.userKitName().isNotEmpty()) kit.setText (p.userKitName(), juce::dontSendNotification);
+    else kit.setSelectedId (p.kitIndex() + 1, juce::dontSendNotification);
     mapC1.setToggleState (p.noteMap() == BeetProcessor::MAP_C1, juce::dontSendNotification);
     mapGM.setToggleState (p.noteMap() == BeetProcessor::MAP_GM, juce::dontSendNotification);
     content.repaint();
