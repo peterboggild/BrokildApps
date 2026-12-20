@@ -158,7 +158,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
   <div id="an">
     <div id="anSplit" title="Drag to resize the analyser"></div>
     <div id="anBar">
-      <button id="anSg" title="Spectrogram: the spectrum as a function of time, lined up with the waveform (F switches)">Spectrogram</button>
+      <button id="anSg" title="Spectrogram: the spectrum as a function of time, lined up with the waveform (F switches). Shift-drag up or down in it to listen to a frequency band.">Spectrogram</button>
       <button id="anSp" title="Spectrum: the average power spectrum of the selection, or of what is on screen (F switches)">Spectrum</button>
       <span class="lbl">FFT</span><select id="anFft" title="FFT size: larger separates close frequencies better, smaller follows changes in time better"></select>
       <span class="lbl">Freq</span><select id="anScale" title="Frequency axis"><option value="log">Log</option><option value="lin">Linear</option></select>
@@ -181,11 +181,12 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
   <table>
     <tr><td>Click</td><td>set cursor</td></tr>
     <tr><td>Drag</td><td>select</td></tr>
-    <tr><td>Shift+click</td><td>extend selection</td></tr>
+    <tr><td>Shift+click</td><td>extend selection (waveform)</td></tr>
     <tr><td>Double-click</td><td>select all</td></tr>
     <tr><td>Wheel</td><td>zoom at mouse</td></tr>
     <tr><td>Shift+wheel</td><td>scroll</td></tr>
     <tr><td>Bottom strip</td><td>click/drag to navigate</td></tr>
+    <tr><td>Shift+drag ↕</td><td>in the spectrogram: listen to a frequency band (a click returns)</td></tr>
   </table>
   <table>
     <tr><td>Space</td><td>play / stop (selection, or from cursor)</td></tr>
@@ -215,6 +216,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
   </table>
   <p style="color:var(--dim);margin:4px 0 0;column-span:all">Edits apply to the selection, or the whole file if nothing is selected. The clipboard survives opening another file, so you can copy from one track and paste into another (rate is converted). Ctrl+V with no file open starts a new one.</p>
   <p style="color:var(--dim);margin:4px 0 0;column-span:all">Analyser (A): the <b>spectrogram</b> is lined up with the waveform (select, zoom and scroll in it as in the waveform); the <b>spectrum</b> is the average power spectrum of the selection, or of what is on screen, with the peak hold as a faint line. Point at either to read frequency, note and level; drag the line above it to resize.</p>
+  <p style="color:var(--dim);margin:4px 0 0;column-span:all"><b>Listen to a band:</b> hold Shift and drag up or down in the spectrogram. Playback then has only that band (a steep linear-phase filter: 6 dB down at the edges, more than 85 dB down 20 Hz outside them), and the waveform shows what the band contributes as a red curve on the blue. Drag to the bottom or top edge for everything below or above. Click anywhere in the waveform or spectrogram (or press Esc) to hear the whole sound again.</p>
 </div></div>
 <input id="fileIn" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.opus" hidden>
 <script src="vendor/lame.min.js"></script>
@@ -438,6 +440,32 @@ function cmapLut(name){
   }
   return out;
 }
+// complex FFT, in place (used to filter a band by overlap-save)
+class CFFT{
+  constructor(n){ this.n=n; const bits=Math.round(Math.log2(n)); this.rev=new Uint32Array(n);
+    for(let i=0;i<n;i++){ let r=0; for(let b=0,x=i;b<bits;b++,x>>=1) r=(r<<1)|(x&1); this.rev[i]=r; }
+    this.c=new Float64Array(n/2); this.s=new Float64Array(n/2);
+    for(let k=0;k<n/2;k++){ this.c[k]=Math.cos(2*Math.PI*k/n); this.s[k]=-Math.sin(2*Math.PI*k/n); } }
+  run(re,im,inv){
+    const {n,rev,c,s}=this, sg=inv?-1:1;
+    for(let i=0;i<n;i++){ const j=rev[i]; if(j>i){ let t=re[i]; re[i]=re[j]; re[j]=t; t=im[i]; im[i]=im[j]; im[j]=t; } }
+    for(let size=2;size<=n;size<<=1){ const half=size>>1, step=n/size;
+      for(let st=0;st<n;st+=size) for(let k=0,t=0;k<half;k++,t+=step){
+        const wr=c[t], wi=sg*s[t], a=st+k, b=a+half, tr=re[b]*wr-im[b]*wi, ti=re[b]*wi+im[b]*wr;
+        re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti; } }
+    if(inv){ const k=1/n; for(let i=0;i<n;i++){ re[i]*=k; im[i]*=k; } }
+  }
+}
+// linear-phase band-pass for listening to a band: Kaiser-windowed sinc (beta 8.6, about 85 dB down, about 30 Hz
+// from pass to stop at 48 kHz), 2d+1 taps centred on d. lo 0 = everything below hi; hi at Nyquist = everything above lo.
+const BAND_SEC=0.085;
+function bandFir(lo,hi,rate){
+  const d=Math.round(BAND_SEC*rate), beta=8.6, ib=bessel0(beta), h=new Float32Array(2*d+1);
+  const fl=lo>0?lo/rate:0, fh=hi<rate/2*0.985?hi/rate:0.5;
+  const lp=(f,k)=>f>=0.5?(k?0:1):f<=0?0:(k?Math.sin(2*Math.PI*f*k)/(Math.PI*k):2*f);
+  for(let k=-d;k<=d;k++){ const r=k/d; h[k+d]=bessel0(beta*Math.sqrt(Math.max(0,1-r*r)))/ib*(lp(fh,k)-lp(fl,k)); }
+  return {h,d};
+}
 // ===== CORE-END =====
 
 const $=id=>document.getElementById(id);
@@ -542,7 +570,7 @@ function frame(){
   }
   if(drag&&drag.edge){ scrollBy(drag.edge*S.spp*0.4); dragTo(drag.lastX); }
   draw(); status(); buttons();
-  if(P||(drag&&drag.edge)||anBusy) update();
+  if(P||(drag&&drag.edge)||anBusy||bandBusy) update();
 }
 const TICKS=[1e-4,2e-4,5e-4,1e-3,2e-3,5e-3,.01,.02,.05,.1,.2,.5,1,2,5,10,15,30,60,120,300,600,900,1800,3600,7200];
 function draw(){
@@ -550,6 +578,7 @@ function draw(){
   $('drop').classList.toggle('hidden',!!S.ch);
   if(!S.ch){ og.fillStyle='#1b1e24'; og.fillRect(0,0,OW,OH); drawAn(null); return; }
   const n=len(), nch=S.ch.length, rh=RH(), laneH=(H-rh)/nch;
+  bandBusy=!!BAND&&bandWork(S.vStart,S.vStart+W*S.spp);
   // selection background
   if(S.sel){
     const xa=Math.max(-1,sToX(S.sel.a)), xb=Math.min(W+1,sToX(S.sel.b));
@@ -581,6 +610,7 @@ function draw(){
         for(let i=i0;i<=i1;i++){ const X=(i-S.vStart)/S.spp, Y=yc-clamp(x[i],-1.05,1.05)*hh; g.fillRect(X-r,Y-r,2*r,2*r); } }
       for(let i=i0;i<=i1;i++) if(Math.abs(x[i])>=0.9999) clips.push(Math.round((i-S.vStart)/S.spp));
     }
+    if(BAND) drawBandLane(c,yc,hh,n);
     if(clips.length){ g.fillStyle='#ff5a5a'; for(const px of clips){ g.fillRect(px,y0+DPR,1,3*DPR); g.fillRect(px,y0+laneH-4*DPR,1,3*DPR); } }
   }
   // selection edges
@@ -639,6 +669,7 @@ function status(){
     parts.push(`<span>Cursor <b>${fmtTime(S.cursor/sr)}</b></span>`);
     parts.push(`<span>Peak <b>${dB(rangePeak(0,n))} dBFS</b></span>`);
   }
+  if(BAND) parts.push(`<span style="color:#ff6b6b">Band <b>${bandTxt(BAND)}</b>${bandBusy?' · filtering…':''} · click to hear all</span>`);
   const pp=playPos(); if(pp!=null) parts.push(`<span style="color:#4ade80">▶ ${fmtTime(pp/sr)}</span>`);
   st.innerHTML=parts.join('');
 }
@@ -758,6 +789,7 @@ function drawSg(pp){
     ag.fillStyle='#ffc446'; for(const v of [xa,xb]) ag.fillRect(Math.round(v),0,Math.max(1,DPR),AH); }
   else { ag.fillStyle='rgba(255,255,255,.8)'; ag.fillRect(Math.round(X(S.cursor)),0,Math.max(1,DPR),AH); }
   if(pp!=null){ ag.fillStyle='#4ade80'; ag.fillRect(Math.round(X(pp)),0,Math.max(2,1.5*DPR),AH); }
+  bandOverlaySg(sr);
   // frequency labels along the left edge
   ag.font=`${10*DPR}px Segoe UI, sans-serif`; ag.textBaseline='middle';
   for(const f of anTicks(sr,AH)){ const y=AH-anT(f,sr)*AH; if(y<8*DPR||y>AH-6*DPR) continue;
@@ -839,6 +871,7 @@ function drawSp(){
   // grid
   const step=AN.range>100?20:10;
   for(let d=Math.ceil(bot/step)*step;d<=top;d+=step){ const y=Math.round(Y(d)); ag.fillStyle='#262a32'; ag.fillRect(0,y,AW,1); if(y>pt+6*DPR) anText(4*DPR,y-6*DPR,`${d} dB`,'#878e9c'); }
+  bandOverlaySp(sr,pt,ph);
   for(const f of anTicks(sr,AW)){ const x=Math.round(anT(f,sr)*AW); if(x<12*DPR||x>AW-12*DPR) continue; ag.fillStyle='#262a32'; ag.fillRect(x,pt,1,ph); ag.fillStyle='#5a6170'; ag.fillRect(x,pt+ph,1,4*DPR); anText(x,pt+ph+11*DPR,fLabel(f),'#9aa1ae','center'); }
   // the peak-hold (max over the frames), then the average with a fill under it
   if(mx){ ag.beginPath(); for(let x=0;x<AW;x++){ const y=Y(mx[x]); x?ag.lineTo(x,y):ag.moveTo(x,y); } ag.strokeStyle='rgba(255,90,200,.5)'; ag.lineWidth=DPR; ag.stroke(); }
@@ -872,23 +905,130 @@ function drawAn(pp){
   if(AN.mode==='sg') drawSg(pp); else drawSp();
 }
 
+// ---------- band listening: Shift-drag up or down in the spectrogram picks a frequency band ----------
+// Playback goes through a steep linear-phase band-pass (a ConvolverNode with bandFir); the waveform gets the
+// same filter's output drawn in red, computed here by overlap-save, a slice at a time. A click clears it.
+let BAND=null, bandDraft=null, bandDrag=null, bandBusy=false;
+const BF={key:'',d:0,M:0,C:0,H:null,fft:null,re:null,im:null,out:null,done:null,pk:null,ir:null,irKey:''};
+const bandTxt=b=>b.lo<=0?`below ${fmtHz(b.hi)}`:b.hi>=S.sr/2?`above ${fmtHz(b.lo)}`:`${fmtHz(b.lo)} – ${fmtHz(b.hi)}`;
+function anY(e){ return (e.clientY-anc.getBoundingClientRect().top)*DPR; }
+function bandFromY(y0,y1){
+  const sr=S.sr, f=y=>anF(clamp((AH-y)/AH,0,1),sr);
+  let lo=f(Math.max(y0,y1)), hi=f(Math.min(y0,y1));
+  if(lo<=anFR(sr)[0]+0.5) lo=0;   // dragged to the bottom: everything below
+  if(hi>=sr/2*0.995) hi=sr/2;     // to the top: everything above
+  return {lo,hi};
+}
+function bandMove(){ if(!anHover) return; bandDrag.y1=anHover.y; bandDraft=bandFromY(bandDrag.y0,bandDrag.y1); update(); }
+function bandEnd(cancel){
+  if(!bandDrag) return; const d=bandDrag, b=bandDraft; bandDrag=null; bandDraft=null;
+  if(!cancel&&b&&Math.abs(d.y1-d.y0)>=3*DPR&&(b.lo>0||b.hi<S.sr/2)) setBand(b);
+  update();
+}
+function setBand(b){ BAND=b; if(P) play(playPos()); update(); }
+function bandClear(){ if(!BAND) return; BAND=null; if(P) play(playPos()); update(); }
+function bandPrep(){
+  const n=len(), key=[BAND.lo,BAND.hi,S.sr,S.editId,S.ch.length,n].join('|');
+  if(BF.key===key) return;
+  const {h,d}=bandFir(BAND.lo,BAND.hi,S.sr); let M=8192; while(M<4*(2*d+1)) M*=2;
+  BF.key=key; BF.d=d; BF.M=M; BF.C=Math.floor((M-2*d)/BLK)*BLK;
+  if(!BF.fft||BF.fft.n!==M){ BF.fft=new CFFT(M); BF.re=new Float64Array(M); BF.im=new Float64Array(M); }
+  const re=BF.re, im=BF.im; re.fill(0); im.fill(0);
+  for(let k=-d;k<=d;k++) re[(k+M)%M]=h[k+d];
+  BF.fft.run(re,im,false); BF.H=Float64Array.from(re); // zero-phase, so real
+  BF.out=S.ch.map(()=>new Float32Array(n)); BF.done=new Uint8Array(Math.ceil(n/BF.C));
+  const nb=Math.ceil(n/BLK); BF.pk=S.ch.map(()=>({mn:new Float32Array(nb),mx:new Float32Array(nb)}));
+}
+// one slice of C samples, two channels per FFT (one as the real part, one as the imaginary)
+function bandChunk(j){
+  const n=len(), {d,M,C,H,fft,re,im}=BF, c0=j*C, c1=Math.min(n,c0+C), L=c1-c0;
+  for(let p=0;p<S.ch.length;p+=2){
+    const a=S.ch[p], b=S.ch[p+1]; re.fill(0); im.fill(0);
+    for(let i=0,s=c0-d;i<L+2*d;i++,s++) if(s>=0&&s<n){ re[i]=a[s]; if(b) im[i]=b[s]; }
+    fft.run(re,im,false); for(let k=0;k<M;k++){ re[k]*=H[k]; im[k]*=H[k]; } fft.run(re,im,true);
+    BF.out[p].set(re.subarray(d,d+L),c0); if(b) BF.out[p+1].set(im.subarray(d,d+L),c0);
+  }
+  for(let c=0;c<S.ch.length;c++){ const y=BF.out[c], {mn,mx}=BF.pk[c];
+    for(let bk=c0/BLK,be=Math.ceil(c1/BLK);bk<be;bk++){ let lo=Infinity,hi=-Infinity; const e=Math.min(c1,(bk+1)*BLK);
+      for(let i=bk*BLK;i<e;i++){ const v=y[i]; if(v<lo) lo=v; if(v>hi) hi=v; } mn[bk]=lo; mx[bk]=hi; } }
+  BF.done[j]=1;
+}
+// filter what is on screen, about 14 ms per frame; true while some of it is still missing
+function bandWork(s0,s1){
+  bandPrep(); const n=len(), C=BF.C, j0=Math.floor(clamp(s0,0,n)/C), j1=Math.floor(Math.max(0,Math.min(n,s1)-1)/C), t0=anMs();
+  let missing=false; for(let j=j0;j<=j1;j++){ if(BF.done[j]) continue; if(anMs()-t0<14) bandChunk(j); else missing=true; }
+  return missing;
+}
+function bandReady(s0,s1){ const C=BF.C; for(let j=Math.floor(s0/C),e=Math.floor((s1-1)/C);j<=e;j++) if(!BF.done[j]) return false; return true; }
+function drawBandLane(c,yc,hh,n){
+  const y=BF.out[c], p=BF.pk[c]; g.fillStyle=g.strokeStyle='#ff4a4a';
+  if(S.spp>=1){
+    for(let px=0;px<W;px++){
+      const s0=Math.floor(S.vStart+px*S.spp); if(s0>=n) break;
+      const s1=Math.min(n,Math.max(s0+1,Math.floor(S.vStart+(px+1)*S.spp)));
+      if(!bandReady(s0,s1)) continue;
+      let lo=Infinity,hi=-Infinity;
+      if(s1-s0>=BLK*4){ for(let b=Math.floor(s0/BLK),b1=Math.ceil(s1/BLK);b<b1;b++){ if(p.mn[b]<lo) lo=p.mn[b]; if(p.mx[b]>hi) hi=p.mx[b]; } }
+      else for(let i=s0;i<s1;i++){ const v=y[i]; if(v<lo) lo=v; if(v>hi) hi=v; }
+      const top=yc-clamp(hi,-1.05,1.05)*hh, bot=yc-clamp(lo,-1.05,1.05)*hh; g.fillRect(px,top,1,Math.max(1,bot-top));
+    }
+  } else {
+    g.lineWidth=Math.max(1,1.3*DPR); g.beginPath(); let pen=false;
+    const i0=Math.max(0,Math.floor(S.vStart)), i1=Math.min(n-1,Math.ceil(S.vStart+W*S.spp)+1);
+    for(let i=i0;i<=i1;i++){ if(!BF.done[Math.floor(i/BF.C)]){ pen=false; continue; }
+      const X=(i-S.vStart)/S.spp, Y=yc-clamp(y[i],-1.05,1.05)*hh; pen?g.lineTo(X,Y):g.moveTo(X,Y); pen=true; }
+    g.stroke();
+  }
+}
+function bandOverlaySg(sr){
+  const b=bandDraft||BAND; if(!b) return;
+  const yHi=b.hi>=sr/2?0:AH-anT(b.hi,sr)*AH, yLo=b.lo<=0?AH:AH-anT(b.lo,sr)*AH;
+  ag.fillStyle='rgba(0,0,0,.55)'; ag.fillRect(0,0,AW,Math.max(0,yHi)); ag.fillRect(0,yLo,AW,Math.max(0,AH-yLo));
+  ag.fillStyle='#ff4a4a'; if(b.hi<sr/2) ag.fillRect(0,Math.round(yHi),AW,Math.max(1,DPR)); if(b.lo>0) ag.fillRect(0,Math.round(yLo),AW,Math.max(1,DPR));
+  ag.font=`600 ${11*DPR}px Segoe UI, sans-serif`; ag.textBaseline='middle';
+  anText(AW-8*DPR,clamp(yHi+12*DPR,12*DPR,AH-12*DPR),(bandDraft?'':'band ')+bandTxt(b)+(bandDraft?'':' · click to hear all'),'#ff8a8a','right');
+}
+function bandOverlaySp(sr,pt,ph){
+  if(!BAND) return; const xl=BAND.lo<=0?0:anT(BAND.lo,sr)*AW, xh=BAND.hi>=sr/2?AW:anT(BAND.hi,sr)*AW;
+  ag.fillStyle='rgba(0,0,0,.45)'; ag.fillRect(0,pt,Math.max(0,xl),ph); ag.fillRect(xh,pt,Math.max(0,AW-xh),ph);
+  ag.fillStyle='#ff4a4a'; if(BAND.lo>0) ag.fillRect(Math.round(xl),pt,Math.max(1,DPR),ph); if(BAND.hi<sr/2) ag.fillRect(Math.round(xh),pt,Math.max(1,DPR),ph);
+}
+// the band-pass for playback, at the audio device's rate
+function bandIR(){
+  const rate=AC.sampleRate, key=[BAND.lo,BAND.hi,rate].join('|');
+  if(BF.irKey!==key){ const {h,d}=bandFir(BAND.lo,BAND.hi,rate), b=AC.createBuffer(1,h.length,rate); b.copyToChannel(h,0); BF.ir={buf:b,D:d/rate}; BF.irKey=key; }
+  return BF.ir;
+}
+
 // ---------- playback ----------
 let AC=null, pbuf=null, P=null;
-function play(){
+function play(at){
   stop(); if(!S.ch) return;
   if(!AC) AC=new AudioContext({latencyHint:'interactive'});
   AC.resume();
   const n=len(); let from=S.sel?S.sel.a:S.cursor; const to=S.sel?S.sel.b:n;
   if(!S.sel&&from>=n) from=0;
+  if(at!=null) from=clamp(Math.round(at),0,to);
   if(to-from<1) return;
   if(!pbuf){ pbuf=AC.createBuffer(S.ch.length,n,S.sr); S.ch.forEach((x,i)=>pbuf.copyToChannel(x,i)); }
-  const src=AC.createBufferSource(); src.buffer=pbuf; src.connect(AC.destination);
-  src.start(0,from/S.sr,(to-from)/S.sr);
-  P={src,t0:AC.currentTime+(AC.outputLatency||AC.baseLatency||0),from,to};
-  src.onended=()=>{ if(P&&P.src===src){ P=null; update(); } };
+  const src=AC.createBufferSource(); src.buffer=pbuf;
+  if(BAND){ // through the band-pass: it looks D ahead and behind, so the source starts D early and the output is gated to [from, to]
+    const ir=bandIR(), D=ir.D, conv=AC.createConvolver(), gate=AC.createGain();
+    conv.normalize=false; conv.buffer=ir.buf; gate.gain.value=0; src.connect(conv); conv.connect(gate); gate.connect(AC.destination);
+    const T=AC.currentTime+0.03, pre=Math.min(D,from/S.sr), tOn=T+2*D, tOff=tOn+(to-from)/S.sr, gg=gate.gain;
+    gg.setValueAtTime(0,T); gg.setValueAtTime(0,tOn-0.003); gg.linearRampToValueAtTime(1,tOn); gg.setValueAtTime(1,tOff); gg.linearRampToValueAtTime(0,tOff+0.003);
+    src.start(T+(D-pre),from/S.sr-pre,(to-from)/S.sr+pre+D);
+    P={src,nodes:[conv,gate],t0:tOn+(AC.outputLatency||AC.baseLatency||0),from,to};
+    src.onended=()=>setTimeout(()=>{ try{ conv.disconnect(); gate.disconnect(); }catch(e){} if(P&&P.src===src){ P=null; update(); } },Math.max(0,(tOff+0.02-AC.currentTime)*1000));
+  } else {
+    src.connect(AC.destination);
+    src.start(0,from/S.sr,(to-from)/S.sr);
+    P={src,t0:AC.currentTime+(AC.outputLatency||AC.baseLatency||0),from,to};
+    src.onended=()=>{ if(P&&P.src===src){ P=null; update(); } };
+  }
   update();
 }
-function stop(){ if(P){ const s=P.src; P=null; try{ s.stop(); }catch(e){} update(); } }
+function stop(){ if(P){ const s=P.src, ns=P.nodes; P=null; try{ s.stop(); }catch(e){} if(ns) for(const x of ns) try{ x.disconnect(); }catch(e){} update(); } }
 function playPos(){ if(!P) return null; return clamp(P.from+(AC.currentTime-P.t0)*S.sr,P.from,P.to); }
 function togglePlay(){ P?stop():play(); }
 
@@ -987,7 +1127,7 @@ function syncRate(){
 // ---------- files ----------
 const EXT=/\.(wav|mp3|flac|ogg|m4a|aac|opus|aiff?|webm)$/i;
 function loadDoc(r,name,handle){
-  stop(); pbuf=null; setTimeout(anSyncUi,0);
+  stop(); pbuf=null; BAND=null; setTimeout(anSyncUi,0);
   S.ch=r.ch; S.sr=r.sr; S.srcBits=r.bits; S.name=name; S.handle=handle; S.dirty=false;
   S.undo=[]; S.redo=[]; S.sel=null; S.cursor=0; S.fit=true; S.editId++;
   const map={'8':'16','16':'16','24':'24','32':'32','32f':'32f','64f':'32f'};
@@ -1155,7 +1295,7 @@ function selMove(e){
   dragTo(x); update();
 }
 cv.addEventListener('pointerdown',selDown); cv.addEventListener('pointermove',selMove);
-const endDrag=()=>{ if(!drag) return; const wasPlaying=!!P; drag=null; if(wasPlaying) play(); update(); };
+const endDrag=()=>{ if(!drag) return; const wasPlaying=!!P; if(!drag.moved) BAND=null; drag=null; if(wasPlaying) play(); update(); }; // a click (not a drag) also ends band listening
 cv.addEventListener('pointerup',endDrag); cv.addEventListener('pointercancel',endDrag);
 cv.addEventListener('dblclick',()=>{ if(S.ch){ setSel(0,len()); update(); } });
 function selWheel(e){
@@ -1167,10 +1307,14 @@ function selWheel(e){
 cv.addEventListener('wheel',selWheel,{passive:false});
 // analyser panel: the spectrogram selects and zooms like the waveform; both views read out where the mouse is
 const anSgOnly=f=>e=>{ if(AN.mode==='sg') f(e); };
-anc.addEventListener('pointerdown',anSgOnly(selDown));
-anc.addEventListener('pointermove',e=>{ const r=anc.getBoundingClientRect(); anHover={x:(e.clientX-r.left)*DPR,y:(e.clientY-r.top)*DPR}; if(AN.mode==='sg') selMove(e); update(); });
+anc.addEventListener('pointerdown',e=>{
+  if(AN.mode!=='sg'||!S.ch||e.button!==0) return;
+  if(e.shiftKey){ anc.setPointerCapture(e.pointerId); const y=anY(e); bandDrag={y0:y,y1:y}; bandDraft=null; update(); return; } // Shift: a frequency band
+  selDown(e);
+});
+anc.addEventListener('pointermove',e=>{ const r=anc.getBoundingClientRect(); anHover={x:(e.clientX-r.left)*DPR,y:(e.clientY-r.top)*DPR}; if(bandDrag) bandMove(); else if(AN.mode==='sg') selMove(e); update(); });
 anc.addEventListener('pointerleave',()=>{ anHover=null; update(); });
-anc.addEventListener('pointerup',endDrag); anc.addEventListener('pointercancel',endDrag);
+anc.addEventListener('pointerup',()=>{ bandEnd(false); endDrag(); }); anc.addEventListener('pointercancel',()=>{ bandEnd(true); endDrag(); });
 anc.addEventListener('dblclick',()=>{ if(S.ch&&AN.mode==='sg'){ setSel(0,len()); update(); } });
 anc.addEventListener('wheel',e=>{ if(AN.mode==='sg') selWheel(e); else e.preventDefault(); },{passive:false});
 { let sp=null; const el=$('anSplit');
@@ -1224,7 +1368,7 @@ addEventListener('keydown',e=>{
   else if(kl==='f'&&!e.altKey) anSwitch();
   else if(!S.ch) h=false;
   else if(k==='Delete'||k==='Backspace') delSel();
-  else if(k==='Escape'){ stop(); S.sel=null; update(); }
+  else if(k==='Escape'){ stop(); S.sel=null; BAND=null; update(); }
   else if(k==='Home'||k==='End'){ const to=k==='Home'?0:n; if(e.shiftKey) setSel(S.sel?(k==='Home'?S.sel.b:S.sel.a):S.cursor,to); else { S.sel=null; S.cursor=to; } ensureVisible(to); update(); }
   else if(k==='ArrowLeft'||k==='ArrowRight'){
     const d=(k==='ArrowLeft'?-1:1)*Math.max(1,Math.round(W*S.spp/(e.altKey?400:40)));

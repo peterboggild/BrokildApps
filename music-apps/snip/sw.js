@@ -1,6 +1,6 @@
 // Snip service worker: keeps the installed app working offline.
 // Network first (so updates arrive), falling back to the cached copy.
-const CACHE = 'snip-v2';
+const CACHE = 'snip-v3';
 const FILES = ['./', './index.html', './vendor/lame.min.js', './icon.svg', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {
