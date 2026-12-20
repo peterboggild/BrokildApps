@@ -511,8 +511,11 @@ Listening round N = fit round rN, except Crash 1 (its rounds 3-4 were trial fits
 - Splash: best round 3: rings close below 1 kHz, 1-2 kHz 0.5 s short, top long; grain +0.4-0.7 dB at 0.8-2 kHz.
 - China: best round 2 on score; round 3/4 ring right (0.5-0.6 s) with grain at or under the recording.
 - China 2: round 2 best on score, round 4 rings right (0.8-0.9 s) - listen to both.
-- Ride bow, Ride bell: rang far too short in the middle (bow 1.8-3.3 vs 5 s) because the fitter ducked the whole tail
-  with SUSTAIN -0.9 and put RING AT low; batch6 (r4) refits both with RING AT off and SUSTAIN >= 0.
+- Ride bow, Ride bell: round 3 rang far too short in the middle (the fitter ducked the whole tail with SUSTAIN -0.9 and
+  put RING AT low). Round 4 (batch6: RING AT held off, SUSTAIN >= 0) is their best: the bow rings 5.2 s below 500 Hz
+  like the recording, still short at 1-2 kHz (3.7/2.2 vs 4.9/4.8 s); the bell rings too LONG below 500 Hz (5.2 vs
+  3.7 s), right at 1 kHz, short at 2 kHz. DAMP's plain shape ties the 1-2 kHz ring to the lows: a ride wants a flat ring
+  to 2 kHz then a fall (a shelf, not DAMP's slope). Grain +0.4-0.7 dB at 0.8-2 kHz.
 - Hats (round 2): closed and pedal ring right (pedal 0.07 s long), grain close; half-open and open ring right but are
   0.4-1 dB grainier above 1.3 kHz. Hat pedal's recorded levels are uneven (the library's round robin).
 - Common faults left: the crashes' extra grain at 800-1300 Hz (few modes there beating; WASH FROM low did not cure
