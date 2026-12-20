@@ -162,7 +162,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
     <div id="anSplit" title="Drag to resize the analyser"></div>
     <div id="anBar">
       <button id="anSg" title="Spectrogram: the spectrum as a function of time, lined up with the waveform (F switches). Shift-drag up or down in it to listen to a frequency band.">Spectrogram</button>
-      <button id="anSp" title="Spectrum: the average power spectrum of the selection, or of what is on screen (F switches)">Spectrum</button>
+      <button id="anSp" title="Spectrum: the average power spectrum of the selection, or of what is on screen (F switches). Shift-drag left or right in it to listen to a frequency band.">Spectrum</button>
       <span class="lbl">FFT</span><select id="anFft" title="FFT size: larger separates close frequencies better, smaller follows changes in time better"></select>
       <span class="lbl">Freq</span><select id="anScale" title="Frequency axis"><option value="log">Log</option><option value="lin">Linear</option></select>
       <span class="lbl">Range</span><select id="anRange" title="Level range shown, dB"></select>
@@ -191,6 +191,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
     <tr><td>Shift+wheel</td><td>scroll</td></tr>
     <tr><td>Bottom strip</td><td>click/drag to navigate</td></tr>
     <tr><td>Shift+drag ↕</td><td>in the spectrogram: listen to a frequency band (Clear band returns)</td></tr>
+    <tr><td>Shift+drag ↔</td><td>in the spectrum: the same, along the frequency axis</td></tr>
   </table>
   <table>
     <tr><td>Space</td><td>play / stop (selection, or from cursor)</td></tr>
@@ -220,7 +221,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
   </table>
   <p style="color:var(--dim);margin:4px 0 0;column-span:all">Edits apply to the selection, or the whole file if nothing is selected. The clipboard survives opening another file, so you can copy from one track and paste into another (rate is converted). Ctrl+V with no file open starts a new one.</p>
   <p style="color:var(--dim);margin:4px 0 0;column-span:all">Analyser (A): the <b>spectrogram</b> is lined up with the waveform (select, zoom and scroll in it as in the waveform); the <b>spectrum</b> is the average power spectrum of the selection, or of what is on screen, with the peak hold as a faint line. Point at either to read frequency, note and level; drag the line above it to resize.</p>
-  <p style="color:var(--dim);margin:4px 0 0;column-span:all"><b>Listen to a band:</b> hold Shift and drag up or down in the spectrogram. Playback then has only that band (a steep linear-phase filter: 6 dB down at the edges, more than 85 dB down 20 Hz outside them), and the waveform shows what the band contributes as a red curve on the blue. Drag to the bottom or top edge for everything below or above. The band stays while you click, select and move the playhead; the red <b>Clear band</b> button in the analyser bar (or Esc, when nothing is selected) gives the whole sound back.</p>
+  <p style="color:var(--dim);margin:4px 0 0;column-span:all"><b>Listen to a band:</b> hold Shift and drag up or down in the spectrogram (or left or right in the spectrum). Playback then has only that band (a steep linear-phase filter: 6 dB down at the edges, more than 85 dB down 20 Hz outside them), and the waveform shows what the band contributes as a red curve on the blue. Drag to the bottom or top edge for everything below or above. The band stays while you click, select and move the playhead; the red <b>Clear band</b> button in the analyser bar (or Esc, when nothing is selected) gives the whole sound back.</p>
 </div></div>
 <input id="fileIn" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.opus" hidden>
 <script src="vendor/lame.min.js"></script>
@@ -688,9 +689,9 @@ function docTitle(){
     const parts=[S.name+(S.dirty?' •':''), (+(sr/1000).toFixed(3))+' kHz'];
     if(bits) parts.push(bits);
     parts.push(n===1?'Mono':n===2?'Stereo':n+' channels');
-    t+=': '+parts.join(' - ');
+    t+=' - '+parts.join(' - ');
   }
-  if(document.title!==t){ document.title=t; const d=$('docName'); d.textContent=S.ch?t:''; d.title=S.ch?t:''; }
+  if(document.title!==t){ document.title=t; const d=$('docName'); const ft=S.ch?t.slice(APPNAME.length+3):''; d.textContent=ft; d.title=ft; }
 }
 function esc(s){ return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function buttons(){
@@ -897,6 +898,7 @@ function drawSp(){
   ag.beginPath(); ag.moveTo(0,pt+ph); for(let x=0;x<AW;x++) ag.lineTo(x,Y(mean[x])); ag.lineTo(AW,pt+ph); ag.closePath();
   const gr=ag.createLinearGradient(0,pt,0,pt+ph); gr.addColorStop(0,'rgba(98,180,255,.35)'); gr.addColorStop(1,'rgba(98,180,255,.03)'); ag.fillStyle=gr; ag.fill();
   ag.beginPath(); for(let x=0;x<AW;x++){ const y=Y(mean[x]); x?ag.lineTo(x,y):ag.moveTo(x,y); } ag.strokeStyle='#62b4ff'; ag.lineWidth=1.4*DPR; ag.stroke();
+  bandOverlaySp(sr,pt,ph,true);
   // the strongest peak (20 Hz and up), refined between bins
   const m=R.mean, df=sr/N; let kp=Math.max(1,Math.ceil(20/df)), best=-1e9;
   for(let j=kp;j<m.length-1;j++) if(m[j]>best){ best=m[j]; kp=j; }
@@ -938,10 +940,20 @@ function bandFromY(y0,y1){
   if(hi>=sr/2*0.995) hi=sr/2;     // to the top: everything above
   return {lo,hi};
 }
-function bandMove(){ if(!anHover) return; bandDrag.y1=anHover.y; bandDraft=bandFromY(bandDrag.y0,bandDrag.y1); update(); }
+function anX(e){ return (e.clientX-anc.getBoundingClientRect().left)*DPR; }
+function bandFromX(x0,x1){ // the spectrum: frequency runs left to right
+  const sr=S.sr, f=x=>anF(clamp(x/AW,0,1),sr);
+  let lo=f(Math.min(x0,x1)), hi=f(Math.max(x0,x1));
+  if(lo<=anFR(sr)[0]+0.5) lo=0;   // dragged to the left edge: everything below
+  if(hi>=sr/2*0.995) hi=sr/2;     // to the right edge: everything above
+  return {lo,hi};
+}
+function bandMove(){ if(!anHover) return; const d=bandDrag;
+  if(d.sp){ d.x1=anHover.x; bandDraft=bandFromX(d.x0,d.x1); } else { d.y1=anHover.y; bandDraft=bandFromY(d.y0,d.y1); }
+  update(); }
 function bandEnd(cancel){
   if(!bandDrag) return; const d=bandDrag, b=bandDraft; bandDrag=null; bandDraft=null;
-  if(!cancel&&b&&Math.abs(d.y1-d.y0)>=3*DPR&&(b.lo>0||b.hi<S.sr/2)) setBand(b);
+  if(!cancel&&b&&(d.sp?Math.abs(d.x1-d.x0):Math.abs(d.y1-d.y0))>=3*DPR&&(b.lo>0||b.hi<S.sr/2)) setBand(b);
   update();
 }
 function setBand(b){ BAND=b; if(P) play(playPos()); update(); }
@@ -1007,10 +1019,12 @@ function bandOverlaySg(sr){
   ag.font=`600 ${11*DPR}px Segoe UI, sans-serif`; ag.textBaseline='middle';
   anText(AW-8*DPR,clamp(yHi+12*DPR,12*DPR,AH-12*DPR),(bandDraft?'':'band ')+bandTxt(b)+'','#ff8a8a','right');
 }
-function bandOverlaySp(sr,pt,ph){
-  if(!BAND) return; const xl=BAND.lo<=0?0:anT(BAND.lo,sr)*AW, xh=BAND.hi>=sr/2?AW:anT(BAND.hi,sr)*AW;
-  ag.fillStyle='rgba(0,0,0,.45)'; ag.fillRect(0,pt,Math.max(0,xl),ph); ag.fillRect(xh,pt,Math.max(0,AW-xh),ph);
-  ag.fillStyle='#ff4a4a'; if(BAND.lo>0) ag.fillRect(Math.round(xl),pt,Math.max(1,DPR),ph); if(BAND.hi<sr/2) ag.fillRect(Math.round(xh),pt,Math.max(1,DPR),ph);
+function bandOverlaySp(sr,pt,ph,lines){
+  const B=bandDraft||BAND; if(!B) return; const xl=B.lo<=0?0:anT(B.lo,sr)*AW, xh=B.hi>=sr/2?AW:anT(B.hi,sr)*AW;
+  if(!lines){ ag.fillStyle='rgba(0,0,0,.55)'; ag.fillRect(0,pt,Math.max(0,xl),ph); ag.fillRect(xh,pt,Math.max(0,AW-xh),ph); return; }
+  ag.fillStyle='#ff4a4a'; const lw=Math.max(2,Math.round(1.5*DPR)); if(B.lo>0) ag.fillRect(Math.round(xl)-(lw>>1),pt,lw,ph); if(B.hi<sr/2) ag.fillRect(Math.round(xh)-(lw>>1),pt,lw,ph);
+  ag.font=`600 ${11*DPR}px Consolas, monospace`; const t=(bandDraft?'':'band ')+bandTxt(B), tw=ag.measureText(t).width;
+  anText(clamp(xl+6*DPR,4*DPR,AW-tw-6*DPR),pt+10*DPR,t,'#ff8a8a'); ag.font=`${10*DPR}px Segoe UI, sans-serif`;
 }
 // the band-pass for playback, at the audio device's rate
 function bandIR(){
@@ -1327,8 +1341,11 @@ cv.addEventListener('wheel',selWheel,{passive:false});
 // analyser panel: the spectrogram selects and zooms like the waveform; both views read out where the mouse is
 const anSgOnly=f=>e=>{ if(AN.mode==='sg') f(e); };
 anc.addEventListener('pointerdown',e=>{
-  if(AN.mode!=='sg'||!S.ch||e.button!==0) return;
-  if(e.shiftKey){ anc.setPointerCapture(e.pointerId); const y=anY(e); bandDrag={y0:y,y1:y}; bandDraft=null; update(); return; } // Shift: a frequency band
+  if(!S.ch||e.button!==0) return;
+  if(e.shiftKey){ anc.setPointerCapture(e.pointerId); // Shift: a frequency band (up/down in the spectrogram, left/right in the spectrum)
+    if(AN.mode==='sg'){ const y=anY(e); bandDrag={y0:y,y1:y}; } else { const x=anX(e); bandDrag={sp:true,x0:x,x1:x}; }
+    bandDraft=null; update(); return; }
+  if(AN.mode!=='sg') return;
   selDown(e);
 });
 anc.addEventListener('pointermove',e=>{ const r=anc.getBoundingClientRect(); anHover={x:(e.clientX-r.left)*DPR,y:(e.clientY-r.top)*DPR}; if(bandDrag) bandMove(); else if(AN.mode==='sg') selMove(e); update(); });

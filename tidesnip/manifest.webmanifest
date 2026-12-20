@@ -1,5 +1,5 @@
 {
-  "name": "Tidesnip — audio editor",
+  "name": "Tidesnip",
   "short_name": "Tidesnip",
   "description": "Tidesnip, the band’s small, fast audio editor (beside Tidespor and Tidemix): cut, trim, normalise, fade, resample, WAV/MP3, split and merge channels.",
   "id": "./",

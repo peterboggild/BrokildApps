@@ -1,5 +1,5 @@
 {
-  "name": "Snip — audio editor",
+  "name": "Snip",
   "short_name": "Snip",
   "description": "A small, fast audio editor: cut, trim, normalise, fade, resample, WAV/MP3, split and merge channels.",
   "id": "./",
