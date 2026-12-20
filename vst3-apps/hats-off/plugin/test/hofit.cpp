@@ -281,8 +281,9 @@ Feat features (const std::vector<float>& x, size_t on)
     return F;
 }
 
-struct Score { double total = 0, spec = 0, fine = 0, level = 0, tonal = 0, band = 0, grain = 0, tonalLow = 0, ring = 0; int bandAt = 0; };
-double wFine = 0.4, wLevel = 2.0, wTonal = 1.0, wBand = 1.0, wGrain = 3.0, wTonalLow = 1.5, wRing = 2.0, gFloor = 60.0;
+struct Score { double total = 0, spec = 0, fine = 0, level = 0, tonal = 0, band = 0, grain = 0, tonalLow = 0, ring = 0, bal = 0; int bandAt = 0; };
+double wFine = 0.4, wLevel = 2.0, wTonal = 1.0, wBand = 1.0, wGrain = 3.0, wTonalLow = 1.5, wRing = 2.0, wBal = 0.0, gFloor = 60.0;
+bool gTonal2 = false;      // HOFIT_TONAL2: tonality scored both ways (a cleaner, more tonal cymbal than the synth's is a fault too)
 
 Score compare (const std::vector<Feat>& rec, const std::vector<Feat>& ren, double& offsetOut)
 {
@@ -317,19 +318,43 @@ Score compare (const std::vector<Feat>& rec, const std::vector<Feat>& ren, doubl
         S.fine += acc / (3 * kFine);
         S.level += (std::abs (rec[h].peak - (ren[h].peak + off)) + std::abs (rec[h].rms50 - (ren[h].rms50 + off))
                     + std::abs (rec[h].rms300 - (ren[h].rms300 + off))) / 3.0;
-        S.tonal += std::max (0.0, ren[h].tonalEarly - rec[h].tonalEarly) + std::max (0.0, ren[h].tonalLate - rec[h].tonalLate);
+        S.tonal += gTonal2 ? std::abs (ren[h].tonalEarly - rec[h].tonalEarly) + std::abs (ren[h].tonalLate - rec[h].tonalLate)
+                           : std::max (0.0, ren[h].tonalEarly - rec[h].tonalEarly) + std::max (0.0, ren[h].tonalLate - rec[h].tonalLate);
         for (int q = 0; q < 8; ++q) S.grain += std::abs (ren[h].grain[q] - rec[h].grain[q]) / 8.0;
         S.tonalLow += std::max (0.0, ren[h].tonalLow - rec[h].tonalLow);
+        if (h >= rec.size() / 2)
+        {
+            //  BALANCE: the spectral shape of the first ~1.3 s, band by band (each band's energy over the windows that
+            //  end by 1.3 s), its own level offset removed: a synth tilted dark across many bands scored only its worst
+            //  band before, so closing AIR to cut a long-ringing top cost almost nothing (Peter, 2026-12-20)
+            const auto W = windows(); double dd[kBands]; int nb = 0;
+            for (int b = 0; b < kBands; ++b)
+            {
+                double er = 0, es = 0;
+                for (size_t w = 0; w + 1 < W.size() && W[w + 1] <= 1300.0; ++w)
+                {
+                    const double dur = W[w + 1] - W[w];
+                    er += std::pow (10.0, rec[h].spec[w * kBands + (size_t) b] / 10) * dur;
+                    es += std::pow (10.0, ren[h].spec[w * kBands + (size_t) b] / 10) * dur;
+                }
+                dd[nb++] = 10 * std::log10 (es + 1e-30) - 10 * std::log10 (er + 1e-30);
+            }
+            double srt[kBands]; std::copy (dd, dd + nb, srt); std::sort (srt, srt + nb);
+            const double md = srt[nb / 2]; double a = 0;
+            for (int b = 0; b < nb; ++b) a += std::abs (dd[b] - md) / nb;
+            S.bal += a;
+        }
         if (h >= rec.size() / 2)          //  the loud half: the soft hits sink into the recording's noise before -30 dB
             for (int q = 0; q < kRing; ++q) S.ring += 10 * std::abs (std::log10 (ren[h].ring[q] / rec[h].ring[q])) / kRing;
     }
     S.ring /= std::max<double> (1, (double) (rec.size() - rec.size() / 2));
+    S.bal /= std::max<double> (1, (double) (rec.size() - rec.size() / 2));
     const double H = (double) rec.size();
     S.spec /= nS; S.fine /= H; S.level /= H; S.tonal /= H; S.grain /= H; S.tonalLow /= H;
     for (int b = 0; b < kBands; ++b)
         for (int q = 0; q < 2; ++q)
             if (bandN[q][b] > 0 && std::abs (bandSum[q][b] / bandN[q][b]) > S.band) { S.band = std::abs (bandSum[q][b] / bandN[q][b]); S.bandAt = b; }
-    S.total = S.spec + wFine * S.fine + wLevel * S.level + wTonal * S.tonal + wBand * S.band + wGrain * S.grain + wTonalLow * S.tonalLow + wRing * S.ring;
+    S.total = S.spec + wFine * S.fine + wLevel * S.level + wTonal * S.tonal + wBand * S.band + wGrain * S.grain + wTonalLow * S.tonalLow + wRing * S.ring + wBal * S.bal;
     return S;
 }
 
@@ -405,7 +430,7 @@ int main (int argc, char** argv)
 {
     if (argc < 6) { std::printf ("hofit <wav> <first s> <spacing s> <hits> <outdir> [gens] [seed] [id=v ...]\n"); return 2; }
     auto envW = [] (const char* n, double& w) { if (const char* s = std::getenv (n)) w = std::atof (s); };
-    envW ("HOFIT_W_FINE", wFine); envW ("HOFIT_W_LEVEL", wLevel); envW ("HOFIT_W_TONAL", wTonal); envW ("HOFIT_W_BAND", wBand); envW ("HOFIT_W_GRAIN", wGrain); envW ("HOFIT_W_TONALLOW", wTonalLow); envW ("HOFIT_W_RING", wRing); envW ("HOFIT_FLOOR", gFloor);
+    envW ("HOFIT_W_FINE", wFine); envW ("HOFIT_W_LEVEL", wLevel); envW ("HOFIT_W_TONAL", wTonal); envW ("HOFIT_W_BAND", wBand); envW ("HOFIT_W_GRAIN", wGrain); envW ("HOFIT_W_TONALLOW", wTonalLow); envW ("HOFIT_W_RING", wRing); envW ("HOFIT_W_BAL", wBal); gTonal2 = std::getenv ("HOFIT_TONAL2") != nullptr; envW ("HOFIT_FLOOR", gFloor);
     if (const char* a = std::getenv ("HOFIT_ARTIC")) kArtic = std::atoi (a);
     gTopVel1 = std::getenv ("HOFIT_TOPVEL1") != nullptr;
     if (const char* ex = std::getenv ("HOFIT_DIMS"))
@@ -533,8 +558,8 @@ int main (int argc, char** argv)
     double off = 0;
     std::vector<std::vector<float>> ren;
     const Score S = evalU (J, best, off, &ren);
-    std::printf ("\nBEST total %.3f  spectrogram %.2f dB  fine %.2f dB  hit levels %.2f dB  tonal %.2f dB  worst band %.2f dB at %.0f Hz  grain %.2f dB  tone 300-1000 Hz %.2f dB  ring %.2f dB  level offset %+.1f dB\n",
-                 S.total, S.spec, S.fine, S.level, S.tonal, S.band, 160.0 * std::exp2 (S.bandAt / 3.0), S.grain, S.tonalLow, S.ring, off);
+    std::printf ("\nBEST total %.3f  spectrogram %.2f dB  fine %.2f dB  hit levels %.2f dB  tonal %.2f dB  worst band %.2f dB at %.0f Hz  grain %.2f dB  tone 300-1000 Hz %.2f dB  ring %.2f dB  balance %.2f dB  level offset %+.1f dB\n",
+                 S.total, S.spec, S.fine, S.level, S.tonal, S.band, 160.0 * std::exp2 (S.bandAt / 3.0), S.grain, S.tonalLow, S.ring, S.bal, off);
     const Params P = paramsFor (J, best);
     const auto vels = velsFor (best);
     std::printf ("params:");
