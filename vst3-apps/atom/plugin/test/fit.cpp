@@ -464,6 +464,11 @@ int main (int argc, char** argv)
     std::normal_distribution<double> N01;
     const int lambda = 24, mu = 6;
     double sigma = 0.15;
+    //  ATFIT_SIGMA: the first step (a refinement from ATFIT_START wants a small one); ATFIT_ELITE: each generation
+    //  searches around the best so far (otherwise the mean of the best six, which can wander off a good start:
+    //  FREDEDRUMS v2, 2026-12-20, 40 generations from the v1 fit never beat it)
+    if (const char* e = std::getenv ("ATFIT_SIGMA")) sigma = std::atof (e);
+    const bool elite = std::getenv ("ATFIT_ELITE") != nullptr;
     std::vector<double> best = mean; double bestScore = 1e18;
     const unsigned nth = std::max (1u, std::thread::hardware_concurrency() - 2);
 
@@ -491,7 +496,7 @@ int main (int argc, char** argv)
         const bool improved = idx[0] != 0;
         sigma *= improved ? 1.05 : 0.85;
         sigma = std::clamp (sigma, 0.004, 0.3);
-        mean = nm;
+        mean = elite ? best : nm;
         if (g % 10 == 0 || g == gens - 1) { std::printf ("gen %3d  best %.3f  sigma %.3f\n", g, bestScore, sigma); std::fflush (stdout); }
     }
 
