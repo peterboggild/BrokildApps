@@ -734,7 +734,7 @@ void HatsOffEditor::resized()
     };
 
     const int y1 = 344, h1 = 172;
-    layoutKnobs (sec ("METAL", kMetal, { 16, y1, 664, h1 }), { "pitch", "size", "bronze", "density", "bloom", "trash", "decay", "damp", "ringat", "washlo", "noise" });
+    layoutKnobs (sec ("METAL", kMetal, { 16, y1, 664, h1 }), { "pitch", "size", "bronze", "density", "bloom", "trash", "decay", "damp", "ringat", "washlo", "krschh", "krschhat", "krschhvel", "krschhtime", "noise" });
     auto hat = sec ("HAT", kHat, { 692, y1, 340, h1 });
     {
         auto chokeRow = hat.removeFromBottom (26);

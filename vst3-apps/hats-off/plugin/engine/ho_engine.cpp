@@ -171,7 +171,7 @@ namespace
 
     struct Plate
     {
-        float f[kMaxModes], amp[kMaxModes], pan[kMaxModes], sgn[kMaxModes];
+        float f[kMaxModes], amp[kMaxModes], pan[kMaxModes], sgn[kMaxModes], kw[kMaxModes];   // kw: KRSCHH weight 0-1
         bool  dome[kMaxModes];
         int   n = 0, nPlate = 0;
         float fLo = 200.0f, top = 17000.0f;
@@ -186,7 +186,7 @@ namespace
 
     //  the plate's modes for these settings: sparse at the bottom, dense at the
     //  top, the upper ones in near-degenerate pairs that beat (the shimmer)
-    void buildPlate (Plate& pl, const Params& p, float keyMul, float strike, float bright, float o, double fo)
+    void buildPlate (Plate& pl, const Params& p, float keyMul, float strike, float bright, float o, double fo, float vel)
     {
         const float pm = std::exp2 (p.pitch / 12.0f) * keyMul;
         pl.fLo = lowestOf (p, keyMul);
@@ -227,6 +227,20 @@ namespace
         const float bell = (1.0f - strike) * (1.0f - strike);
         for (int i = 0; i < N; ++i)
             pl.amp[i] *= std::pow (pl.f[i] / pl.fLo, -tilt) * (1.0f - 0.55f * bell);
+        //  KRSCHH: the modes near KRSCHH AT louder (a Gaussian in octaves, sigma 0.6), more so the harder the hit with
+        //  KRSCHH VEL; the plate is energy-normalised afterwards, so the rest step back (0 dB: untouched)
+        for (int i = 0; i < kMaxModes; ++i) pl.kw[i] = 0.0f;
+        if (p.krschh > 0.0f)
+        {
+            const float kv = clampf (p.krschhvel, 0.0f, 1.0f);
+            const float c = clampf (p.krschhat, 500.0f, 12000.0f), g = clampf (p.krschh, 0.0f, 24.0f) * (1.0f - kv + kv * clampf (vel, 0.0f, 1.0f));
+            for (int i = 0; i < N; ++i)
+            {
+                const float L = std::log2 (pl.f[i] / c) / 0.6f;
+                pl.kw[i] = std::exp (-0.5f * L * L);
+                pl.amp[i] *= std::pow (10.0f, g * pl.kw[i] / 20.0f);
+            }
+        }
         int n = N;
         for (int d = 0; d < kDome && bell > 0.0f && n < kMaxModes; ++d)
         {
@@ -536,7 +550,7 @@ void Engine::startVoice (int artic, int note, float vel, float strikeOverride)
     if (v.bronzeAmt > 0.0f)
     {
         Plate pl;
-        buildPlate (pl, P, keyMul, strike, bright, o, fo);
+        buildPlate (pl, P, keyMul, strike, bright, o, fo, vel);
         //  energy normalised: the same loudness whatever DENSITY or STRIKE is
         double e = 0.0;
         for (int k = 0; k < pl.n; ++k) e += (double) pl.amp[k] * pl.amp[k];
@@ -552,6 +566,8 @@ void Engine::startVoice (int artic, int note, float vel, float strikeOverride)
             //  DAMP: above 4 kHz the shimmer dies sooner, below it the body rings on (0: exactly 1)
             if (P.damp > 0.0f) t60 *= dampFactor (P, f);
             if (pl.dome[k]) t60 *= 1.5f;
+            //  KRSCHH TIME: the KRSCHH modes ring shorter or longer than the rest (1: untouched)
+            if (P.krschh > 0.0f && pl.kw[k] > 0.0f && P.krschhtime != 1.0f) t60 *= std::pow (clampf (P.krschhtime, 0.25f, 4.0f), pl.kw[k]);
             t60 = clampf (t60, 0.006f, 30.0f);
             longest = std::max (longest, (double) t60);
             const double rad = std::exp (-(double) LN60 / (t60 * fo));

@@ -78,6 +78,14 @@ struct Params
     // 3-10 kHz; MID is busy lower down). 0 dB: off
     float high     = 5000.0f;
     float highgain = 0.0f;
+    // KRSCHH (261220, Peter: "we need a new knob ... lets call it KRSCHH, an onomatopoetikon"): the plate's own modes
+    // louder around KRSCHH AT, so they stand out as separate resonances (a recorded crash: a row of strong inharmonic
+    // peaks at 1.7-4.5 kHz). The plate's energy is the same, so the modes elsewhere step back. 0 dB: off.
+    // KRSCHH VEL: how much more of it a harder hit brings; KRSCHH TIME: how long those modes ring against the rest
+    float krschh     = 0.0f;
+    float krschhat   = 3000.0f;
+    float krschhvel  = 0.0f;
+    float krschhtime = 1.0f;
 };
 
 enum Kind { K_FLOAT = 0, K_CHOICE };
@@ -180,11 +188,19 @@ inline const PSpec* specs()
           "Where HIGH GAIN lifts or cuts: a crash's shimmer sits around 3-10 kHz." },
         { "highgain", "High gain", "HIGH GAIN", "dB", -18.0f, 18.0f, 0.0f, 0.0f, K_FLOAT, nullptr, &Params::highgain, "EQ",
           "Lift or cut around HIGH, two octaves or so wide: brighter or darker without touching the very top. 0: off." },
+        { "krschh", "Krschh",  "KRSCHH", "dB",  0.0f,  24.0f,  0.0f,   0.0f, K_FLOAT, nullptr, &Params::krschh,  "METAL",
+          "How much the cymbal's own resonances around KRSCHH AT stand out: a row of separate ringing tones over the wash, where a crash sings. The plate gives the same energy, so its other modes step back. 0: off." },
+        { "krschhat", "Krschh at", "KRSCHH AT", "Hz", 500.0f, 12000.0f, 3000.0f, 3000.0f, K_FLOAT, nullptr, &Params::krschhat, "METAL",
+          "Where KRSCHH lifts the resonances, about an octave and a half wide." },
+        { "krschhvel", "Krschh vel", "KRSCHH VEL", "%", 0.0f, 1.0f, 0.0f, 0.0f, K_FLOAT, nullptr, &Params::krschhvel, "METAL",
+          "How much more KRSCHH a harder hit brings: up, a soft hit is a smooth wash and a hard one sings. 0: the same at every velocity." },
+        { "krschhtime", "Krschh time", "KRSCHH TIME", "x", 0.25f, 4.0f, 1.0f, 1.0f, K_FLOAT, nullptr, &Params::krschhtime, "METAL",
+          "How long the KRSCHH resonances ring against the rest of the cymbal: below 1 they flash and fall away, above 1 they sing on. 1: as DECAY sets it." },
     };
     return s;
 }
 
-constexpr int kNumParams = 38;
+constexpr int kNumParams = 42;
 
 enum { ENG_IDLE = 0, ENG_HYPER, ENG_RAZOR, ENG_NOVA, NUM_DRIVE_ENGINES };
 enum { KEYS_FIXED = 0, KEYS_GM, KEYS_CHROMATIC };
