@@ -66,11 +66,11 @@
       <a class="shot" href="shot-tidespor.jpg"><img src="shot-tidespor.jpg" alt="Tidespor: a song with its drums, the plugin browser and the lead vocal open with a tape delay" loading="lazy"></a>
       <header>
         <img src="tidespor.png" alt="">
-        <div><h2>Tidespor 0.2.54</h2><p class="role">The DAW · Windows 10 or 11, 64-bit</p></div>
+        <div><h2>Tidespor 0.2.61</h2><p class="role">The DAW · Windows 10 or 11, 64-bit</p></div>
       </header>
       <p class="grow">Record the band, edit, comp, warp and align the takes, and mix with Mixalot and your own VST3 plugins.</p>
-      <a class="btn" href="https://github.com/peterboggild/BrokildApps/releases/download/tidespor/Tidespor-Setup-0.2.54.exe">Download Tidespor-Setup-0.2.54.exe</a>
-      <div class="meta"><a href="manual.html" style="color:var(--text)">The manual</a> · 7.7 MB · SHA-256 <code>724a328eed0c48c28c934720173db733f0e58a133d689a58288cfe249378f001</code></div>
+      <a class="btn" href="https://github.com/peterboggild/BrokildApps/releases/download/tidespor/Tidespor-Setup-0.2.61.exe">Download Tidespor-Setup-0.2.61.exe</a>
+      <div class="meta"><a href="manual.html" style="color:var(--text)">The manual</a> · 7.8 MB · SHA-256 <code>9de1ce5aa0dfc69b38bdc94a158d717fd375715472d1242f8ab6b5edb35b0a37</code></div>
     </section>
 
     <section class="card mix">
@@ -121,8 +121,13 @@
   <h2 class="sec">Where this is going</h2>
   <p>Tidemix is to become Tidespor's viewer: reading Tidespor's songs directly, with the same built-in effects and automation, so a mix made in Tidespor plays the same in a browser anywhere. That comes later; for now the two are shown side by side, as the export already joins them.</p>
 
-  <h2 class="sec">New lately (up to Tidespor 0.2.54)</h2>
+  <h2 class="sec">New lately (up to Tidespor 0.2.61)</h2>
   <ul class="plain">
+    <li><strong>Gain and fades on a punched-in recording:</strong> a recording with takes (after a punch-in, or comped) now has its own Gain, Fade in and Fade out in the bottom panel, for every take in it.</li>
+    <li><strong>Edit audio:</strong> right-click an audio clip → Edit audio… opens its recording in Tidesnip, inside Tidespor. A save brings the edit in as a new recording and every clip that played the original plays it; the original file is never changed, and Ctrl+Z brings it back. In E-drums and Synths the group’s + now adds a MIDI track. 0.2.61.</li>
+    <li><strong>Setup all balances sub-groups:</strong> inside Guitars (and Bass), the Clean, Gain, Fuzz and Solo groups are set against each other by their Mixalot’s OUT, the faders untouched, and each bus keeps its own LISTEN result. 0.2.58 and 0.2.59.</li>
+    <li><strong>Mixalot cards:</strong> a built-in Mixalot’s card shows a miniature of its window (click it to open the window) and only the controls you bring to it; effects can now go after Mixalot: Master on the master, heard last. 0.2.56 and 0.2.57.</li>
+    <li><strong>Match EQ:</strong> a built-in effect that learns the sound of a reference (a track, a group, the master or a file) and of the track it sits on, and moves one towards the other, with Amount, Smoothing, Max boost and cut, and a linear-phase mode for the master. 0.2.55.</li>
     <li><strong>Render as… works again:</strong> rendering one file (Selected tracks with one track, or Full mix) now opens its Save As dialog; it did nothing before. 0.2.53. Its button label stays on one line. 0.2.54.</li>
     <li><strong>Time across the whole song:</strong> select a stretch over all tracks (Ctrl+A, Shift+drag in the bar numbers, or Shift+click a part) and copy, cut, paste, duplicate, insert or delete time (Ctrl+Shift+C/X/V/D, Ctrl+I, Ctrl+Shift+Delete). Everything after moves along on every track: clips, automation, parts, time signatures, the loop, comments and lyric timings. One undo step each. 0.2.50.</li>
     <li><strong>VST3 cards:</strong> a plugin&#39;s card shows a picture of its own window (click it to open the window), and beside it its Controls: click + Control and turn knobs in the plugin&#39;s window to put them on the card, to turn and automate there. A now shows the lane of a knob turned in a plugin&#39;s window. 0.2.50.</li>
