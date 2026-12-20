@@ -416,7 +416,7 @@ void Engine::reset()
 {
     for (auto& v : voices) v = Voice();
     hitSeed = 0;
-    cutL.clear(); cutR.clear(); airL.clear(); airR.clear(); midL.clear(); midR.clear();
+    cutL.clear(); cutR.clear(); airL.clear(); airR.clear(); midL.clear(); midR.clear(); hiL.clear(); hiR.clear();
     gritPh = 1.0; gritL = gritR = 0.0f;
     tFA = tSA = tFR = tSR = 0.0f;
     for (auto& l : line) std::fill (l.begin(), l.end(), 0.0f);
@@ -697,6 +697,8 @@ void Engine::process (const Params& p, float* outL, float* outR, int n)
     airR.set (airF, (float) fo, 0.707f);
     midL.set (clampf (P.mid, 150.0f, 8000.0f), (float) fo, 1.0f);
     midR.set (clampf (P.mid, 150.0f, 8000.0f), (float) fo, 1.0f);
+    hiL.set (clampf (P.high, 1500.0f, 12000.0f), (float) fo, 0.7f);
+    hiR.set (clampf (P.high, 1500.0f, 12000.0f), (float) fo, 0.7f);
 
     float peak = 0.0f;
     const bool compOn = P.comp > 0.0f;
@@ -836,6 +838,8 @@ void Engine::renderOS (const Params& p, float* oL, float* oR)
     const bool cutOn = p.cut > 20.5f;     // at its floor, exactly bypassed
     const bool midOn = std::abs (p.midgain) > 0.005f;
     const float midG = std::pow (10.0f, clampf (p.midgain, -18.0f, 18.0f) / 20.0f) - 1.0f;
+    const bool hiOn = std::abs (p.highgain) > 0.005f;
+    const float hiG = std::pow (10.0f, clampf (p.highgain, -18.0f, 18.0f) / 20.0f) - 1.0f;
     float roomG[kLines];
     const float rtNow = 0.25f + 2.6f * std::pow (roomSm, 1.4f);
     for (int i = 0; i < kLines; ++i)
@@ -1012,6 +1016,7 @@ void Engine::renderOS (const Params& p, float* oL, float* oR)
         if (cutOn) { xL = cutL.hp (xL); xR = cutR.hp (xR); }
         if (airOn) { xL = airL.lpOnly (xL); xR = airR.lpOnly (xR); }
         if (midOn) { xL += midG * midL.bpNorm (xL); xR += midG * midR.bpNorm (xR); }
+        if (hiOn)  { xL += hiG * hiL.bpNorm (xL);   xR += hiG * hiR.bpNorm (xR); }
 
         // ================= GRIT ==============================================
         if (g > 0.0f)

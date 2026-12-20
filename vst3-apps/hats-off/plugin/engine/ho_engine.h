@@ -194,7 +194,7 @@ private:
     uint32_t hitSeed = 0;
 
     // EQ
-    Svf cutL, cutR, airL, airR, midL, midR;
+    Svf cutL, cutR, airL, airR, midL, midR, hiL, hiR;
     int eqTick = 0;
 
     double gritPh = 1.0;

@@ -743,7 +743,7 @@ void HatsOffEditor::resized()
         layoutKnobs (hat, { "open", "sizzle", "chick" });
     }
     layoutKnobs (sec ("HIT", kHitC, { 1044, y1, 164, h1 }), { "strike", "stick" });
-    layoutKnobs (sec ("EQ",  kEq,   { 1220, y1, kW - 16 - 1220, h1 }), { "cut", "air", "mid", "midgain" });
+    layoutKnobs (sec ("EQ",  kEq,   { 1220, y1, kW - 16 - 1220, h1 }), { "cut", "air", "mid", "midgain", "high", "highgain" });
 
     const int y2 = y1 + h1 + 12, h2 = kH - 16 - y2;
     layoutKnobs (sec ("ERA", kEra, { 16, y2, 259, h2 }), { "grit", "room", "width" });

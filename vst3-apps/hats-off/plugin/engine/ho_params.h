@@ -74,6 +74,10 @@ struct Params
     // MID (261219): a bell in the EQ, for a cymbal's body and its boxy middle (0 dB: off)
     float mid     = 1000.0f;
     float midgain = 0.0f;
+    // HIGH (261220): a second, wider bell, for a cymbal's bright body (a recorded crash carries most of its shimmer at
+    // 3-10 kHz; MID is busy lower down). 0 dB: off
+    float high     = 5000.0f;
+    float highgain = 0.0f;
 };
 
 enum Kind { K_FLOAT = 0, K_CHOICE };
@@ -172,11 +176,15 @@ inline const PSpec* specs()
           "Where MID GAIN lifts or cuts: a cymbal's body sits around 300-600 Hz, its boxy brass tone above it." },
         { "midgain", "Mid gain", "MID GAIN", "dB", -18.0f, 18.0f, 0.0f, 0.0f, K_FLOAT, nullptr, &Params::midgain, "EQ",
           "Lift or cut around MID, an octave or so wide. 0: off." },
+        { "high",   "High",    "HIGH",   "Hz", 1500.0f, 12000.0f, 5000.0f, 5000.0f, K_FLOAT, nullptr, &Params::high,  "EQ",
+          "Where HIGH GAIN lifts or cuts: a crash's shimmer sits around 3-10 kHz." },
+        { "highgain", "High gain", "HIGH GAIN", "dB", -18.0f, 18.0f, 0.0f, 0.0f, K_FLOAT, nullptr, &Params::highgain, "EQ",
+          "Lift or cut around HIGH, two octaves or so wide: brighter or darker without touching the very top. 0: off." },
     };
     return s;
 }
 
-constexpr int kNumParams = 36;
+constexpr int kNumParams = 38;
 
 enum { ENG_IDLE = 0, ENG_HYPER, ENG_RAZOR, ENG_NOVA, NUM_DRIVE_ENGINES };
 enum { KEYS_FIXED = 0, KEYS_GM, KEYS_CHROMATIC };
