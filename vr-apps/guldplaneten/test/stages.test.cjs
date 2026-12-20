@@ -1,4 +1,5 @@
-/* The later stages (Start ved) and Let without the start sequence, flat and in an emulated Quest 3 (IWER).
+/* Fri leg and Historie, the later stages (Start ved), STOP MISSION, cards answered by the laser, and Let
+ * without the start sequence, flat and in an emulated Quest 3 (IWER).
  *   PLAYWRIGHT=<dir>/playwright-core IWER=<dir>/iwer/build/iwer.min.js node vr-apps/guldplaneten/test/stages.test.cjs [flat|xr]
  * Screenshots go to SHOTS or the temp folder. */
 const fs=require('fs'),path=require('path'),http=require('http');
@@ -26,16 +27,19 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  if(!only||only==='flat'){
  const p=await open(false);
  await p.screenshot({path:out+'/gp_start.png'});
- let s=await st(p);ok('opens as before',s.phase==='eva'&&s.walk&&s.fuel===0&&s.open==='moon,mars'&&!s.red&&s.seq===1,JSON.stringify(s));
+ let s=await st(p);ok('opens in Fri leg, all worlds open',s.phase==='eva'&&s.walk&&s.fuel===3&&s.open==='moon,mars,gold,earth,world'&&!s.red&&s.seq===1,JSON.stringify(s));
+ ok('stages hidden in Fri leg',!(await p.isVisible('#stageMars')));
+ await p.click('#gameStory');s=await st(p);ok('Historie: only the Moon and Mars, empty tank',s.open==='moon,mars'&&s.fuel===0);
+ await p.screenshot({path:out+'/gp_start_story.png'});
  for(const [id,at,open_] of [['stageMoon','moon','moon,mars'],['stageMars','mars','moon,mars,gold'],['stageGold','gold','moon,mars,gold,earth']]){
   await p.click('#'+id);await p.waitForTimeout(1500);s=await st(p);
   ok(id+' orbit, tank, board',s.phase==='space'&&s.at===at&&s.fuel===3&&s.cores===0&&s.menu&&!s.walk&&!s.site&&s.limb===at&&s.open===open_&&s.cap===(at==='gold'),JSON.stringify(s));
  }
  await p.click('#stageStart');await p.waitForTimeout(800);s=await st(p);
  ok('back to the beginning',s.phase==='eva'&&s.walk&&s.fuel===0&&!s.map&&s.open==='moon,mars'&&s.seq===1&&!s.cap&&s.site&&!s.menu,JSON.stringify(s));
- await p.click('#stageMars');await p.click('#gameTest');await p.waitForTimeout(800);s=await st(p);
- ok('Test goes back to the pad',s.phase==='eva'&&s.fuel===3&&!s.menu&&await p.getAttribute('#stageStart','aria-pressed')==='true',JSON.stringify(s));
- await p.click('#gameExplorer');
+ await p.click('#stageMars');await p.click('#gameFree');await p.waitForTimeout(800);s=await st(p);
+ ok('Fri leg goes back to the pad',s.phase==='eva'&&s.fuel===3&&!s.menu&&!s.map,JSON.stringify(s));
+ await p.click('#gameStory');
  // the whole leg: after Mars -> Guldplaneten, landed
  await p.click('#stageMars');await p.click('#btnFlat');await p.waitForTimeout(6000);
  await p.screenshot({path:out+'/gp_mars.png'});
@@ -53,6 +57,50 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  await p.evaluate(()=>pressHyper());await until(p,()=>{St.warpT=Math.max(St.warpT,16.5);return St.phase==='approach';});
  await p.evaluate(()=>pressLand());await until(p,()=>{if(St.alt>60&&SHIP.pos.y>400)SHIP.pos.y-=100;return St.phase==='landed';});
  ok('home: the medal',await p.evaluate(()=>GAME.medal&&GAME.at==='earth'));
+ // everything open: an empty tank and no map, to every world and away again
+ const fly=async k=>{
+  await p.evaluate(()=>{overlay.state='off';overlay.mesh.visible=false;});
+  await p.evaluate(k=>chooseDest(k),k);await until(p,()=>overlay.state==='up');
+  await p.evaluate(()=>overlay.yes.userData.onPress());await until(p,()=>St.phase==='course');
+  await p.evaluate(()=>pressHyper());await until(p,()=>{St.warpT=Math.max(St.warpT,16.5);return St.phase==='approach';});
+  await p.evaluate(()=>pressLand());await until(p,()=>{if(St.alt>60&&SHIP.pos.y>400)SHIP.pos.y-=100;return St.phase==='landed';});
+ };
+ await p.evaluate(()=>{setGameMode('free');stopMission();});s=await st(p);
+ ok('stop mission: orbit round Jorden',s.phase==='space'&&s.at==='earth'&&s.dest===null&&s.limb==='earth'&&s.menu&&!s.walk&&!s.site&&s.alt===0||s.phase==='space'&&s.at==='earth'&&s.limb==='earth'&&s.menu,JSON.stringify(s));
+ for(const k of ['gold','world','mars','moon','earth']){
+  await fly(k);s=await st(p);ok('Fri leg: straight to '+k,s.at===k&&s.fuel===3);
+  if(k==='gold'){
+   ok('all five tasks, each giver with a spot',await p.evaluate(()=>Q.order.length===5&&Q.order.every(k=>aliens[GIVER[k]]&&Q.homes[GIVER[k]])));
+   await p.evaluate(()=>{exitShip();});await until(p,()=>WALK.active&&fadeDir===0);
+   for(const q of ['sand','food','lost','math','dig']){
+    await p.evaluate(q=>{Q.done[q]=true;finishQuest(q);},q);await until(p,()=>overlay.state==='up');
+    await p.evaluate(()=>closeOverlay());await until(p,()=>overlay.state==='off'||GAME.crowned);
+    ok('  crowned only after all five: '+q,await p.evaluate(()=>GAME.crowned)===(q==='dig'));
+   }
+   await p.evaluate(()=>{PARTY.on=false;PARTY.then=null;overlay.state='off';overlay.mesh.visible=false;enterShip();});await until(p,()=>!WALK.active||(enterShip(),false));
+  }
+  if(k==='world')ok('the survey is there',await p.evaluate(()=>SURVEY.on));
+  if(k==='mars')ok('the map is there',await p.evaluate(()=>MAPAT.live));
+  await p.evaluate(()=>{overlay.state='off';overlay.mesh.visible=false;askStop();});await until(p,()=>overlay.state==='up');
+  if(k==='gold'){await p.waitForTimeout(800);await p.screenshot({path:out+'/gp_stop.png'});}
+  await p.evaluate(()=>overlay.yes.userData.onPress());await until(p,()=>St.phase==='space'&&fadeAmt<=0);
+  s=await st(p);ok('  stopped from there',s.at==='earth'&&s.limb==='earth'&&s.menu&&s.open==='moon,mars,gold,earth,world');
+ }
+ // in the middle of a climb and of the jump
+ await p.evaluate(()=>{chooseDest('gold');});await until(p,()=>overlay.state==='up');
+ await p.evaluate(()=>overlay.yes.userData.onPress());await until(p,()=>St.phase==='course');
+ await p.evaluate(()=>pressHyper());await p.waitForTimeout(1500);
+ await p.evaluate(()=>stopMission());await p.waitForTimeout(2500);s=await st(p);
+ ok('stopped in hyperspace',s.phase==='space'&&s.at==='earth'&&s.limb==='earth'&&await p.evaluate(()=>hyperBtn.group.visible===false));
+ await p.screenshot({path:out+'/gp_earth.png'});
+ await p.evaluate(()=>{startStage('mars');stopMission();});s=await st(p);
+ ok('Historie: the stop keeps map and fuel',s.map&&s.fuel===3&&s.open==='moon,mars,gold');
+ await p.evaluate(()=>setGameMode('story'));
+ // the fault: the map found on Mars with cores still in the hold
+ await p.evaluate(()=>{startStage('moon');GAME.fuel=0;GAME.cores=3;GAME.fuelDone=false;});await fly('mars');
+ await p.evaluate(()=>exitShip());await until(p,()=>WALK.active&&fadeDir===0);
+ await p.evaluate(()=>{takeMap();overlay.state='off';overlay.mesh.visible=false;enterShip();});await until(p,()=>!WALK.active);
+ ok('map installed although cores are in the hold',await p.evaluate(()=>GAME.mapHeld&&GAME.mapDone));
  await p.close();
  // Let
  const q=await open(false);
@@ -76,14 +124,59 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  if(!only||only==='xr'){
  const x=await open(true);
  await x.waitForSelector('#btnVR:not([disabled])');
- await x.click('#stageMars');await x.click('#btnVR');
+ await x.click('#gameStory');await x.click('#stageMars');await x.click('#btnVR');
  await until(x,()=>renderer.xr.isPresenting&&pendingRecenter===0);
  await x.waitForTimeout(6000);
  let v=await st(x);ok('VR: seated in orbit over Mars, told what to do',v.phase==='space'&&v.menu&&!v.walk&&/Guldplaneten er åben/.test(v.msg),JSON.stringify(v));
- const r=await x.evaluate(()=>{const c=renderer.xr.getCamera(camera);const e=new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);const w=o=>o.getWorldPosition(new THREE.Vector3()).distanceTo(e);
-   return {seat:rig.position.x,red:w(bigBtn.cap),switches:controls.map(c=>+w(c.group).toFixed(2)),start:w(liftBtn.group),fuel:w(fuelBtn.group),cushion:pickables.filter(o=>o.userData.poke===.34).map(o=>+w(o).toFixed(2))};});
- console.log('distances from the eye (m)',JSON.stringify(r));
- await x.screenshot({path:out+'/gp_vr.png'});
+ /* A hand on the wheel, the laser turned on to a target; then the real trigger. */
+ await x.evaluate(()=>{
+  const fr=()=>new Promise(r=>{let n=0;const t=setInterval(()=>{if(renderer.info.render.frame>=f0+2||++n>400){clearInterval(t);r();}},20);const f0=renderer.info.render.frame;});
+  window.__fr=fr;
+  window.__aim=async(target,at)=>{
+   const c=controllers.find(c=>c.userData.handedness==='right'),d=__dev.controllers.right;
+   const tgt=()=>target().getWorldPosition(new THREE.Vector3());
+   const p=headYaw.worldToLocal(at.clone());d.position.set(p.x,p.y,p.z);await fr();
+   for(let i=0;i<5;i++){
+    const o=new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);
+    const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(c.matrixWorld));
+    const dir=new THREE.Vector3(0,0,-1).applyQuaternion(q);
+    const hy=headYaw.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const a=dir.applyQuaternion(hy),b=tgt().sub(o).normalize().applyQuaternion(hy);
+    const fix=new THREE.Quaternion().setFromUnitVectors(a,b);
+    const g=new THREE.Quaternion(d.quaternion.x,d.quaternion.y,d.quaternion.z,d.quaternion.w).premultiply(fix);
+    d.quaternion.set(g.x,g.y,g.z,g.w);await fr();
+   }
+   return c;};
+  window.__trigger=async()=>{const d=__dev.controllers.right;d.updateButtonValue('trigger',1);await fr();await fr();d.updateButtonValue('trigger',0);await fr();await fr();};
+  window.__wheel=()=>{const w=yokeGroup.getWorldPosition(new THREE.Vector3());w.x+=.12;w.y+=.06;w.z+=.10;return w;};
+ });
+ let r=await x.evaluate(async()=>{const c=await __aim(()=>MENU_HITS[2],__wheel());const near=new THREE.Vector3().setFromMatrixPosition(c.matrixWorld).distanceTo(yokeGroup.getWorldPosition(new THREE.Vector3()));
+  const ray=c.userData.ray.visible,dot=cardDots.some(m=>m.visible);await __trigger();return {near,ray,dot,up:overlayUp(),grabs:grabs.size};});
+ ok('board: laser from a hand at the wheel opens the question',r.near<.30&&r.ray&&r.dot&&r.up&&r.grabs===0,JSON.stringify(r));
+ await until(x,()=>overlay.state==='up');
+ await x.evaluate(()=>__aim(()=>overlay.yes,__wheel()));await x.waitForTimeout(500);await x.screenshot({path:out+'/gp_vr_card.png'});
+ await x.evaluate(()=>__trigger());await until(x,()=>St.phase==='course');ok('JA by laser sets the course',await x.evaluate(()=>St.dest==='gold'&&grabs.size===0));
+ // the refuelling question
+ await until(x,()=>overlay.state==='off');
+ await x.evaluate(()=>{GAME.fuel=0;GAME.cores=3;askRefuel();});await until(x,()=>overlay.state==='up');
+ await x.evaluate(async()=>{await __aim(()=>overlay.yes,__wheel());await __trigger();});
+ ok('BRÆNDSTOF: JA by laser',await x.evaluate(()=>GAME.fuel===3&&GAME.cores===0));
+ await until(x,()=>overlay.state==='off');
+ // an information card, anywhere on it
+ await x.evaluate(()=>showOverlay(drawCrownCard,()=>{window.__after=1;},{delay:0}));await until(x,()=>overlay.state==='up');
+ await x.evaluate(async()=>{await __aim(()=>overlay.mesh,__wheel());await __trigger();});await until(x,()=>overlay.state==='off');
+ ok('a card with OK: laser anywhere on it',await x.evaluate(()=>window.__after===1));
+ r=await x.evaluate(async()=>{await __aim(()=>yokeWheel,__wheel());const ray=controllers.some(c=>c.userData.ray.visible);const d=__dev.controllers.right;d.updateButtonValue('trigger',1);await __fr();await __fr();const g=grabs.size;d.updateButtonValue('trigger',0);await __fr();return {ray,g};});
+ ok('no card: no laser, the trigger takes the wheel as before',!r.ray&&r.g===1,JSON.stringify(r));
+ // STOP MISSION, by finger distance and by laser
+ const dist=await x.evaluate(()=>{const c=renderer.xr.getCamera(camera);const e=new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);const w=o=>+o.getWorldPosition(new THREE.Vector3()).distanceTo(e).toFixed(2);
+   return {red:w(bigBtn.cap),start:w(liftBtn.group),stop:w(stopBtn.group),hatch:w(hatchBtn.group),switches:controls.map(c=>w(c.group))};});
+ ok('STOP MISSION is nearer than the red button',dist.stop<dist.red,JSON.stringify(dist));
+ await x.evaluate(async()=>{const h=stopBtn.group.getWorldPosition(new THREE.Vector3());h.x+=.5;h.y+=.1;h.z+=.25;await __aim(()=>stopBtn.group,h);await __trigger();});
+ await until(x,()=>overlay.state==='up');ok('STOP MISSION by laser asks first',await x.evaluate(()=>overlay.yes.visible&&St.phase==='course'));
+ await x.evaluate(async()=>{await __aim(()=>overlay.yes,__wheel());await __trigger();});await until(x,()=>St.phase==='space');
+ v=await st(x);ok('and JA goes home to orbit',v.at==='earth'&&v.limb==='earth'&&v.menu&&v.map&&v.fuel===3,JSON.stringify(v));
+ await x.evaluate(()=>{__dev.quaternion.set(0,.45,0,.893);});await x.waitForTimeout(2500);await x.screenshot({path:out+'/gp_vr_stop.png'});
  await x.evaluate(()=>renderer.xr.getSession().end());await until(x,()=>!renderer.xr.isPresenting);
  await x.evaluate(()=>{GAME.fuel=1;});await x.click('#btnVR');await until(x,()=>renderer.xr.isPresenting);
  v=await st(x);ok('leaving VR and back keeps the trip',v.fuel===1&&v.phase==='space');

@@ -116,14 +116,14 @@
     <div class="rivet">Morfars Værft · Startrampe 04 · Danmark</div>
     <h1>Guldplaneten</h1>
     <p class="sub">Du starter <strong>udenfor</strong> på rampen, ved siden af skibet.
-      Hop hen til lugen, gå ombord, kør startsekvensen — og flyv til Månen eller Mars.
-      Guldplaneten åbner, når du finder kortet. Skibet kan ikke smadres.</p>
+      Hop hen til lugen, gå ombord, kør startsekvensen — og flyv ud i rummet. Skibet kan ikke smadres.</p>
     <div class="seg">
       <span>Spil</span>
-      <button id="gameExplorer" aria-pressed="true">Opdager</button>
-      <button id="gameTest" aria-pressed="false">Test</button>
+      <button id="gameFree" aria-pressed="true">Fri leg</button>
+      <button id="gameStory" aria-pressed="false">Historie</button>
     </div>
     <p class="modehint" id="gameHint"></p>
+    <div id="stageBox">
     <div class="seg" id="stageSeg">
       <span>Start ved</span>
       <button id="stageStart" aria-pressed="true">Begyndelsen</button>
@@ -132,6 +132,7 @@
       <button id="stageGold" aria-pressed="false">Efter Guldplaneten</button>
     </div>
     <p class="modehint" id="stageHint"></p>
+    </div>
     <div class="seg">
       <span>Flyvning</span>
       <button id="modeAuto" aria-pressed="true">Autopilot</button>
@@ -1826,6 +1827,20 @@ const hatchBtn=(function(){
   return {group:g,glow:glow};
 })();
 
+/* STOP MISSION: the one button that is there in every phase. */
+const stopBtn=(function(){
+  const g=new THREE.Group();g.position.set(-.9,1.02,-.16);g.rotation.y=Math.PI/2;ship.add(g);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.03),M.hullDark));
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(.23,.12),
+    new THREE.MeshBasicMaterial({map:tex(labelCanvas("STOP MISSION",
+      {w:256,h:134,size:44,bg:"#7d1618",border:"#e8676a",color:"#ffffff",glow:false})),transparent:true}));
+  face.position.z=.018;g.add(face);
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,.12),new THREE.MeshBasicMaterial({visible:false}));
+  g.add(hit);
+  makeInteractive(hit,{poke:.085,onPress:()=>askStop()});
+  return {group:g};
+})();
+
 function screenPanel(w,h,px,py,cw,chh){
   const c=cvs(cw,chh);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(c)}));
@@ -1971,6 +1986,7 @@ let MODE=MODES.auto;
  */
 const TANK=3;
 function jumpCost(to){
+  if(GAME.mode==="free")return 0;           // Fri leg: the tank never empties
   if(to===GAME.at)return 0;                 // a hop back to where you are
   return (GAME.at==="gold"||to==="gold")?TANK:0;
 }
@@ -2001,19 +2017,20 @@ const DEST={
 /* ------------------------------------------------------------------ *
  *  Two ways to play.
  *
- *  Test opens everything at once, for when you just want to go somewhere.
- *  Opdager earns it: the Moon first, for fuel, where you learn the map to
+ *  Fri leg opens everything at once, for when you just want to go
+ *  somewhere, and the tank never empties. Historie earns it: the Moon first, for fuel, where you learn the map to
  *  Guldplaneten is on Mars; then Mars, where the map is lying fifty metres
  *  from the ship with a trail of arrows pointing at it; then home to the
  *  cockpit with it, and the gold world is on the menu.
  * ------------------------------------------------------------------ */
-const GAME={mode:"explorer",mapHeld:false,mapDone:false,
+const GAME={mode:"free",mapHeld:false,mapDone:false,
             fuelHeld:false,fuelDone:false,
             beenOut:false,
             goldSeen:false,crowned:false,medal:false,homeFuel:false,
             cores:0,fuel:0,at:"earth",moonTaken:false,
             open:{moon:true,mars:true,gold:false}};
 function destOpen(k){
+  if(GAME.mode==="free")return true;
   /* The tank first, for every destination: home is the one trip that
    * can be out of reach while it is also the only one you want. */
   if(jumpCost(k)>GAME.fuel)return false;
@@ -2026,8 +2043,8 @@ function destOpen(k){
    * where it is, and a full tank is whether you can get that far at all.
    * The tank is the live number now, not a flag — cores in the hold do
    * not count until they are in it. */
-  if(k==="gold")return GAME.mode==="test"||GAME.mapDone;
-  return GAME.mode==="test"||GAME.open[k];
+  if(k==="gold")return GAME.mapDone;
+  return GAME.open[k];
 }
 function lockedWhy(k){
   const short=jumpCost(k)>GAME.fuel;
@@ -2037,7 +2054,7 @@ function lockedWhy(k){
       : (GAME.at==="gold"
          ? "Ikke nok brændstof til turen hjem."
          : "Ikke nok brændstof til den tur. Der ligger tre fusionskerner på Månen.");
-    const alsoMap=(k==="gold"&&!GAME.mapDone&&GAME.mode!=="test")
+    const alsoMap=(k==="gold"&&!GAME.mapDone)
       ? " Og du mangler kortet — det ligger på Mars." : "";
     return "Tanken er "+GAME.fuel+"/"+TANK+". "+why+alsoMap;
   }
@@ -2049,24 +2066,25 @@ function lockedWhy(k){
 function setGameMode(m){
   GAME.mode=m;
   GAME.mapHeld=false;GAME.mapDone=false;
-  GAME.fuelHeld=false;GAME.fuelDone=(m==="test");
-  GAME.cores=0;GAME.fuel=(m==="test")?TANK:0;GAME.at="earth";
+  GAME.fuelHeld=false;GAME.fuelDone=(m==="free");
+  GAME.cores=0;GAME.fuel=(m==="free")?TANK:0;GAME.at="earth";
   GAME.moonTaken=false;
   GAME.goldSeen=false;GAME.crowned=false;GAME.medal=false;GAME.homeFuel=false;
   if(typeof goldCap!=="undefined"&&goldCap)goldCap.visible=false;
-  /* Test mode's own hint says all three are open. It was setting gold
-   * false either way, so the one mode whose whole point is to skip the
-   * hunt for the map still locked the planet the map unlocks. */
-  GAME.mapDone=(m==="test");
-  GAME.open={moon:true,mars:true,gold:m==="test"};
+  /* The unknown world has its survey waiting in Fri leg; in Historie the
+   * medal hands it out. */
+  GAME.survey=(m==="free");
+  GAME.open={moon:true,mars:true,gold:false};
   for(const k in gameBtns)gameBtns[k].setAttribute("aria-pressed",String(k===m));
-  gameHint.textContent = m==="test"
-    ? "Alle fire destinationer er åbne fra start. På Guldplaneten ligger alle fem opgaver fremme."
+  if(stageSeg)stageSeg.hidden=(m==="free");
+  gameHint.textContent = m==="free"
+    ? "Flyv hvorhen du vil: alle planeter er åbne, og tanken bliver aldrig tom. På Guldplaneten ligger alle fem opgaver fremme."
     : "Månen og Mars er åbne. Hent brændstof på Månen og kortet på Mars — "+
       "så kan du nå Guldplaneten.";
   refreshMenu();
 }
 
+const MENU_HITS=[];
 const menu=new THREE.Group();
 /* In front of the pilot, not on the ship's centreline: once he moved to
  * port the whole board sat off to his right, and with a fourth world on
@@ -2089,6 +2107,7 @@ menu.position.set(PILOT_X,1.20,-.88);menu.visible=false;ship.add(menu);
     const hit=new THREE.Mesh(new THREE.PlaneGeometry(.86,.125),new THREE.MeshBasicMaterial({visible:false}));
     hit.position.z=.004;g.add(hit);
     makeInteractive(hit,{onPress:()=>chooseDest(k),poke:.08});
+    MENU_HITS.push(hit);
   });
 })();
 /* A locked world still shows, greyed, with its own name: hiding it would
@@ -2172,7 +2191,10 @@ const overlay=(function(){
    * you. The card is 1024x640 drawn across 0.86 x 0.5375, so a canvas
    * point maps to (cx/1024-0.5)*0.86 across and (0.5-cy/640)*0.5375 up. */
   const pick=(cx,cy,fn)=>{
-    const h=new THREE.Mesh(new THREE.PlaneGeometry(.23,.11),
+    /* A good deal bigger than the button it covers: this is what the laser
+     * has to hit, from a child's hand. A finger is measured to its centre,
+     * so the size changes nothing for a poke. */
+    const h=new THREE.Mesh(new THREE.PlaneGeometry(.26,.18),
       new THREE.MeshBasicMaterial({visible:false,depthTest:false}));
     h.position.set((cx/1024-.5)*.86,(.5-cy/640)*.5375,-.685);
     h.frustumCulled=false;h.visible=false;camera.add(h);
@@ -4478,8 +4500,8 @@ function updateAliens(dt){
         a.talk=3+Math.random()*2.5;
         chirpCooldown=.5;
         a.nextSyl=0;
-      }else if(i<3&&Q.homes&&Q.homes[i]){
-        /* The three who hand out favours keep to their own spots, so you
+      }else if(Q.homes&&Q.homes[i]){
+        /* The ones who hand out favours keep to their own spots, so you
          * can always find your way back to the right one. */
         const H=Q.homes[i];
         const hx=H.x-a.x, hz=H.z-a.z, hd=Math.hypot(hx,hz);
@@ -4793,16 +4815,16 @@ function startQuests(cx,cz){
   const pool=QUEST_POOL.slice();
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));
     const t=pool[i];pool[i]=pool[j];pool[j]=t;}
-  /* Test mode is for trying things, so it puts all five out at once and
-   * you pick; ordinary play draws three. */
-  Q.order=(GAME.mode==="test")?QUEST_POOL.slice():pool.slice(0,3);
+  /* Fri leg puts all five out at once and you pick; Historie draws three. */
+  Q.order=(GAME.mode==="free")?QUEST_POOL.slice():pool.slice(0,3);
   QUEST_POOL.forEach(k=>{delete GIVER[k];});
   Q.order.forEach((k,i)=>{GIVER[k]=i;});
   const pa=r()*Math.PI*2;
   /* Spread round the landing ground, far enough apart to be three
    * separate people to walk up to and near enough to see all three from
    * the hatch. */
-  Q.homes=[0,1,2].map(i=>{
+  /* One each: with all five favours out there are five who need a spot. */
+  Q.homes=Q.order.map((k,i)=>{
     const a=pa+1.1+i*2.0, d=15+i*5;
     return {x:cx+Math.cos(a)*d, z:cz+Math.sin(a)*d};
   });
@@ -4876,7 +4898,7 @@ function questBeacons(){
   return list;
 }
 function questTrailCheck(){
-  if(questRoot.visible&&Object.keys(Q.done).length>=3)trail.visible=false;
+  if(questRoot.visible&&Object.keys(Q.done).length>=Q.order.length)trail.visible=false;
 }
 /* The survey runs on its own clock. It was inside updateQuests, which
  * returns immediately unless the Guldplaneten quest root is showing -
@@ -4911,7 +4933,7 @@ function questLabel(){
   /* Before the first favour there was no label at all, so from the cockpit
    * there was nothing to say the planet had anything to do on it. */
   if(!Q.active){
-    if(Object.keys(Q.done).length>=3)
+    if(Object.keys(Q.done).length>=Q.order.length)
       return GAME.medal?"ALLE OPGAVER KLARET"
            :WALK.active?"GÅ IND I SKIBET OG FLYV HJEM TIL JORDEN"
                        :"SÆT KURS MOD JORDEN";
@@ -4920,7 +4942,7 @@ function questLabel(){
     const back=Object.keys(Q.done).length>0;
     if(WALK.active)return back?"GÅ TILBAGE TIL EN ALIEN VED EN LYSSØJLE"
                               :"GÅ HEN TIL EN ALIEN VED EN LYSSØJLE";
-    return "GÅ UD OG TAL MED DE TRE ALIENS VED LYSSØJLERNE";
+    return "GÅ UD OG TAL MED DE "+(Q.order.length===5?"FEM":"TRE")+" ALIENS VED LYSSØJLERNE";
   }
   /* "RED 0 FRA KVIKSAND" and "FIND GULDFRUGT 3/3" report a finished job
    * rather than saying what to do next. */
@@ -5278,7 +5300,8 @@ function crownOnGold(){
     Audio_.ok();
     showOverlay(drawFuelGiftCard,()=>{
       say(GIVER.sand,"Tak fordi du hjalp os! Her er brændstof til hjemturen.",8);
-      showMsg("Bær de tre kerner ind i skibet og tryk på BRÆNDSTOF.",10);
+      showMsg(GAME.fuel>=TANK?"Gå ombord, og flyv hjem når du har lyst."
+        :"Bær de tre kerner ind i skibet og tryk på BRÆNDSTOF.",10);
     });
   });
   /* The cheering first, the banner after it. */
@@ -5453,7 +5476,7 @@ function updateQuests(dt,vx,vz){
           :(!DIGQ.held?{x:DIGQ.tool.position.x,z:DIGQ.tool.position.z}
                       :{x:DIGQ.x,z:DIGQ.z});
     if(t){setBeams([{x:t.x,z:t.z}],"gold");tgt={x:t.x,z:t.z};}
-  }else if(Q.active||Object.keys(Q.done).length<3){
+  }else if(Q.active||Object.keys(Q.done).length<Q.order.length){
     /* A pillar over every one who still wants something, so from the
      * hatch you can see that there are three of them. */
     const waiting=Q.order.filter(k=>!Q.done[k]).map(k=>aliens[GIVER[k]])
@@ -5646,8 +5669,66 @@ function onSqueeze(c){
   if(p.distanceTo(yokeGroup.getWorldPosition(_v2))<.34){startGrab(c,"yoke");return;}
   if(p.distanceTo(throttle.group.getWorldPosition(_v2))<.30){startGrab(c,"throttle");}
 }
+/* Every question on the glass answers to the laser: the cards always, and
+ * the destination board while it is up. In the seat the trigger used to be
+ * taken by the wheel or the throttle, because that is where your hands
+ * are, the laser itself was switched off in there, and a hidden button in
+ * the way ate the click. So a card could only be pressed by reaching out
+ * to it, which a child's arms are too short for. */
+function cardTargets(){
+  const o=overlay;
+  if(o.state==="in"||o.state==="up")
+    return [o.yes,o.no,o.ok,o.hit].filter(t=>t.visible);
+  if(o.state==="off"&&!WALK.active&&menu.visible)return MENU_HITS;
+  return null;
+}
+const _cr=new THREE.Raycaster(), _cdm=new THREE.Matrix4();
+function cardHit(origin,dir){
+  const T=cardTargets();
+  if(!T||!T.length)return null;
+  _cr.ray.origin.copy(origin);_cr.ray.direction.copy(dir).normalize();
+  /* In this order, not by distance: a button lies on the card. */
+  for(const t of T){
+    const h=_cr.intersectObject(t,false)[0];
+    if(h)return {obj:t,point:h.point};
+  }
+  return null;
+}
+function cardHitFrom(c){
+  _cdm.identity().extractRotation(c.matrixWorld);
+  return cardHit(_v.setFromMatrixPosition(c.matrixWorld),_v2.set(0,0,-1).applyMatrix4(_cdm));
+}
+/* The spot where the laser meets the card, gold on something you can
+ * press, with a tick in the hand as it lands there. */
+const cardDots=controllers.map(()=>{
+  const m=new THREE.Mesh(new THREE.CircleGeometry(.011,20),
+    new THREE.MeshBasicMaterial({color:0x7fd4e8,transparent:true,opacity:.95,
+      depthTest:false,depthWrite:false}));
+  m.renderOrder=960;m.frustumCulled=false;m.visible=false;scene.add(m);
+  return m;
+});
+function updateCardRays(){
+  const T=renderer.xr.isPresenting?cardTargets():null;
+  controllers.forEach((c,i)=>{
+    const dot=cardDots[i], on=!!T&&!!c.userData.inputSource;
+    c.userData.ray.visible=WALK.active||on;
+    c.userData.ray.material.opacity=on?.85:.35;
+    const h=on?cardHitFrom(c):null;
+    dot.visible=!!h;
+    if(!h){c.userData.cardOn=null;return;}
+    const btn=h.obj!==overlay.hit;
+    dot.position.copy(h.point);
+    h.obj.getWorldQuaternion(dot.quaternion);
+    dot.material.color.setHex(btn?0xffd34d:0x7fd4e8);
+    dot.scale.setScalar(btn?1.5:1);
+    if(btn&&c.userData.cardOn!==h.obj)haptic(c,.25,18);
+    c.userData.cardOn=h.obj;
+  });
+}
 function onSelect(c){
   Audio_.init();Audio_.resume();
+  const card=cardHitFrom(c);
+  if(card){Audio_.click();haptic(c,.7,45);card.obj.userData.onPress();return;}
   if(WALK.active){
     /* On foot the trigger does whatever the cursor says it will: use the
      * thing the hand is sitting on, or else go where you are pointing.
@@ -5681,7 +5762,7 @@ function onSelect(c){
   const m=new THREE.Matrix4().identity().extractRotation(c.matrixWorld);
   raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);
   raycaster.ray.direction.set(0,0,-1).applyMatrix4(m);
-  const hits=raycaster.intersectObjects(pickables,false);
+  const hits=raycaster.intersectObjects(pickables,false).filter(h=>chainVisible(h.object));
   if(!hits.length)return;
   const o=hits[0].object;
   if(o.userData.grab){startGrab(c,o.userData.grab);return;}
@@ -6717,7 +6798,7 @@ function chooseDest(key){
   if(St.phase!=="space")return;
   if(!destOpen(key)){Audio_.bad();showMsg(lockedWhy(key),5);log("LÅST");return;}
   if(overlayUp())return;
-  /* Test mode opens every world, including one that has not been
+  /* Fri leg opens every world, including one that has not been
    * generated yet, so it is made on demand rather than flown to as a
    * null. In ordinary play the medal has already made it. */
   if(key==="world"&&!PLANET)
@@ -6819,21 +6900,41 @@ function showStage(key){
   for(const k in stageBtns)stageBtns[k].setAttribute("aria-pressed",String(k===key));
   stageHint.textContent=STAGES[key].hint;
 }
-function startStage(key){
-  const g=STAGES[key];
-  /* Everything that can be in the middle of happening, stopped: a stage
-   * can be picked after coming out of a flight as well as before one. */
+/* Everything that can be in the middle of happening, stopped. */
+function stopEverything(){
   overlay.state="off";overlay.after=null;overlay.onYes=null;overlay.onNo=null;
   overlay.mesh.visible=false;overlay.hit.visible=false;overlay.ok.visible=false;
   overlay.yes.visible=false;overlay.no.visible=false;
-  fadePending=null;
   PARTY.on=false;PARTY.then=null;
   HOP.on=false;SETTLE.on=false;St.climbing=false;St.seqing=false;
-  SURVEY.on=false;SURVEY.done=false;if(SURVEY.root)SURVEY.root.visible=false;
-  GAME.survey=false;GAME.moonSeen=false;
-  /* The stages belong to the story; the test mode has everything open
-   * already and only ever starts on the pad. */
-  if(g.at)setGameMode("explorer");else setGameMode(GAME.mode);
+  SURVEY.on=false;if(SURVEY.root)SURVEY.root.visible=false;
+  grabs.clear();
+}
+/* In the seat, in orbit over a world, with the destination board up. */
+function seatInOrbit(key){
+  const home=(key==="earth");
+  GAME.at=key;GAME.beenOut=true;
+  WALK.active=false;WALK.fly=false;WALK.jet=false;WALK.hx=0;WALK.hz=0;
+  cockpitVisible(true);enterMark.visible=false;tpMark.group.visible=false;
+  site.visible=false;
+  controls.forEach(c=>{c.armed=false;c.num.visible=false;});bigBtn.armed=false;
+  St.dest=home?null:key;
+  SHIP.pos.set(0,home?112000:15200,0);SHIP.onGround=false;
+  enterOrbit();
+  setLimb(key);
+  aimPitch(-horizonPitch(key,SHIP.pos.y),1);
+  syncWorld();
+  refreshMenu();drawStatus();drawMap();
+}
+function startStage(key){
+  const g=STAGES[key];
+  /* A stage can be picked after coming out of a flight as well as before
+   * one. */
+  stopEverything();fadePending=null;
+  SURVEY.done=false;GAME.moonSeen=false;
+  /* The stages belong to the story; Fri leg has everything open already
+   * and starts on the pad. */
+  setGameMode(g.at?"story":GAME.mode);
   restartFlight();
   stageSay="";
   if(g.at){
@@ -6843,23 +6944,49 @@ function startStage(key){
     if(past>=2){
       GAME.goldSeen=true;GAME.crowned=true;GAME.homeFuel=true;goldCap.visible=true;
     }
-    GAME.at=g.at;GAME.beenOut=true;
-    WALK.active=false;WALK.fly=false;WALK.jet=false;WALK.hx=0;WALK.hz=0;
-    cockpitVisible(true);enterMark.visible=false;tpMark.group.visible=false;
-    site.visible=false;
-    controls.forEach(c=>{c.armed=false;c.num.visible=false;});bigBtn.armed=false;
-    St.dest=g.at;
-    SHIP.pos.set(0,15200,0);SHIP.onGround=false;
-    enterOrbit();
-    setLimb(g.at);
-    aimPitch(-horizonPitch(g.at,SHIP.pos.y),1);
-    syncWorld();
+    seatInOrbit(g.at);
     stageSay=g.say;
     log("START: "+g.name.toUpperCase());
     showMsg(g.say,9);
   }
   refreshMenu();drawStatus();drawMap();
   showStage(key);
+}
+/* ---------- stop mission ----------
+ * Always in reach of the pilot's left hand, whatever the ship is doing:
+ * it breaks the trip off and puts you in orbit around Jorden with the
+ * board up. What you have earned (the map, the fuel, the crown) is kept. */
+function stopMission(){
+  stopEverything();
+  restartFlight();
+  seatInOrbit("earth");
+  Audio_.ok();log("MISSION STOPPET");
+  showMsg("Missionen er stoppet. Du er i kredsløb om Jorden — vælg en planet.",8);
+}
+function drawStopCard(g,W,H){
+  g.clearRect(0,0,W,H);
+  g.fillStyle="#12060a";g.fillRect(0,0,W,H);
+  g.strokeStyle="#e8676a";g.lineWidth=8;g.strokeRect(14,14,W-28,H-28);
+  const d=DEST.earth,cx=W/2,cy=212,R=112;
+  const grd=g.createRadialGradient(cx-R*.36,cy-R*.40,R*.08,cx,cy,R*1.05);
+  grd.addColorStop(0,d.orbHi);grd.addColorStop(.55,d.orb);grd.addColorStop(1,d.orbLo);
+  g.fillStyle=grd;g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.fill();
+  g.strokeStyle="#9fd0ff";g.lineWidth=5;
+  g.beginPath();g.ellipse(cx,cy,R*1.5,R*.42,-.25,0,Math.PI*2);g.stroke();
+  g.textAlign="center";g.textBaseline="middle";
+  g.fillStyle="#ffe1e1";g.font="800 54px 'Bricolage Grotesque', sans-serif";
+  g.fillText("STOP MISSIONEN?",W/2,392);
+  g.fillStyle="#d9b0b0";g.font="600 28px 'Chivo Mono', monospace";
+  g.fillText("JA flyver dig i kredsløb om Jorden",W/2,444);
+  drawCardButton(g,352,522,"JA","#14603f","#3fe08a","#d9ffe9");
+  drawCardButton(g,672,522,"NEJ","#3a1a1a","#c06a6a","#ffd9d9");
+}
+function askStop(){
+  if(WALK.active||overlayUp())return;
+  if(St.phase==="space"&&GAME.at==="earth"){
+    showMsg("Du er allerede i kredsløb om Jorden — vælg en planet.",5);return;
+  }
+  showChoice(drawStopCard,()=>blink(stopMission),null);
 }
 /* ---------- UI ---------- */
 const ui=document.getElementById("ui"), hud=document.getElementById("hud");
@@ -6873,8 +7000,9 @@ const skinBtns={steel:document.getElementById("skinSteel"),
 const modeBtns={auto:document.getElementById("modeAuto"),easy:document.getElementById("modeEasy"),
                 hard:document.getElementById("modeHard")};
 const modeHint=document.getElementById("modeHint");
-const gameBtns={explorer:document.getElementById("gameExplorer"),
-                test:document.getElementById("gameTest")};
+const gameBtns={free:document.getElementById("gameFree"),
+                story:document.getElementById("gameStory")};
+const stageSeg=document.getElementById("stageBox");
 const gameHint=document.getElementById("gameHint");
 const stageBtns={start:document.getElementById("stageStart"),moon:document.getElementById("stageMoon"),
                  mars:document.getElementById("stageMars"),gold:document.getElementById("stageGold")};
@@ -7250,8 +7378,10 @@ function clickFlat(e){
   const r=renderer.domElement.getBoundingClientRect();
   const nx=((e.clientX-r.left)/r.width)*2-1, ny=-((e.clientY-r.top)/r.height)*2+1;
   raycaster.setFromCamera({x:nx,y:ny},camera);
-  const hits=raycaster.intersectObjects(pickables,false);
-  if(hits.length&&hits[0].object.userData.onPress&&chainVisible(hits[0].object)){
+  const card=cardHit(raycaster.ray.origin,raycaster.ray.direction);
+  if(card){Audio_.click();card.obj.userData.onPress();return;}
+  const hits=raycaster.intersectObjects(pickables,false).filter(h=>chainVisible(h.object));
+  if(hits.length&&hits[0].object.userData.onPress){
     Audio_.click();hits[0].object.userData.onPress();return;
   }
   let best=null,bestD=0.16;
@@ -7347,7 +7477,7 @@ function buildTouchbar(){
   /* Never in VR: there you reach out and poke the thing itself. */
   const act=renderer.xr.isPresenting?null:actionTarget();
   const sig=St.phase+"|"+St.step+"|"+(bigBtn.armed?1:0)+"|"+MODE.key+"|"+(act?1:0)+
-    "|"+(St.seqing?1:0)+"|"+GAME.cores+"/"+GAME.fuel;
+    "|"+(St.seqing?1:0)+"|"+GAME.cores+"/"+GAME.fuel+"|"+GAME.at+"|"+GAME.mode;
   if(sig===tbSig)return;
   tbSig=sig;tbMain.innerHTML="";
   /* The five switches and the red button are on the strip wherever the
@@ -7363,8 +7493,8 @@ function buildTouchbar(){
      * there the sequence IS the game's first move. */
     if(St.seqing)tbMain.appendChild(mkBtn("AFBRYD","",()=>cancelSeq()));
   }else if(St.phase==="space"){
-    ["moon","mars","gold","earth"].forEach(k=>{
-      if(k==="earth"&&!destOpen("earth"))return;
+    ["moon","mars","gold","earth","world"].forEach(k=>{
+      if((k==="earth"||k==="world")&&!destOpen(k))return;
       tbMain.appendChild(mkBtn(DEST[k].name,"lit",()=>chooseDest(k)));
     });
   }else if(St.phase==="course"){
@@ -7389,6 +7519,8 @@ function buildTouchbar(){
   if(act)tbMain.appendChild(mkIconBtn(HAND_SVG,"hand",()=>{
     const f=actionTarget();if(f)f();
   }));
+  if(St.phase!=="eva"&&!(St.phase==="space"&&GAME.at==="earth"))
+    tbMain.appendChild(mkBtn("STOP MISSION","red",()=>askStop()));
   const row=(St.phase==="eva")?"foot":"fly";
   if(tbFlight.dataset.row!==row){
     tbFlight.dataset.row=row;tbFlight.innerHTML="";
@@ -7833,7 +7965,7 @@ const QCARD={
 };
 function questCard(key){
   const info=QCARD[key]||{title:"OPGAVE",did:""};
-  const tint=GIVER_TINT[GIVER[key]];
+  const gi=GIVER[key]||0, tint=gi<3?GIVER_TINT[gi]:ALIEN_TINT[gi%ALIEN_TINT.length];
   const done=Object.keys(Q.done).length, all=Q.order.length;
   return function(g,W,H){
     g.clearRect(0,0,W,H);
@@ -8155,6 +8287,16 @@ function enterShip(){
     St.phase=St.dest?"landed":"preflight";
     enterMark.visible=false;tpMark.group.visible=false;
     log("OMBORD");
+    /* The map goes in whatever else you are carrying. It used to wait
+     * behind the question about the cores, so anyone who came aboard on
+     * Mars with cores still in the hold had found the map and did not
+     * have it, and Guldplaneten stayed shut. */
+    const gotMap=GAME.mapHeld&&!GAME.mapDone;
+    if(gotMap){
+      GAME.mapDone=true;refreshMenu();
+      Audio_.ok();setTimeout(()=>Audio_.ok(),260);
+      log("KORT INSTALLERET");
+    }
     if(GAME.cores>0&&GAME.fuel<TANK){
       /* Carried aboard, not yet in the tank. Putting them in is a thing
        * you do, with a button and an answer, so that the gauge filling
@@ -8162,10 +8304,7 @@ function enterShip(){
       Audio_.ok();
       log("KERNER OMBORD");
       askRefuel();
-    }else if(GAME.mapHeld&&!GAME.mapDone){
-      GAME.mapDone=true;refreshMenu();
-      Audio_.ok();setTimeout(()=>Audio_.ok(),260);
-      log("KORT INSTALLERET");
+    }else if(gotMap){
       showMsg(GAME.fuelDone
         ? "Guldplanetens kort er installeret. Du har brændstof nok — afsted."
         : "Guldplanetens kort er installeret. Nu mangler du brændstof — der ligger tre fusionskerner på Månen.",9);
@@ -8918,9 +9057,9 @@ function updateFlight(dt){
           startSurvey();
           showMsg("Tre prøvesteder står klar. Gå ud og følg lyssøjlerne.",9);
         }
-        if(St.dest==="gold"&&questRoot.visible&&Object.keys(Q.done).length<3){
+        if(St.dest==="gold"&&questRoot.visible&&Object.keys(Q.done).length<Q.order.length){
           log("ALIENS I NÆRHEDEN");
-          showMsg("Guldplaneten. Tre aliens står ved hver sin lyssøjle — gå ud og klik på udråbstegnet over den, du vil hjælpe først.",10);
+          showMsg("Guldplaneten. "+(Q.order.length===5?"Fem":"Tre")+" aliens står ved hver sin lyssøjle — gå ud og klik på udråbstegnet over den, du vil hjælpe først.",10);
         }
         GAME.at=St.dest||"earth";
         log(St.landQuality+" LANDING");
@@ -9123,7 +9262,7 @@ function startOutside(){
   setCloudDeck("earth");
   syncWorld();
 }
-setLimb("earth");setMode("auto");setGameMode("explorer");showStage("start");newSequence();drawStatus();drawMap();drawMsg();syncWorld();
+setLimb("earth");setMode("auto");setGameMode("free");showStage("start");newSequence();drawStatus();drawMap();drawMsg();syncWorld();
 startOutside();
 try{
   if(window.claude&&window.claude.hot)
@@ -9273,7 +9412,7 @@ function frame(){
   /* The ray is for reaching across open ground. Inside the ship
    * everything is within arm's length and the hands do the work, so two
    * cyan lines sweeping the instruments are only clutter. */
-  controllers.forEach(c=>{if(c.userData.ray)c.userData.ray.visible=WALK.active;});
+  updateCardRays();
   /* Above the air, the air stops hiding things. */
   if(farRing&&farRing.material.uniforms.hazeK){
     const a=WALK.active?0:Math.max(0,St.alt);
@@ -9281,6 +9420,7 @@ function frame(){
       THREE.MathUtils.clamp(1-a/16000,0.10,1);
   }
   cockpitVisible(!WALK.active);
+  stopBtn.group.visible=!WALK.active;
   /* Peter: "en mærkelig lodret lysstribe ... den ender bare ude i
    * horisonten og ligner bare en fejl."  It is the ship's own marker, so
    * you can find your way back - but it was lit the whole time you were
