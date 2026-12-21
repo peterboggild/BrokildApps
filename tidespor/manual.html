@@ -69,6 +69,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l1" href="#takes-and-comping">Takes and comping</a>
 <a class="l2" href="#takes">Takes</a>
 <a class="l2" href="#building-the-comp">Building the comp</a>
+<a class="l2" href="#a-take-s-own-gain-and-timing">A take's own gain and timing</a>
 <a class="l2" href="#tidying-up">Tidying up</a>
 <a class="l1" href="#editing">Editing</a>
 <a class="l2" href="#selecting">Selecting</a>
@@ -194,7 +195,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>This manual is for Tidespor 0.2.62.</p>
+<p>This manual is for Tidespor 0.2.64.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -342,7 +343,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h2 id="load-and-dropouts">Load and dropouts</h2>
 <div data-block>
 <p>The <strong>Load</strong> row shows how much of each buffer's time the sound engine uses, and counts <strong>dropouts</strong>: buffers that were not ready in time, which can be heard as a click or a gap. The top bar shows a chip when there have been dropouts or the load is over 80 %. Click it, or <em>Clear</em> here, to reset the count.</p>
-<p>If dropouts come back: raise the buffer, freeze heavy tracks (see <a href="#freezing-and-bouncing">Freezing and bouncing</a>), or switch heavy plugins off.</p>
+<p>When dropouts come fast (clearly more than one a second), the count in the top bar blinks. If dropouts come back: raise the buffer, freeze heavy tracks (see <a href="#freezing-and-bouncing">Freezing and bouncing</a>), or switch heavy plugins off.</p>
 </div>
 <h2 id="driver-check">Driver check</h2>
 <div data-block>
@@ -472,11 +473,13 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h2 id="loop-recording">Loop recording</h2>
 <div data-block>
 <p>Switch the loop on (the loop button, <kbd>L</kbd>, or click the loop brace in the ruler) and record. Each pass round the loop becomes a take: every full pass, the one under way at Stop as far as it got, and a first pass begun inside the loop from where it began. The passes already recorded stay on screen under the one going on, and ahead of the record head you see the pass just recorded, the one you are recording over.</p>
+<p>A pass you stop just after the loop has come round again (under a second, and under half the pass before it) is kept as a take, but it does not go into what you hear: the take you just sang plays from its first note.</p>
 </div>
 <h2 id="punch-in-and-out">Punch in and out</h2>
 <div data-block>
 <p>Press the <strong>P</strong> button in the top bar. The loop's stretch becomes the punch range, shown as two lines in the record colour. Start before it and stop after it: only the punch range is replaced, and the audio before and after it is untouched. While recording, you hear the input inside the range and the old take outside it, so the player can play along into the punch. The new take is drawn solid only inside the range; before and after it, the clip under it stays in view, with the take shown as a dashed outline.</p>
 <p>The whole pass is recorded anyway. Drag the clip's edges to bring back an earlier start or the tail after the punch-out. Right-click P for what happens to the tail: kept hidden (the default), kept and shown, or not kept.</p>
+<p><strong>Right-click the loop bar</strong> in the ruler for everything about the loop and recording in one menu: Loop, Punch in/out, the tail past the punch-out, the count-in, and <strong>Record from 1, 2 or 4 bars before the loop</strong>. That last one moves the playhead back and starts recording, so the song plays up to the punch and the singer hears where to come in; with Punch on, only the loop's stretch is taken.</p>
 <p class="note"><strong>Note:</strong> the key <kbd>P</kbd> does something else (it shows the parts down the tracks). Punch is the button.</p>
 </div>
 <h2 id="problem-marks">Problem marks</h2>
@@ -546,6 +549,18 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li>Repeat for the next part. Listen as you go: the main lane plays the result.</li>
 </ol>
 <p>Drag the boundary between two parts of the comp to move it; the crossfade follows. <kbd>Esc</kbd> lets go of the selection. Each choice is one undo step.</p>
+<p>The comp is one clip with its own <strong>Gain</strong> and fades: double-click it and set them in the bottom panel. The gain shows at once in the waveform, on the timeline, in the take lanes and in the panel.</p>
+</div>
+<h2 id="a-take-s-own-gain-and-timing">A take's own gain and timing</h2>
+<div data-block>
+<p>Every take has its own <strong>Gain</strong> and its own <strong>warp markers</strong>. They belong to the take: wherever a stretch of it is put into the comp, it plays at that gain and with that timing, and no other take gets them. Timing is never passed from one take or clip to another.</p>
+<p>To open a take: double-click its lane (or right-click it → <em>Gain and timing of this take</em>), pick it under <strong>Edit a take…</strong> in the comp view, or select the comp and press <kbd>W</kbd> (the take heard at the playhead opens). The bottom panel shows the whole take, the parts the comp uses at full strength:</p>
+<ul>
+<li><strong>Gain</strong>: the take's own level. The comp's Gain comes on top.</li>
+<li><strong>Double-click</strong> to add a marker (it pins what plays there, so nothing moves yet) or remove the one under the pointer. <strong>Drag</strong> a marker to move that moment; it snaps to a sixteenth (<kbd>Alt</kbd>: free).</li>
+<li><strong>◂ Comp</strong> goes back to the comp.</li>
+</ul>
+<p>Recording over a warped clip makes a take of it, as over any clip: the clip's markers become its own take's, and the new take has none.</p>
 <p>The bottom panel shows the comp large when the track is selected (the editor on its left), with the same lanes.</p>
 <p>On <a href="#linked-tracks">linked tracks</a>, such as a drum kit's mics recorded together, a choice made on one track is made on all of them, from their takes recorded at the same time, so the kit stays one performance.</p>
 </div>
@@ -1324,6 +1339,19 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h3 id="the-ruler">The ruler</h3>
 <p><em>Right-click the bar numbers.</em></p>
 <table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Loop, punch and recording ▸</td><td>also: right-click the loop bar</td><td></td></tr>
+<tr><td>↳ Loop</td><td>the song goes round between the loop markers (click the bar: the same)</td><td></td></tr>
+<tr><td>↳ Punch in/out</td><td>a recording takes only the loop's stretch; what is sung before and after is kept hidden under the clip's edges</td><td><kbd>Shift+P</kbd></td></tr>
+<tr><td>↳ Record from 1 bar before the loop</td><td>the song plays up to the loop first (with Punch on, only the loop's stretch is taken)</td><td></td></tr>
+<tr><td>↳ Record from 2 bars before the loop</td><td></td><td></td></tr>
+<tr><td>↳ Record from 4 bars before the loop</td><td></td><td></td></tr>
+<tr><td>↳ Kept, hidden</td><td>the clip ends at the punch-out; drag its edge to reveal the rest</td><td></td></tr>
+<tr><td>↳ Kept, shown</td><td>the clip runs on to where recording stopped</td><td></td></tr>
+<tr><td>↳ Not kept</td><td>the clip ends at the punch-out and cannot be dragged past it</td><td></td></tr>
+<tr><td>↳ None</td><td></td><td></td></tr>
+<tr><td>↳ 1 bar</td><td></td><td></td></tr>
+<tr><td>↳ 2 bars</td><td></td><td></td></tr>
+<tr><td>↳ 4 bars</td><td></td><td></td></tr>
 <tr><td>Show the parts down the tracks</td><td></td><td><kbd>P</kbd></td></tr>
 <tr><td>Bring in audio files…</td><td>each on a new track</td><td></td></tr>
 <tr><td>Bring in a folder…</td><td>each file into the group its name says</td><td></td></tr>
@@ -1334,6 +1362,19 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>New part here</td><td>at the nearest bar line (or Alt + double-click)</td><td></td></tr>
 <tr><td>Rename…</td><td>or double-click it</td><td></td></tr>
 <tr><td>Delete part</td><td>the part before it runs on; Ctrl+Z brings it back</td><td></td></tr>
+<tr><td>Loop, punch and recording ▸</td><td>also: right-click the loop bar</td><td></td></tr>
+<tr><td>↳ Loop</td><td>the song goes round between the loop markers (click the bar: the same)</td><td></td></tr>
+<tr><td>↳ Punch in/out</td><td>a recording takes only the loop's stretch; what is sung before and after is kept hidden under the clip's edges</td><td><kbd>Shift+P</kbd></td></tr>
+<tr><td>↳ Record from 1 bar before the loop</td><td>the song plays up to the loop first (with Punch on, only the loop's stretch is taken)</td><td></td></tr>
+<tr><td>↳ Record from 2 bars before the loop</td><td></td><td></td></tr>
+<tr><td>↳ Record from 4 bars before the loop</td><td></td><td></td></tr>
+<tr><td>↳ Kept, hidden</td><td>the clip ends at the punch-out; drag its edge to reveal the rest</td><td></td></tr>
+<tr><td>↳ Kept, shown</td><td>the clip runs on to where recording stopped</td><td></td></tr>
+<tr><td>↳ Not kept</td><td>the clip ends at the punch-out and cannot be dragged past it</td><td></td></tr>
+<tr><td>↳ None</td><td></td><td></td></tr>
+<tr><td>↳ 1 bar</td><td></td><td></td></tr>
+<tr><td>↳ 2 bars</td><td></td><td></td></tr>
+<tr><td>↳ 4 bars</td><td></td><td></td></tr>
 <tr><td>Show the parts down the tracks</td><td></td><td><kbd>P</kbd></td></tr>
 <tr><td>Bring in audio files…</td><td>each on a new track</td><td></td></tr>
 <tr><td>Bring in a folder…</td><td>each file into the group its name says</td><td></td></tr>
