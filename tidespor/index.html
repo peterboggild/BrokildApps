@@ -66,10 +66,10 @@
       <a class="shot" href="shot-tidespor.jpg"><img src="shot-tidespor.jpg" alt="Tidespor: a song with its drums, the plugin browser and the lead vocal open with a tape delay" loading="lazy"></a>
       <header>
         <img src="tidespor.png" alt="">
-        <div><h2>Tidespor 0.2.65</h2><p class="role">The DAW · Windows 10 or 11, 64-bit</p></div>
+        <div><h2>Tidespor 0.2.72</h2><p class="role">The DAW · Windows 10 or 11, 64-bit</p></div>
       </header>
       <p class="grow">Record the band, edit, comp, warp and align the takes, and mix with Mixalot and your own VST3 plugins.</p>
-      <a class="btn" href="https://github.com/peterboggild/BrokildApps/releases/download/tidespor/Tidespor-Setup-0.2.65.exe">Download Tidespor-Setup-0.2.65.exe</a>
+      <a class="btn" href="https://github.com/peterboggild/BrokildApps/releases/download/tidespor/Tidespor-Setup-0.2.72.exe">Download Tidespor-Setup-0.2.72.exe</a>
       <div class="meta"><a href="manual.html" style="color:var(--text)">The manual</a> · 7.8 MB · SHA-256 <code>01ae17cef62c6144a2dc58319c62d3720407ed70062be77d11b444d163820ab3</code></div>
     </section>
 
@@ -121,8 +121,14 @@
   <h2 class="sec">Where this is going</h2>
   <p>Tidemix is to become Tidespor's viewer: reading Tidespor's songs directly, with the same built-in effects and automation, so a mix made in Tidespor plays the same in a browser anywhere. That comes later; for now the two are shown side by side, as the export already joins them.</p>
 
-  <h2 class="sec">New lately (up to Tidespor 0.2.65)</h2>
+  <h2 class="sec">New lately (up to Tidespor 0.2.72)</h2>
   <ul class="plain">
+    <li><strong>Songs from Ableton Live:</strong> song menu → Import → Ableton set… makes a new Tidespor song from a Live set (Live 10 to 12; the set is only read). In come the tracks with their names and colours, the groups, the clips, Live’s take lanes as takes and comps, MIDI, the tempo, locators as parts, and the mix: levels, pans, sends and returns. Clips Live stretches keep its warp markers. A window shows what the set holds first, and a report in the song’s folder lists what was changed or left out. Not yet: Ableton’s own devices and automation. 0.2.66 to 0.2.69.</li>
+    <li><strong>Plugins come along:</strong> the VST3 plugins of a Live set come in with their settings, each tried first in a Tidespor of its own. One that is not on this PC stays in its chain, silent, with its settings kept: install it, press Look for plugins again, and it starts at once. The Mixalot plugins come in as Tidespor’s own Mixalots, with their settings. 0.2.70 and 0.2.71.</li>
+    <li><strong>Effects after a Mixalot:</strong> an effect can now sit after a Mixalot on any channel (drop it there, or move it with ▶). A plugin that is not on the PC is shown the same way everywhere, dashed and in italics, and the mixer says “· 1 missing”. 0.2.72.</li>
+    <li><strong>The pan law per song, and pans on groups:</strong> a song pans as Tidespor does or as Live does (the master strip switches it; a song from a Live set uses Live’s). Groups have a pan. 0.2.69.</li>
+    <li><strong>The Other group:</strong> tracks that fit no group (Drums, Guitars, Bass, Vocals, Synths) go into Other, instead of being guessed into one. 0.2.67.</li>
+    <li><strong>Imports show how far they are, and offer Mixalot:</strong> bringing in a folder, drum tracks, a Guitar Pro file or a Live set shows a window first and a progress bar while it works, and can put Mixalot on every channel and set them all up afterwards. 0.2.69.</li>
     <li><strong>A fix for takes over slowed clips:</strong> recording a take over a warped clip that had been slowed down (made longer than its recording) could save a song that would not open again. 0.2.65.</li>
     <li><strong>Every take has its own gain and timing:</strong> double-click a take lane (or press W on a comp) to open the take editor: its own Gain, and markers to move its timing. They stay with that take wherever you comp it, and never pass to another take or clip. Recording over a warped clip now makes a take of it, as over any clip. 0.2.64.</li>
     <li><strong>Punch-in and takes reviewed:</strong> a pass stopped just after the loop wraps is kept as a take but stays out of the main lane; a clip&#39;s or take&#39;s gain shows in its waveform at once; right-click the loop bar for loop, punch, recording from 1, 2 or 4 bars before the loop, and count-in; the dropout count blinks when dropouts come often. 0.2.63.</li>
