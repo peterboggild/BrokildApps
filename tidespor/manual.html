@@ -74,10 +74,12 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l2" href="#tidying-up">Tidying up</a>
 <a class="l1" href="#editing">Editing</a>
 <a class="l2" href="#selecting">Selecting</a>
+<a class="l2" href="#the-grid">The grid</a>
 <a class="l2" href="#moving-trimming-fading">Moving, trimming, fading</a>
 <a class="l2" href="#cut-copy-paste">Cut, copy, paste</a>
 <a class="l2" href="#time-a-stretch-of-the-whole-song">Time: a stretch of the whole song</a>
 <a class="l2" href="#the-clip-editor">The clip editor</a>
+<a class="l2" href="#edit-audio">Edit audio</a>
 <a class="l2" href="#parts">Parts</a>
 <a class="l2" href="#the-loop">The loop</a>
 <a class="l2" href="#comments">Comments</a>
@@ -111,9 +113,9 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l2" href="#setup-all">Setup all</a>
 <a class="l2" href="#a-mixalot-s-own-window">A Mixalot's own window</a>
 <a class="l1" href="#exporting">Exporting</a>
-<a class="l2" href="#the-format">The format</a>
 <a class="l2" href="#what-to-export">What to export</a>
-<a class="l2" href="#render">Render</a>
+<a class="l2" href="#the-format">The format</a>
+<a class="l2" href="#what-makes-an-export-safe">What makes an export safe</a>
 <a class="l2" href="#sending-the-song-to-the-band">Sending the song to the band</a>
 <a class="l1" href="#the-assistant">The assistant</a>
 <a class="l2" href="#switching-it-on">Switching it on</a>
@@ -196,7 +198,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>This manual is for Tidespor 0.2.81.</p>
+<p>This manual is for Tidespor 0.2.82.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -222,7 +224,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li><strong>Record.</strong> Click a track and press <kbd>R</kbd> to arm it. Open the track (double-click its header) and choose its input. Switch on the metronome, then press <kbd>F9</kbd>. Press <kbd>F9</kbd> again, or <kbd>Space</kbd>, to stop. See <a href="#recording">Recording</a>.</li>
 <li><strong>Comp.</strong> Record a few passes over the same bars. Each pass becomes a take. Open the takes (the ▸ button with the number of takes on the track), drag across the best bit of one take, and press <kbd>Enter</kbd>. See <a href="#takes-and-comping">Takes and comping</a>.</li>
 <li><strong>Mix.</strong> Press <kbd>2</kbd> for the mixer (and <kbd>1</kbd> to close it again). Drop effects from the browser (<kbd>B</kbd>) onto tracks. In the song menu under <em>Mixalot</em>, <em>Put Mixalot on every channel</em> and then <em>Set up all…</em> set every channel and the balance in one pass. See <a href="#mixing">Mixing</a> and <a href="#mixalot">Mixalot</a>.</li>
-<li><strong>Send it.</strong> Song menu → <em>Export</em> → <em>For Tidemix…</em> gives the band a folder Tidemix opens, or <em>The mix…</em> gives a WAV. See <a href="#exporting">Exporting</a>.</li>
+<li><strong>Send it.</strong> Song menu → <em>Export…</em>: <em>For Tidemix</em> gives the band a folder Tidemix opens, <em>Full mix</em> gives a WAV. See <a href="#exporting">Exporting</a>.</li>
 </ol>
 </div>
 </section>
@@ -474,7 +476,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <ul>
 <li>On an empty stretch of a track, a recording becomes a new clip.</li>
 <li>Over a clip, it becomes a new <strong>take</strong> of it: the old recording stays as a take underneath. See <a href="#takes-and-comping">Takes and comping</a>.</li>
-<li>On an armed MIDI track, what you play on the keyboard becomes a MIDI clip.</li>
+<li>On an armed MIDI track, what you play on the keyboard becomes a MIDI clip, or a take of the MIDI clip it was played over.</li>
 </ul>
 <p>The take is drawn as it grows. Everything is written to disk while it records, so a crash loses nothing that reached the disk (see <a href="#if-tidespor-stops-while-recording">If Tidespor stops while recording</a>).</p>
 </div>
@@ -545,6 +547,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h2 id="takes">Takes</h2>
 <div data-block>
 <p>A recording over a clip becomes a <strong>take</strong> of it; so does every pass of a loop recording. A track with takes has a takes button in its header: ▸ and the number of takes. Click it (or press <kbd>C</kbd>) to open the <strong>take lanes</strong> under the track, one lane per take. The track's own row is the <strong>main lane</strong>: what you hear.</p>
+<p>MIDI takes work the same way, with notes in their lanes; what differs is told where it does.</p>
 <p>A new recording over a finished comp shows the new take in the main lane, and the comp you had is kept as a lane of its own, so nothing is lost.</p>
 </div>
 <h2 id="building-the-comp">Building the comp</h2>
@@ -560,7 +563,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 </div>
 <h2 id="a-take-s-own-gain-and-timing">A take's own gain and timing</h2>
 <div data-block>
-<p>Every take has its own <strong>Gain</strong> and its own <strong>warp markers</strong>. They belong to the take: wherever a stretch of it is put into the comp, it plays at that gain and with that timing, and no other take gets them. Timing is never passed from one take or clip to another.</p>
+<p>Every take of a recording has its own <strong>Gain</strong> and its own <strong>warp markers</strong>. (A MIDI take has neither: its notes are edited in the <a href="#the-piano-roll">piano roll</a>.) They belong to the take: wherever a stretch of it is put into the comp, it plays at that gain and with that timing, and no other take gets them. Timing is never passed from one take or clip to another.</p>
 <p>To open a take: double-click its lane (or right-click it → <em>Gain and timing of this take</em>), pick it under <strong>Edit a take…</strong> in the comp view, or select the comp and press <kbd>W</kbd> (the take heard at the playhead opens). The bottom panel shows the whole take, the parts the comp uses at full strength:</p>
 <ul>
 <li><strong>Gain</strong>: the take's own level. The comp's Gain comes on top.</li>
@@ -594,10 +597,21 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li>On <a href="#linked-tracks">linked tracks</a> a selection covers the partners too.</li>
 </ul>
 </div>
+<h2 id="the-grid">The grid</h2>
+<div data-block>
+<p>Whatever you drag lands on the <strong>grid</strong>: clips and their edges, ranges, the loop, automation points, warp markers, lyric lines, notes. There is one grid, the same on the timeline, in the bottom panel and in the piano roll; its button (<strong>Grid</strong>, over the track names and in each editor) says the step where you are looking.</p>
+<ul>
+<li><strong>Auto</strong> follows the zoom: finer as you zoom in.</li>
+<li>Or a fixed step from 1/1 to 1/64, or <strong>Off</strong>. <strong>Triplets</strong> makes any of them triplets.</li>
+<li><kbd>Ctrl+1</kbd> narrower, <kbd>Ctrl+2</kbd> wider, <kbd>Ctrl+3</kbd> triplets, <kbd>Ctrl+4</kbd> off and on.</li>
+<li>Hold <kbd>Alt</kbd> while dragging to be free of it once.</li>
+</ul>
+<p>Parts, and cutting and inserting time, keep to bar lines.</p>
+</div>
 <h2 id="moving-trimming-fading">Moving, trimming, fading</h2>
 <div data-block>
 <ul>
-<li><strong>Move</strong> a clip by the strip along its top. It snaps to the grid seen at that zoom: bars when zoomed far out, finer steps when zoomed in. Trimming, comp boundaries and warp markers snap the same way; hold <kbd>Alt</kbd> to move freely.</li>
+<li><strong>Move</strong> a clip by the strip along its top. It lands on <a href="#the-grid">the grid</a>, as everything dragged does.</li>
 <li><strong>Trim</strong> by dragging a clip's left or right edge. Audio hidden by a trim is still there: drag the edge back to reveal it.</li>
 <li><strong>Fade</strong>: rest the mouse on a clip and a small square shows at each top corner. Drag it inwards for a fade in or out. The fade's shape (straight, equal power, slow, fast, S-curve) is chosen in the clip editor.</li>
 <li><strong>Nudge</strong> the selected clips with <kbd>←</kbd> and <kbd>→</kbd> by one step of the grid you see, or 10 ms with <kbd>Alt+←</kbd> and <kbd>Alt+→</kbd>.</li>
@@ -641,6 +655,11 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 </ul>
 <figure class="shot"><a href="shots/clipeditor.jpg" target="_blank"><img src="shots/clipeditor.jpg" alt="The clip editor: 1 gain and fade lengths · 2 fade shapes · 3 transpose and fine tune · 4 how closely note starts are looked for (Hits)" loading="lazy"></a><figcaption>The clip editor: 1 gain and fade lengths · 2 fade shapes · 3 transpose and fine tune · 4 how closely note starts are looked for (Hits)</figcaption></figure>
 <p>With several clips selected, gain, fades and tune go to all of them.</p>
+</div>
+<h2 id="edit-audio">Edit audio</h2>
+<div data-block>
+<p>Right-click an audio clip → <strong>Edit audio…</strong> opens its recording in an audio editor, for work on the sound itself: cutting out a cough, silencing a stretch, a fade or a gain on part of it, a look at the spectrogram. <strong>?</strong> in the editor lists its keys.</p>
+<p><strong>Save</strong> (<kbd>Ctrl+S</kbd>) makes an edited copy in the song's folder, and every clip that played the recording plays the copy: one step, so <kbd>Ctrl+Z</kbd> in Tidespor brings the original back. The original is never changed. If you close with something unsaved, the window asks.</p>
 </div>
 <h2 id="parts">Parts</h2>
 <div data-block>
@@ -731,7 +750,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <div data-block>
 <p>Every MIDI keyboard connected plays the <strong>selected</strong> MIDI track. A small lamp in the track's header lights when it receives notes.</p>
 <p>Arm the MIDI track (<kbd>R</kbd>) and record (<kbd>F9</kbd>): what you play becomes a MIDI clip, growing on screen as you play. Double-click empty space on a MIDI track for an empty clip one bar long, to draw notes into.</p>
-<p class="note"><strong>Note:</strong> MIDI passes are not takes yet: each pass is a clip of its own.</p>
+<p>Recorded over a MIDI clip, or round a loop, MIDI makes <strong>takes</strong>, as a recording does: every pass you play in is a take, and one you play nothing in makes none. The takes button, the take lanes and comping are the same: see <a href="#takes-and-comping">Takes and comping</a>. A note belongs to the stretch it starts in, and stops where the comp goes on to another take. A note struck just before the loop comes round, and held, is put at the start of the next pass, where it was meant.</p>
 </div>
 <h2 id="the-piano-roll">The piano roll</h2>
 <div data-block>
@@ -740,8 +759,9 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <ul>
 <li><strong>Double-click</strong> for a note one grid step long; drag a note to move it, its end to lengthen it. <kbd>Delete</kbd> removes the selected notes; <kbd>Ctrl+C</kbd>, <kbd>Ctrl+V</kbd>, <kbd>Ctrl+D</kbd> copy, paste and duplicate them; the arrow keys move them.</li>
 <li><strong>Velocity</strong>: the lane under the notes.</li>
-<li><strong>Grid</strong>: adaptive (it follows the zoom) or fixed from 1 bar to 1/32, straight or triplet, or off. <kbd>Ctrl+1</kbd> narrower, <kbd>Ctrl+2</kbd> wider, <kbd>Ctrl+3</kbd> triplet, <kbd>Ctrl+4</kbd> off.</li>
+<li><strong>Grid</strong>: the same grid as on the timeline (see <a href="#the-grid">The grid</a>), with its button in the piano roll's bar.</li>
 <li><strong>Quantize</strong>: right-click for the grid and Quantize to (1/16 by default, the note ends too if chosen).</li>
+<li><strong>Takes</strong>: the piano roll of a clip with takes shows what you hear, with a line where one take hands over to the next. An edit goes into the take heard there. <strong>Edit a take…</strong> (or a double-click on its take lane) opens one take with all its notes, dimmed where another take is heard; <strong>◂ Comp</strong> goes back.</li>
 <li><strong>Drums</strong>: for a drum instrument (EZdrummer, One Kit Wonder and others are recognised), the keys are named with the General MIDI drum map. Right-click a key to rename it; the names are kept on this PC for that instrument.</li>
 </ul>
 <p>A MIDI clip keeps its place in the bars when the tempo changes.</p>
@@ -848,7 +868,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li><strong>FX</strong>: every other effect left out, and the returns silent; instruments still play.</li>
 <li><strong>Mixalot + FX</strong>: the clean tracks, as for a mix engineer.</li>
 </ul>
-<p>The choice is kept in the song, and exports and bounces follow it (the export menu says so). A freeze ignores it. Right-click BYPASS for the choices; the same menu has <em>Stretching off</em> (see <a href="#stretch-on-and-off">Stretch on and off</a>).</p>
+<p>The choice is kept in the song, and exports and bounces follow it (the Export window says so). A freeze ignores it. Right-click BYPASS for the choices; the same menu has <em>Stretching off</em> (see <a href="#stretch-on-and-off">Stretch on and off</a>).</p>
 </div>
 </section>
 <section class="chapter">
@@ -906,9 +926,10 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <table><thead><tr><th>Mixalot</th><th>On</th></tr></thead><tbody>
 <tr><td>Mixalot: Drum</td><td>each drum mic, set from the track's name (kick in, snare top, overheads…)</td></tr>
 <tr><td>Mixalot: Guitar</td><td>each guitar sub-group's sum (Clean, Crunch, Gain…), and every bass track</td></tr>
-<tr><td>Mixalot: Bus</td><td>synth and vocal tracks, and the groups' buses</td></tr>
+<tr><td>Mixalot: Bus</td><td>synth and vocal tracks, the groups' buses, and the Other group with its tracks (on <strong>NEUTRAL</strong>)</td></tr>
 <tr><td>Mixalot: Master</td><td>the master: a mastering chain of EQ, a three-band compressor and a maximiser to a loudness target</td></tr>
 </tbody></table>
+<p>Mixalot: Bus has a setting for each kind of group (DRUMS, BASS, GUITAR, SYNTH, VOCAL) with its own presets, and <strong>NEUTRAL</strong> for everything else: effects, percussion, ambience, a mixed group. NEUTRAL starts flat, so it changes nothing but the level when it listens, and its presets each do one plain thing: <em>Mild comp</em>, <em>Squashed</em>, <em>Parallel</em>, <em>Punch</em>, <em>Bass out</em>, <em>Mid focus</em>, <em>Mid scoop</em>, <em>Warm</em>, <em>Bright</em>, <em>Telephone</em> and <em>Grit</em>. Choose it in the Mixalot's window on any channel.</p>
 </div>
 <h2 id="putting-them-on">Putting them on</h2>
 <div data-block>
@@ -939,56 +960,51 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="exporting">Exporting</h1>
 <div data-block>
-<p>Song menu → <strong>Export</strong>. Each export asks for a folder (it opens where the last export went), and is rendered by an engine of its own. While it runs, a window over the program shows how far it is and which file is being made; the program waits until it is done. <strong>Cancel</strong> (or <kbd>Esc</kbd>) stops it, and the file being made is not written. What is exported is what you hear: VST3 plugins, automation, MIDI instruments and all. It runs to two seconds past the last clip. The Reference group is always left out.</p>
-</div>
-<h2 id="the-format">The format</h2>
-<div data-block>
-<p>At the top of the Export menu: the <strong>bit depth</strong> (16-bit, 24-bit or 32-bit float) and the <strong>sample rate</strong> (the song's own, 44.1, 48, 88.2 or 96 kHz) for the mix and the stems. The choice is kept on this PC.</p>
-<ul>
-<li><strong>16-bit</strong> adds dither (one bit of soft noise), so quiet fades end smoothly instead of crackling. Use it for a CD or a streaming service that asks for 16-bit.</li>
-<li><strong>Another rate</strong> is converted at the end with high-quality resampling: levels stay exact, and nothing above the new rate's limit folds back into the sound.</li>
-<li>24-bit at the song's rate is the safe choice for anything that will be worked on further.</li>
-</ul>
-<figure class="shot"><a href="shots/exportmenu.jpg" target="_blank"><img src="shots/exportmenu.jpg" alt="Song menu → Export: 1 the format, then what to export" loading="lazy"></a><figcaption>Song menu → Export: 1 the format, then what to export</figcaption></figure>
+<p>Every file that leaves the song is made in one window: Song menu → <strong>Export…</strong>, or right-click a track → <strong>Export…</strong>. Choose what, press the button, and say where. One file asks for its name (and before it replaces a file); several ask for a folder. Both open where the last export went. The choices are kept on this PC.</p>
+<p>While it runs, a window over the program shows how far it is and which file is being made; the program waits until it is done. <strong>Cancel</strong> (or <kbd>Esc</kbd>) stops it, and the file being made is not written. The song is rendered by an engine of its own, and what comes out is what you hear: VST3 plugins, automation, MIDI instruments and all. It runs to two seconds past the last clip. The Reference group is always left out.</p>
+<figure class="shot"><a href="shots/exportmenu.jpg" target="_blank"><img src="shots/exportmenu.jpg" alt="The Export window: what to export, its choices, and the format" loading="lazy"></a><figcaption>The Export window: what to export, its choices, and the format</figcaption></figure>
 </div>
 <h2 id="what-to-export">What to export</h2>
 <div data-block>
-<table><thead><tr><th>Export</th><th>What you get</th></tr></thead><tbody>
-<tr><td><strong>The mix…</strong></td><td>one WAV of the whole song as you hear it</td></tr>
-<tr><td><strong>Stems…</strong></td><td>one WAV per group, each as it sounds in the mix (through its effects, without what it sends to the returns), and one per return. Played together, they add up to the mix.</td></tr>
-<tr><td><strong>For Tidemix…</strong></td><td>a folder Tidemix opens: a WAV per track (without its Mixalot, with its fader moves in it), and Tidemix's setup file with the groups, faders, pans and every Mixalot. Always 24-bit at the song's rate.</td></tr>
-<tr><td><strong>The click track</strong></td><td><code>&lt;song&gt; - click.wav</code>: a loud click on the first beat of each bar and a softer one on the others, following the time signatures</td></tr>
-</tbody></table>
-</div>
-<h2 id="render">Render</h2>
-<div data-block>
-<p>Song menu → Export → <strong>Render…</strong>, or right-click a track → <strong>Render…</strong>, opens the Render window:</p>
 <table><thead><tr><th>What</th><th>Files</th></tr></thead><tbody>
-<tr><td><strong>Selected tracks</strong></td><td>a file per track, or one file with them together</td></tr>
-<tr><td><strong>All tracks</strong></td><td>a file per track (muted tracks, the Reference group and empty tracks are left out)</td></tr>
-<tr><td><strong>Full mix</strong></td><td>one file, with the master or without it</td></tr>
+<tr><td><strong>Full mix</strong></td><td>one WAV of the whole song as you hear it, with the master or without it</td></tr>
+<tr><td><strong>Stems</strong></td><td>one WAV per group, each as it sounds in the mix (through its effects, without what it sends to the returns), and one per return in use. Played together, they add up to the mix.</td></tr>
+<tr><td><strong>Tracks</strong></td><td>the selected tracks (a file each, or one file with them together), or all tracks (a file each; muted tracks, the Reference group and empty tracks are left out); dry or wet</td></tr>
+<tr><td><strong>For Tidemix</strong></td><td>a folder Tidemix opens: a WAV per track (without its Mixalot, with its fader moves in it), and Tidemix's setup file with the groups, faders, pans and every Mixalot. Always 24-bit at the song's rate.</td></tr>
+<tr><td><strong>Click track</strong></td><td><code>&lt;song&gt; - click.wav</code>: a loud click on the first beat of each bar and a softer one on the others, following the time signatures. Always 24-bit at the song's rate.</td></tr>
 </tbody></table>
+<p>Select tracks by clicking their names (Ctrl+click adds one, Shift+click a run).</p>
 <ul>
 <li><strong>Dry</strong> is what a track plays: its comp, warps, stretch, fades, clip gain and transposing (an instrument track: its instrument), without effects, sends, fader or pan.</li>
 <li><strong>Wet</strong> is the track through its own effects (Mixalot and VST3 plugins too), its fader and pan, with their automation. Groups, returns and the master are left out.</li>
 <li><strong>The full mix without the master</strong> leaves out the master's effects and fader; a brickwall at -0.3 dBFS keeps it from clipping. With the master it is the mix as you hear it (solo is switched off for it).</li>
 </ul>
-<p>Every file runs from the song's start, so the files line up when you put them together in another program. One file asks where to save it (Save As, which asks before replacing a file); several ask for a folder and are named after the song and the tracks (two tracks of the same name get a number). The format is the one at the top of the Export menu. Select tracks by clicking their names (Ctrl+click adds one, Shift+click a run).</p>
-<p>What makes a render safe:</p>
+<p>Every file runs from the song's start, so the files line up when you put them together in another program.</p>
+</div>
+<h2 id="the-format">The format</h2>
+<div data-block>
+<p>At the bottom of the window: the <strong>bit depth</strong> (16-bit, 24-bit or 32-bit float) and the <strong>sample rate</strong> (the song's own, 44.1, 48, 88.2 or 96 kHz).</p>
+<ul>
+<li><strong>16-bit</strong> adds dither (one bit of soft noise), so quiet fades end smoothly instead of crackling. Use it for a CD or a streaming service that asks for 16-bit.</li>
+<li><strong>Another rate</strong> is converted at the end with high-quality resampling: levels stay exact, and nothing above the new rate's limit folds back into the sound.</li>
+<li>24-bit at the song's rate is the safe choice for anything that will be worked on further.</li>
+</ul>
+</div>
+<h2 id="what-makes-an-export-safe">What makes an export safe</h2>
+<div data-block>
 <ul>
 <li>Nothing is ever written inside the song's folder, where its recordings are, except its <em>exports</em> folder.</li>
-<li>A file is written beside its place and moved there only when it is whole, so a stopped render never leaves half a file under the real name.</li>
-<li>If a recording the render needs is missing or shorter than the song says, it stops and names it instead of writing silence.</li>
+<li>A file is written beside its place and moved there only when it is whole, so a stopped export never leaves half a file under the real name.</li>
+<li>If a recording the export needs is missing or shorter than the song says, it stops and names it instead of writing silence.</li>
 <li>A file that would go above full scale in 16 or 24 bits says so (it would clip); 32-bit float keeps it.</li>
-<li>The Reference group's tracks are never rendered, and a solo-safe track never sneaks into another track's file.</li>
-<li>BYPASS is followed, and the Render window says so while it is on.</li>
+<li>The Reference group's tracks are never exported, and a solo-safe track never sneaks into another track's file.</li>
 </ul>
-<p><strong>Show the export folder</strong> opens it in Windows when an export has finished.</p>
-<p>If BYPASS is on, the export follows it, and the Export menu says so. That is how to send clean tracks to a mix engineer: BYPASS → <em>Mixalot + FX</em>, then <em>Stems…</em> (see <a href="#bypass">BYPASS</a>).</p>
+<p><strong>Show the last</strong>, in the window, opens the folder of the last export in Windows.</p>
+<p>If BYPASS is on, the export follows it, and the window says so. That is how to send clean tracks to a mix engineer: BYPASS → <em>Mixalot + FX</em>, then <em>Stems</em> (see <a href="#bypass">BYPASS</a>).</p>
 </div>
 <h2 id="sending-the-song-to-the-band">Sending the song to the band</h2>
 <div data-block>
-<p><em>For Tidemix…</em> gives the folder to put where the band's Tidemix finds it. They hear the song as Tidespor plays it, set their own balance, and leave comments on the tracks.</p>
+<p><em>For Tidemix</em> gives the folder to put where the band's Tidemix finds it. They hear the song as Tidespor plays it, set their own balance, and leave comments on the tracks.</p>
 <p class="note"><strong>Note:</strong> comments made in Tidemix do not come back into Tidespor yet. Comments written in Tidespor (see <a href="#comments">Comments</a>) stay in the song.</p>
 </div>
 </section>
@@ -1127,6 +1143,10 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td><kbd>Delete</kbd></td><td>Delete the clip, or the selected range on its tracks</td></tr>
 <tr><td><kbd>Ctrl + E</kbd></td><td>Split at the playhead (or at both edges of the range)</td></tr>
 <tr><td><kbd>Ctrl + J</kbd></td><td>Consolidate: the clips of the range joined into one clip (the originals kept as takes)</td></tr>
+<tr><td><kbd>Ctrl + 1</kbd></td><td>The grid narrower (from Auto: the step beside the one seen)</td></tr>
+<tr><td><kbd>Ctrl + 2</kbd></td><td>The grid wider</td></tr>
+<tr><td><kbd>Ctrl + 3</kbd></td><td>The grid in triplets, and back</td></tr>
+<tr><td><kbd>Ctrl + 4</kbd></td><td>The grid off, and on again (Alt while dragging: free of it once)</td></tr>
 <tr><td><kbd>Ctrl + G</kbd></td><td>Group: the selected effects into an effect group, or the selected tracks into a track group</td></tr>
 <tr><td><kbd>=</kbd></td><td>Zoom in</td></tr>
 <tr><td><kbd>−</kbd></td><td>Zoom out</td></tr>
@@ -1193,13 +1213,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>↳ Drum tracks from a folder…</td><td>Every audio file in a folder into Drums, each with a Mixalot: Drum set from its name (KICK IN, SNARE TOP, OH…); click and mix files left out</td></tr>
 <tr><td>↳ Guitar Pro file…</td><td>Tempo, time signatures, parts and the tracks you choose as MIDI (the drums too) from a Guitar Pro 7 or 8 file (.gp)</td></tr>
 <tr><td>↳ Ableton set…</td><td>A new song from an Ableton Live set (10 to 12): its tracks, groups, colours, clips, take lanes as comps, MIDI, tempo, locators and its mix (levels, pans, sends); shows what comes in first. Plugins and automation come later</td></tr>
-<tr><td>Export ▸</td><td></td></tr>
-<tr><td>↳ Bit depth and sample rate</td><td>16-bit gets dither (one bit of soft noise), so quiet fades end smoothly; another rate is converted at the end, with nothing folding back from above the new Nyquist</td></tr>
-<tr><td>↳ Render…</td><td>the selected tracks (a file each or one together), every track, or the full mix; dry or wet; with or without the master. Asks where to save</td></tr>
-<tr><td>↳ The mix…</td><td>a WAV of everything you hear (24-bit, 48 kHz (the song's)); asks where to put it</td></tr>
-<tr><td>↳ Stems…</td><td>one WAV per group, each as it sounds in the mix, in the format above</td></tr>
-<tr><td>↳ For Tidemix…</td><td>a folder Tidemix opens: a WAV per track (without its Mixalot, its fader moves baked in) and Tidemix's setup file with the groups, faders, pans and every Mixalot</td></tr>
-<tr><td>↳ The click track</td><td>a WAV of the tempo map: a loud click on the 1 of each bar, softer on the other beats</td></tr>
+<tr><td>Export…</td><td>the full mix, stems, tracks, a folder for Tidemix, or the click track, to WAV files; asks where to save</td></tr>
 </tbody></table>
 <p>In the installed program the song menu also has a Mixalot section (Put Mixalot on every channel, All Mixalots on, All Mixalots off, Remove all Mixalots, Set up all…): the same as the menu of the master below.</p>
 </div>
@@ -1234,7 +1248,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>↳ Mixalot on</td><td></td><td></td></tr>
 <tr><td>↳ Remove Mixalot</td><td>undo brings them back</td><td></td></tr>
 <tr><td>Duplicate track</td><td>level, pan and clips</td><td></td></tr>
-<tr><td>Render…</td><td>this track (or the selected tracks) to a WAV file, dry or wet; asks where to save</td><td></td></tr>
+<tr><td>Export…</td><td>this track (or the selected tracks) to a WAV file, dry or wet; the window has the rest: mix, stems, Tidemix, click</td><td></td></tr>
 <tr><td>Bounce to audio track</td><td>rendered with its effects onto a new track; the original is muted</td><td></td></tr>
 <tr><td>Freeze</td><td>plays a rendered copy, so its plugins cost nothing; locked until unfrozen</td><td></td></tr>
 <tr><td>Delete “Kick In”</td><td>its clips and effects too; undo brings it back</td><td></td></tr>
@@ -1265,7 +1279,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>↳ Mixalot on</td><td></td><td></td></tr>
 <tr><td>↳ Remove Mixalot</td><td>undo brings them back</td><td></td></tr>
 <tr><td>Duplicate track</td><td>level, pan and clips</td><td></td></tr>
-<tr><td>Render…</td><td>this track (or the selected tracks) to a WAV file, dry or wet; asks where to save</td><td></td></tr>
+<tr><td>Export…</td><td>this track (or the selected tracks) to a WAV file, dry or wet; the window has the rest: mix, stems, Tidemix, click</td><td></td></tr>
 <tr><td>Bounce to audio track</td><td>rendered with its effects onto a new track; the original is muted</td><td></td></tr>
 <tr><td>Freeze</td><td>plays a rendered copy, so its plugins cost nothing; locked until unfrozen</td><td></td></tr>
 <tr><td>Delete “MIDI 1”</td><td>its clips and effects too; undo brings it back</td><td></td></tr>
@@ -1387,6 +1401,19 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>↳ 2 bars</td><td></td><td></td></tr>
 <tr><td>↳ 4 bars</td><td></td><td></td></tr>
 <tr><td>Show the parts down the tracks</td><td></td><td><kbd>P</kbd></td></tr>
+<tr><td>Grid · 1/1 ▸</td><td>what everything you drag lands on</td><td></td></tr>
+<tr><td>↳ Auto</td><td>follows the zoom: 1/1 here</td><td></td></tr>
+<tr><td>↳ 1/1</td><td></td><td></td></tr>
+<tr><td>↳ 1/2</td><td></td><td></td></tr>
+<tr><td>↳ 1/4</td><td></td><td></td></tr>
+<tr><td>↳ 1/8</td><td></td><td></td></tr>
+<tr><td>↳ 1/16</td><td></td><td></td></tr>
+<tr><td>↳ 1/32</td><td></td><td></td></tr>
+<tr><td>↳ 1/64</td><td></td><td></td></tr>
+<tr><td>↳ Off</td><td>also: hold Alt while dragging</td><td><kbd>Ctrl+4</kbd></td></tr>
+<tr><td>↳ Triplets</td><td></td><td><kbd>Ctrl+3</kbd></td></tr>
+<tr><td>↳ Narrower</td><td></td><td><kbd>Ctrl+1</kbd></td></tr>
+<tr><td>↳ Wider</td><td></td><td><kbd>Ctrl+2</kbd></td></tr>
 </tbody></table>
 <h3 id="a-part">A part</h3>
 <p><em>Right-click a part in the parts band at the top of the ruler.</em></p>
@@ -1408,6 +1435,19 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>↳ 2 bars</td><td></td><td></td></tr>
 <tr><td>↳ 4 bars</td><td></td><td></td></tr>
 <tr><td>Show the parts down the tracks</td><td></td><td><kbd>P</kbd></td></tr>
+<tr><td>Grid · 1/1 ▸</td><td>what everything you drag lands on</td><td></td></tr>
+<tr><td>↳ Auto</td><td>follows the zoom: 1/1 here</td><td></td></tr>
+<tr><td>↳ 1/1</td><td></td><td></td></tr>
+<tr><td>↳ 1/2</td><td></td><td></td></tr>
+<tr><td>↳ 1/4</td><td></td><td></td></tr>
+<tr><td>↳ 1/8</td><td></td><td></td></tr>
+<tr><td>↳ 1/16</td><td></td><td></td></tr>
+<tr><td>↳ 1/32</td><td></td><td></td></tr>
+<tr><td>↳ 1/64</td><td></td><td></td></tr>
+<tr><td>↳ Off</td><td>also: hold Alt while dragging</td><td><kbd>Ctrl+4</kbd></td></tr>
+<tr><td>↳ Triplets</td><td></td><td><kbd>Ctrl+3</kbd></td></tr>
+<tr><td>↳ Narrower</td><td></td><td><kbd>Ctrl+1</kbd></td></tr>
+<tr><td>↳ Wider</td><td></td><td><kbd>Ctrl+2</kbd></td></tr>
 </tbody></table>
 <h3 id="the-master">The master</h3>
 <p><em>Right-click the master's row.</em></p>
