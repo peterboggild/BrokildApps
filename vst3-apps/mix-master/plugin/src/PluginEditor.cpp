@@ -28,9 +28,9 @@ namespace
     //  a bus type's colour, the same in every Mixalot panel
     juce::Colour busColour (int type)
     {
-        static const juce::Colour c[5] = { juce::Colour (0xffffa21f), juce::Colour (0xffff6a2a), juce::Colour (0xff3fd6a6),
-                                           juce::Colour (0xff6aa8ff), juce::Colour (0xffff7ab8) };
-        return c[juce::jlimit (0, 4, type)];
+        static const juce::Colour c[6] = { juce::Colour (0xffffa21f), juce::Colour (0xffff6a2a), juce::Colour (0xff3fd6a6),
+                                           juce::Colour (0xff6aa8ff), juce::Colour (0xffff7ab8), juce::Colour (0xffb9c0c8) };
+        return c[juce::jlimit (0, 5, type)];
     }
 
     juce::Font mono (float h)    { return machineart::mono (h); }
@@ -1167,7 +1167,7 @@ void MixMasterEditor::paint (juce::Graphics& g)
     g.fillRect (0, 0, kW, 58);
    #if MIXALOT_BRAND
     {
-        //  MIXALOT: MASTER - measured into the space up to the role lamp
+        //  MIXALOT: MIX MASTER - measured into the space up to the role lamp
         const juce::Rectangle<int> tb (18, 2, kTitleW, 38);
         const auto lay = mixalot::drawTitle (g, tb, MX_TITLE_PREFIX, MX_MASTER_TITLE_WORD, kHot, kDim);
         gPainted.addIfNotAlreadyThere (MX_TITLE_PREFIX);

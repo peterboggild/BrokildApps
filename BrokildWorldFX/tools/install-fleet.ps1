@@ -106,7 +106,7 @@ $plugins = @(
      build = "C:\Users\peter\b\_build\DrumEQ\plugin" }
   @{ dir = "MixalotBus";       name = "Mixalot Bus";        group = "Brokild collection";
      build = "C:\Users\peter\b\_build\BusStrip\plugin" }
-  @{ dir = "MixalotMaster";    name = "Mixalot Master";     group = "Brokild collection";
+  @{ dir = "MixalotMaster";    name = "Mixalot Mix Master"; group = "Brokild collection";
      build = "C:\Users\peter\b\_build\MixMaster\plugin" }
   # Clone Wars is deliberately absent: its binary comes from a CI-built zip,
   # never a local build (house rule).

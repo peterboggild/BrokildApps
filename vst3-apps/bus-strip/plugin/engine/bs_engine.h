@@ -176,7 +176,7 @@ namespace bs
         double warmSum[kMaxCh] = {};      // its pre-blocker mean over the warm-up
         bool warmCopy = false;            // ...or the running path's DC estimate
         static constexpr int kTrimDrives = 17, kTrimChars = 5;
-        double trimTab[2][kTrimDrives][kTrimChars] = {};     // [drum kits | bass lines]
+        double trimTab[3][kTrimDrives][kTrimChars] = {};     // [drum kits | bass lines | anything]
         int trimFam = 0;
         //  BASS: the saturation acts above a Linkwitz-Riley split; the low end
         //  passes clean (Lockwood, SOS 2022: parallel distortion high-passed;

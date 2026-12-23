@@ -130,7 +130,24 @@ namespace bs
             return x;
         }
 
-        //  family 0: drum kits; 1: bass lines
+        //  a held chord, the opposite of a kit (dense, no hits): with the kits it gives
+        //  the NEUTRAL bus's table, which may be anything and so sits in the middle.
+        //  0.6 s is enough of a sound that does not change
+        std::vector<double> chordReference (double fs)
+        {
+            std::vector<double> c ((size_t) (0.6 * fs), 0.0);
+            for (double f0 : { 82.41, 164.81, 207.65, 246.94 })
+                for (int k = 1; k <= 24; ++k)
+                    for (size_t i = 0; i < c.size(); ++i) c[i] += std::sin (2.0 * kPi * k * f0 * (double) i / fs + 1.7 * k * k) / std::pow ((double) k, 0.8);
+            Sos a, b; kWeighting (fs, a, b);
+            double e = 0.0;
+            for (double v : c) { const double k = b.tick (a.tick (v)); e += k * k; }
+            const double g = std::pow (10.0, (-18.0 - lufsOf (e / (double) c.size())) / 20.0);
+            for (double& v : c) v *= g;
+            return c;
+        }
+
+        //  family 0: drum kits; 1: bass lines; 2: a held chord
         struct TrimTable { double fs; int family; double t[17][5]; };
         const TrimTable& trimFor (double fs, int family)
         {
@@ -142,7 +159,7 @@ namespace bs
             T->fs = fs;
             T->family = family;
             for (int di = 0; di < 17; ++di) for (int ci = 0; ci < 5; ++ci) T->t[di][ci] = 0.0;
-            const int nRefs = family == 1 ? kNumLines : kNumKits;
+            const int nRefs = family == 1 ? kNumLines : family == 2 ? 1 : kNumKits;
             if (family == 1)
             {
                 const auto lpC = de::design (de::F_LP, kSplitHz, fs, 0, kRoot2), hpC = de::design (de::F_HP, kSplitHz, fs, 0, kRoot2);
@@ -182,7 +199,7 @@ namespace bs
             else
             for (int ki = 0; ki < nRefs; ++ki)
             {
-                const auto ref = trimReference (fs, kKits[ki]);
+                const auto ref = family == 2 ? chordReference (fs) : trimReference (fs, kKits[ki]);
                 auto kEnergy = [&] (auto&& sample)
                 {
                     Sos a, b; kWeighting (fs, a, b);
@@ -234,12 +251,15 @@ namespace bs
         xLp = de::design (de::F_LP, kSplitHz, fs, 0, kRoot2);
         xHp = de::design (de::F_HP, kSplitHz, fs, 0, kRoot2);
 
-        for (int f = 0; f < 2; ++f)
+        for (int f = 0; f < 3; ++f)
         {
             const auto& T = trimFor (fs, f);
             for (int di = 0; di < kTrimDrives; ++di)
                 for (int ci = 0; ci < kTrimChars; ++ci) trimTab[f][di][ci] = T.t[di][ci];
         }
+        //  NEUTRAL: between the kits and the chord, nearer the chord (what is on such a bus is rarely a kit)
+        for (int di = 0; di < kTrimDrives; ++di)
+            for (int ci = 0; ci < kTrimChars; ++ci) trimTab[2][di][ci] = std::pow (trimTab[0][di][ci], 0.3) * std::pow (trimTab[2][di][ci], 0.7);
 
         for (int c = 0; c < kMaxCh; ++c) kWeighting (fs, kwS[c], kwH[c]);
         lStep = (int) std::lround (0.1 * fs);
@@ -381,7 +401,7 @@ namespace bs
         const BusDef& bd = bus ((int) std::lround (p.bus));
         transT = p.trans > 0.5f && bd.hasTransient ? 1.0 : 0.0;
         satT = p.sat > 0.5f && bd.hasSaturation ? 1.0 : 0.0;
-        trimFam = (int) std::lround (p.bus) == B_BASS ? 1 : 0;
+        trimFam = (int) std::lround (p.bus) == B_BASS ? 1 : (int) std::lround (p.bus) == B_NEUTRAL ? 2 : 0;
         satSplit = trimFam == 1;
         dsT = p.ds > 0.5f && bd.hasDeesser ? 1.0 : 0.0;
         if (bd.holdMs != holdNow)

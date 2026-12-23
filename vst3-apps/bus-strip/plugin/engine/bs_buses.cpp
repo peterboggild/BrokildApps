@@ -98,6 +98,26 @@ namespace bs
               "hpf=110 b3g=0.5 b4f=14000 b4g=3 crel=200 cgr=4 out=1.9" },
         };
 
+        //  ---- NEUTRAL: for whatever is none of the others - effects, percussion,
+        //  ambience, a mixed sub-group (Peter, 2026-12-23: "a neutral bus, with generic
+        //  presets, mild compression, squashed, remove bass, mid focus etc"). STANDARD
+        //  changes nothing but the level LISTEN sets; every preset does one plain thing,
+        //  and all the blocks but the de-esser are there
+        const Preset kNeutral[] = {
+            { "STANDARD", "out=0" },
+            { "MILD COMP",   "comp=1 crat=2 catk=25 crel=150 cknee=10 cgr=2 out=0" },
+            { "SQUASHED",    "comp=1 crat=10 catk=3 crel=80 cknee=4 cgr=9 out=0" },
+            { "PARALLEL",    "comp=1 crat=10 catk=3 crel=60 cknee=4 cgr=10 cmix=0.4 out=0.1" },
+            { "PUNCH",       "comp=1 crat=4 catk=30 crel=100 cgr=3 trans=1 tatk=3 out=-0.4" },
+            { "BASS OUT",    "hpf=180 hpfs=2 out=1.5" },
+            { "MID FOCUS",   "hpf=120 hpfs=1 b1f=200 b1g=-3 b3f=1500 b3g=3 b3q=0.6 b4f=7000 b4g=-3 out=0.9" },
+            { "MID SCOOP",   "b1f=100 b1g=1.5 b2f=650 b2g=-4 b2q=0.6 b4g=1.5 out=1.1" },
+            { "WARM",        "b1f=130 b1g=2 b4f=6000 b4g=-2.5 sat=1 sdrive=5 schar=0.6 out=-0.5" },
+            { "BRIGHT",      "b2f=350 b2g=-1 b3f=4000 b3g=1.5 b4f=9000 b4g=3 out=0.3" },
+            { "TELEPHONE",   "hpf=400 hpfs=2 lpf=3400 lpfs=2 b3f=1800 b3g=4 b3q=0.8 out=4.4" },
+            { "GRIT",        "sat=1 sdrive=14 schar=0.4 comp=1 crat=3 catk=15 cgr=2 out=-0.9" },
+        };
+
         const BusDef kBuses[kNumBuses] =
         {
             { "DRUMS", true,
@@ -135,6 +155,13 @@ namespace bs
               "b4t=0 b4f=11000 b4g=2 b4q=0.7 comp=1 crat=3 catk=8 crel=150 cknee=6 csc=100 cauto=1 cgr=4 "
               "ds=1 dsf=5500 dsthr=-12 dsrng=8 dsgr=4",
               kVocal, (int) (sizeof (kVocal) / sizeof (kVocal[0])), 15.0f },    // a low male voice, 70 Hz
+
+            { "NEUTRAL", true,
+              { { "LOW", 30, 400 }, { "LOW MID", 120, 1200 }, { "HIGH MID", 800, 8000 }, { "HIGH", 3000, 18000 } },
+              true, true, false, -18.0f,
+              "hpf=30 hpfs=0 lpf=18000 lpfs=0 b1t=0 b1f=100 b1g=0 b1q=0.7 b2f=400 b2g=0 b2q=1 b3f=2500 b3g=0 b3q=1 "
+              "b4t=0 b4f=8000 b4g=0 b4q=0.7 comp=0 cthr=-18 crat=2 catk=25 crel=150 cknee=10 csc=60 cauto=1 cgr=2",
+              kNeutral, (int) (sizeof (kNeutral) / sizeof (kNeutral[0])), 40.0f },   // it may be anything: down to 25 Hz
         };
     }
 

@@ -343,7 +343,7 @@ int MixMasterProcessor::undoListenAll()
 juce::File MixMasterProcessor::mixFolder() const
 {
    #if MIXALOT_BRAND
-    return brokild::patchFolder ("Mixalot Master", { "mix-master" }, "*.mixalot", { "Mix Master" });
+    return brokild::patchFolder ("Mixalot Mix Master", { "mix-master" }, "*.mixalot", { "Mixalot Master", "Mix Master" });
    #else
     return brokild::patchFolder ("Mix Master", { "mix-master" }, "*.mixalot");
    #endif

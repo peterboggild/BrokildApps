@@ -49,6 +49,13 @@ namespace
     juce::String bandTip (const juce::String& label, int bus)
     {
         const bool drums = bus == bs::B_DRUMS, synth = bus == bs::B_SYNTH, vocal = bus == bs::B_VOCAL;
+        if (bus == bs::B_NEUTRAL)
+        {
+            if (label == "LOW")      return "LOW - the bottom: weight and rumble. A shelf moves it all, a bell picks one spot.";
+            if (label == "LOW MID")  return "LOW MID - warmth, and mud when there is too much of it (200-600 Hz).";
+            if (label == "HIGH MID") return "HIGH MID - what makes a sound come forward (up) or stand back (down).";
+            if (label == "HIGH")     return "HIGH - brightness and hiss. A gentle shelf.";
+        }
         if (label == "LOW")      return drums ? "LOW - the weight of the bus: the kick's body and the floor tom. A shelf lifts it all, a bell picks one note."
                                               : "LOW - the bottom of the synths. Pads and leads rarely need it: cut it to leave room for the bass.";
         if (label == "WEIGHT")   return "WEIGHT - the bass's fundamental, around 100 Hz: how heavy it feels. A wide bell.";
@@ -1600,7 +1607,7 @@ void BusStripEditor::resized()
     sections.clear();
 
     //  ---- the header -----------------------------------------------------------------
-    for (int b = 0; b < bs::kNumBuses; ++b) busBtn[b].setBounds (312 + b * 90, 18, 86, 28);
+    for (int b = 0; b < bs::kNumBuses; ++b) busBtn[b].setBounds (312 + b * 78, 18, 74, 28);
     qHigh.setBounds (kW - 16 - 86, 18, 86, 28);
     qNormal.setBounds (qHigh.getX() - 4 - 86, 18, 86, 28);
     lockAll.setBounds (782, 18, 108, 28);

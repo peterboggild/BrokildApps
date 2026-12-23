@@ -10,7 +10,7 @@ namespace bs
         using P = Params;
         const PSpec kSpecs[kNumParams] =
         {
-            { "bus",     "Bus",              K_CHOICE, 0, 4, 0, 0, "", "DRUMS|BASS|GUITAR|SYNTH|VOCAL", &P::bus, false },
+            { "bus",     "Bus",              K_CHOICE, 0, 5, 0, 0, "", "DRUMS|BASS|GUITAR|SYNTH|VOCAL|NEUTRAL", &P::bus, false },
             { "quality", "Quality",          K_CHOICE, 0, 1, 0, 0, "", "NORMAL|HIGH", &P::quality, true },
 
             { "in",      "Input",            K_FLOAT, -24, 36, 0, 0, "dB", "", &P::in, true },

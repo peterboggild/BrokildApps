@@ -16,7 +16,7 @@ $parts = @(
   @{ name = "Mixalot Drum";   dir = "DrumEQ\plugin\MixalotDrum_artefacts";      cml = "drumeq\plugin\CMakeLists.txt";     key = "DE_BUILD_ID" },
   @{ name = "Mixalot Guitar"; dir = "DrumEQ\plugin\MixalotGuitar_artefacts";    cml = "drumeq\plugin\CMakeLists.txt";     key = "DE_BUILD_ID" },
   @{ name = "Mixalot Bus";    dir = "BusStrip\plugin\MixalotBus_artefacts";     cml = "bus-strip\plugin\CMakeLists.txt";  key = "BS_BUILD_ID" },
-  @{ name = "Mixalot Master"; dir = "MixMaster\plugin\MixalotMaster_artefacts"; cml = "mix-master\plugin\CMakeLists.txt"; key = "MM_BUILD_ID" }
+  @{ name = "Mixalot Mix Master"; dir = "MixMaster\plugin\MixalotMaster_artefacts"; cml = "mix-master\plugin\CMakeLists.txt"; key = "MM_BUILD_ID" }
 )
 $pdf    = Join-Path $site "Mixalot-Manual.pdf"
 $readme = Join-Path $site "README.txt"
