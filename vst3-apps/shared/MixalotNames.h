@@ -10,6 +10,10 @@
 // both. Patch folder names stay written out in the processors as well (an #if
 // per call), because tools/check-names.js reads them there.
 
+//  The master is "Mixalot: Mix Master" since 2026-12-23 (Peter): it commands the
+//  buses' mix, while "Mixalot: Master" is Tidespor's and Tidemix's mastering chain.
+//  The plug-in's code (MxMa) is unchanged, so projects keep it.
+
 #ifndef MIXALOT_BRAND
  #define MIXALOT_BRAND 0
 #endif
@@ -25,15 +29,15 @@
  #define MX_DRUM_FOLDER   "Mixalot Guitar"
  #define MX_BUS_NAME      "Mixalot: Bus"
  #define MX_BUS_FOLDER    "Mixalot Bus"
- #define MX_MASTER_NAME   "Mixalot: Master"
- #define MX_MASTER_FOLDER "Mixalot Master"
+ #define MX_MASTER_NAME   "Mixalot: Mix Master"
+ #define MX_MASTER_FOLDER "Mixalot Mix Master"
 #elif MIXALOT_BRAND
  #define MX_DRUM_NAME     "Mixalot: Drum"
  #define MX_DRUM_FOLDER   "Mixalot Drum"
  #define MX_BUS_NAME      "Mixalot: Bus"
  #define MX_BUS_FOLDER    "Mixalot Bus"
- #define MX_MASTER_NAME   "Mixalot: Master"
- #define MX_MASTER_FOLDER "Mixalot Master"
+ #define MX_MASTER_NAME   "Mixalot: Mix Master"
+ #define MX_MASTER_FOLDER "Mixalot Mix Master"
 #else
  #define MX_DRUM_NAME     "DrumEQ"
  #define MX_DRUM_FOLDER   "DrumEQ"
@@ -60,8 +64,8 @@
 #endif
  #define MX_BUS_TITLE           "MIXALOT: BUS"
  #define MX_BUS_TITLE_WORD      "BUS"
- #define MX_MASTER_TITLE        "MIXALOT: MASTER"
- #define MX_MASTER_TITLE_WORD   "MASTER"
+ #define MX_MASTER_TITLE        "MIXALOT: MIX MASTER"
+ #define MX_MASTER_TITLE_WORD   "MIX MASTER"
 #if DE_FAMILY == 1
  #define MX_DRUM_SUBTITLE       "GUITAR & BASS  "
 #else

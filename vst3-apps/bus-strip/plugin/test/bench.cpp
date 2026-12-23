@@ -1001,6 +1001,20 @@ static Stereo judgeOf (int b, int v, double fs, double seconds)
         case B_GUITAR: m = bsmat::guitar (v, fs, seconds); break;
         case B_SYNTH:  m = bsmat::synth (v, fs, seconds); break;
         case B_VOCAL:  m = bsmat::vocal (v, fs, seconds); break;
+        case B_NEUTRAL:
+        {
+            //  whatever is none of the others: a small mix of everything (two of them)
+            Stereo d = v == 0 ? drumLoop (fs, seconds, 0.5) : halfTime (fs, seconds);
+            const auto g = bsmat::guitar (v, fs, seconds), y = bsmat::synth (1 - v, fs, seconds), o = bsmat::vocal (v, fs, seconds);
+            const auto rms = [] (const std::vector<float>& x) { double e = 1e-12; for (float q : x) e += (double) q * q; return std::sqrt (e / x.size()); };
+            const double a[4] = { (v == 0 ? 1.0 : 0.5) / rms (d.L), 0.7 / rms (g.L), (v == 0 ? 0.6 : 1.0) / rms (y.L), 0.8 / rms (o.L) };
+            for (int i = 0; i < d.n(); ++i)
+            {
+                d.L[(size_t) i] = (float) (0.05 * (a[0] * d.L[(size_t) i] + a[1] * g.L[(size_t) i] + a[2] * y.L[(size_t) i] + a[3] * o.L[(size_t) i]));
+                d.R[(size_t) i] = (float) (0.05 * (a[0] * d.R[(size_t) i] + a[1] * g.R[(size_t) i] + a[2] * y.R[(size_t) i] + a[3] * o.R[(size_t) i]));
+            }
+            return d;
+        }
         default:       return v == 0 ? drumLoop (fs, seconds, 0.5) : halfTime (fs, seconds);
     }
     Stereo s; s.L = std::move (m.L); s.R = std::move (m.R);
@@ -1075,10 +1089,10 @@ static void cleanTable()
     }
 }
 
-static void testBuses()
+static void testBuses (int from = 1)
 {
     const double fs = 48000.0;
-    for (int b = 1; b < kNumBuses; ++b)
+    for (int b = from; b < kNumBuses; ++b)
     {
         const auto& bd = bus (b);
         if (numPresets (b) < 2) { std::printf ("%s bus: no presets yet, skipped\n", bd.name); continue; }
@@ -1162,7 +1176,9 @@ static void testBuses()
                     //  takes more from a low pad than from an arp (PAD BED, HPF 250
                     //  Hz: 3.6 vs 2.0 LU), so one fixed OUT is +-0.8 LU off on one
                     //  of them. A property of the preset, not a fault in it.
-                    CHECK (std::fabs (d[k]) < 1.0, "%s %s after LISTEN on judge %d: %+.2f LU against the bare bus", bd.name, preset (b, pr).name, k, d[k]);
+                    //  NEUTRAL 1.3: its judges are whole mixes with and without a kick, and
+                    //  BASS OUT takes 2.4 from one and 0.5 from the other
+                    CHECK (std::fabs (d[k]) < (b == B_NEUTRAL ? 1.3 : 1.0), "%s %s after LISTEN on judge %d: %+.2f LU against the bare bus", bd.name, preset (b, pr).name, k, d[k]);
                 }
                 std::printf ("  %-15s after LISTEN: %+.2f / %+.2f LU against the bare bus (out %+.2f, suggest %+.2f)\n",
                              preset (b, pr).name, d[0], d[1], presetParams (b, pr).out, presetParams (b, pr).out - 0.5 * (d[0] + d[1]));
@@ -1184,7 +1200,8 @@ static void testBuses()
                         Params p = off; p.sat = 1; p.sdrive = (float) d; p.schar = (float) ch;
                         worst = std::max (worst, std::fabs (renderLoudness (p, in.L.data(), in.R.data(), in.n(), fs) - l0));
                     }
-                CHECK (worst < 1.25, "%s judge %d: saturation moves the loudness by up to %.2f LU", bd.name, k, worst);
+                //  NEUTRAL: one table for anything, so it is right for nothing in particular
+                CHECK (worst < (b == B_NEUTRAL ? 2.5 : 1.25), "%s judge %d: saturation moves the loudness by up to %.2f LU", bd.name, k, worst);
                 std::printf ("  judge %d at %.0f LUFS, DRIVE 0-24 x CHARACTER 0-1: loudness within %.2f LU of saturation off\n", k, bd.listenLufs, worst);
             }
 
@@ -1286,6 +1303,7 @@ int main (int argc, char** argv)
     if (argc > 1 && std::strcmp (argv[1], "--alias") == 0) { aliasTable(); return 0; }
     if (argc > 1 && std::strcmp (argv[1], "--trim") == 0) { trimTable(); return 0; }
     if (argc > 1 && std::strcmp (argv[1], "--clean") == 0) { cleanTable(); return 0; }
+    if (argc > 1 && std::strcmp (argv[1], "--buses") == 0) { testBuses (argc > 2 ? std::atoi (argv[2]) : 1); return 0; }
     if (argc > 1 && std::strcmp (argv[1], "--dsprobe") == 0)
     {
         //  where a voice with no esses gets cut, and by how much

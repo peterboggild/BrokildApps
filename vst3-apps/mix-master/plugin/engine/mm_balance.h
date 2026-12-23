@@ -26,7 +26,7 @@
 
 namespace mm
 {
-    constexpr int kBusTypes = 5;          // DRUMS, BASS, GUITAR, SYNTH, VOCAL (bs::BusType)
+    constexpr int kBusTypes = 6;          // DRUMS, BASS, GUITAR, SYNTH, VOCAL, NEUTRAL (bs::BusType)
 
     struct MixPreset
     {

@@ -445,7 +445,7 @@ int main (int argc, char** argv)
         const char* blockTitle[2] = { "TRANSIENT", "SATURATION" };
         const char* blockId[2] = { "trans", "sat" };
         const char* blockKnobs[2][2] = { { "tatk", "tsus" }, { "sdrive", "schar" } };
-        for (int b : { (int) bs::B_DRUMS, (int) bs::B_BASS, (int) bs::B_GUITAR, (int) bs::B_SYNTH, (int) bs::B_VOCAL })
+        for (int b : { (int) bs::B_DRUMS, (int) bs::B_BASS, (int) bs::B_GUITAR, (int) bs::B_SYNTH, (int) bs::B_VOCAL, (int) bs::B_NEUTRAL })
         {
             const auto& bd = bs::bus (b);
             const juce::String name (bd.name);

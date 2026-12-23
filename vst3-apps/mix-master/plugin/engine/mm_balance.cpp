@@ -7,17 +7,17 @@ namespace mm
 {
     namespace
     {
-        //  DRUMS, BASS, GUITAR, SYNTH, VOCAL. Starting points, to be tuned by ear
+        //  DRUMS, BASS, GUITAR, SYNTH, VOCAL, NEUTRAL. Starting points, to be tuned by ear
         //  (Q3). Sources: the design note's ROCK example; De Man et al. (ISMIR
         //  2014, 8 songs x 8 engineers): the lead vocal about 2.7 LU under the
         //  whole mix, the bass about 9.5 LU under - i.e. the vocal clearly the
         //  loudest single element, the bass a few LU under the drums.
         const MixPreset kPresets[] = {
-            { "ROCK",        {  0.0f, -2.0f, -1.0f, -4.0f,  1.0f }, "drums and guitars carry it; the vocal just on top" },
-            { "POP",         {  0.0f, -1.5f, -3.0f, -2.0f,  2.5f }, "the vocal clearly in front" },
-            { "METAL",       {  0.0f, -2.5f,  0.0f, -5.0f,  0.0f }, "guitars level with the drums; the vocal inside the wall" },
-            { "ELECTRONIC",  {  0.0f,  0.0f, -4.0f, -1.0f,  1.0f }, "the low end and the synths carry it" },
-            { "SINGER",      { -3.0f, -3.0f,  0.0f, -4.0f,  3.0f }, "voice and guitar first; the band behind them" },
+            { "ROCK",        {  0.0f, -2.0f, -1.0f, -4.0f,  1.0f, -5.0f }, "drums and guitars carry it; the vocal just on top" },
+            { "POP",         {  0.0f, -1.5f, -3.0f, -2.0f,  2.5f, -5.0f }, "the vocal clearly in front" },
+            { "METAL",       {  0.0f, -2.5f,  0.0f, -5.0f,  0.0f, -6.0f }, "guitars level with the drums; the vocal inside the wall" },
+            { "ELECTRONIC",  {  0.0f,  0.0f, -4.0f, -1.0f,  1.0f, -4.0f }, "the low end and the synths carry it" },
+            { "SINGER",      { -3.0f, -3.0f,  0.0f, -4.0f,  3.0f, -6.0f }, "voice and guitar first; the band behind them" },
         };
     }
 

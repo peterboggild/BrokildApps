@@ -10,13 +10,15 @@
 // The BUS list has all five buses from the start (DRUMS, BASS, GUITAR, SYNTH,
 // VOCAL) even while only DRUMS is built: a choice parameter's stored value is
 // a fraction of its list, so growing the list later would move every saved
-// project (the Brain Scan lesson).
+// project (the Brain Scan lesson). (NEUTRAL was added 2026-12-23 all the same:
+// BUS is not automatable, and the project state and the preset files keep its
+// own number, 0 to 5, not a fraction; a new bus only ever goes at the end.)
 
 namespace bs
 {
     enum Kind { K_FLOAT, K_CHOICE, K_BOOL };
 
-    enum BusType { B_DRUMS = 0, B_BASS, B_GUITAR, B_SYNTH, B_VOCAL, kNumBuses };
+    enum BusType { B_DRUMS = 0, B_BASS, B_GUITAR, B_SYNTH, B_VOCAL, B_NEUTRAL, kNumBuses };
 
     struct Params
     {

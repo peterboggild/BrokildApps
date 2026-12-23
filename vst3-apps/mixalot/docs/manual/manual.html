@@ -153,7 +153,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         </p>
       </div>
       <div style="text-align:right">
-        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261218.1</p>
+        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261223.1</p>
       </div>
     </div>
   </div>
@@ -181,10 +181,10 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <p>The same channel for guitars and basses: eight sounds from CLEAN to
           BASS DISTORTION. Page 6.</p></div>
         <div class="tier"><div class="w">MIXALOT: BUS<small>each group track</small></div>
-          <p>One bus strip for DRUMS, BASS, GUITAR, SYNTH or VOCAL: EQ, glue
-          compressor, and the bus&rsquo;s own blocks (transient and saturation
-          on drums, saturation on bass, a de-esser on vocals). Page 7.</p></div>
-        <div class="tier"><div class="w">MIXALOT: MASTER<small>the master track</small></div>
+          <p>One bus strip for DRUMS, BASS, GUITAR, SYNTH, VOCAL or anything
+          else (NEUTRAL): EQ, glue compressor, and the bus&rsquo;s own blocks
+          (transient and saturation on drums, a de-esser on vocals). Page 7.</p></div>
+        <div class="tier"><div class="w">MIXALOT: MIX MASTER<small>the master track</small></div>
           <p>Commands every bus: LISTEN ALL, a balance between the buses in LUFS,
           mix files, undo, and the master&rsquo;s own chain with a true-peak
           limiter and EXPORT CLEAN. Page 9.</p></div>
@@ -225,7 +225,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         <div class="knob"><h3>1 &middot; PLACE THEM</h3>
           <p><b>Mixalot: Drum</b> on each drum mic, <b>Mixalot: Guitar</b> on each
           guitar or bass track (or once on a group of them), <b>Mixalot: Bus</b> on
-          each group track, <b>Mixalot: Master</b> on the master. Put each one last
+          each group track, <b>Mixalot: Mix Master</b> on the master. Put each one last
           on its track.</p></div>
         <div class="knob"><h3>2 &middot; SAY WHAT EACH ONE IS ON</h3>
           <p>Pick the drum, the sound or the bus type on the top row of each panel.</p></div>
@@ -423,7 +423,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
 <section class="page">
   <div class="pad">
     <p class="kick">Mixalot: Bus</p>
-    <h2 class="display">ONE BUS STRIP, FIVE BUSES</h2>
+    <h2 class="display">ONE BUS STRIP, SIX SETTINGS</h2>
     <hr class="rule" />
     <div class="cols">
       <div class="c-55">
@@ -439,6 +439,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Guitar</td><td>filters &middot; EQ &middot; compressor</td><td>BODY MUD BITE FIZZ</td></tr>
           <tr><td>Synth</td><td>filters &middot; EQ &middot; light compressor</td><td>LOW MUD PRESENCE AIR</td></tr>
           <tr><td>Vocal</td><td>filters &middot; EQ &middot; compressor &middot; de-esser</td><td>MUD BOX PRESENCE AIR</td></tr>
+          <tr><td>Neutral</td><td>filters &middot; EQ &middot; compressor &middot; transient &middot; saturation</td><td>LOW, LOW MID, HIGH MID, HIGH</td></tr>
         </table>
       </div>
       <div>
@@ -457,11 +458,14 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           for the &ldquo;s&rdquo; above FREQUENCY relative to the whole voice, so a
           loud vowel does not trigger it; the vowel after an &ldquo;s&rdquo; is left
           within &plusmn;0.00 dB.</p></div>
-        <p style="font-size:9.2pt">Five presets per bus: DRUMS Standard, Rock Glue,
+        <p style="font-size:9.2pt">Presets per bus: DRUMS Standard, Rock Glue,
         Metal Punch, Pop Clean, Parallel Smash; BASS Standard, Rock Pick, Fingers
         Round, Metal Grind, Synth Bass; GUITAR Standard, High Gain, Clean, Lead, Fuzz;
         SYNTH Standard, Pad Bed, Lead Arp, Full Range, Bright Pop; VOCAL Standard,
-        Pop Up Front, Rock, Natural, Airy Ballad.</p>
+        Pop Up Front, Rock, Natural, Airy Ballad; NEUTRAL (twelve) Standard, Mild Comp,
+        Squashed, Parallel, Punch, Bass Out, Mid Focus, Mid Scoop, Warm, Bright,
+        Telephone, Grit.</p>
+        <p style="font-size:9.2pt; margin-top:3mm"><b>NEUTRAL</b> is for anything else (effects, strings, a bus of buses): STANDARD is flat, the others each do one plain thing.</p>
       </div>
     </div>
   </div>
@@ -517,23 +521,23 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
 <!-- ==================================================  9  MASTER  ====== -->
 <section class="page">
   <div class="pad">
-    <p class="kick">Mixalot: Master</p>
+    <p class="kick">Mixalot: Mix Master</p>
     <h2 class="display">LISTEN ALL AND THE BALANCE</h2>
     <hr class="rule" />
     <div class="cols">
       <div class="c-55">
         <figure>
           <img class="shot" src="../../img/master.jpg" alt="" />
-          <figcaption><b>The master</b> with four buses in the session, each with its
+          <figcaption><b>The master</b> with six buses in the session, each with its
           type, track name and live loudness.</figcaption>
         </figure>
         <table style="margin-top:4mm">
-          <tr><th>Balance</th><th>Drums</th><th>Bass</th><th>Guitar</th><th>Synth</th><th>Vocal</th></tr>
-          <tr><td>Rock</td><td class="num">0</td><td class="num">&minus;2</td><td class="num">&minus;1</td><td class="num">&minus;4</td><td class="num">+1</td></tr>
-          <tr><td>Pop</td><td class="num">0</td><td class="num">&minus;1.5</td><td class="num">&minus;3</td><td class="num">&minus;2</td><td class="num">+2.5</td></tr>
-          <tr><td>Metal</td><td class="num">0</td><td class="num">&minus;2.5</td><td class="num">0</td><td class="num">&minus;5</td><td class="num">0</td></tr>
-          <tr><td>Electronic</td><td class="num">0</td><td class="num">0</td><td class="num">&minus;4</td><td class="num">&minus;1</td><td class="num">+1</td></tr>
-          <tr><td>Singer</td><td class="num">&minus;3</td><td class="num">&minus;3</td><td class="num">0</td><td class="num">&minus;4</td><td class="num">+3</td></tr>
+          <tr><th>Balance</th><th>Drums</th><th>Bass</th><th>Guitar</th><th>Synth</th><th>Vocal</th><th>Neutral</th></tr>
+          <tr><td>Rock</td><td class="num">0</td><td class="num">&minus;2</td><td class="num">&minus;1</td><td class="num">&minus;4</td><td class="num">+1</td><td class="num">&minus;5</td></tr>
+          <tr><td>Pop</td><td class="num">0</td><td class="num">&minus;1.5</td><td class="num">&minus;3</td><td class="num">&minus;2</td><td class="num">+2.5</td><td class="num">&minus;5</td></tr>
+          <tr><td>Metal</td><td class="num">0</td><td class="num">&minus;2.5</td><td class="num">0</td><td class="num">&minus;5</td><td class="num">0</td><td class="num">&minus;6</td></tr>
+          <tr><td>Electronic</td><td class="num">0</td><td class="num">0</td><td class="num">&minus;4</td><td class="num">&minus;1</td><td class="num">+1</td><td class="num">&minus;4</td></tr>
+          <tr><td>Singer</td><td class="num">&minus;3</td><td class="num">&minus;3</td><td class="num">0</td><td class="num">&minus;4</td><td class="num">+3</td><td class="num">&minus;6</td></tr>
         </table>
         <p style="font-size:8.6pt; color:var(--dim); margin-top:2mm">Loudness of each bus relative to the others, in LU (BS.1770).</p>
       </div>
@@ -558,13 +562,13 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Mixalot: Master</span><span class="n">09</span></div>
+  <div class="folio"><span>Mixalot: Mix Master</span><span class="n">09</span></div>
 </section>
 
 <!-- ==================================================  10  MASTER: FILES, CHAIN, CLEAN  ====== -->
 <section class="page">
   <div class="pad">
-    <p class="kick">Mixalot: Master &middot; mix files, chain, export clean</p>
+    <p class="kick">Mixalot: Mix Master &middot; mix files, chain, export clean</p>
     <h2 class="display">THE SAME SOUND IN THE NEXT SONG</h2>
     <hr class="rule" />
     <div class="grid3">
@@ -610,7 +614,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       <figcaption><b>The master&rsquo;s chain and limiter.</b></figcaption>
     </figure>
   </div>
-  <div class="folio"><span>Mixalot: Master</span><span class="n">10</span></div>
+  <div class="folio"><span>Mixalot: Mix Master</span><span class="n">10</span></div>
 </section>
 
 <!-- ==================================================  11  SPECIFICATIONS  ====== -->
@@ -623,7 +627,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       <div class="c-55">
         <table>
           <tr><td>Format</td><td>Windows VST3 (64-bit), four plug-ins, each also a standalone application</td></tr>
-          <tr><td>Plug-ins</td><td>Mixalot: Drum, Mixalot: Guitar, Mixalot: Bus, Mixalot: Master</td></tr>
+          <tr><td>Plug-ins</td><td>Mixalot: Drum, Mixalot: Guitar, Mixalot: Bus, Mixalot: Mix Master</td></tr>
           <tr><td>Latency</td><td>None on Drum, Guitar and Bus; the master&rsquo;s limiter 3.2 ms at 48 kHz</td></tr>
           <tr><td>Drum</td><td>11 drums, 5&ndash;7 presets each, 7 factory kits</td></tr>
           <tr><td>Guitar</td><td>8 sounds, 5 presets each, 5 factory rigs</td></tr>
@@ -631,7 +635,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <tr><td>Master</td><td>5 balances; LISTEN ALL and its undo, mix files, MASTER mode, chain, true-peak limiter, EXPORT CLEAN</td></tr>
           <tr><td>Files</td><td><span class="mono">Documents\Brokild patches\Mixalot Drum</span> (and Guitar, Bus, Master)</td></tr>
           <tr><td>Hosts</td><td>The plug-ins talk inside one host process (Ableton Live); sandboxing hosts keep them apart</td></tr>
-          <tr><td>Build</td><td>261218.1</td></tr>
+          <tr><td>Build</td><td>261223.1</td></tr>
           <tr><td>Licence</td><td>AGPLv3 &mdash; source at github.com/peterboggild/BrokildApps</td></tr>
           <tr><td>Price</td><td>Free. No account, no registration, no telemetry.</td></tr>
         </table>
