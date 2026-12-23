@@ -169,7 +169,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <div data-block>
 <ul>
 <li><strong>MIDI tracks</strong> with an instrument, a piano roll, and rendering to audio. See <a href="#midi-and-instruments">MIDI and instruments</a>.</li>
-<li><strong>Tidespor's own effects</strong> (tape delay, reverb, EQ, compressor, saturator, filter) and the Brokild World FX, all automatable. See <a href="#tidespor-s-own-effects">Tidespor's own effects</a>.</li>
+<li><strong>Tidespor's own effects</strong> (tape delay, Rumekko the space echo, reverb, EQ, compressor, saturator, filter) and the Brokild World FX, all automatable. See <a href="#tidespor-s-own-effects">Tidespor's own effects</a>.</li>
 <li><strong>VST3 plugins</strong>, only the ones you choose, so a stray plugin cannot slow down or crash a session. See <a href="#vst3-plugins">VST3 plugins</a>.</li>
 <li><strong>Effect groups</strong> with a dry/wet mix, saved for any song. See <a href="#selecting-and-grouping-effects">Selecting and grouping effects</a>.</li>
 <li><strong>Freeze and bounce</strong> a heavy track. See <a href="#freezing-and-bouncing">Freezing and bouncing</a>.</li>
@@ -196,7 +196,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>This manual is for Tidespor 0.2.80.</p>
+<p>This manual is for Tidespor 0.2.81.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -790,6 +790,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <p>Always available, shown inside Tidespor's window (no plugin window), and every knob can be automated.</p>
 <table><thead><tr><th>Effect</th><th>What it is</th></tr></thead><tbody>
 <tr><td>Tape delay</td><td>a tape echo: time in ms or note values (straight, dotted, triplet), feedback, wow and flutter, saturation, filtered repeats, ping-pong, freeze, mix</td></tr>
+<tr><td>Rumekko</td><td>a space echo: one loop of tape, three playback heads and a spring, with presets of its own (below)</td></tr>
 <tr><td>Delay</td><td>plain, exact repeats: a time for each side, in notes of the song's tempo or in ms (<em>Same on both</em>: one time), feedback, low cut and high cut in the repeats, ping-pong, mix</td></tr>
 <tr><td>Reverb</td><td>seven spaces (booth, room, chamber, hall, cathedral, plate, spring), with decay, pre-delay, diffusion, low and high cut, width, mix, the reverb's own level, reverse</td></tr>
 <tr><td>EQ</td><td>eight bands on a drawn curve (below)</td></tr>
@@ -804,6 +805,18 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <p><strong>Brokild World FX</strong>: Tube, Sweep, Ensemble, Harmonic, Gate, Grit, Strip, Echo, Space, Shimmer and Rotary, each an effect of its own, with the same sound as in the Brokild synths.</p>
 <h3 id="the-eq">The EQ</h3>
 <p>The EQ is a picture of its curve with eight numbered handles. <strong>Double-click</strong> in the picture to add a band there; <strong>drag</strong> its handle for frequency and gain; the <strong>wheel</strong> over it sets its width; double-click a handle to take the band away. The numbered buttons switch the bands on and off and choose which one the knobs under the picture show; its shape is chosen there (low cut 12, 24 or 48 dB, low shelf, bell, notch, high shelf, high cut 12, 24 or 48 dB). Every band can be automated.</p>
+<h3 id="rumekko-the-space-echo">Rumekko, the space echo</h3>
+<p>Rumekko (Danish for <em>space echo</em>) is a tape echo of the kind made in the 1970s: one loop of tape goes past three playback heads, and a spring reverb sits beside it.</p>
+<ul>
+<li><strong>Mode</strong>: a dial with twelve places. Each chooses which heads you hear, and whether the spring is on: 1 to 4 are heads alone, 5 to 11 heads with the spring, 12 the spring alone. Click a number, drag, or use the arrow keys. What you hear is also what goes round again, so two or three heads give dense, uneven patterns.</li>
+<li><strong>Rate</strong>: the time to head 1, in ms, or on a note of the song's tempo (<strong>Notes</strong>). It is the tape's speed: turn it while it plays and all the repeats bend together. A slow tape is darker. <strong>Old</strong> has the other two heads at 1.9 and 2.75 times the first, as on the old machines; <strong>Even</strong> has them at 2 and 3 times, so they fall on the beat.</li>
+<li><strong>Intensity</strong>: how much goes round again. From about 80 % the echo keeps itself going, on every place of the dial, and past that it grows until the tape is full and sings. Turn it down and it dies away.</li>
+<li><strong>Bass</strong> and <strong>Treble</strong> colour the repeats as you hear them, not what goes round.</li>
+<li><strong>Echo in</strong>: switched off, nothing new goes on the tape and the repeats on it go on. Automate it for a dub throw: on for one word or one snare hit, off again.</li>
+<li><strong>Drive</strong> pushes the input stage, which colours the direct sound too. <strong>Age</strong> goes from a serviced machine to a worn one: the pitch wavers, the top goes, the tape drops out. The three stereo controls are Tidespor's own addition: <strong>Spread</strong> moves two heads apart, one to each side (with three heads the last stays in the middle, and so does a single head); <strong>Offset</strong> makes one side up to 50 ms later than the other, which is wide also with one head; <strong>Ping-pong</strong> has the repeats go left, right, left for as long as they last (Spread does nothing then).</li>
+<li><strong>Echo</strong>, <strong>Reverb</strong> and <strong>Direct</strong> are the three levels. On a return, Direct is off.</li>
+</ul>
+<p><strong>Presets ▾</strong> has sixteen of Rumekko's own (slapback, a wide double, dotted eighths, ping-pong, a dub throw, a surf spring, a worn-out tape and more) and the ones you save. They leave <em>Direct</em> and <em>Echo in</em> as they are, so they work on a track and on a return.</p>
 <h3 id="sidechains">Sidechains</h3>
 <p>The compressor and the gate can work by another channel's sound instead of their own: a bass that gives way each time the kick comes, or a pad that is heard only while the drums play. On the card, <strong>Listens to</strong> chooses the channel: any track, or a group. It is heard after its effects and before its fader, so it goes on working when you turn that channel down, mute it, or solo something else. Two more controls come with it: <strong>Key level</strong>, how loud the effect hears that channel, and on the compressor <strong>Listens at</strong>, which leaves out what is below that frequency.</p>
 <p>A channel that already has this one in it (the group the track is in, or a track that listens to this one) is grey in the list, because the sound would go round in a ring. If you make such a ring later by moving a track into another group, <em>Listens to</em> turns orange: the effect then hears nothing until you choose another channel.</p>
@@ -859,7 +872,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <div data-block>
 <p>Each <strong>group</strong> has a bus with a fader, pan, effects and a Mixalot. The sound goes track → its effects → fader and pan → the group's bus (and groups inside groups, upwards) → the master.</p>
 <p><strong>Returns</strong> hold shared effects such as reverbs and delays. A new song has four, fully wet: <strong>Massive</strong> (a cathedral reverb), <strong>Room</strong>, <strong>Spring</strong> and <strong>Delay</strong> (the tape delay). Every track and group can send to every return. A send is taken after the fader by default; click a send's name tag to take it before the fader instead (useful for a reverb you want to keep while fading the dry track). The returns are summed into the master before the master's own effects.</p>
-<p>Add a return with the <strong>+</strong> strip in the mixer: a reverb, a tape delay, or an empty one to put your own effects on. Right-click a return for its effects, to rename it, or to remove it.</p>
+<p>Add a return with the <strong>+</strong> strip in the mixer: a reverb, a tape delay, a Rumekko, or an empty one to put your own effects on. Right-click a return for its effects, to rename it, or to remove it.</p>
 <p>The <strong>master</strong> has a fader, its own effects, and Mixalot: Master.</p>
 <h3 id="the-pan-law">The pan law</h3>
 <p>How a pan sets the two sides is the song's <strong>pan law</strong>, shown and switched on the master strip (<strong>Pan: Tidespor</strong> or <strong>Pan: Live</strong>). Tidespor's own: a mono track is panned with equal power (3 dB down in the centre, so it sounds as loud wherever it is), and a stereo track, a group or a return is balanced (the centre untouched, the other side turned down). Live's, as Ableton Live pans: every channel at 0 dB in the centre, and the side it is panned to 3 dB up when it is panned fully. A song made from an Ableton set has Live's, so it sounds as it did in Live; any song can be switched.</p>
@@ -999,7 +1012,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <ul>
 <li><strong>Read</strong> the song (tracks, groups, returns, the master, their levels, effects and sends, the loop, the parts, the automation) and the manual.</li>
 <li><strong>Set</strong> tracks, groups, returns and the master: level, pan, mute, solo, arm, and the sends.</li>
-<li><strong>Effects</strong>: add Tidespor's own effects (EQ, compressor, filter, tape delay, saturator, reverb) with settings, change them, switch them off, take them away. Other makers' plugins it can only switch on or off.</li>
+<li><strong>Effects</strong>: add Tidespor's own effects (EQ, compressor, filter, tape delay, Rumekko, saturator, reverb) with settings, change them, switch them off, take them away. Other makers' plugins it can only switch on or off.</li>
 <li><strong>Automation</strong>: a level, pan, mute, send or effect setting moving from one value to another over bars; it stays at the end value afterwards, or goes back to what it was, as you ask.</li>
 <li><strong>Measure</strong>: it cannot hear, but Tidespor renders a stretch and measures it for it: loudness (LUFS), peaks, the level in ten octave bands, and stereo width, of the mix, a group, a track, a return or your reference mix. That is how it judges "muddy", "harsh" or "too loud", best against the reference or the other tracks.</li>
 <li><strong>Play</strong>, stop, go to a bar, set the loop, and Tidespor's own key commands.</li>
