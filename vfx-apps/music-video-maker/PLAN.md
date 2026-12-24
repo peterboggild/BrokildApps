@@ -51,6 +51,7 @@ His wishes:
 
 Proposed to him, and built in test 3:
 
+- A clip that is moved snaps by its *beginning* (his rule, 24 December 2026); its end only snaps when the end itself is dragged.
 - Grid lines and snapping at 1/2, 1/4 and 1/8 beat as the zoom allows; everything free with Snap off.
 - Dragging an edge is a roll from the start; a chain icon turns ripple on.
 - Ripple in whole bars as the normal choice; a cut can be locked, and the last clip before the lock absorbs the change.
@@ -81,6 +82,12 @@ what is chosen. On a phone the panel is closed until a tool is opened, so the pi
 
 A clip's own sound is off until it is turned on; level (up to 200%) and mute are kept apart, for clips, layers and the song. In a
 transition the sounds cross like the pictures. `js/sound.js` mixes for the finished video; the preview follows the same list.
+
+### Clips that must be picked again
+
+Photos on an iPhone gives a clip a new made-up name each time and cannot be linked to, so after a restart they are picked again (he
+wants clips pointed to, not copied; *Keep copies* is the way out). They are known by size, length, shape and small picture, never by
+name alone, and one pick serves every use of the same film. The file list must open directly in the click, with nothing awaited before.
 
 ### Clip edges
 

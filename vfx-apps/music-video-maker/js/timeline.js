@@ -90,6 +90,9 @@ function lowerBound(a, x) {
   return lo;
 }
 
+/* Photos on an iPhone hands clips over under made-up names such as 149EA309-2C3C-4250-BD83-96D08238D0F1.mov. */
+export const niceName = (n) => (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{12,}/i.test(n) ? 'clip' : n);
+
 /* The nearest place on the grid. dir -1 or 1: the nearest that is not later or not earlier. */
 export function snapTime(song, t, mode, step = 1, dir = 0) {
   if (mode === 'off') return Math.max(0, t);
@@ -274,6 +277,8 @@ function shiftAfter(p, i, by) {
 export const edgeState = (p) => ({ cuts: p.cuts.slice(), ins: p.clips.map((c) => c.in), gaps: p.clips.map((_, i) => gapOf(p, i)) });
 const putState = (p, s) => { p.cuts = s.cuts.slice(); p.clips.forEach((c, k) => { c.in = s.ins[k]; setGap(p, k, s.gaps[k]); }); };
 const differs = (p, s) => p.cuts.some((c, k) => Math.abs(c - s.cuts[k]) > 1e-9) || p.clips.some((c, k) => Math.abs(c.in - s.ins[k]) > 1e-9 || Math.abs(gapOf(p, k) - s.gaps[k]) > 1e-9);
+/* The grid comes first. A place off the grid is only gone back to when the finger is as good as there again. */
+const backTo = (to, was, t) => (Math.abs(t - was) < Math.abs(to - was) / 4 ? was : to);
 /* The same place in another bar, so what lay on a first beat still does. */
 function wholeBars(song, was, t) {
   const from = barAt(song, beatAt(song, was)), at = beatAt(song, was) - from.start, n = from.n + Math.round((beatAt(song, t) - beatAt(song, was)) / from.len);
@@ -321,7 +326,7 @@ export function moveCut(p, i, t, o = {}) {
     return true;
   };
   let to = !last && ripple === 'bars' ? wholeBars(song, was, t) : snapTime(song, t, p.snap, o.step), why;
-  if (Math.abs(t - was) < Math.abs(t - to)) to = was; // back where it was, even if that is off the grid
+  to = backTo(to, was, t);
   if (rolling && !last && edge !== 'both') {
     // the neighbour is where it stops, exactly
     const lo = edge === 'start' ? (i < 0 ? 0 : base.cuts[i]) : 0, hi = edge === 'end' ? start : Infinity;
@@ -341,7 +346,8 @@ export function moveCut(p, i, t, o = {}) {
   return false;
 }
 
-/* Move the whole clip, as long as it is, between its neighbours. With ripple on all after it come along. */
+/* Move the whole clip, as long as it is, between its neighbours. Its beginning is what lies on the grid; pushed all the
+   way against a neighbour it touches that one instead. With ripple on all after it come along. */
 export function moveClip(p, i, t, o = {}) {
   const before = edgeState(p), base = o.base || before, ripple = o.ripple || p.ripple, last = i === p.clips.length - 1;
   putState(p, base);
@@ -350,8 +356,11 @@ export function moveClip(p, i, t, o = {}) {
   const was = clipStart(p, i), lo = was - gapOf(p, i), hi = last || ripple !== 'off' ? Infinity : was + gapOf(p, i + 1);
   if (hi - lo < 1e-6) return no('No room to move this clip. Make a clip beside it shorter first, or drag it up');
   let to = ripple === 'bars' && !last ? wholeBars(p.song, was, t) : snapTime(p.song, t, p.snap, o.step);
-  if (Math.abs(t - was) < Math.abs(t - to)) to = was;
-  to = Math.max(lo, Math.min(hi, to));
+  to = backTo(to, was, t);
+  if (to < lo || to > hi) {
+    const wall = to < lo ? lo : hi, line = p.snap === 'off' ? wall : snapTime(p.song, wall, p.snap, o.step, to < lo ? 1 : -1); // the last line there is room for
+    to = line >= lo && line <= hi && Math.abs(t - line) < Math.abs(t - wall) ? line : wall;
+  }
   const by = to - was, f0 = fadeInto(p, i), f1 = last ? 0 : fadeInto(p, i + 1), c = p.clips[i], next = p.clips[i + 1];
   setGap(p, i, gapOf(p, i) + by); p.cuts[i] += by;
   let end = i;

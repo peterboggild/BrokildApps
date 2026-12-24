@@ -1,4 +1,4 @@
-import { LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
+import { niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo } from './beat.js';
 import { Compositor } from './compositor.js';
@@ -186,9 +186,11 @@ function keepFile(a, file) {
   a.key = disk.newKey(); a.type = file.type; a.bytes = file.size; a.name = a.name || file.name;
   a.file = file; a.kept = false;
   if (S.disk === false) return;
-  if (a.track && !S.copies) { a.ref = true; a.kept = true; const h = handles.get(file); if (h) disk.keepLink(a.key, h); return; }
+  if (a.track && !S.copies && !MADE.test(file.name)) { a.ref = true; a.kept = true; const h = handles.get(file); if (h) disk.keepLink(a.key, h); return; }
   copyFile(a);
 }
+/* The example clips: made here, so nobody could find them again. They are always copied. */
+const MADE = /^example (sunset|night) ?(drive)?\.mp4$/;
 /* Files picked on a computer that can be linked to. */
 const handles = new WeakMap();
 function copyFile(a) {
@@ -314,45 +316,76 @@ async function openDoc(r) {
 }
 /* Clips that have to be picked again. */
 const lost = () => [...usedBy(S.project)].map((id) => S.assets[id]).filter((a) => a && a.lost);
-function showLost() {
+let links = new Set(); // which of them the browser still has a link to
+function showLost(why = '') {
   const l = lost(); $('lost').hidden = !l.length;
-  if (l.length) { $('lostText').textContent = `${l.length === 1 ? 'Pick this clip' : `Pick these ${l.length} clips`} again: ${l.slice(0, 3).map((a) => a.name).join(', ')}${l.length > 3 ? ' and more' : ''}`; }
+  if (!l.length) return;
+const names = l.map((a) => niceName(a.name)).filter((x) => x !== 'clip');
+  $('lostText').textContent = `${why ? why + ' ' : ''}${l.length === 1 ? 'Pick this clip' : `Pick these ${l.length} clips`} again${names.length ? `: ${names.slice(0, 3).join(', ')}${l.length > Math.min(3, names.length) ? ' and more' : ''}` : ''}`;
+  // the names a phone gives say nothing, so show what to look for
+  $('lostText').append(el('span', { class: 'faces' }, ...l.slice(0, 12).map((a) => { const c = el('canvas', { width: 96, height: 96 }); c.getContext('2d').drawImage(a.thumb, 0, 0, 96, 96); return el('span', {}, c, `${a.duration.toFixed(0)} s`); })));
+  if (!phone) Promise.all(l.map(async (a) => (await disk.hasLink(a.key) ? a.key : null))).then((k) => { links = new Set(k.filter(Boolean)); });
 }
+$('lostLater').onclick = () => { $('lost').hidden = true; };
 async function relink(a, file, opened) {
   const b = opened || await openClip(file);
-  Object.assign(b, { id: a.id, name: a.name, key: a.key, type: file.type, bytes: file.size, file, ref: a.ref, kept: true });
+  Object.assign(b, { id: a.id, name: a.name, key: a.key, type: file.type, bytes: file.size, file, ref: a.ref && !MADE.test(a.name), kept: true });
   S.assets[a.id] = b; player.stills.delete(a.id); comp.slots.forEach((s) => { s.key = null; });
   const h = handles.get(file); if (h) await disk.keepLink(a.key, h);
-  if (S.copies) copyFile(b);
+  if (!b.ref) copyFile(b);
+  for (const c of [...S.project.clips, ...S.project.over]) if (c.asset === a.id) c.len = b.duration;
 }
-$('lostPick').onclick = async () => {
-  // On a computer the links may still be good and only need a yes.
-  const l = lost(), had = [];
-  for (const a of l) if (await disk.hasLink(a.key)) had.push(a);
-  if (!had.length) { pickVideos('pickLost'); return; }
-  await busy(async () => { for (const a of had) { const f = await disk.linked(a.key, true); if (f && f.size === a.bytes) await relink(a, f); else await disk.dropLink(a.key); } });
-  changed(); ui(); showLost();
+$('lostPick').onclick = () => {
+  if (S.busy) { showLost('Still working on something else, try again in a moment.'); return; }
+  const l = lost(), made = l.filter((a) => MADE.test(a.name)), had = l.filter((a) => links.has(a.key));
+  // The list of files must open in the same breath as the click, or a phone will not open it.
+  if (!made.length && !had.length) { pickVideos('pickLost'); return; }
+  busy(async () => {
+    let no = 0, gone = 0;
+    // On a computer the links may still be good and only need a yes. A no, or a question that came too late, keeps the link.
+    for (const a of had) {
+      const x = {}, f = await disk.linked(a.key, true, x);
+      if (f && f.size === a.bytes) { try { await relink(a, f); } catch { gone += 1; links.delete(a.key); await disk.dropLink(a.key); } } else if (f || x.gone) { gone += 1; await disk.dropLink(a.key); } else no += 1;
+    }
+    for (const kind of ['sunset', 'night']) {
+      const all = made.filter((a) => a.lost && a.name.includes(kind));
+      if (all.length) { const f = await exampleClip(kind, 10, (x) => say(`Making the example clip again: ${pct(x)}`, true)); for (const a of all) await relink(a, f); }
+    }
+    say(''); changed(true); ui();
+    showLost(no ? `The browser did not let the page open ${no} of them. Press Find them once more and say yes.` : gone ? 'Moved, renamed or changed since last time.' : '');
+    if (!lost().length) say('All clips are back');
+  });
 };
+/* How unlike two clips' small pictures are, 0 to 255. */
+function unlike(a, b) {
+  const [x, y] = [a, b].map((q) => { const c = el('canvas', { width: 16, height: 16 }), g = c.getContext('2d'); g.drawImage(q.thumb, 0, 0, 16, 16); return g.getImageData(0, 0, 16, 16).data; });
+  return x.reduce((s, v, i) => s + Math.abs(v - y[i]), 0) / 768;
+}
 async function findLost(files) {
   let n = 0; const strange = [];
   for (const f of files) {
     say(`Looking at ${f.name}`, true);
     const l = lost(); if (!l.length) break;
-    let hit = l.find((a) => a.name === f.name && a.bytes === f.size), b = null;
+    let b = null;
     try { b = await openClip(f); } catch { strange.push(f.name); continue; }
-    // A phone may hand the same film over with another name or size, but not with another length and shape.
-    const like = (a) => Math.abs(a.duration - b.duration) < 0.06 && Math.abs(a.w / a.h - b.w / b.h) < 0.02;
-    hit = hit || l.find((a) => like(a) && a.name === f.name) || l.find((a) => like(a) && a.bytes === f.size) || (l.filter(like).length === 1 ? l.find(like) : null);
+    // A phone may hand the same film over with another name or size, but hardly with another length and shape.
+    const like = (a, d) => Math.abs(a.duration - b.duration) < d && Math.abs(a.w / a.h - b.w / b.h) < 0.02, near = l.filter((a) => like(a, 0.06));
+    let hit = l.find((a) => a.name === f.name && a.bytes === f.size) || near.find((a) => a.bytes === f.size) || near.find((a) => a.name === f.name) || (near.length === 1 ? near[0] : null) || l.find((a) => a.name === f.name && like(a, 0.5));
+    // Several of the same length: the one that looks the same.
+    if (!hit && near.length) { const [d, a] = near.map((x) => [unlike(x, b), x]).sort((x, y) => x[0] - y[0])[0]; if (d < 25) hit = a; }
     // One missing, one picked, and it is long enough: take it.
     if (!hit && l.length === 1 && files.length === 1 && [...S.project.clips, ...S.project.over].every((c) => c.asset !== l[0].id || c.in + 0.5 < b.duration)) { [hit] = l; say(`Used ${f.name} in its place`); }
     if (!hit) { strange.push(f.name); b.input.dispose(); continue; }
+    // The same film may have been added more than once: one pick is enough for all.
+    const twins = l.filter((a) => a !== hit && a.bytes === hit.bytes && Math.abs(a.duration - hit.duration) < 0.01);
     await relink(hit, f, b); n += 1;
-    for (const c of [...S.project.clips, ...S.project.over]) if (c.asset === hit.id) c.len = b.duration;
+    for (const a of twins) { await relink(a, f); n += 1; }
   }
-  changed(true); ui(); showLost();
-  if (strange.length) say(`Not one of the missing clips: ${strange.slice(0, 3).join(', ')}`); else if (n) say(lost().length ? `${n} found, ${lost().length} to go` : 'All clips are back');
+  const odd = strange.length ? `Not one of the missing clips: ${strange.slice(0, 3).join(', ')}${strange.length > 3 ? ' and more' : ''}.` : '';
+  changed(true); ui(); showLost([n ? `${n} found.` : '', odd].filter(Boolean).join(' '));
+  if (odd) say(odd); else if (n) say(lost().length ? `${n} found, ${lost().length} to go` : `All clips are back.${phone && !S.copies ? ' To avoid this next time, choose Keep copies under Projects.' : ''}`);
 }
-$('pickLost').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) busy(() => findLost(f)); };
+$('pickLost').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; if (!f.length) return; if (S.busy) showLost('Still working on something else, try again in a moment.'); else busy(() => findLost(f)); };
 /* On a computer that can keep links, clips are picked in the way that gives one. */
 async function pickVideos(id) {
   if (phone || !window.showOpenFilePicker) { $(id).click(); return; }
@@ -369,7 +402,7 @@ async function copyDoc() {
 }
 /* Through the share sheet on a phone, where it can go to Files, Dropbox or a computer; a download on a PC. */
 async function exportDoc() {
-  if (lost().length) { say('Pick the missing clips first, so that they can go into the file'); return; }
+  if (lost().length) { showLost(); say('Pick the missing clips first, so that they can go into the file'); return; }
   if (savedWords !== words() && !(await save())) return;
   const r = await disk.project(S.doc.id), name = (r.name.replace(/[^\p{L}\p{N} _-]+/gu, ' ').trim() || 'video') + '.videoproject', file = new File([await disk.pack(r, (id) => S.assets[id].file)], name, { type: 'application/octet-stream' });
   if (phone && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -590,6 +623,7 @@ const ICON = {
   sound: 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5', filter: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11zM9 14a3 3 0 0 0 3 3', fx: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16v5M16.5 18.5h5M5 16v3M3.5 17.5h3',
   look: 'M6 3h12v18l-6-4.5L6 21z', song: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z', clips: 'M4 6h4M4 12h4M4 18h4M11 6h9M11 12h9M11 18h9', canvas: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4', back: 'M15 5l-7 7 7 7', text: 'M5 7V4h14v3M12 4v16M9 20h6', blend: 'M9 4a6 6 0 1 0 0 12A6 6 0 0 0 9 4zM15 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12z',
   move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', up: 'M12 15V4M7 9l5-5 5 5M4 20h16', beat: 'M8 21h8l-2.5-17h-3zM12 15l6-9M7 15h10', bars: 'M5 4v16M19 4v16M10 8v8M14.5 8v8', flag: 'M6 21V4h12l-3 4 3 4H6', trans: 'M3 5h8v14H3zM21 5l-7 7 7 7z', play: 'M7 4l13 8-13 8z', all: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3', down: 'M6 9l6 6 6-6',
   snap: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4'
 };
 const stepText = () => { const s = line.step, k = S.project.triplets && s && s < 1 ? { 3: '⅓', 6: '⅙', 12: '1/12' }[Math.round(1 / s)] : { 0: 'bar', 1: '1', 0.5: '½', 0.25: '¼', 0.125: '⅛' }[s]; return { auto: k, beat: '1', bar: 'bar', hit: 'hit', off: 'off' }[S.project.snap]; };
@@ -644,7 +678,7 @@ function acts() {
 }
 $('ripple').onclick = () => { const p = S.project; p.ripple = p.ripple === 'off' ? S.rippleKind : 'off'; say(p.ripple === 'off' ? 'Each clip moves by itself. Deleting one leaves a gap' : p.ripple === 'bars' ? 'Everything after follows, in whole bars' : 'Everything after follows'); ui(); };
 $('snap').onclick = () => { const p = S.project; if (p.snap === 'off') p.snap = S.snapWas || 'auto'; else { S.snapWas = p.snap; p.snap = 'off'; } ui(); };
-for (const [id, i] of [['ripple', 'chain'], ['snap', 'snap'], ['orig', 'eye']]) $(id).insertAdjacentHTML('afterbegin', svg(ICON[i] ? i : 'snap'));
+for (const [id, i] of [['ripple', 'chain'], ['snap', 'snap'], ['orig', 'eye'], ['undo', 'undo'], ['redo', 'redo']]) $(id).insertAdjacentHTML('afterbegin', svg(ICON[i] ? i : 'snap'));
 
 // ---------- layers ----------
 function choose(id) { pick('layer', id); }
@@ -825,7 +859,7 @@ const TABS = {
       const th = el('canvas', { width: 128, height: 128 }); th.getContext('2d').drawImage(a.thumb, 0, 0);
       const swap = (j) => { const g = [gapOf(p, i), gapOf(p, j)]; [p.clips[i], p.clips[j]] = [p.clips[j], p.clips[i]]; setGap(p, i, g[0]); setGap(p, j, g[1]); changed(true); ui(); };
       out.push(el('div', { class: 'clip' + (on ? ' on' : ''), onclick: (e) => { if (e.target.closest('button') || on) return; pick('clip', i); player.seek(clipStart(p, i)); ui(); } },
-        th, el('div', { class: 'name' }, el('b', {}, `${i + 1}  ${a.name}`), el('small', {}, `${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s ${a.photo ? 'photo' : `of ${a.duration.toFixed(1)}`} · ${a.w}×${a.h}${c.sound ? ' · ♪' : ''}${a.hdr ? ' HDR' : ''}${a.lost ? ' · pick it again' : ''}`)),
+        th, el('div', { class: 'name' }, el('b', {}, `${i + 1}  ${niceName(a.name)}`), el('small', {}, `${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s ${a.photo ? 'photo' : `of ${a.duration.toFixed(1)}`} · ${a.w}×${a.h}${c.sound ? ' · ♪' : ''}${a.hdr ? ' HDR' : ''}${a.lost ? ' · pick it again' : ''}`)),
         btn('↑', () => swap(i - 1), { disabled: i === 0, 'aria-label': 'Earlier' }), btn('↓', () => swap(i + 1), { disabled: i === p.clips.length - 1, 'aria-label': 'Later' })));
     });
     return out;
@@ -1017,7 +1051,7 @@ function ui() {
   for (const [id, t] of [['toRender', 'Render'], ['toProjects', 'Projects']]) $(id).setAttribute('aria-pressed', S.tab === t);
   $('panel').hidden = !tab;
   const about = ['Filters', 'FX', 'Looks'].includes(tab) ? `${tab}: ${NAMES[c]().toLowerCase()}` : { Slip: 'Slip', Song: 'Song level', Bars: 'Time signature', Start: 'Start of the song', Transitions: 'Transition', Grid: 'Snapping and ripple' }[tab] || tab;
-  $('panel').replaceChildren(...(tab ? [el('div', { class: 'title' }, el('h2', {}, about), WIDE.matches ? null : btn('⌄', shut, { 'aria-label': 'Close the panel' })), ...TABS[tab]().filter(Boolean)] : []));
+  $('panel').replaceChildren(...(tab ? [el('div', { class: 'title' }, el('h2', {}, about), WIDE.matches ? null : ((b) => { b.innerHTML = svg('down'); return b; })(btn('', shut, { 'aria-label': 'Close the panel' }))), ...TABS[tab]().filter(Boolean)] : []));
   $('panel').dataset.tab = String(tab);
   const row_ = $('panel').querySelector('.tiles');
   if (row_ && same) [row_.scrollLeft, row_.scrollTop] = at;
@@ -1032,7 +1066,7 @@ async function doRender() {
   slipEnd();
   player.pause();
   if (player.showing) await player.showing;
-  if (lost().length) { say('Pick the missing clips first'); return; }
+  if (lost().length) { showLost(); say('Pick the missing clips first'); return; }
   if (S.result) { URL.revokeObjectURL(S.result.url); S.result = null; }
   const p = structuredClone(S.project), o = S.out, size = outputSize(p.canvas, o.short), end = duration(p);
   abort = new AbortController();

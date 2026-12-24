@@ -139,6 +139,12 @@ test('each clip has its own beginning and end', () => {
   assert.ok(T.moveCut(p, -1, 1, { edge: 'start' })); assert.deepEqual(at()[0], [1, 3]); assert.ok(T.moveCut(p, -1, 0, { edge: 'start' })); assert.deepEqual(p, start);
   // move a whole clip: between its neighbours, and the last one freely
   const oo = {}; assert.ok(!T.moveClip(p, 1, 4, oo)); assert.match(oo.why, /No room/); const b2 = T.edgeState(p); assert.ok(T.moveClip(p, 2, 8, { base: b2 })); assert.deepEqual(at()[2], [8, 11]); assert.ok(T.moveClip(p, 1, 9, {})); assert.deepEqual(at()[1], [5, 8]); assert.equal(T.closeGap(p, 1), true); assert.deepEqual(at(), [[0, 3], [3, 6], [6, 9]]);
+  { // it is the beginning of a clip that lies on the grid (120 BPM, a line every 0.5 s)
+    const m = make(['a', 'b', 'a']); m.cuts = [3, 5.33, 12]; m.clips.forEach((c) => { c.in = 1; }); T.setGap(m, 1, 0.13); T.setGap(m, 2, 3); const b = T.edgeState(m), go = (t) => { T.moveClip(m, 1, t, { base: b, step: 1 }); return [T.clipStart(m, 1), m.cuts[1]]; };
+    close(go(3.35), [3.5, 5.7]); close(go(3.2), [3, 5.2]); close(go(4.6), [4.5, 6.7]); close(go(3.14), [3.13, 5.33]); // though its end is off the grid
+    close(go(6.05), [6, 8.2]); close(go(7), [6.13, 8.33]); // pushed all the way it touches the next clip
+    T.moveClip(m, 1, 3, { base: b, step: 1 }); T.moveCut(m, 1, 5.4, { edge: 'end', step: 1 }); close([T.clipStart(m, 1), m.cuts[1]], [3, 5.5]); // the end lies on it when the end is dragged
+  }
   for (let q = 0; q < 3000; q += 1) { // whatever is done, clips stay in order and inside their footage
     const i = Math.floor(r() * 4) - 1, e = ['start', 'end', 'both'][q % 3]; p.ripple = ['off', 'off', 'free', 'bars'][Math.floor(r() * 4)]; if (r() < 0.2) T.moveClip(p, Math.max(0, i), r() * 12); else if (i >= 0 || e === 'start') T.moveCut(p, Math.min(i, e === 'end' ? 2 : 1), r() * 14, { edge: e === 'both' && T.gapOf(p, Math.min(i, 1) + 1) ? 'end' : e, step: 0.5 });
     p.clips.forEach((c, k) => { const s = T.clipStart(p, k); assert.ok(T.gapOf(p, k) >= 0 && p.cuts[k] - s >= T.MIN_CLIP - 1e-6 && c.in >= 0 && T.sourceTime(p, k, p.cuts[k]) <= c.len + 1e-6, `step ${q} clip ${k} ${JSON.stringify(p.clips)} ${p.cuts}`); });
