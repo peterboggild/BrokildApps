@@ -1,0 +1,91 @@
+# Music Video Maker: the plan
+
+The owner named it on 24 December 2026, and may later rename the whole family (Tidespor and the rest): keep the name to
+titles and texts, never in saved files or storage keys, and leave a redirect if the folder moves. Agreed with him on 24 December 2026.
+
+**What it is:** a browser-based editor for short to medium-long music videos (and some ordinary videos), built around
+two things: cuts and effects that land on the music, and bespoke VFX. One app for iPhone (iOS 27.1) and PC
+(Chrome or Edge first). Nothing is uploaded; there is no server.
+
+**How it is meant to be used:** sketch and short exports on the phone, full-length final renders on the PC. A project
+file moves between them; the original clips must be on both.
+
+## Order of work
+
+| Step | What | Status |
+|---|---|---|
+| 1 | **Test**: clips, a song with beat detection, a snapped crossfade, VHS, MP4 export. Tells us the phone's real speed and limits | built, awaiting the owner's test |
+| 2 | **Editor**: timeline, layers, blend modes, colour, canvas sizes, saved projects | |
+| 3 | **Music and motion**: speed curves, automation, sound-reactive effects | |
+| 4 | **Looks**: the full Age series, saved looks | |
+| 5 | **Fractal clips** from Fractal Video | |
+
+Do not start step 2 before the numbers from the phone are in: they decide preview size, layer count and export limits.
+
+## Features agreed
+
+First version ("1" in the list he approved):
+
+- **Project and canvas**: 9:16, 16:9, 1:1, 4:5, custom; fit / fill / blurred background; autosave, undo/redo.
+- **Timeline**: trim, split, delete, duplicate, reorder; photos as clips; speed change, freeze frame; crossfade, dip to
+  black and custom transitions.
+- **Layers**: video, photo and text layers moved, scaled and rotated by hand; opacity and blend modes; keyframes on any setting.
+- **Colour**: brightness, contrast, saturation, exposure, temperature, tint, highlights, shadows; vignette, grain, sharpen, blur.
+- **VFX**: stackable, each with its own sliders. Starter set: glitch, RGB split, glow, feedback trails, kaleidoscope, VHS.
+- **Text and sound**: titles; music track, volume, fades, mute clip.
+- **Export**: 720p/1080p MP4 through the share sheet.
+- **Beat sync** (moved up to the first version at his request): load a song, find tempo, beats and bars, correct them by
+  tapping or dragging; cuts, transitions, VFX and automation points snap to beat, bar or hit.
+- **PC browser** with a wider layout, mouse and keyboard.
+
+Soon after ("2"): several projects; reverse; **speed ramps**; masks; green screen; curves and per-colour adjustment; LUTs;
+sound-reactive settings; particles, liquid distortion, light leaks; pixel sorting, datamosh; effect presets; animated
+text; voice-over; save a frame.
+
+Only if he asks ("3"): templates, hand-drawn masks, people cut-out, motion tracking, automatic subtitles, 4K.
+
+Left out: stock libraries, cloud sync, AI-generated video.
+
+### Speed curve (his request: "like automation in Tidespor")
+
+A lane under the clip. As Tidespor's manual describes its lanes: click adds a point, drag moves it, double-click
+removes it, points land on the grid, Alt is free, Shift is fine. Height is speed, from freeze to about 8x. "Land on
+beat" adjusts the curve so a chosen moment of the clip hits a chosen beat. The same lane automates every other setting.
+Tidespor's code is not in this repo; only its manual (`tidespor/manual.html`).
+
+### Looks (his request)
+
+A look = colour settings + filters + VFX in their order + their music reactions. One strength slider. Saved in the app
+and as a file, so it moves between phone and PC.
+
+### The Age series (his request: filters that simulate age, wear, real video)
+
+Each has one *Age* slider, fresh to ruined, plus separate wear controls.
+
+- **Film**: silent 1910s, Super 8, 16mm, faded 70s print, burnt or damaged film
+- **Tape and TV**: 50s black-and-white TV, VHS (in the test), worn VHS copy, 90s camcorder
+- **Digital**: early webcam, old phone video, CCTV, corrupted file
+
+### Fractal clips (his idea)
+
+"Add fractal" is a clip type, not a section of the app: trimmed, layered, blended and aged like any clip, on the same
+beat grid. Fractal Video's evaluator works a frame out purely from the time in the song, which is what a clip needs.
+Rough preview while editing, a **Freeze** button that renders it once to an ordinary clip, best quality on the PC. Only
+shape, colours, camera and what it reacts to are shown here; Fractal Video stays its own app and its scenes open here. No VR.
+
+So the timeline must, from step 2, treat a clip as *something that gives a picture at time t*, not as a file.
+
+## How it is built
+
+- Plain JavaScript modules, no build step. `js/timeline.js` (pure: grid, snapping, what shows when) and `js/beat.js`
+  (analysis) run in Node too: `npm run check`.
+- `js/media.js` reads files with **Mediabunny** (`vendor/`, MPL-2.0, version 1.66.8), which uses the browser's own hardware
+  decoders. Files are read in pieces, never whole.
+- `js/compositor.js` (WebGL2) draws a frame. Preview and export use the same code.
+- `js/export.js` writes an MP4 frame by frame to the browser's private storage (memory only if that is refused).
+- Beat analysis is adapted from `fractal-video/js/audio.js`. It assumes a steady tempo.
+- A transition *lands* on the beat: it is finished when the beat hits, as in Fractal Video.
+
+## Working with the owner
+
+Judge for each piece of work whether Fable would do it better, and ask him to switch when needed. Merge only when he says so.

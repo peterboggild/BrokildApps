@@ -28,6 +28,7 @@
   .card.mix { border-left: 4px solid var(--mix); }
   .card.snip { border-left: 4px solid var(--snip); }
   .card.cover { border-left: 4px solid var(--cover); }
+  .card.video { border-left: 4px solid #5ef0da; }
   .card header { display: flex; align-items: center; gap: 16px; }
   .card header img { width: 72px; height: 72px; border-radius: 16px; }
   .card h2 { margin: 0; font-size: 24px; }
@@ -41,6 +42,7 @@
   .mix .btn { background: var(--mix); }
   .snip .btn { background: var(--snip); }
   .cover .btn { background: var(--cover); }
+  .video .btn { background: #5ef0da; }
   .btn:hover { filter: brightness(1.08); }
   .meta { color: var(--dim); font-size: 13px; }
   .meta code { font-size: 11px; word-break: break-all; }
@@ -107,6 +109,17 @@
       <p class="grow">The album as a real LP in 3D: try cover designs, save them for the band and comment on them. Log in with your own name.</p>
       <a class="btn" href="https://peterboggild.github.io/BrokildApps/tidejord-album-cover/">Open Album Cover Maker</a>
       <div class="meta">Chrome, Edge or Safari, on a computer</div>
+    </section>
+
+    <section class="card video">
+      <a class="shot" href="shot-video.jpg"><img src="shot-video.jpg" alt="Music Video Maker: a clip with the VHS effect over a song's beats and bars" loading="lazy"></a>
+      <header>
+        <img src="video.svg" alt="">
+        <div><h2>Music Video Maker (test)</h2><p class="role">Clips cut to the beat · in the browser</p></div>
+      </header>
+      <p class="grow">Add clips and a song: it finds the tempo, the cuts snap to the beat, and a VHS effect kicks with the music. Out comes an MP4. Nothing is uploaded. An early test: projects cannot be saved yet.</p>
+      <a class="btn" href="https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/">Open Music Video Maker</a>
+      <div class="meta">iPhone with iOS 26 or newer, or Chrome or Edge on a computer</div>
     </section>
   </div>
 

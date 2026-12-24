@@ -1,0 +1,198 @@
+/* The preview: plays the timeline at low resolution, with the song as the clock.
+   When the device cannot keep up, pictures are skipped; the music never waits. */
+import { layersAt, pulseAt, duration, beatTime, beatAt, isBar, clipStart, fadeInto } from './timeline.js';
+import { pictures, fileTime, trim } from './media.js';
+
+const AHEAD = 0.8;   // seconds before a clip is needed that its decoder is started
+const QUEUE = 3;     // pictures kept ready per clip
+
+class Stream {
+  constructor(sink, at) { this.queue = []; this.now = null; this.stopped = false; this.wake = null; this.want = at; this.run(sink, at); }
+  async run(sink, at) {
+    this.it = sink.canvases(at);
+    try {
+      while (!this.stopped) {
+        if (this.queue.length >= QUEUE) { await new Promise((r) => { this.wake = r; }); continue; }
+        const { value, done } = await this.it.next();
+        if (done) { this.ended = true; break; }
+        this.queue.push(value);
+      }
+    } catch (err) { this.error = err; }
+    this.it.return().catch(() => {});
+  }
+  /* newest picture not later than t */
+  at(t) {
+    this.want = t;
+    let skipped = -1;
+    while (this.queue.length && this.queue[0].timestamp <= t + 0.002) { this.now = this.queue.shift(); skipped += 1; }
+    if (this.wake) { const w = this.wake; this.wake = null; w(); }
+    this.skipped = (this.skipped || 0) + Math.max(0, skipped);
+    return this.now;
+  }
+  stop() { this.stopped = true; if (this.wake) this.wake(); }
+}
+
+export class Player {
+  /* get: () => ({ project, assets, song }) */
+  constructor(compositor, get) {
+    this.comp = compositor; this.get = get; this.time = 0; this.playing = false; this.click = false;
+    this.streams = new Map(); this.stills = new Map(); this.serial = 0; this.bypass = false; this.onlag = null;
+    compositor.onrestore = () => this.show();
+  }
+
+  resize(w, h) {
+    const c = this.comp.canvas;
+    if (c.width === w && c.height === h) return;
+    c.width = w; c.height = h;
+    this.stills.clear();
+    if (this.playing) { this.dropStreams(); }
+    this.show();
+  }
+
+  forget(assetId) { this.stills.delete(assetId); this.comp.slots.forEach((s) => { s.key = null; }); }
+
+  paint(mix, t) {
+    const { project: p } = this.get();
+    this.comp.draw({ mix, fit: p.fit, fx: this.bypass ? null : p.fx, pulse: pulseAt(p, t), time: t });
+  }
+
+  /* Redraw the still picture. Only the latest wish is carried out, so scrubbing stays quick. */
+  show() {
+    if (this.playing || this.busy) return;
+    this.wish = true;
+    if (!this.showing) this.showing = this.showLoop().finally(() => { this.showing = null; });
+  }
+
+  async showLoop() {
+    while (this.wish && !this.playing && !this.busy) {
+      this.wish = false;
+      const { project: p, assets } = this.get(), t = Math.min(this.time, Math.max(0, duration(p) - 0.001));
+      const { layers, mix } = layersAt(p, t);
+      if (!layers.length) { this.comp.black(); continue; }
+      try {
+        for (let s = 0; s < layers.length; s += 1) {
+          const a = assets[p.clips[layers[s].clip].asset];
+          let sink = this.stills.get(a.id);
+          if (!sink) { sink = pictures(a, this.comp.canvas.width, this.comp.canvas.height, 1); this.stills.set(a.id, sink); }
+          const got = await sink.getCanvas(fileTime(a, layers[s].src));
+          if (this.playing || this.busy) return;
+          if (got) this.comp.upload(s, got.canvas, `still ${a.id} ${got.timestamp} ${got.canvas.width}`);
+        }
+        this.paint(mix, t);
+      } catch (err) { console.warn('preview', err); }
+    }
+  }
+
+  async play() {
+    const { project: p, song } = this.get();
+    if (this.playing || this.busy || !duration(p)) return;
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // sound even with the iPhone's silent switch on
+    this.ctx = this.ctx || new AudioContext({ latencyHint: 'playback' });
+    this.ctx.resume();
+    if (this.time >= duration(p) - 0.05) this.time = 0;
+    this.playing = true;
+    if (this.onstate) this.onstate();
+    const run = this.serial += 1;
+    const alive = () => this.playing && run === this.serial;
+    if (this.showing) await this.showing;
+    // Have the first pictures ready before the clock starts.
+    this.tend(this.time);
+    for (let i = 0; i < 40 && alive() && [...this.streams.values()].some((s) => !s.queue.length && !s.ended && !s.error); i += 1) await new Promise((r) => setTimeout(r, 25));
+    for (let i = 0; i < 40 && alive() && this.ctx.state !== 'running'; i += 1) await new Promise((r) => setTimeout(r, 25));
+    if (!alive()) return;
+    this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination);
+    this.t0 = this.ctx.currentTime + 0.12 - this.time;
+    this.drawn = 0; this.ticks = 0; this.late = 0; this.playedFrom = this.time;
+    if (song) this.feed(song, p.song.start + this.time, p.song.start + duration(p), alive);
+    this.nextBeat = Math.ceil(beatAt(p.song, this.time) - 1e-3);
+    const tick = () => {
+      if (!alive()) return;
+      this.time = Math.max(this.playedFrom, this.ctx.currentTime - this.t0 - (this.ctx.outputLatency || 0));
+      const { project: q } = this.get();
+      if (this.time >= duration(q)) { this.time = duration(q); this.pause(); return; }
+      this.clicks(q);
+      this.tend(this.time);
+      const { layers, mix } = layersAt(q, this.time);
+      let ready = true;
+      layers.forEach((l, s) => {
+        const c = q.clips[l.clip], st = this.streams.get(c.id), want = fileTime(this.get().assets[c.asset], l.src);
+        const got = st && st.at(want);
+        if (got) {
+          this.comp.upload(s, got.canvas, `play ${c.id} ${got.timestamp} ${got.canvas.width}`);
+          if (want - got.timestamp > Math.max(0.12, got.duration * 2) && !st.ended) ready = false;
+        } else ready = false;
+        // Hopelessly behind: start again from where the music is.
+        if (st && !st.ended && (got ? want - got.timestamp : 0) > 1) { st.stop(); this.streams.delete(c.id); }
+      });
+      this.ticks += 1; if (!ready) this.late += 1;
+      this.paint(mix, this.time);
+      if (this.ticks === 90) { if (this.late > 30 && this.onlag) this.onlag(); this.ticks = 0; this.late = 0; }
+      if (this.onframe) this.onframe();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* Decoders for the clips on screen or about to be, and no others. */
+  tend(t) {
+    const { project: p, assets } = this.get(), keep = new Set();
+    p.clips.forEach((c, i) => {
+      const from = clipStart(p, i) - fadeInto(p, i), to = p.cuts[i];
+      if (t < from - AHEAD || t >= to) return;
+      keep.add(c.id);
+      if (!this.streams.has(c.id)) {
+        const a = assets[c.asset], src = c.in + Math.max(0, t - from);
+        this.streams.set(c.id, new Stream(pictures(a, this.comp.canvas.width, this.comp.canvas.height, QUEUE + 3), fileTime(a, src)));
+      }
+    });
+    for (const [id, s] of this.streams) if (!keep.has(id)) { s.stop(); this.streams.delete(id); }
+  }
+
+  dropStreams() { for (const s of this.streams.values()) s.stop(); this.streams.clear(); }
+
+  async feed(song, from, to, alive) {
+    const it = song.chunks(from, to), base = this.get().project.song.start;
+    try {
+      for await (const chunk of it) {
+        if (!alive()) return;
+        const part = trim(chunk, from, to);
+        if (!part) continue;
+        const when = this.t0 + part.timestamp - base;
+        const src = this.ctx.createBufferSource();
+        src.buffer = part.buffer; src.connect(this.gain);
+        const late = this.ctx.currentTime - when;
+        if (late < part.duration) src.start(Math.max(when, this.ctx.currentTime), Math.max(0, late));
+        while (alive() && when - this.ctx.currentTime > 1.5) await new Promise((r) => setTimeout(r, 200));
+      }
+    } catch (err) { console.warn('song', err); }
+  }
+
+  clicks(p) {
+    while (beatTime(p.song, this.nextBeat) < this.time + 0.25) {
+      const t = beatTime(p.song, this.nextBeat), when = this.t0 + t;
+      if (this.click && when > this.ctx.currentTime) {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.frequency.value = isBar(p.song, this.nextBeat) ? 1800 : 1200;
+        g.gain.setValueAtTime(0.35, when); g.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
+        o.connect(g).connect(this.gain); o.start(when); o.stop(when + 0.06);
+      }
+      this.nextBeat += 1;
+    }
+  }
+
+  pause() {
+    if (!this.playing) return;
+    this.playing = false; this.serial += 1;
+    if (this.gain) { this.gain.disconnect(); this.gain = null; }
+    this.dropStreams();
+    this.show();
+    if (this.onstate) this.onstate();
+  }
+
+  seek(t) {
+    const was = this.playing;
+    if (was) this.pause();
+    this.time = Math.max(0, Math.min(t, duration(this.get().project)));
+    this.show();
+  }
+}
