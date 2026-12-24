@@ -1,6 +1,7 @@
 /* Checks of the parts that need no browser: node scripts/check.js */
 import assert from 'node:assert/strict';
 import * as T from '../js/timeline.js';
+import * as E from '../js/effects.js';
 import { Analyser, tapTempo } from '../js/beat.js';
 
 let n = 0;
@@ -49,13 +50,14 @@ test('tapping', () => { const r = tapTempo([1, 1.51, 1.99, 2.5, 3.0]); near(r.bp
 
 const assets = { a: { duration: 10 }, b: { duration: 10 }, s: { duration: 1.3 } };
 const close = (a, b) => { assert.equal(a.length, b.length); a.forEach((v, i) => near(v, b[i], 1e-9)); };
-const make = (ids) => { const p = T.newProject(); p.song = { bpm: 120, offset: 0.2, barShift: 0, start: 0.2, hits: [0.3, 1.1, 2.9] }; p.clips = ids.map((x, i) => ({ id: i, asset: x, in: 0, len: assets[x].duration })); T.arrange(p, 8); return p; };
+const fades = (p, f) => { p.trans = p.trans.map(() => (f ? { type: 'whip', beats: f } : { type: 'cut', beats: 1 })); };
+const make = (ids) => { const p = T.newProject(); p.song = { bpm: 120, offset: 0.2, barShift: 0, start: 0.2, hits: [0.3, 1.1, 2.9] }; p.trans = ids.slice(1).map(() => T.newTransition()); p.clips = ids.map((x, i) => ({ id: i, asset: x, in: 0, len: assets[x].duration })); T.arrange(p, 8); return p; };
 
 test('cuts are laid on the bars', () => { const p = make(['a', 'b']); close(p.cuts, [4, 8]); });
 test('a short clip gets the whole beats it has', () => { const p = make(['s', 'a']); close(p.cuts, [1, 5]); });
 test('no clip ever runs past its material', () => {
   for (const ids of [['a', 'b'], ['s', 's', 'a'], ['a', 's', 'b', 's']]) for (const fade of [0, 0.5, 1, 4]) for (const beats of [1, 4, 8, 32]) {
-    const p = make(ids); p.fade = fade; T.arrange(p, beats);
+    const p = make(ids); fades(p, fade); T.arrange(p, beats);
     for (let t = 0; t < T.duration(p) - 1e-6; t += 0.013) for (const l of T.layersAt(p, t).layers) assert.ok(l.src >= 0 && l.src <= assets[p.clips[l.clip].asset].duration + 0.02, `${ids} fade ${fade} beats ${beats}: ${l.src} at ${t}`);
   }
 });
@@ -63,7 +65,7 @@ test('settling keeps every clip inside its material', () => {
   let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let q = 0; q < 3000; q += 1) {
     const p = make(['a', 's', 'b', 's', 'a'].slice(0, 1 + Math.floor(r() * 5)));
-    p.song.bpm = 60 + r() * 130; p.song.offset = r(); p.fade = [0, 0.5, 1, 2, 4][Math.floor(r() * 5)]; p.snap = ['half', 'beat', 'bar', 'hit', 'off'][Math.floor(r() * 5)];
+    p.song.bpm = 60 + r() * 130; p.song.offset = r(); p.trans = p.trans.map(() => ({ type: ['cut', 'burn'][Math.floor(r() * 2)], beats: [0.25, 0.5, 1, 3, 8][Math.floor(r() * 5)] })); p.snap = ['half', 'beat', 'bar', 'hit', 'off'][Math.floor(r() * 5)];
     p.clips.forEach((c) => { c.in = r() * (c.len - 0.5); }); p.cuts = p.cuts.map((c) => c * r() * 2);
     T.settle(p);
     if (q % 2) for (let z = 0; z < 5; z += 1) T.moveCut(p, Math.floor(r() * p.clips.length), r() * 20);
@@ -74,13 +76,13 @@ test('settling keeps every clip inside its material', () => {
 test('the transition is finished exactly on the beat', () => {
   const p = make(['a', 'b']);
   assert.equal(T.layersAt(p, 3.49).layers.length, 1);
-  assert.equal(T.layersAt(p, 3.75).layers.length, 2); near(T.layersAt(p, 3.75).mix, 0.5, 1e-9);
-  near(T.layersAt(p, 3.9999).mix, 1, 1e-6);
+  assert.equal(T.layersAt(p, 3.75).layers.length, 2); near(T.layersAt(p, 3.75).x, 0.5, 1e-9);
+  near(T.layersAt(p, 3.9999).x, 1, 1e-3);
   const after = T.layersAt(p, 4); assert.equal(after.layers.length, 1); assert.equal(after.layers[0].clip, 1);
   near(after.layers[0].src, 0.5, 1e-9); // the picture runs on through the cut without a jump
   near(T.layersAt(p, 3.9999).layers[1].src, 0.4999, 1e-6);
 });
-test('a hard cut', () => { const p = make(['a', 'b']); p.fade = 0; assert.equal(T.layersAt(p, 3.999).layers[0].clip, 0); assert.equal(T.layersAt(p, 4).layers[0].clip, 1); near(T.layersAt(p, 4).layers[0].src, 0, 1e-9); });
+test('a hard cut', () => { const p = make(['a', 'b']); fades(p, 0); assert.equal(T.layersAt(p, 3.999).layers[0].clip, 0); assert.equal(T.layersAt(p, 4).layers[0].clip, 1); near(T.layersAt(p, 4).layers[0].src, 0, 1e-9); });
 test('snapping', () => {
   const p = make(['a', 'b']);
   near(T.snapTime(p.song, 2.2, 'beat'), 2, 1e-9); near(T.snapTime(p.song, 2.2, 'half'), 2.25, 1e-9);
@@ -93,6 +95,29 @@ test('moving a cut keeps to the grid and inside the material', () => {
   assert.ok(T.moveCut(p, 1, 12.1)); near(p.cuts[1], 12, 1e-9);
   assert.ok(!T.moveCut(p, 1, 30));
 });
-test('the pulse peaks on the beat', () => { const p = make(['a', 'b']); p.fx.pulse = 'beat'; near(T.pulseAt(p, 1), 1, 1e-3); assert.ok(T.pulseAt(p, 1.4) < 0.1); p.fx.pulse = 'bar'; assert.ok(T.pulseAt(p, 1) < 0.01); near(T.pulseAt(p, 2), 1, 1e-3); });
+test('the pulse peaks on the beat', () => { const g = make(['a', 'b']).song; near(T.pulseAt(g, 1, 'beat'), 1, 1e-3); assert.ok(T.pulseAt(g, 1.4, 'beat') < 0.1); assert.ok(T.pulseAt(g, 1, 'bar') < 0.01); near(T.pulseAt(g, 2, 'bar'), 1, 1e-3); assert.equal(T.pulseAt(g, 2, 'off'), 0); });
+test('a new tempo keeps every cut on its beat', () => { const p = make(['a', 'b']); T.keepBeats(p, () => { p.song.bpm = 150; }); close(p.cuts, [3.2, 6.4]); });
+test('each transition has its own length, dragged in half beats', () => {
+  const p = make(['a', 'b', 'a']); p.trans[0] = { type: 'whip', beats: 2 }; p.trans[1] = { type: 'cut', beats: 1 };
+  near(T.fadeInto(p, 1), 1, 1e-9); assert.equal(T.fadeInto(p, 2), 0);
+  assert.equal(T.beatsFrom(p, 0, 4 - 0.76), 1.5); assert.equal(T.beatsFrom(p, 0, 3.99), 0); assert.equal(T.beatsFrom(p, 0, 3.88), 0.25);
+});
+test('a split changes nothing that is seen', () => {
+  const p = make(['a', 'b']); p.trans[0] = { type: 'crossfade', beats: 1 };
+  const seen = (t) => T.layersAt(p, t).layers.map((l) => [p.clips[l.clip].asset, l.src]);
+  const was = []; for (let t = 0.01; t < 7.4; t += 0.07) was.push(seen(t));
+  assert.equal(T.split(p, 6.1, 99), 2); assert.equal(T.split(p, 2.02, 98), 1); assert.equal(T.split(p, 2, 97), false); assert.equal(T.split(p, 90, 97), false);
+  assert.equal(p.clips.length, 4); assert.equal(p.trans.length, 3); close(p.cuts, [2, 4, 6, 8]);
+  let n = 0; for (let t = 0.01; t < 7.4; t += 0.07) { const now = seen(t); was[n].forEach((w, k) => { assert.equal(now[k][0], w[0]); near(now[k][1], w[1], 1e-6, 'at ' + t); }); n += 1; }
+});
+test('sliding footage keeps the clip in its place', () => {
+  const p = make(['a', 'b']); T.slip(p, 1, 3); near(p.clips[1].in, 3, 1e-9); T.slip(p, 1, 99); near(T.sourceTime(p, 1, 8), 10, 1e-6); T.slip(p, 1, -4); assert.equal(p.clips[1].in, 0); close(p.cuts, [4, 8]);
+});
+test('ripple moves everything after along', () => { const p = make(['a', 'b', 'a']); p.ripple = true; assert.ok(T.moveCut(p, 0, 3.1)); close(p.cuts, [3, 7, 11]); });
+test('looks from a file are checked', () => {
+  const l = E.cleanLook({ filter: { id: 'vhs', p: { age: 9, hiss: 0.2 }, kick: 'nonsense' }, fx: [{ id: 'glitch' }, { id: 'vhs' }, { id: 'constructor' }, null, 7], colour: 'x' });
+  assert.equal(l.filter.p.age, 0.5); assert.equal(l.filter.p.hiss, 0.2); assert.equal(l.filter.kick, 'bar'); assert.deepEqual(l.fx.map((e) => e.id), ['glitch']); assert.equal(l.colour, null);
+  for (const [n, x] of E.STARTERS) assert.deepEqual(E.cleanLook(structuredClone(x)), x, n);
+});
 test('output sizes', () => { assert.deepEqual(T.outputSize('9:16', 1080), { w: 1080, h: 1920 }); assert.deepEqual(T.outputSize('16:9', 720), { w: 1280, h: 720 }); assert.deepEqual(T.outputSize('4:5', 1080), { w: 1080, h: 1350 }); });
 console.log(`\n${n} checks passed`);

@@ -14,13 +14,58 @@ file moves between them; the original clips must be on both.
 
 | Step | What | Status |
 |---|---|---|
-| 1 | **Test**: clips, a song with beat detection, a snapped crossfade, VHS, MP4 export. Tells us the phone's real speed and limits | built, awaiting the owner's test |
-| 2 | **Editor**: timeline, layers, blend modes, colour, canvas sizes, saved projects | |
+| 1 | **Test**: clips, a song with beat detection, a snapped crossfade, VHS, MP4 export. Tells us the phone's real speed and limits | live 24 December 2026; works on the owner's iPhone, speed report not in yet |
+| 2a | **Workflow**: tabs, a transition per cut, 6 transitions, 6 filters + colour, 6 FX, looks, split, slide, ripple | built 24 December 2026 |
+| 2b | **Timeline round**: see "The timeline, as he wants it" below | agreed 24 December 2026, waiting for his go-ahead |
+| 2c | **Layers**: clips, photos and text over clips; move, scale, turn, opacity, blend modes. At least two lanes above the main one | after 2b |
+| 2d | **Safety**: undo/redo, autosave, project files; the clips' own sound | |
+| 2e | Fill up to 20+ of each effect, once he has judged the first six | |
 | 3 | **Music and motion**: speed curves, automation, sound-reactive effects | |
 | 4 | **Looks**: the full Age series, saved looks | |
 | 5 | **Fractal clips** from Fractal Video | |
 
-Do not start step 2 before the numbers from the phone are in: they decide preview size, layer count and export limits.
+The numbers from the phone decide preview size, layer count and export limits; ask for the report again.
+
+### Phone first, then full scale
+
+The phone comes first. But he wants a full-scale version whenever the screen allows it: one app, whose layout grows
+with the space, not two apps. Build nothing in a way that only fits a phone. Proposed for a large screen: all lanes open
+at once, a tall timeline across the full width, effects and settings side by side, footage list always visible, keyboard
+and mouse for everything (hover, right-click, modifier keys).
+
+### The timeline, as he wants it (24 December 2026)
+
+His wishes:
+
+- Zooming in shows finer subdivisions of the beat, so a clip edge can be placed more precisely in the music.
+- Choose the time signature in Song (it is fixed at 4/4 now). Open question: one for the song, or changing along the way?
+- Crossfade length also completely free, by a handle, not only in steps.
+- Drag a clip up onto lanes above; at least two more lanes. The audio lane collapsible to make room.
+- "Add clips" and the help text take too much space.
+- "New clip every ..." is not needed: his cuts are dynamic and follow the music and the length of the clips.
+- All three ways of trimming, "very useful, all of them":
+  **slip** (same place and length, other part of the footage), **ripple** (longer or shorter, everything after moves),
+  **roll** (the border between two clips moves, the rest stays).
+- A setting that eases ripple pushing later cuts off the music; otherwise he will correct by hand.
+
+Proposed to him, not yet confirmed one by one:
+
+- Grid lines and snapping at 1/2, 1/4 and 1/8 beat as the zoom allows; everything free with Snap off.
+- Dragging an edge is a roll from the start; a chain icon turns ripple on.
+- Ripple in whole bars as the normal choice; a cut can be locked, and the last clip before the lock absorbs the change.
+- Tapping a clip shows its handles and a small row of icons: split, slip, duplicate, delete.
+- While slipping: first and last picture side by side, the whole clip as a strip with the chosen part marked, and a loop
+  of that part with the music on letting go.
+- Collapsed audio still shows the beats. *Tap to cut*: play the song and tap where cuts should come.
+
+### How effects are organised (his wish: 20+ of each, so each kind has its own tab)
+
+- Tabs: Clips, Song, Transitions, Filters, FX, Looks. Canvas and Render are buttons at the top.
+- *Filter* = how the picture looks (one at a time, plus Colour). *FX* = what happens to it (several, in order).
+- Both can sit on the whole video or on one clip; a clip's own come first, the whole video's on top.
+- Live tiles made from his own clip; favourites first; removed effects come back as they were set.
+- Everything about an effect is one entry in `js/effects.js`. Tabs, sliders, tiles, render and the browser check follow from it.
+- A transition belongs to the cut, not to the clip, so reordering clips leaves it in place.
 
 ## Features agreed
 
