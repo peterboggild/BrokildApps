@@ -1,0 +1,9 @@
+{
+  "name": "brokild-video-editor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check.js",
+    "check:browser": "node scripts/check-browser.cjs"
+  }
+}

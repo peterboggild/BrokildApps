@@ -1,0 +1,141 @@
+/* The strip under the preview. The playhead stands still in the middle and the film slides under it. */
+import { beatTime, beatAt, isBar, clipStart, fadeInto, duration, moveCut, period } from './timeline.js';
+import { RATE } from './beat.js';
+
+const RULER = 20, CLIP_Y = 24, CLIP_H = 54, SONG_Y = 84, GRAB = 24;
+
+export class TimelineView {
+  constructor(canvas, player, get, on) {
+    this.c = canvas; this.player = player; this.get = get; this.on = on;
+    this.zoom = 60; this.pointers = new Map(); this.drag = null; this.selected = -1;
+    new ResizeObserver(() => this.draw()).observe(canvas);
+    canvas.addEventListener('pointerdown', (e) => this.down(e));
+    canvas.addEventListener('pointermove', (e) => this.move(e));
+    for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => this.up(e));
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) this.setZoom(this.zoom * Math.exp(-e.deltaY * 0.004));
+      else this.player.seek(this.player.time + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / this.zoom);
+      this.draw();
+    }, { passive: false });
+  }
+
+  setZoom(z) { this.zoom = Math.min(400, Math.max(6, z)); this.draw(); }
+  x(t) { return this.w / 2 + (t - this.player.time) * this.zoom; }
+  t(x) { return this.player.time + (x - this.w / 2) / this.zoom; }
+
+  cutNear(x, y) {
+    const { project: p } = this.get();
+    if (y < CLIP_Y - 8 || y > CLIP_Y + CLIP_H + 8) return -1;
+    let best = -1, d = GRAB;
+    p.cuts.forEach((c, i) => { const e = Math.abs(this.x(c) - x); if (e < d) { d = e; best = i; } });
+    return best;
+  }
+
+  down(e) {
+    const r = this.c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    this.c.setPointerCapture(e.pointerId);
+    this.pointers.set(e.pointerId, x);
+    if (this.pointers.size === 2) { const [a, b] = [...this.pointers.values()]; this.pinch = { d: Math.abs(a - b) || 1, z: this.zoom }; this.drag = null; return; }
+    if (this.pointers.size > 2) return;
+    const cut = this.cutNear(x, y);
+    if (this.player.playing) this.player.pause();
+    this.drag = { cut, x0: x, y0: y, time0: this.player.time, moved: false, off: cut >= 0 ? this.get().project.cuts[cut] - this.t(x) : 0 };
+    this.draw();
+  }
+
+  move(e) {
+    const r = this.c.getBoundingClientRect(), x = e.clientX - r.left;
+    if (!this.pointers.has(e.pointerId)) { this.c.style.cursor = this.cutNear(x, e.clientY - r.top) >= 0 ? 'ew-resize' : 'grab'; return; }
+    this.pointers.set(e.pointerId, x);
+    if (this.pinch && this.pointers.size === 2) { const [a, b] = [...this.pointers.values()]; this.setZoom(this.pinch.z * Math.max(8, Math.abs(a - b)) / this.pinch.d); return; }
+    const d = this.drag;
+    if (!d) return;
+    if (!d.moved && Math.abs(x - d.x0) < 4) return;
+    d.moved = true;
+    if (d.cut >= 0) { if (moveCut(this.get().project, d.cut, this.t(x) + d.off)) { this.on.cut(d.cut); this.player.show(); } }
+    else this.player.seek(d.time0 - (x - d.x0) / this.zoom);
+    this.draw();
+  }
+
+  up(e) {
+    this.pointers.delete(e.pointerId);
+    if (this.pointers.size < 2) this.pinch = null;
+    const d = this.drag;
+    this.drag = null;
+    if (d && !d.moved && e.type === 'pointerup') {
+      const { project: p } = this.get(), t = this.t(d.x0);
+      if (d.y0 >= CLIP_Y && d.y0 <= CLIP_Y + CLIP_H && t >= 0 && t < duration(p)) this.on.select(p.cuts.findIndex((c) => t < c));
+      else this.player.seek(t);
+    }
+    this.draw();
+  }
+
+  draw() {
+    const c = this.c, dpr = Math.min(3, window.devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight;
+    if (!w) return;
+    this.w = w;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext('2d'), { project: p, assets, feats } = this.get(), song = p.song;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#0b0f18'; g.fillRect(0, 0, w, h);
+    const from = this.t(0), to = this.t(w), end = duration(p);
+
+    // the song
+    const mid = (SONG_Y + h) / 2, amp = (h - SONG_Y) / 2 - 3;
+    if (feats) {
+      g.fillStyle = '#2a9d8f';
+      for (let x = 0; x < w; x += 2) {
+        const s = Math.floor((this.t(x) + song.start) * RATE), n = Math.max(1, Math.ceil(2 / this.zoom * RATE));
+        if (this.t(x) < 0) continue;
+        let m = 0; for (let i = s; i < s + n; i += 1) m = Math.max(m, feats.env[i] || 0);
+        if (m) g.fillRect(x, mid - m * amp, 1.5, m * amp * 2);
+      }
+      if (p.snap === 'hit') { g.fillStyle = '#ffb454'; for (const s of song.hits) { const t = s - song.start; if (t >= from && t <= to && t >= 0) { g.beginPath(); g.arc(this.x(t), SONG_Y + 4, 2.5, 0, 7); g.fill(); } } }
+    } else { g.fillStyle = '#5c6c83'; g.font = '12px system-ui'; g.textAlign = 'left'; if (this.x(0) < w) g.fillText('No song yet', Math.max(8, this.x(0) + 8), mid + 4); }
+
+    // clips
+    g.save();
+    p.clips.forEach((clip, i) => {
+      const a = assets[clip.asset], x0 = this.x(clipStart(p, i)), x1 = this.x(p.cuts[i]);
+      if (x1 < 0 || x0 > w) return;
+      g.save(); g.beginPath(); g.roundRect(x0 + 1, CLIP_Y, x1 - x0 - 2, CLIP_H, 7); g.clip();
+      for (let x = x0 + Math.max(0, Math.floor(-x0 / CLIP_H)) * CLIP_H; x < Math.min(x1, w); x += CLIP_H) g.drawImage(a.thumb, x, CLIP_Y, CLIP_H, CLIP_H);
+      g.fillStyle = 'rgba(4,6,11,.35)'; g.fillRect(x0, CLIP_Y, x1 - x0, CLIP_H);
+      const d = fadeInto(p, i + 1);
+      if (d) { const xf = this.x(p.cuts[i] - d); g.fillStyle = 'rgba(94,240,218,.45)'; g.beginPath(); g.moveTo(xf, CLIP_Y + CLIP_H); g.lineTo(x1, CLIP_Y + CLIP_H); g.lineTo(x1, CLIP_Y); g.fill(); }
+      g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.shadowColor = '#000'; g.shadowBlur = 3; g.fillText(`${i + 1}  ${a.name}`, Math.max(x0, 0) + 8, CLIP_Y + 15);
+      g.restore();
+      if (i === this.selected) { g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.beginPath(); g.roundRect(x0 + 2, CLIP_Y + 1, x1 - x0 - 4, CLIP_H - 2, 6); g.stroke(); }
+    });
+    g.restore();
+
+    // beats and bars, only as close together as can be read
+    const pxBeat = period(song) * this.zoom, every = pxBeat > 7 ? 1 : 4, group = Math.max(1, Math.ceil(26 / (pxBeat * 4)));
+    g.textAlign = 'center'; g.font = '10px system-ui';
+    const firstBar = Math.ceil((beatAt(song, 0) - song.barShift) / 4 - 1e-6);
+    for (let k = Math.max(Math.ceil(beatAt(song, 0) - 1e-6), Math.floor(beatAt(song, from))); beatTime(song, k) < to; k += 1) {
+      const bar = isBar(song, k), x = this.x(beatTime(song, k));
+      if (!bar && every > 1) continue;
+      const no = Math.round((k - song.barShift) / 4) - firstBar;
+      if (bar && pxBeat * 4 < 6 && no % group) continue;
+      g.fillStyle = bar ? 'rgba(215,226,240,.5)' : 'rgba(215,226,240,.16)';
+      g.fillRect(x - 0.5, bar ? RULER - 6 : RULER, 1, h - RULER + 6);
+      if (bar && no % group === 0) { g.fillStyle = '#8496ad'; g.fillText(no + 1, x, 11); }
+    }
+
+    // cut handles
+    p.cuts.forEach((t, i) => {
+      const x = this.x(t), hot = this.drag && this.drag.cut === i;
+      if (x < -20 || x > w + 20) return;
+      g.fillStyle = hot ? '#ffb454' : '#fff';
+      g.beginPath(); g.roundRect(x - 5, CLIP_Y + 8, 10, CLIP_H - 16, 5); g.fill();
+      g.fillStyle = '#0b0f18'; g.fillRect(x - 1, CLIP_Y + 19, 2, CLIP_H - 38);
+      if (hot) { g.fillStyle = '#ffb454'; g.fillRect(x - 0.75, 0, 1.5, h); }
+    });
+    if (!p.clips.length) { g.fillStyle = '#5c6c83'; g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText('No clips yet', this.x(0) + 8, CLIP_Y + 32); }
+
+    g.fillStyle = 'rgba(4,6,11,.6)'; if (this.x(0) > 0) g.fillRect(0, 0, this.x(0), h); if (this.x(end) < w) g.fillRect(this.x(end) + 6, SONG_Y - 2, w, h);
+    g.fillStyle = '#ff6b35'; g.fillRect(w / 2 - 1, 0, 2, h); g.beginPath(); g.moveTo(w / 2 - 6, 0); g.lineTo(w / 2 + 6, 0); g.lineTo(w / 2, 8); g.fill();
+  }
+}

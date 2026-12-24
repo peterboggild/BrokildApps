@@ -1,0 +1,102 @@
+/* Reading clips and songs. Everything is read in pieces from the file; nothing is held whole
+   (except a song in a format only the browser's older decoder knows). */
+import {
+  Input, BlobSource, ALL_FORMATS, CanvasSink, AudioBufferSink
+} from '../vendor/mediabunny.min.js';
+
+let nextId = 1;
+
+export async function openClip(file) {
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryVideoTrack();
+    if (!track) throw new Error('there is no picture in this file');
+    if (!(await track.canDecode())) throw new Error(`this browser cannot read its format (${(await track.getCodec()) || 'unknown'})`);
+    const first = await input.getFirstTimestamp([track]);
+    const end = await input.computeDuration([track]);
+    const w = await track.getDisplayWidth(), h = await track.getDisplayHeight();
+    const codec = await track.getCodec();
+    const hdr = await track.hasHighDynamicRange().catch(() => false);
+    const asset = {
+      id: 'v' + nextId++, name: file.name || 'clip', size: file.size, input, track,
+      first, duration: end - first, w, h, codec, hdr
+    };
+    asset.thumb = await thumbnail(asset);
+    return asset;
+  } catch (err) { input.dispose(); throw err; }
+}
+
+/* A reader that hands out pictures of the clip, upright and no larger than needed to fill w x h. */
+export function pictures(asset, w, h, poolSize) {
+  const s = Math.min(1, Math.max(w / asset.w, h / asset.h));
+  return new CanvasSink(asset.track, {
+    width: Math.max(2, Math.round(asset.w * s)), height: Math.max(2, Math.round(asset.h * s)), fit: 'fill', poolSize
+  });
+}
+
+/* Seconds into the clip -> the file's own clock, kept inside the file. */
+export const fileTime = (asset, src) => asset.first + Math.min(Math.max(0, src), Math.max(0, asset.duration - 0.001));
+
+async function thumbnail(asset) {
+  const got = await pictures(asset, 96, 96, 1).getCanvas(fileTime(asset, asset.duration * 0.3));
+  const c = document.createElement('canvas');
+  c.width = 96; c.height = 96;
+  if (got) {
+    const { width: w, height: h } = got.canvas, s = Math.max(96 / w, 96 / h);
+    c.getContext('2d').drawImage(got.canvas, (96 - w * s) / 2, (96 - h * s) / 2, w * s, h * s);
+  }
+  return c;
+}
+
+/* A song: { name, duration, sampleRate, channels, chunks(from, to) } where chunks yields
+   { buffer: AudioBuffer, timestamp } in song time. */
+export async function openSong(file) {
+  let why;
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryAudioTrack();
+    if (track && await track.canDecode()) {
+      const sink = new AudioBufferSink(track);
+      const song = {
+        name: file.name || 'song', duration: await input.computeDuration([track]),
+        sampleRate: await track.getSampleRate(), channels: await track.getNumberOfChannels(),
+        chunks: (from = 0, to = Infinity) => sink.buffers(from, to), dispose: () => input.dispose()
+      };
+      if (await sink.getBuffer(Math.min(1, song.duration / 2))) return song; // it really does decode
+    }
+  } catch (err) { why = err; }
+  input.dispose();
+  // Formats the piecewise reader does not know (AIFF, for one), decoded in one go.
+  try {
+    const buffer = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await file.arrayBuffer());
+    return songFromBuffer(file.name || 'song', buffer);
+  } catch (err) { throw new Error('this browser cannot read the sound in it' + (why ? ` (${why.message})` : '')); }
+}
+
+export function songFromBuffer(name, buffer) {
+  const { sampleRate: sr, numberOfChannels: ch } = buffer;
+  return {
+    name, duration: buffer.duration, sampleRate: sr, channels: ch, dispose() {},
+    async* chunks(from = 0, to = Infinity) {
+      for (let s = Math.max(0, Math.floor(from * 2) / 2); s < Math.min(to, buffer.duration); s += 0.5) {
+        const a = Math.round(s * sr), n = Math.min(Math.round((s + 0.5) * sr), buffer.length) - a;
+        if (n <= 0) return;
+        const out = new AudioBuffer({ length: n, numberOfChannels: ch, sampleRate: sr });
+        for (let c = 0; c < ch; c += 1) out.copyToChannel(buffer.getChannelData(c).subarray(a, a + n), c);
+        yield { buffer: out, timestamp: s, duration: n / sr };
+      }
+    }
+  };
+}
+
+/* The part of a chunk that lies inside [from, to), or null. */
+export function trim(chunk, from, to) {
+  const { buffer, timestamp } = chunk, sr = buffer.sampleRate;
+  const a = Math.max(0, Math.round((from - timestamp) * sr));
+  const b = Math.min(buffer.length, Math.round((to - timestamp) * sr));
+  if (b <= a) return null;
+  if (a === 0 && b === buffer.length) return chunk;
+  const out = new AudioBuffer({ length: b - a, numberOfChannels: buffer.numberOfChannels, sampleRate: sr });
+  for (let c = 0; c < buffer.numberOfChannels; c += 1) out.copyToChannel(buffer.getChannelData(c).subarray(a, b), c);
+  return { buffer: out, timestamp: timestamp + a / sr, duration: (b - a) / sr };
+}
