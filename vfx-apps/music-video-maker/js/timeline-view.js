@@ -8,7 +8,7 @@ const RULER = 20, CLIP_H = 54, LANE = 28, GRAB = 24, HOLD = 320;
 export class TimelineView {
   constructor(canvas, player, get, on) {
     this.c = canvas; this.player = player; this.get = get; this.on = on;
-    this.zoom = 60; this.pointers = new Map(); this.drag = null; this.selected = -1; this.trans = -1; this.layer = null; this.lanes = 0; this.gap = -1;
+    this.zoom = 60; this.pointers = new Map(); this.drag = null; this.selected = -1; this.trans = -1; this.layer = null; this.lanes = 0; this.gap = -1; this.song = false;
     new ResizeObserver(() => this.draw()).observe(canvas);
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
@@ -121,7 +121,7 @@ export class TimelineView {
     if (d.item && !d.slide) {
       const p = this.get().project, o = d.item, t = this.t(x) - d.grab;
       if (this.layer !== o.id) this.on.layer(o.id, true);
-      d.down = !d.side && o.kind === 'video' && y > this.cy + 8 && y < this.sy + 30 ? Math.max(0, this.t(x)) : null;
+      d.down = !d.side && o.kind !== 'text' && y > this.cy + 8 && y < this.sy + 30 ? Math.max(0, this.t(x)) : null;
       if (d.down === null && (d.side ? trimOver(p, o, d.side, t, this.step) : moveOver(p, o, t, y < this.cy ? this.lanes - 1 - Math.floor((y - 24) / LANE) : o.lane, this.step))) { this.on.moved(); this.player.show(); }
       this.draw(); return;
     }
@@ -155,6 +155,7 @@ export class TimelineView {
       else if (d.at) this.on.select(d.at === 'start' ? d.cut + 1 : d.cut);
       else if (hole >= 0 && d.y0 >= this.cy && d.y0 <= this.cy + CLIP_H) this.on.gap(hole);
       else if (d.y0 >= this.cy && d.y0 <= this.cy + CLIP_H && t >= 0 && t < duration(p)) this.on.select(p.cuts.findIndex((c) => t < c));
+      else if (d.y0 > this.sy) { this.on.song(); this.player.seek(t); }
       else { this.on.away(); this.player.seek(t); }
     }
     this.draw();
@@ -184,6 +185,7 @@ export class TimelineView {
       if (p.snap === 'hit') { g.fillStyle = '#ffb454'; for (const s of song.hits) { const t = s - song.start; if (t >= from && t <= to && t >= 0) { g.beginPath(); g.arc(this.x(t), this.sy + 4, 2.5, 0, 7); g.fill(); } } }
     } else { g.fillStyle = '#5c6c83'; g.font = '12px system-ui'; g.textAlign = 'left'; if (this.x(0) < w) g.fillText('No song yet', Math.max(8, this.x(0) + 8), mid + 4); }
 
+    if (this.song && this.selected < 0 && this.layer === null) { g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.strokeRect(Math.max(1, this.x(0)), this.sy + 1, Math.min(w - 1, this.x(end)) - Math.max(1, this.x(0)), h - this.sy - 2); }
     // clips
     g.save();
     p.clips.forEach((clip, i) => {
@@ -200,6 +202,8 @@ export class TimelineView {
       const d = fadeInto(p, i + 1);
       if (d) { const xf = this.x(p.cuts[i] - d); g.fillStyle = i === this.trans ? 'rgba(255,180,84,.7)' : 'rgba(94,240,218,.45)'; g.beginPath(); g.moveTo(xf, this.cy + CLIP_H); g.lineTo(x1, this.cy + CLIP_H); g.lineTo(x1, this.cy); g.fill(); }
       g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.shadowColor = '#000'; g.shadowBlur = 3; g.fillText(`${i + 1}  ${a.name}`, Math.max(x0, 0) + (i === this.selected && !this.slide ? 18 : 8), this.cy + 15);
+      if (clip.sound) { g.fillStyle = '#5ef0da'; g.fillText('♪', Math.max(x0, 0) + (isEmpty(clip.look) ? 8 : 22), this.cy + CLIP_H - 7); }
+      if (i === this.selected && x1 - x0 > 90) { g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(`${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s`, Math.min(x1, w) - 18, this.cy + CLIP_H - 7); g.textAlign = 'left'; }
       if (!isEmpty(clip.look)) { g.fillStyle = '#5ef0da'; g.fillText('✦', Math.max(x0, 0) + 8, this.cy + CLIP_H - 7); }
       g.restore();
       if (i === this.selected && this.slide) { g.fillStyle = 'rgba(255,180,84,.3)'; g.fillRect(x0 + 1, this.cy, x1 - x0 - 2, CLIP_H); g.fillStyle = '#fff'; g.font = '600 13px system-ui'; g.textAlign = 'center'; g.fillText('◀ slide ▶', (Math.max(0, x0) + Math.min(w, x1)) / 2, this.cy + 34); }
@@ -220,7 +224,7 @@ export class TimelineView {
       if (o.fadeIn) { g.beginPath(); g.moveTo(x0, y); g.lineTo(Math.min(x1, x0 + o.fadeIn * T), y); g.lineTo(x0, y + H); g.fill(); }
       if (o.fadeOut) { g.beginPath(); g.moveTo(x1, y); g.lineTo(Math.max(x0, x1 - o.fadeOut * T), y); g.lineTo(x1, y + H); g.fill(); }
       g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.shadowColor = '#000'; g.shadowBlur = 3;
-      g.fillText((isEmpty(o.look) ? '' : '✦ ') + (o.kind === 'text' ? `“${o.text.say.replace(/\n/g, ' ')}”` : a.name), Math.max(x0, 0) + (sel ? 16 : 7), y + 17);
+      g.fillText((o.sound ? '♪ ' : '') + (isEmpty(o.look) ? '' : '✦ ') + (o.kind === 'text' ? `“${o.text.say.replace(/\n/g, ' ')}”` : a.name), Math.max(x0, 0) + (sel ? 16 : 7), y + 17);
       g.restore();
       if (sel) {
         g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.beginPath(); g.roundRect(x0 + 1, y + 1, x1 - x0 - 2, H - 2, 5); g.stroke();

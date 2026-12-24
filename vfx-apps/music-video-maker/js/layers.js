@@ -19,7 +19,7 @@ export async function openPhoto(file, id) {
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
   const thumb = document.createElement('canvas'), k = Math.max(128 / c.width, 128 / c.height); thumb.width = thumb.height = 128;
   thumb.getContext('2d').drawImage(c, (128 - c.width * k) / 2, (128 - c.height * k) / 2, c.width * k, c.height * k);
-  return { id, name: file.name || 'photo', photo: c, w: c.width, h: c.height, thumb, duration: 0, size: file.size, codec: 'photo' };
+  return { id, name: file.name || 'photo', photo: c, w: c.width, h: c.height, thumb, first: 0, duration: 1e6, size: file.size, codec: 'photo' };
 }
 
 /* A text as a picture, sharper the larger it is shown. */

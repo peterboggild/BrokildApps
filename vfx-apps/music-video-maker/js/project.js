@@ -1,6 +1,6 @@
 /* A project as data: what is written down, and a careful reading of what comes back.
    A project file may come from anywhere, so nothing in it is trusted: every value is checked. */
-import { newProject, newOver, settle, LANES, MIN_CLIP } from './timeline.js';
+import { newProject, newOver, settle, LANES, MIN_CLIP, LOUDEST } from './timeline.js';
 import { EFFECTS, cleanLook } from './effects.js';
 import { BLENDS, FONTS } from './layers.js';
 
@@ -23,11 +23,14 @@ export function cleanProject(x, have) {
   const meters = arr(s.meters, 500).filter((m) => m && Number.isInteger(m.bar) && m.bar >= 0 && Number.isInteger(m.num) && m.num > 0 && m.num < 33 && [2, 4, 8, 16].includes(m.den)).map(({ bar, num: n, den }) => ({ bar, num: n, den })).sort((a, b) => a.bar - b.bar).filter((m, i, a) => !i || m.bar !== a[i - 1].bar);
   if (meters.length && meters[0].bar === 0) p.song.meters = meters;
   const footage = (c) => { const len = num(c.len, 0.5, 0.05, 1e6); return { asset: c.asset, in: num(c.in, 0, 0, Math.max(0, len - 0.05)), len }; };
+  const volume = (c) => { const v = num(c.level, 1, 0, LOUDEST); return { ...(c.sound === true ? { sound: true } : {}), ...(v !== 1 ? { level: v } : {}) }; };
+  if (num(x.songLevel, 1, 0, LOUDEST) !== 1) p.songLevel = num(x.songLevel, 1, 0, LOUDEST);
+  if (x.songOff === true) p.songOff = true;
   let last = 0;
   arr(x.clips).forEach((c, i) => {
     if (!c || !have.has(c.asset)) return;
     const gap = num(c.gap, 0, 0, 1e5);
-    p.clips.push({ id: id(c.id), ...footage(c), look: look(c.look), ...(gap > 1e-6 ? { gap } : {}) });
+    p.clips.push({ id: id(c.id), ...footage(c), look: look(c.look), ...(gap > 1e-6 ? { gap } : {}), ...volume(c), ...(['in', 'out'].includes(c.move) ? { move: c.move } : {}) });
     last = num(arr(x.cuts)[i], last + gap + 2, last + gap + MIN_CLIP, 2e5); p.cuts.push(last);
     if (p.clips.length > 1) { const t = arr(x.trans)[i - 1] || {}, known = typeof t.type === 'string' && Object.hasOwn(EFFECTS, t.type) && EFFECTS[t.type].kind === 'transition'; p.trans.push({ type: known ? t.type : 'cut', beats: num(t.beats, 1, 0.01, 16), ...(t.lock === true ? { lock: true } : {}) }); }
   });
@@ -35,7 +38,7 @@ export function cleanProject(x, have) {
     if (!o || !['video', 'photo', 'text'].includes(o.kind) || (o.kind !== 'text' && !have.has(o.asset))) continue;
     const start = num(o.start, 0, 0, 1e5), t = o.text && typeof o.text === 'object' ? o.text : {}, still = o.kind !== 'video';
     const n = newOver({
-      id: id(o.id), kind: o.kind, ...(still ? { asset: o.kind === 'text' ? null : o.asset } : footage(o)), look: look(o.look), lane: num(o.lane, 0, 0, LANES - 1) | 0, start, end: num(o.end, start + 1, start + MIN_CLIP / 2, 1e5),
+      id: id(o.id), kind: o.kind, ...(still ? { asset: o.kind === 'text' ? null : o.asset } : footage(o)), look: look(o.look), ...(still ? {} : volume(o)), lane: num(o.lane, 0, 0, LANES - 1) | 0, start, end: num(o.end, start + 1, start + MIN_CLIP / 2, 1e5),
       x: num(o.x, 0, -2, 2), y: num(o.y, 0, -2, 2), scale: num(o.scale, 1, 0.05, 8), turn: num(o.turn, 0, -360, 360), opacity: num(o.opacity, 1, 0, 1),
       blend: one(o.blend, BLENDS.map(([b]) => b), 'normal'), fadeIn: num(o.fadeIn, 0, 0, 64), fadeOut: num(o.fadeOut, 0, 0, 64), clear: o.clear === true
     });

@@ -1,8 +1,9 @@
 /* The preview: plays the timeline at low resolution, with the song as the clock.
    When the device cannot keep up, pictures are skipped; the music never waits. */
-import { layersAt, duration, beatTime, beatAt, nextCount, clipStart, fadeInto } from './timeline.js';
+import { layersAt, duration, beatTime, beatAt, nextCount, clipStart, fadeInto, volOf, songVol } from './timeline.js';
 import { pictures, fileTime, trim } from './media.js';
 import { stillPicture } from './layers.js';
+import { sounds, openAt } from './sound.js';
 
 const AHEAD = 0.8;   // seconds before a clip is needed that its decoder is started
 const QUEUE = 3;     // pictures kept ready per clip
@@ -118,7 +119,11 @@ export class Player {
     this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination);
     this.t0 = this.ctx.currentTime + 0.12 - this.time;
     this.since = performance.now(); this.ticks = 0; this.late = 0; this.playedFrom = this.time;
-    if (song) this.feed(song, p.song.start + this.time, p.song.start + duration(p), alive);
+    this.vols = new Map();
+    const { assets } = this.get(), end = duration(p);
+    if (song) this.feed({ item: 'song', src: song, from: 0, to: end, at: p.song.start }, alive);
+    for (const s of sounds(p, assets, true)) if (s.to > this.time) this.feed(s, alive, true);
+    this.volumes();
     this.nextBeat = nextCount(p.song, beatAt(p.song, this.time));
     const tick = () => {
       if (!alive()) return;
@@ -183,21 +188,29 @@ export class Player {
 
   dropStreams() { for (const s of this.streams.values()) s.stop(); this.streams.clear(); }
 
-  async feed(song, from, to, alive) {
-    const it = song.chunks(from, to), base = this.get().project.song.start;
+  /* The sliders are heard while it plays. */
+  volumes() { if (this.playing && this.vols) for (const [item, g] of this.vols) g.gain.value = item === 'song' ? songVol(this.get().project) : volOf(item); }
+
+  /* One sound, s as in sound.js, handed to the speakers a little ahead of time. */
+  async feed(s, alive, shaped) {
+    const gain = this.ctx.createGain(), begin = Math.max(s.from, this.time), shift = (s.src.first || 0) + s.at - s.from, a = begin + shift, b = s.to + shift;
+    gain.connect(this.gain); this.vols.set(s.item, gain);
     try {
-      for await (const chunk of it) {
+      while (alive() && this.t0 + begin - this.ctx.currentTime > 1.5) await new Promise((r) => setTimeout(r, 200));
+      if (!alive()) return;
+      for await (const chunk of s.src.chunks(Math.max(0, a), b)) {
         if (!alive()) return;
-        const part = trim(chunk, from, to);
+        const part = trim(chunk, a, b);
         if (!part) continue;
-        const when = this.t0 + part.timestamp - base;
+        const t = part.timestamp - shift, when = this.t0 + t, sr = part.buffer.sampleRate;
+        if (shaped && (t < s.from + s.fadeIn || t + part.duration > s.to - s.fadeOut)) for (let c = 0; c < part.buffer.numberOfChannels; c += 1) { const d = part.buffer.getChannelData(c); for (let i = 0; i < d.length; i += 1) d[i] *= openAt(s, t + i / sr); }
         const src = this.ctx.createBufferSource();
-        src.buffer = part.buffer; src.connect(this.gain);
+        src.buffer = part.buffer; src.connect(gain);
         const late = this.ctx.currentTime - when;
         if (late < part.duration) src.start(Math.max(when, this.ctx.currentTime), Math.max(0, late));
         while (alive() && when - this.ctx.currentTime > 1.5) await new Promise((r) => setTimeout(r, 200));
       }
-    } catch (err) { console.warn('song', err); }
+    } catch (err) { console.warn('sound', err); }
   }
 
   clicks(p) {

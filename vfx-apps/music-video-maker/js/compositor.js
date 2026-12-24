@@ -1,18 +1,18 @@
 /* Draws one finished frame: each clip fitted to the canvas with its own look, the transition,
    then the look of the whole video. Preview and render use this same code at different sizes. */
 import { HEAD, defOf, chain } from './effects.js';
-import { pulseAt, transitionAt, LANES } from './timeline.js';
+import { pulseAt, transitionAt, LANES, zoomAt } from './timeline.js';
 import { BLENDS, baseSize } from './layers.js';
 
 const VERT = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
 
 const FIT = HEAD + `
-uniform sampler2D a; uniform vec2 sa,size; uniform int fitMode;
+uniform sampler2D a; uniform vec2 sa,size; uniform int fitMode; uniform float zoom;
 void main(){
-  vec2 p=uv-.5; float pic=sa.x/sa.y,out_=size.x/size.y;
+  vec2 p=uv-.5,z=p/(zoom>0.?zoom:1.); float pic=sa.x/sa.y,out_=size.x/size.y;
   vec2 cover=pic>out_?vec2(out_/pic,1.):vec2(1.,pic/out_),contain=pic>out_?vec2(1.,pic/out_):vec2(out_/pic,1.);
-  vec2 c=p*(fitMode==0?cover:contain)+.5; c.y=1.-c.y; o=vec4(0.,0.,0.,1.);
+  vec2 c=z*(fitMode==0?cover:contain)+.5; c.y=1.-c.y; o=vec4(0.,0.,0.,1.);
   if(fitMode==0||(all(greaterThanEqual(c,vec2(0.)))&&all(lessThanEqual(c,vec2(1.))))){ o.rgb=textureLod(a,c,0.).rgb; return; }
   if(fitMode==1) return;
   vec2 q=p*cover*.9+.5; q.y=1.-q.y; vec3 sum=vec3(0.); float lod=log2(max(sa.x,sa.y)/28.);
@@ -189,7 +189,7 @@ export class Compositor {
     const sheets = f.layers.map((l, i) => {
       const s = this.slots[i], clip = p.clips[l.clip], sheet = this.take(W, H);
       this.filter(s.tex, fitMode === 2);
-      this.pass(this.program('fit', () => FIT), sheet, { a: s.tex, sa: [s.w, s.h], size: [W, H], fitMode });
+      this.pass(this.program('fit', () => FIT), sheet, { a: s.tex, sa: [s.w, s.h], size: [W, H], fitMode, zoom: zoomAt(p, l.clip, t) });
       return plain ? sheet : this.look(clip.look, sheet, t, pulseOf, 'clip' + clip.id);
     });
     let s = sheets[0];
@@ -209,7 +209,7 @@ export class Compositor {
     const { w: W, h: H } = base, [w, h] = baseSize(i.kind, slot.w, slot.h, slot.k, W, H);
     // Drawn no larger than it is seen, in few sizes so that pinching does not fill the memory.
     const q = (i.scale > 1 ? 2 : i.scale > 0.5 ? 1 : 0.5) * Math.min(1, 2048 / Math.max(w, h) / 2), sheet = this.take(Math.max(2, Math.round(w * q)), Math.max(2, Math.round(h * q)));
-    this.pass(this.program('fit', () => FIT), sheet, { a: slot.tex, sa: [sheet.w, sheet.h], size: [sheet.w, sheet.h], fitMode: 0 });
+    this.pass(this.program('fit', () => FIT), sheet, { a: slot.tex, sa: [sheet.w, sheet.h], size: [sheet.w, sheet.h], fitMode: 0, zoom: 1 });
     const pic = plain ? sheet : this.look(i.look, sheet, time, pulseOf, 'over' + i.id), out = this.take(W, H);
     this.pass(this.program('over', () => OVER), out, { base: base.tex, pic: pic.tex, mask: slot.tex, size: [W, H], centre: [(0.5 + i.x) * W, (0.5 - i.y) * H], half_: [Math.max(0.5, w * i.scale / 2), Math.max(0.5, h * i.scale / 2)], turn: i.turn * Math.PI / 180, alpha, mode: Math.max(0, BLENDS.findIndex(([b]) => b === i.blend)), masked: slot.alpha ? 1 : 0 });
     this.give(pic); this.give(base);
@@ -237,7 +237,7 @@ export class Compositor {
       }
       return t;
     };
-    const fit = (c, shift) => { const s = this.take(N, N); this.pass(this.program('fit', () => FIT), s, { a: tex(c), sa: [1, 1], size: [1, 1], fitMode: 0 }); if (!shift) return s; const m = this.take(N, N); this.copy(s.tex, m, null, shift, 0.7); this.give(s); return m; };
+    const fit = (c, shift) => { const s = this.take(N, N); this.pass(this.program('fit', () => FIT), s, { a: tex(c), sa: [1, 1], size: [1, 1], fitMode: 0, zoom: 1 }); if (!shift) return s; const m = this.take(N, N); this.copy(s.tex, m, null, shift, 0.7); this.give(s); return m; };
     jobs.forEach((j, i) => {
       let s;
       if (j.transition) { const a = fit(j.a), b = fit(j.b); s = this.transition(j.transition, a, b, j.x, time); this.give(a); this.give(b); }

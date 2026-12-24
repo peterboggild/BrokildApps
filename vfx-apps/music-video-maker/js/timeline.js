@@ -132,6 +132,12 @@ export function sourceTime(p, i, t) {
   return p.clips[i].in + Math.max(0, t - (clipStart(p, i) - fadeInto(p, i)));
 }
 
+/* How far a photo that moves slowly has been enlarged at time t. */
+export function zoomAt(p, i, t) {
+  const { move } = p.clips[i], a = clipStart(p, i) - fadeInto(p, i), x = Math.max(0, Math.min(1, (t - a) / (p.cuts[i] - a)));
+  return move === 'in' ? 1 + 0.18 * x : move === 'out' ? 1.18 - 0.18 * x : 1;
+}
+
 /* What to draw at time t: one layer, or two and how far the transition has come (x, 0..1). */
 export function layersAt(p, t) {
   const n = p.clips.length;
@@ -152,6 +158,13 @@ export function layersAt(p, t) {
 
 // ---------- layers over the clips ----------
 export const LANES = 4;
+/* A photo has no beginning: it starts in the middle of a million seconds, so either edge can be dragged as far as one likes. */
+export const PHOTO = { in: 5e5, len: 1e6 };
+const asClip = (o) => ({ id: o.id, asset: o.asset, ...(o.kind === 'photo' ? PHOTO : { in: o.in, len: o.len }), look: o.look, ...(o.sound ? { sound: true } : {}), ...(o.level === undefined ? {} : { level: o.level }) });
+/* How loud a clip is heard. Its own sound is off until it is turned on; the level is remembered while it is off. */
+export const LOUDEST = 2;
+export const volOf = (c) => (c.sound ? c.level ?? 1 : 0);
+export const songVol = (p) => (p.songOff ? 0 : p.songLevel ?? 1);
 export const newOver = (o) => ({ asset: null, in: 0, len: 1e6, look: null, x: 0, y: 0, scale: 1, turn: 0, opacity: 1, blend: 'normal', fadeIn: 0, fadeOut: 0, clear: false, ...o });
 /* What is seen over the clips at time t, lowest first: how solid it is, and its source second. */
 export function overAt(p, t) {
@@ -202,9 +215,9 @@ export function splitOver(p, o, t, id, step) {
   return true;
 }
 /* Take main clip i up over the others. What it leaves is filled as when a clip is deleted. */
-export function lift(p, i) {
+export function lift(p, i, photo) {
   if (p.clips.length < 2) return null;
-  const { gap, ...c } = p.clips[i], start = clipStart(p, i), end = p.cuts[i], o = newOver({ ...c, kind: 'video', in: sourceTime(p, i, start) });
+  const { gap, ...c } = p.clips[i], start = clipStart(p, i), end = p.cuts[i], { move, ...rest } = c, o = newOver({ ...rest, ...(photo ? { kind: 'photo', in: 0 } : { kind: 'video', in: sourceTime(p, i, start) }) });
   const was = keepAll(p);
   removeClip(p, i);
   if (addOver(p, o, start, end - start)) return o;
@@ -218,7 +231,7 @@ export function lower(p, o, t) {
   if (hole >= 0) {
     const to = clipStart(p, hole), from = to - gapOf(p, hole), at = Math.max(from, Math.min(o.start, to - n));
     setGap(p, hole, to - at - n);
-    p.clips.splice(hole, 0, { id: o.id, asset: o.asset, in: o.in, len: o.len, look: o.look });
+    p.clips.splice(hole, 0, asClip(o));
     setGap(p, hole, at - from); p.cuts.splice(hole, 0, at + n);
     p.trans.splice(hole, 0, { type: 'cut', beats: 1 });
     if (hole > 0) p.trans[hole - 1] = { ...p.trans[hole - 1], type: 'cut' };
@@ -228,7 +241,7 @@ export function lower(p, o, t) {
   const edges = [0, ...p.cuts];
   const j = edges.reduce((b, e, k) => (Math.abs(e - t) < Math.abs(edges[b] - t) ? k : b), 0);
   const locked = j > 0 && p.trans[j - 1] && p.trans[j - 1].lock;
-  p.clips.splice(j, 0, { id: o.id, asset: o.asset, in: o.in, len: o.len, look: o.look });
+  p.clips.splice(j, 0, asClip(o));
   p.cuts.splice(j, 0, edges[j] + n);
   p.trans.splice(Math.min(j, p.trans.length), 0, { type: 'cut', beats: 1 });
   // the way into it is a hard cut, or it would need footage from before its beginning
@@ -404,11 +417,11 @@ export const maxIn = (p, i) => Math.max(0, p.clips[i].len - (p.cuts[i] - clipSta
 /* Slide the footage under a clip that stays where it is and as long as it is. */
 export function slip(p, i, to) { p.clips[i].in = Math.max(0, Math.min(to, maxIn(p, i))); }
 
-/* Put a clip at the end, at its own length, ending on the last beat it reaches. */
-export function append(p, clip) {
+/* Put a clip at the end, at its own length or `n` seconds, ending on the last beat it reaches. */
+export function append(p, clip, n = Infinity) {
   if (p.clips.length) p.trans.push(newTransition());
   p.clips.push(clip);
-  const i = p.clips.length - 1, start = clipStart(p, i), have = start - fadeInto(p, i) + room(p, i);
+  const i = p.clips.length - 1, start = clipStart(p, i), have = Math.min(start + n, start - fadeInto(p, i) + room(p, i));
   const b = snapTime(p.song, have, 'beat', 1, -1);
   p.cuts[i] = b >= start + MIN_CLIP ? b : have;
 }

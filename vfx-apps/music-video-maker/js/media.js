@@ -22,14 +22,27 @@ export async function openClip(file) {
       id: newId(), name: file.name || 'clip', size: file.size, input, track,
       first, duration: end - first, w, h, codec, hdr
     };
+    asset.sound = await soundOf(input);
     asset.thumb = await thumbnail(asset);
     return asset;
   } catch (err) { input.dispose(); throw err; }
 }
 
+/* The clip's own sound, or null. Newer iPhones write a second track for spatial sound that browsers cannot read. */
+async function soundOf(input) {
+  try {
+    const main = await input.getPrimaryAudioTrack(), all = main ? [main, ...(await input.getAudioTracks()).filter((t) => t !== main)] : [];
+    for (const track of all) if (await track.canDecode()) {
+      const sink = new AudioBufferSink(track);
+      return { sampleRate: await track.getSampleRate(), first: await input.getFirstTimestamp([await input.getPrimaryVideoTrack()]), chunks: (from = 0, to = Infinity) => sink.buffers(from, to) };
+    }
+  } catch (err) { console.info('sound', err); }
+  return null;
+}
+
 /* A reader that hands out pictures of the clip, upright and no larger than needed to fill w x h. */
 export function pictures(asset, w, h, poolSize) {
-  if (asset.lost) return standIn(asset);
+  if (asset.lost || asset.photo) return standIn(asset);
   const s = Math.min(1, Math.max(w / asset.w, h / asset.h));
   return new CanvasSink(asset.track, {
     width: Math.max(2, Math.round(asset.w * s)), height: Math.max(2, Math.round(asset.h * s)), fit: 'fill', poolSize
@@ -45,6 +58,7 @@ export async function lostClip(f) {
   return { id: f.id, name: f.name, lost: true, w: n(f.w, 16), h: n(f.h, 9), duration: n(f.duration, 1), first: 0, codec: 'missing', size: f.bytes || 0, thumb };
 }
 function standIn(a) {
+  if (a.photo) a.still = a.photo;
   if (!a.still) { const c = a.still = document.createElement('canvas'), s = 160 / Math.max(a.w, a.h), g = c.getContext('2d'); c.width = Math.max(2, Math.round(a.w * s)); c.height = Math.max(2, Math.round(a.h * s)); const m = Math.max(c.width, c.height); g.filter = 'blur(3px)'; g.drawImage(a.thumb, (c.width - m) / 2, (c.height - m) / 2, m, m); }
   const one = { canvas: a.still, timestamp: 0, duration: 1e9 };
   return { getCanvas: async () => one, async* canvases() { yield one; }, async* canvasesAtTimestamps(times) { for await (const t of times) yield { ...one, t }; } };
