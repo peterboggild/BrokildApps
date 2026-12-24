@@ -19,6 +19,21 @@ void main(){
   for(int i=0;i<12;i++){ float r=sqrt((float(i)+.5)/12.)*.07,g=float(i)*2.39996; sum+=textureLod(a,q+vec2(cos(g),sin(g))*r,lod).rgb; }
   o.rgb=sum/12.*.55;
 }`;
+/* A picture as the decoder gave it: turned upright, made smaller without flicker, and HDR (HLG) brought down to an ordinary screen. */
+const FILM = HEAD + `uniform sampler2D src; uniform vec2 size,from; uniform int turn,mirror,hdr; uniform float gain;
+vec2 at(vec2 p){ if(mirror==1) p.x=1.-p.x; return turn==90?vec2(p.y,1.-p.x):turn==180?1.-p:turn==270?vec2(1.-p.y,p.x):p; }
+void main(){
+  float n=clamp(ceil(max(from.x/size.x,from.y/size.y)*.5),1.,6.); vec3 s=vec3(0.);
+  for(float y=0.;y<n;y+=1.) for(float x=0.;x<n;x+=1.) s+=textureLod(src,at(uv+((vec2(x,y)+.5)/n-.5)/size),0.).rgb;
+  s/=n*n;
+  if(hdr==1){
+    vec3 l=mix(s*s/3.,(exp((s-.55991073)/.17883277)+.28466892)/12.,step(.5,s)); float Y=dot(l,vec3(.2627,.678,.0593));
+    l*=pow(max(Y,1e-4),.2)*gain*3.;
+    l=mat3(1.6605,-.1246,-.0182,-.5876,1.1329,-.1006,-.0728,-.0083,1.1187)*l; l=max(l,0.); l=mix(l,1.-exp(-(l-.7)/.3)*.3,step(.7,l));
+    s=mix(l*12.92,1.055*pow(max(l,1e-5),vec3(1./2.4))-.055,step(.0031308,l));
+  }
+  o=vec4(clamp(s,0.,1.),1.);
+}`;
 const COPY = HEAD + `uniform sampler2D src; uniform vec2 shift; uniform float scale; void main(){ o=vec4(texture(src,(uv-.5)*scale+.5+shift).rgb,1.); }`;
 const BLEND = HEAD + `uniform sampler2D src,clean; uniform float strength; void main(){ o=vec4(mix(texture(clean,uv).rgb,texture(src,uv).rgb,strength),1.); }`;
 
@@ -56,6 +71,7 @@ export class Compositor {
     gl.bindVertexArray(gl.createVertexArray());
     this.progs = {};
     this.slots = Array.from({ length: 2 + LANES }, () => ({ tex: this.texture(), w: 1, h: 1, key: null }));
+    this.raw = this.texture(); this.fb = gl.createFramebuffer();
     this.pool = []; this.history = new Map(); this.thumbs = new Map(); this.frame = 0;
   }
 
@@ -118,7 +134,48 @@ export class Compositor {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
     if (o.alpha) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     if (slot > 1) this.filter(s.tex, !!o.alpha);
-    s.alpha = !!o.alpha; s.w = src.width; s.h = src.height; s.key = key;
+    s.alpha = !!o.alpha; s.w = src.width; s.h = src.height; s.key = key; s.made = '';
+  }
+
+  /* A decoded picture, straight from the decoder to the graphics chip and there made w x h. What a browser makes of its colours, above
+     all HDR, is compared once with the slow way through a canvas; if no way of reading it looks right, the slow way is used for that clip. */
+  film(slot, sample, asset, [w, h], key, o = {}) {
+    const s = this.slots[slot], gl = this.gl;
+    s.item = o.item; s.k = 1;
+    if (this.lost || s.key === key) return;
+    const how = asset.gpu || (asset.gpu = { way: null, sure: false, seen: 0 });
+    let done = false;
+    if (how.way !== 'canvas') try {
+      while (gl.getError()) { /* not ours */ }
+      gl.bindTexture(gl.TEXTURE_2D, this.raw); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sample.toCanvasImageSource());
+      done = !how.way || how.sure || !gl.getError();
+      if (!how.sure && (how.seen += 1) % 12 === 1) done = !gl.getError() && this.judge(s, sample, how, w, h);
+      if (done) this.develop(s, sample, how.way, w, h);
+    } catch (err) { console.info('film', err); done = false; }
+    if (!done) { if (!this.lost && !gl.isContextLost()) { how.way = 'canvas'; how.sure = true; } gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.plain(sample, w, h)); s.made = ''; }
+    this.filter(s.tex, false);
+    s.alpha = false; s.w = w; s.h = h; s.key = key;
+  }
+  /* this.raw, upright and w x h, into the texture of slot s */
+  develop(s, sample, [hdr, gain], w, h) {
+    const gl = this.gl, made = `${w} ${h}`;
+    if (s.made !== made) { gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); s.made = made; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, s.tex, 0);
+    this.pass(this.program('film', () => FILM), { fb: this.fb, w, h }, { src: this.raw, size: [w, h], from: sample.rotation % 180 ? [sample.codedHeight, sample.codedWidth] : [sample.codedWidth, sample.codedHeight], turn: sample.rotation, mirror: sample.flip ? 1 : 0, hdr, gain });
+  }
+  plain(sample, w, h) {
+    const c = this.paper = this.paper || document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    sample.drawWithFit(c.getContext('2d', { alpha: false }), { fit: 'fill' }); return c;
+  }
+  judge(s, sample, how, w, h) {
+    const gl = this.gl, N = 16, look = () => { const t = this.take(N, N), px = new Uint8Array(N * N * 4); this.filter(s.tex, false); this.pass(this.program('film', () => FILM), t, { src: s.tex, size: [N, N], from: [w, h], turn: 0, mirror: 0, hdr: 0, gain: 1 }); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, px); this.give(t); return px.filter((_, i) => i % 4 < 3); };
+    gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.plain(sample, w, h)); s.made = '';
+    const right = look(), mean = right.reduce((a, v) => a + v, 0) / right.length, spread = right.reduce((a, v) => a + Math.abs(v - mean), 0) / right.length;
+    let best = null, off = 1e9;
+    for (const way of [[0, 1], [1, 0.7], [1, 1], [1, 1.5], [1, 2.2]]) { this.develop(s, sample, way, w, h); const px = look(), d = px.reduce((a, v, i) => a + Math.abs(v - right[i]), 0) / px.length; if (d < off - 1) { off = d; best = way; } if (off < 6) break; }
+    how.off = off; if (off > 18) return false;
+    how.way = best; how.sure = spread > 10 || how.seen > 100; // a black or even picture tells too little
+    return true;
   }
 
   pass(prog, target, uniforms, view) {

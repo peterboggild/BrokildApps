@@ -2,11 +2,13 @@
    When the device cannot keep up, pictures are skipped; the music never waits. */
 import { layersAt, duration, beatTime, beatAt, nextCount, clipStart, fadeInto, volOf, songVol, sourceTime, overSource, period } from './timeline.js';
 import { speedAt } from './speed.js';
-import { pictures, running, Ring, keyBefore, fileTime, trim } from './media.js';
+import { films, shut, fitSize, running, keyBefore, fileTime, trim } from './media.js';
 import { stillPicture } from './layers.js';
 import { sounds, openAt, Voice } from './sound.js';
 
 const AHEAD = 0.8;   // seconds before a clip is needed that its decoder is started
+/* How close pictures may follow each other: 60 a second, or 30 when the device cannot keep up. */
+export const pace = { gap: 0.0155 };
 const QUEUE = 3;     // pictures kept ready per clip
 const MOST = 3;      // clips decoded at once: each takes a phone tens of megabytes
 
@@ -16,8 +18,8 @@ const MOST = 3;      // clips decoded at once: each takes a phone tens of megaby
    a little late, and jumps ahead only to a place where decoding can begin at once.
    A decoder that fails or falls silent is left, and pictures are fetched one by one instead, as when scrubbing. */
 class Stream {
-  constructor(asset, size, place, u, bent) {
-    Object.assign(this, { asset, size, place, bent, queue: [], now: null, stopped: false, wake: null, u, fails: 0, lead: 0.25, ring: new Ring(QUEUE + 3) });
+  constructor(asset, place, u, bent) {
+    Object.assign(this, { asset, place, bent, queue: [], now: null, stopped: false, wake: null, u, fails: 0, lead: 0.25 });
     this.want = place(u); this.run(u);
   }
   async run(u, from = this.place(u)) {
@@ -27,37 +29,36 @@ class Stream {
     const skip = (t) => {
       if (!alive()) return true;
       this.reached = t; this.heard = performance.now();
-      // more than about 30 a second is not seen, and one that is late is worth drawing only if there has been none for a while
-      if (!this.bent && t < last + 0.028) return true;
+      // more than about 60 a second is not seen, and one that is late is worth showing only if there has been none for a while
+      if (!this.bent && t < last + pace.gap) return true;
       if (this.bent && t === last) return true;
       if (t < this.want - 0.15 && performance.now() - drawn < 90) return true;
       last = t; drawn = performance.now(); return false;
     };
-    this.letGo(); const hold = this.hold = {}, it = running(this.asset, this.size, this.ring, this.bent ? this.bent(u) : from, skip, hold);
+    this.letGo(); const hold = this.hold = {}, it = running(this.asset, this.bent ? this.bent(u) : from, skip, hold);
     try {
       while (alive()) {
         if (this.queue.length >= QUEUE) { await new Promise((r) => { this.wake = r; }); continue; }
         const { value, done } = await it.next();
-        if (!alive()) break;
+        if (!alive()) { shut(value); break; }
         if (done) { this.ended = true; break; }
         if (!this.first) { this.first = true; this.lead = Math.min(1.5, Math.max(this.lead, (performance.now() - began) / 1000 * 1.2)); }
         this.queue.push(value);
       }
     } catch (err) {
-      if (alive()) { console.info('playing', err); this.fails += 1; this.fault = err; if (this.fails > 2) this.single(); else setTimeout(() => { if (alive()) { this.queue = []; this.run(this.u + 0.1); } }, 150 * this.fails); }
+      if (alive()) { console.info('playing', err); this.fails += 1; this.fault = err; if (this.fails > 2) this.single(); else setTimeout(() => { if (alive()) { this.clear(); this.run(this.u + 0.1); } }, 150 * this.fails); }
     }
     it.return().catch(() => {});
   }
   /* One picture at a time, always the one wanted now. */
   async single() {
     const id = this.round += 1, alive = () => !this.stopped && id === this.round;
-    this.letGo(); this.singly = true; this.queue = []; if (this.wake) { this.wake(); this.wake = null; }
-    let sink, size = '';
+    this.letGo(); this.singly = true; this.clear(); if (this.wake) { this.wake(); this.wake = null; }
+    const sink = this.sink = films(this.asset);
     while (alive()) {
       try {
-        const [w, h] = this.size(); if (size !== w + ' ' + h) { size = w + ' ' + h; sink = this.sink = pictures(this.asset, w, h, 3); }
-        const t = this.want, got = await sink.getCanvas(t);
-        if (alive() && got && (!this.now || got.timestamp !== this.now.timestamp)) { this.now = got; this.shown = (this.shown || 0) + 1; }
+        const t = this.want, got = await sink.get(t);
+        if (alive() && got && (!this.now || got.timestamp !== this.now.timestamp)) { shut(this.now); this.now = got; this.shown = (this.shown || 0) + 1; } else shut(got);
         this.misses = 0; await new Promise((r) => setTimeout(r, 15));
       } catch (err) { this.fault = err; this.misses = (this.misses || 0) + 1; if (this.misses > 5) { if (alive()) this.error = err; return; } await new Promise((r) => setTimeout(r, 300)); }
     }
@@ -68,7 +69,7 @@ class Stream {
     const now = performance.now(); if (now - (this.asked || 0) > 500) this.heard = now; // just begun, or the page was hidden
     if (this.asked && now - this.asked < 500) this.seconds = (this.seconds || 0) + (now - this.asked) / 1000;
     this.asked = now;
-    while (this.queue.length && this.queue[0].timestamp <= t + 0.002) { this.now = this.queue.shift(); this.shown = (this.shown || 0) + 1; }
+    while (this.queue.length && this.queue[0].timestamp <= t + 0.002) { shut(this.now); this.now = this.queue.shift(); this.shown = (this.shown || 0) + 1; }
     if (this.wake) { const w = this.wake; this.wake = null; w(); }
     if (this.singly) return this.now;
     if (!this.ended && !this.queue.length && t > (this.now ? this.now.timestamp : -1) + 0.5 && now - this.heard > 2500) { this.fault = this.fault || new Error('no pictures while playing'); this.single(); return this.now; }
@@ -81,12 +82,13 @@ class Stream {
       const u = this.u + this.lead, key = await keyBefore(this.asset, this.place(u));
       // not to a place already passed: decoding straight on is quicker then
       if (this.singly) return;
-      if (key !== null && key > this.reached + 0.2 && !this.stopped) { this.queue = []; this.first = false; this.lead = Math.max(0.15, this.lead * 0.8); if (this.wake) { this.wake(); this.wake = null; } this.run(u, key); }
+      if (key !== null && key > this.reached + 0.2 && !this.stopped) { this.clear(); this.first = false; this.lead = Math.max(0.15, this.lead * 0.8); if (this.wake) { this.wake(); this.wake = null; } this.run(u, key); }
       else this.began = performance.now(); // look again in a while
     } catch (err) { console.info('playing', err); } finally { this.jumping = false; }
   }
   letGo() { const h = this.hold; if (h) { h.quit = true; if (h.it) h.it.return().catch(() => {}); } if (this.sink) this.sink.drop(); }
-  stop() { this.stopped = true; this.letGo(); if (this.wake) this.wake(); this.queue = []; this.ring.free(); }
+  stop() { this.stopped = true; this.letGo(); if (this.wake) this.wake(); this.clear(); shut(this.now); this.now = null; }
+  clear() { this.queue.forEach(shut); this.queue = []; }
 }
 
 /* The moments of the footage that are seen from t0 to t1, 30 a second, leaving out what would be the same picture. */
@@ -110,6 +112,13 @@ export class Player {
   }
 
   forget(assetId) { this.stills.delete(assetId); this.comp.slots.forEach((s) => { s.key = null; }); }
+
+  /* A picture into its place on the graphics chip, no larger than the preview needs. */
+  send(slot, a, got, key, o) {
+    if (!got.sample) { this.comp.upload(slot, got.canvas, `${key} ${got.timestamp}`, o); return; }
+    const size = fitSize(a, this.comp.canvas.width, this.comp.canvas.height);
+    this.comp.film(slot, got.sample, a, size, `${key} ${got.timestamp} ${size[0]}`, o);
+  }
 
   paint(f, t) { this.comp.draw(this.get().project, t, f, this.bypass); }
 
@@ -137,22 +146,22 @@ export class Player {
         for (let s = 0; s < layers.length; s += 1) {
           const a = assets[p.clips[layers[s].clip].asset];
           let sink = this.stills.get(a.id);
-          if (!sink) { sink = pictures(a, this.comp.canvas.width, this.comp.canvas.height, 1); this.stills.set(a.id, sink); }
-          const got = await sink.getCanvas(fileTime(a, layers[s].src));
-          if (this.playing || this.busy) return;
-          if (this.wish) break; // edited meanwhile: what was asked for may not be there any more
-          if (got) this.comp.upload(s, got.canvas, `still ${a.id} ${got.timestamp} ${got.canvas.width}`);
+          if (!sink) { sink = films(a); this.stills.set(a.id, sink); }
+          const got = await sink.get(fileTime(a, layers[s].src));
+          if (this.playing || this.busy) { shut(got); return; }
+          if (this.wish) { shut(got); break; } // edited meanwhile: what was asked for may not be there any more
+          if (got) { this.send(s, a, got, `still ${a.id}`); shut(got); }
         }
         if (this.wish) continue;
         for (const { item, src } of f.over) {
           if (this.lay(item)) continue;
           const a = assets[item.asset];
           let sink = this.stills.get(a.id);
-          if (!sink) { sink = pictures(a, this.comp.canvas.width, this.comp.canvas.height, 1); this.stills.set(a.id, sink); }
-          const got = await sink.getCanvas(fileTime(a, src));
-          if (this.playing || this.busy) return;
-          if (this.wish) break;
-          if (got) this.comp.upload(2 + item.lane, got.canvas, `still ${a.id} ${got.timestamp} ${got.canvas.width}`, { item: item.id });
+          if (!sink) { sink = films(a); this.stills.set(a.id, sink); }
+          const got = await sink.get(fileTime(a, src));
+          if (this.playing || this.busy) { shut(got); return; }
+          if (this.wish) { shut(got); break; }
+          if (got) { this.send(2 + item.lane, a, got, `still ${a.id}`, { item: item.id }); shut(got); }
         }
         if (this.wish) continue;
         this.paint(f, t);
@@ -186,7 +195,7 @@ export class Player {
     if (this.ctx.state !== 'running') { this.silent(); return; }
     this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination);
     this.t0 = this.ctx.currentTime + 0.12 - this.time;
-    this.since = performance.now(); this.ticks = 0; this.late = 0; this.playedFrom = this.time;
+    this.since = performance.now(); this.ticks = 0; this.late = 0; this.playedFrom = this.time; this.pace = null;
     this.vols = new Map();
     const { assets } = this.get(), end = duration(p);
     if (song) this.feed({ item: 'song', src: song, from: 0, to: end, at: p.song.start }, alive);
@@ -202,12 +211,13 @@ export class Player {
       if (alive()) requestAnimationFrame(tick);
     };
     const step = () => {
-      this.time = Math.max(this.playedFrom, this.ctx.currentTime - this.t0 - (this.ctx.outputLatency || 0));
+      this.time = Math.max(this.playedFrom, this.even(this.ctx.currentTime - this.t0 - (this.ctx.outputLatency || 0)));
       const { project: q } = this.get();
       if (this.loop && this.loop.from >= duration(q) - 0.1) this.loop = null;
       if (this.loop && this.time >= Math.min(this.loop.to, duration(q)) - 0.005) { this.pause(); this.time = this.loop.from; this.play(); return; }
       if (this.stopAt && this.time >= this.stopAt) { this.stopAt = 0; this.pause(); return; }
       if (this.time >= duration(q)) { this.time = duration(q); this.pause(); return; }
+      const began = performance.now();
       this.clicks(q);
       this.tend(this.time);
       const f = layersAt(q, this.time), { layers } = f;
@@ -216,23 +226,30 @@ export class Player {
         const c = q.clips[l.clip], st = this.streams.get(c.id), want = fileTime(this.get().assets[c.asset], l.src);
         const got = st && st.at(want, this.time), k = c.speed ? Math.max(1, speedAt(c, (this.time - clipStart(q, l.clip)) / period(q.song))) : 1;
         if (got) {
-          this.comp.upload(s, got.canvas, `play ${c.id} ${got.timestamp} ${got.canvas.width}`);
+          this.send(s, st.asset, got, `play ${c.id}`);
           if (want - got.timestamp > Math.max(0.12, got.duration * 2) * k && !st.ended) ready = false;
         } else ready = false;
       });
       for (const { item, src } of f.over) {
         if (this.lay(item)) continue;
         const id = 'over ' + item.id, st = this.streams.get(id), want = fileTime(this.get().assets[item.asset], src), got = st && st.at(want, this.time), k = item.speed ? Math.max(1, speedAt(item, (this.time - item.start) / period(q.song))) : 1;
-        if (got) this.comp.upload(2 + item.lane, got.canvas, `play ${id} ${got.timestamp} ${got.canvas.width}`, { item: item.id });
+        if (got) this.send(2 + item.lane, st.asset, got, `play ${id}`, { item: item.id });
         if (!got || (want - got.timestamp > Math.max(0.12, got.duration * 2) * k && !st.ended)) ready = false;
       }
       for (const [id, st] of this.streams) if (st.fault && !this.faults.has(id)) { this.faults.set(id, `${st.asset.codec} ${st.asset.w}x${st.asset.h}: ${st.fault.message}`); console.info('playing', id, st.fault); if (this.onfault) this.onfault(st.asset, st.fault); }
       this.ticks += 1; if (!ready) this.late += 1;
-      this.paint(f, this.time);
-      if (this.ticks === 90) { this.fps = Math.round(90000 / (performance.now() - this.since)); this.lateShare = this.late / 90; this.since = performance.now(); if (this.late > 30 && this.onlag) this.onlag(); this.ticks = 0; this.late = 0; }
+      this.paint(f, this.time); this.spent = (this.spent || 0) + performance.now() - began;
+      if (this.ticks === 90) { this.fps = Math.round(90000 / (performance.now() - this.since)); this.lateShare = this.late / 90; this.work = this.spent / 90; this.spent = 0; this.since = performance.now(); if ((this.late > 30 || this.fps < 40) && this.onlag) this.onlag(this.late > 30); this.ticks = 0; this.late = 0; }
       if (this.onframe) this.onframe();
     };
     requestAnimationFrame(tick);
+  }
+
+  /* The clock of the sound may move in uneven steps, on a phone above all. In between, time runs on evenly and is drawn gently towards it. */
+  even(heard) {
+    const now = performance.now() / 1000, was = this.pace;
+    if (was && now > was.now && now - was.now < 0.25) { const t = was.t + now - was.now, off = heard - t; if (off < -0.12 && off > -2) { this.pace = { now, t: was.t }; return was.t; } if (Math.abs(off) < 0.12) { this.pace = { now, t: t + off * 0.06 }; return this.pace.t; } }
+    this.pace = { now, t: heard }; return heard;
   }
 
   /* The sound does not run: begin with a fresh one next time Play is pressed. */
@@ -240,7 +257,7 @@ export class Player {
 
   /* Decoders for the clips on screen or about to be, and no others. */
   tend(t) {
-    const { project: p, assets } = this.get(), keep = new Set(), size = () => [this.comp.canvas.width, this.comp.canvas.height];
+    const { project: p, assets } = this.get(), keep = new Set();
     p.clips.forEach((c, i) => {
       const from = clipStart(p, i) - fadeInto(p, i), to = p.cuts[i];
       if (t < from - AHEAD || t >= to) return;
@@ -248,14 +265,14 @@ export class Player {
       if (!this.streams.has(c.id)) {
         if (t < from && this.streams.size >= MOST) return; // not needed yet: there will be room
         const a = assets[c.asset], at = (u) => fileTime(a, sourceTime(p, i, u));
-        this.streams.set(c.id, new Stream(a, size, at, t, c.speed && ((u) => moments(Math.max(u, from), to, at))));
+        this.streams.set(c.id, new Stream(a, at, t, c.speed && ((u) => moments(Math.max(u, from), to, at))));
       }
     });
     for (const o of p.over) {
       if (o.kind !== 'video' || t < o.start - AHEAD || t >= Math.min(o.end, duration(p))) continue;
       const id = 'over ' + o.id, a = assets[o.asset], at = (u) => fileTime(a, overSource(p, o, u));
       keep.add(id);
-      if (!this.streams.has(id) && (t >= o.start || this.streams.size < MOST)) this.streams.set(id, new Stream(a, size, at, t, o.speed && ((u) => moments(Math.max(u, o.start), o.end, at))));
+      if (!this.streams.has(id) && (t >= o.start || this.streams.size < MOST)) this.streams.set(id, new Stream(a, at, t, o.speed && ((u) => moments(Math.max(u, o.start), o.end, at))));
     }
     for (const [id, s] of this.streams) if (!keep.has(id)) { this.retire(s); this.streams.delete(id); }
   }
