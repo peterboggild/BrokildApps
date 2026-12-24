@@ -138,6 +138,29 @@ test('time signatures, changing along the way', () => {
   T.setMeter(g, 2, 4, 4); assert.equal(g.meters.length, 1);
 });
 test('zooming in gives a finer grid', () => { const g = make(['a']).song; assert.deepEqual([4, 30, 60, 120, 400].map((z) => T.gridStep(g, z)), [0, 1, 0.5, 0.25, 0.125]); near(T.gridStep(g, 100, true), 1 / 3, 1e-9); });
+test('a border after a split: whichever clip owns it, nothing is lost and dragging back restores it', () => {
+  const p = make(['a', 'b']); p.trans[0].type = 'cut'; p.cuts = [6, 10]; p.clips[0].in = 1; assert.equal(T.split(p, 3, 77, 0.5), 1); const seen = (t) => { const l = T.layersAt(p, t).layers[0]; return p.clips[l.clip].asset + l.src.toFixed(6); };
+  const was = [0.5, 1.9, 2.9, 3.1, 4, 5.5].map(seen), start = structuredClone(p), base = T.edgeState(p);
+  assert.ok(T.moveCut(p, 0, 4.5, { base })); close(p.cuts, [4.5, 6, 10]); assert.deepEqual([0.5, 1.9, 2.9, 3.1, 4, 5.5].map(seen), was); // roll across a split changes nothing seen
+  assert.ok(T.moveCut(p, 0, 1, { base })); assert.deepEqual([0.5, 1.9, 2.9, 3.1, 4, 5.5].map(seen), was); assert.ok(T.moveCut(p, 0, 3, { base })); assert.deepEqual(p, start);
+  // ripple, the end of the first: the second keeps every picture and moves along
+  const o = { base, ripple: 'free' }; assert.ok(T.moveCut(p, 0, 2, o)); close(p.cuts, [2, 5, 9]); assert.equal(p.clips[1].in, start.clips[1].in); assert.ok(T.moveCut(p, 0, 3, o)); assert.deepEqual(p, start);
+  // ripple, the beginning of the second: the first is untouched, the second loses its first second
+  const q = { base, ripple: 'free', start: true }; assert.ok(T.moveCut(p, 0, 4, q)); close(p.cuts, [3, 5, 9]); near(p.clips[1].in, start.clips[1].in + 1, 1e-9); assert.ok(T.moveCut(p, 0, 2, q)); close(p.cuts, [3, 7, 11]); assert.ok(T.moveCut(p, 0, 3, q)); assert.deepEqual(p, start);
+});
+test('layers: laid, moved, trimmed, split, never on top of each other in a lane', () => {
+  const p = make(['a', 'b', 'a']); p.cuts = [3, 6, 9]; const V = (id) => T.newOver({ id, kind: 'video', asset: 'x', in: 1, len: 8 });
+  const a = V(50), b = V(51); assert.ok(T.addOver(p, a, 2, 4)); assert.ok(T.addOver(p, b, 3, 4)); assert.deepEqual([a.lane, b.lane, b.end], [0, 1, 7]);
+  assert.ok(!T.moveOver(p, b, 3, 0)); assert.ok(T.moveOver(p, b, 6.1, 0)); assert.deepEqual([b.start, b.end, b.lane], [6, 10, 0]);
+  assert.ok(!T.trimOver(p, a, 1, 9)); near(a.end, 6, 1e-9); assert.ok(T.trimOver(p, a, -1, 0)); near(a.start, 1, 1e-9); near(a.in, 0, 1e-9);
+  assert.ok(T.splitOver(p, a, 3, 52)); const c = p.over.find((o) => o.id === 52); assert.deepEqual([a.end, c.start, c.end, c.in], [3, 3, 6, 2]);
+  a.fadeIn = 2; near(T.overAt(p, 1.5)[0].alpha, 0.5, 1e-9); assert.equal(T.overAt(p, 5)[0].src, 4); assert.equal(T.overAt(p, 0.5).length, 0);
+});
+test('a clip lifted up and put back shows the same footage', () => {
+  const p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; const was = T.sourceTime(p, 1, 3), o = T.lift(p, 1); assert.deepEqual([o.start, o.end, o.in], [3, 5, was]); close(p.cuts, [3, 8]);
+  assert.equal(T.lower(p, o, 3.2), 1); close(p.cuts, [3, 5, 10]); assert.equal(p.over.length, 0); near(T.sourceTime(p, 1, 3), was, 1e-9);
+  const one = make(['a']); assert.equal(T.lift(one, 0), null);
+});
 test('looks from a file are checked', () => {
   const l = E.cleanLook({ filter: { id: 'vhs', p: { age: 9, hiss: 0.2 }, kick: 'nonsense' }, fx: [{ id: 'glitch' }, { id: 'vhs' }, { id: 'constructor' }, null, 7], colour: 'x' });
   assert.equal(l.filter.p.age, 0.5); assert.equal(l.filter.p.hiss, 0.2); assert.equal(l.filter.kick, 'bar'); assert.deepEqual(l.fx.map((e) => e.id), ['glitch']); assert.equal(l.colour, null);

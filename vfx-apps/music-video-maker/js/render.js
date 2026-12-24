@@ -5,6 +5,7 @@ import {
 } from '../vendor/mediabunny.min.js';
 import { layersAt } from './timeline.js';
 import { pictures, fileTime, trim } from './media.js';
+import { stillPicture } from './layers.js';
 
 const PREFIX = 'render-';
 
@@ -42,10 +43,14 @@ export async function render(o) {
   const frames = Math.max(1, Math.round((to - from) * fps));
   const timeOf = (f) => from + (f + 0.5) / fps; // the middle of the frame, so a cut on the beat falls cleanly
   // Which source moment each clip must deliver, in order: lets the decoder run straight through.
-  const need = p.clips.map(() => []);
-  for (let f = 0; f < frames; f += 1) for (const l of layersAt(p, timeOf(f)).layers) need[l.clip].push(fileTime(assets[p.clips[l.clip].asset], l.src));
+  const need = [...p.clips, ...p.over].map(() => []), first = p.clips.length, overNo = (item) => first + p.over.indexOf(item);
+  for (let f = 0; f < frames; f += 1) {
+    const now = layersAt(p, timeOf(f));
+    for (const l of now.layers) need[l.clip].push(fileTime(assets[p.clips[l.clip].asset], l.src));
+    for (const o of now.over) if (o.item.kind === 'video') need[overNo(o.item)].push(fileTime(assets[o.item.asset], o.src));
+  }
   const readers = need.map((times, i) => (times.length
-    ? { left: times.length, it: pictures(assets[p.clips[i].asset], w, h, 2).canvasesAtTimestamps(times) } : null));
+    ? { left: times.length, it: pictures(assets[(p.clips[i] || p.over[i - first]).asset], w, h, 2).canvasesAtTimestamps(times) } : null));
 
   const out = await openTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: false }), target: out.target });
@@ -81,11 +86,17 @@ export async function render(o) {
       stop();
       const t = timeOf(f), now = layersAt(p, t), { layers } = now;
       let t0 = performance.now();
-      for (let s = 0; s < layers.length; s += 1) {
-        const i = layers[s].clip, r = readers[i], { value } = await r.it.next();
-        if (value) comp.upload(s, value.canvas, `render ${i} ${value.timestamp}`);
+      const read = async (i, slot, o) => {
+        const r = readers[i], { value } = await r.it.next();
+        if (value) comp.upload(slot, value.canvas, `render ${i} ${value.timestamp}`, o);
         r.left -= 1;
         if (!r.left) await r.it.return(); // let its decoder go: phones have few
+      };
+      for (let s = 0; s < layers.length; s += 1) await read(layers[s].clip, s);
+      for (const { item } of now.over) {
+        const still = stillPicture(item, assets);
+        if (still) comp.upload(2 + item.lane, still.canvas, 'render ' + still.key, { item: item.id, alpha: true, k: still.k });
+        else await read(overNo(item), 2 + item.lane, { item: item.id });
       }
       let t1 = performance.now(); time.read += t1 - t0;
       if (comp.lost) throw new Error('The phone took the graphics away, most likely from lack of memory. Try 720p.');

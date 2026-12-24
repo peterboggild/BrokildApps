@@ -1,5 +1,5 @@
 /* The whole path in a real browser: example material -> preview -> render -> ffprobe.
-   node scripts/check-browser.cjs [phone|effects|edit|pc|all] [folder for pictures]     needs playwright and ffmpeg
+   node scripts/check-browser.cjs [phone|effects|edit|layers|pc|all] [folder for pictures]     needs playwright and ffmpeg
    The parts do not depend on each other; with no part named they run side by side. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
@@ -10,7 +10,7 @@ fs.mkdirSync(out, { recursive: true });
 if (part === 'all') {
   const { spawn } = require('child_process');
   let bad = 0;
-  Promise.all(['phone', 'effects', 'edit', 'pc'].map((x) => new Promise((done) => { const c = spawn(process.execPath, [__filename, x, out], { stdio: 'inherit' }); c.on('exit', (code) => { console.log(`${x}: ${code ? 'FAILED' : 'passed'}`); bad += code ? 1 : 0; done(); }); }))).then(() => { console.log('pictures in ' + out); process.exit(bad ? 1 : 0); });
+  Promise.all(['phone', 'effects', 'edit', 'layers', 'pc'].map((x) => new Promise((done) => { const c = spawn(process.execPath, [__filename, x, out], { stdio: 'inherit' }); c.on('exit', (code) => { console.log(`${x}: ${code ? 'FAILED' : 'passed'}`); bad += code ? 1 : 0; done(); }); }))).then(() => { console.log('pictures in ' + out); process.exit(bad ? 1 : 0); });
   return;
 }
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -93,6 +93,8 @@ const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_
   await p.waitForFunction(() => __editor.player.playing, null, { timeout: 9000 }); await p.waitForFunction(() => __editor.player.time > 3.2, null, { timeout: 20000 }); await p.waitForFunction(() => __editor.player.playing && __editor.player.time < 2.2, null, { timeout: 20000 }); await p.getByRole('button', { name: 'Done' }).click(); await idle(p); assert.ok(await get(() => !__editor.player.playing && !__editor.player.loop)); console.log('ok  slip keeps place and length, and loops');
   await press('Duplicate'); assert.deepEqual(await cuts(), [2, 8, 14, 22, 30, 38]); await press('Delete the clip'); assert.deepEqual(await cuts(), [2, 8, 22, 30, 38].map((x, k) => (k === 2 ? x : x)));
   console.log('ok  copy and delete');
+  // the edge belongs to the chosen clip: with the chain on, its beginning is trimmed and the one before is untouched
+  await get(() => { const P = __editor.S.project; P.cuts = [4, 10, 16, 24, 32].map((b) => b * 60 / 112); P.clips[1].in = 3; P.ripple = 'free'; }); await tap(6 * B); assert.equal(await get(() => __editor.line.selected), 1); await seek(4 * B); await p.screenshot({ path: `${out}/23-edges.png` }); await drag(4 * B, 40, 2 * 60 * B); assert.deepEqual(await cuts(), [4, 8, 14, 22, 30]); const inn = await get(() => __editor.S.project.clips[1].in); assert.ok(Math.abs(inn - 3 - 2 * B) < 0.01, 'in ' + inn); await get(() => { __editor.S.project.ripple = 'off'; }); console.log('ok  the edge belongs to the chosen clip');
   // ripple in whole bars, up to a lock
   await get(() => { const P = __editor.S.project; P.cuts = [2, 8, 16, 24, 32].map((b) => b * 60 / 112); }); await press(/^Ripple/); await seek(8 * B); await drag(8 * B, 40, 60 * B * -4.2); assert.deepEqual(await cuts(), [2, 4, 12, 20, 28]);
   const lk = await spot(12 * B, 40); await seek(12 * B); const q = await spot(12 * B, 40); await p.mouse.click(q.x, q.y); await idle(p); await press(/^Lock/); await seek(4 * B); await drag(4 * B, 40, 60 * B * 4.2); assert.deepEqual(await cuts(), [2, 8, 12, 20, 28]); await p.screenshot({ path: `${out}/14-lock.png` }); await press(/^Ripple/); console.log('ok  ripple in whole bars, up to a lock');
@@ -101,6 +103,40 @@ const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_
   assert.deepEqual(await get(() => __editor.S.project.song.meters.map((m) => `${m.bar} ${m.num}/${m.den}`)), ['0 4/4', '2 7/8', '4 4/4']); console.log('ok  time signatures along the way');
   // tap to cut while it plays
   await seek(0); const n0 = (await cuts()).length; await p.click('#play'); await p.waitForFunction(() => __editor.player.time > 5.0); await press(/^Split/); await p.waitForTimeout(400); assert.ok(await get(() => __editor.player.playing)); assert.equal((await cuts()).length, n0 + 1); await p.click('#play'); await idle(p); console.log('ok  tap to cut while playing');
+  } else if (part === 'layers') {
+  const get = (fn, a) => p.evaluate(fn, a), B = 60 / 112, press = (n) => p.locator('#acts').getByRole('button', { name: n }).click();
+  const at = async (t, where) => { const a = await get(([t, w]) => { const l = __editor.line, r = l.c.getBoundingClientRect(); return { x: r.left + l.x(t), y: r.top + (w === 'main' ? l.cy + 40 : l.laneY(w) + 12) }; }, [t, where]); return a; };
+  const seek = async (t) => { await get((t) => __editor.player.seek(t), t); await idle(p); };
+  const over = () => get((T) => __editor.S.project.over.map((o) => [o.kind, o.lane, +(o.start / T).toFixed(2), +(o.end / T).toFixed(2)].join(' ')), B), clips = () => get(() => __editor.S.project.clips.length);
+  const flat = (name, c) => ff('-f', 'lavfi', '-i', `color=${c}:s=400x400:d=1`, '-frames:v', '1', `${out}/${name}`);
+  // lift clip 2 with a finger: up out of the row, onto a lane
+  await seek(12 * B); let a = await at(12 * B, 'main'); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(a.x + 2, a.y - 30, { steps: 5 }); await idle(p); let b = await at(12 * B, 1); await p.mouse.move(b.x, b.y, { steps: 3 }); await p.mouse.up(); await idle(p);
+  assert.equal(await clips(), 3); assert.deepEqual(await over(), ['video 1 8 16']); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/16-lifted.png` }); console.log('ok  a clip is lifted onto a lane');
+  // move it on the picture, size and turn it by the grip
+  const v = await get(() => { const r = document.getElementById('view').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; });
+  await p.mouse.move(v.x, v.y); await p.mouse.down(); await p.mouse.move(v.x, v.y - v.h * 0.2, { steps: 5 }); await p.mouse.up(); await idle(p);
+  const it = () => get(() => { const { x, y, scale, turn } = __editor.S.project.over[0]; return { x, y, scale, turn }; }); let q = await it(); assert.ok(Math.abs(q.y + 0.2) < 0.02 && q.x === 0, JSON.stringify(q));
+  const g = await p.locator('#grip').boundingBox(), gx = g.x + 13, gy = g.y + 13, cy = v.y - v.h * 0.2; await p.mouse.move(gx, gy); await p.mouse.down(); await p.mouse.move(v.x + (gx - v.x) * 0.6, cy + (gy - cy) * 0.6, { steps: 5 }); await p.mouse.up(); q = await it(); assert.ok(Math.abs(q.scale - 0.6) < 0.06 && Math.abs(q.turn) < 0.01, JSON.stringify(q)); console.log('ok  moved and sized on the picture');
+  await p.setViewportSize({ width: 393, height: 660 }); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/21-short.png` }); const small = await get(() => document.getElementById('view').clientHeight); assert.ok(small > 140, 'picture only ' + small); await p.click('#big'); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/22-big.png` }); assert.ok(await get(() => document.getElementById('view').clientHeight) > small + 120); await tab(p, 'FX'); assert.ok(await p.isVisible('#panel')); await tab(p, 'Layer'); await p.setViewportSize({ width: 393, height: 760 });
+  // trim its end, then put it back down
+  await seek(16 * B); a = await at(16 * B, 1); await p.mouse.move(a.x - 6, a.y); await p.mouse.down(); await p.mouse.move(a.x - 6 - 2 * B * 60, a.y, { steps: 5 }); await p.mouse.up(); assert.deepEqual(await over(), ['video 1 8 14']);
+  a = await at(13 * B, 1); b = await at(15.5 * B, 'main'); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(b.x, b.y, { steps: 6 }); await p.mouse.up(); await idle(p); assert.equal(await clips(), 4); assert.deepEqual(await over(), []); await p.click('#undo'); await idle(p); assert.equal(await clips(), 3); console.log('ok  trimmed, put back, and undone');
+  await get(() => { __editor.S.project.over = []; }); await seek(8 * B + 0.01);
+  // a photo in screen blend, and a text: exact colours in the finished video
+  flat('red.png', '0xc00000'); await p.setInputFiles('#pickTop', `${out}/red.png`); await p.waitForFunction(() => !__editor.S.busy && __editor.S.project.over.length === 1); await idle(p); await press(/^Add/); await p.getByText('Text on top').click(); await idle(p); await p.getByLabel('The text').fill('HELLO\nWORLD'); await p.getByText('Box').click(); await idle(p); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/17-text.png` }); assert.deepEqual(await over(), ['photo 0 8 16', 'text 1 8 16']);
+  await p.screenshot({ path: `${out}/17-text.png` });
+  await tab(p, 'Filters'); await p.getByText('This layer only').click(); await p.getByRole('button', { name: 'VHS' }).click(); await idle(p); assert.equal(await get(() => __editor.S.project.over[1].look.filter.id), 'vhs'); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/18-look.png` });
+  await get(() => { // a flat clip below, so that the sums can be done by hand
+    const s = __editor.S, P = s.project, a = Object.values(s.assets)[0]; P.over[1].look = null; P.over[1].text = { say: 'X', font: 'clean', colour: '#00ff00', outline: false, box: '#00ff00' }; P.over[1].y = 0.4; P.over[1].scale = 1; P.over[0].y = -0.3; P.over[0].scale = 0.5; P.over[0].opacity = 0.5; P.over[0].blend = 'screen'; s.out.short = 360;
+    P.clips.length = 1; P.cuts = [2]; P.trans = []; for (const o of P.over) { o.start = 0.5; o.end = 1.5; }
+    __editor.line.layer = null; __editor.player.seek(1); });
+  await idle(p); await tab(p, 'Render'); await p.click('text=Render the video'); await idle(p); const f = await save(p, 'layers.mp4');
+  const px = (t, x, y) => [...execFileSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', f, '-frames:v', '1', '-vf', `crop=6:6:${x}:${y},scale=1:1`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']).subarray(0, 3)];
+  const under = px(0.2, 180, 128), top = px(1, 180, 128), text = px(1, 180, 540), gone = px(1.8, 180, 128); console.log('    below', under, 'with screen at half', top, 'text box', text, 'after', gone);
+  const want = under.map((c, k) => { const t = k ? 0 : 192; return c + (255 - (255 - c) * (255 - t) / 255 - c) * 0.5; }); want.forEach((w, k) => assert.ok(Math.abs(w - top[k]) < 14, `channel ${k}: ${top[k]} not ${w}`)); assert.ok(text[1] > 200 && text[0] < 70, 'text'); assert.ok(Math.abs(gone[0] - under[0]) < 12); console.log('ok  blend, opacity and text are right in the finished video');
+  // a video layer in play and in the render
+  await get(() => { const P = __editor.S.project, a = Object.values(__editor.S.assets)[1]; P.over = [{ ...P.over[0], id: 900, kind: 'video', asset: a.id, in: 2, len: a.duration, start: 0.3, end: 1.9, blend: 'normal', opacity: 1, y: 0, scale: 1 }]; __editor.player.seek(0); }); await p.click('#play'); await p.waitForFunction(() => __editor.player.time > 0.8, null, { timeout: 20000 }); const sl = await get(() => __editor.comp.slots[2].item + ' ' + /^play/.test(__editor.comp.slots[2].key)); assert.equal(sl, '900 true'); await p.waitForFunction(() => !__editor.player.playing, null, { timeout: 20000 }); await idle(p);
+  await p.click('text=Render the video'); await idle(p); const f2 = await save(p, 'layers2.mp4'); assert.equal(Number(probe(f2).streams.find((x) => x.codec_type === 'video').nb_read_frames), 60); console.log('ok  a video layer plays and renders');
   } else {
   // every filter and FX, seen at 1 s and just after a beat, in the middle and at full
   const sheet = await p.evaluate(async () => {

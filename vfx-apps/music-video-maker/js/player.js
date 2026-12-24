@@ -2,6 +2,7 @@
    When the device cannot keep up, pictures are skipped; the music never waits. */
 import { layersAt, duration, beatTime, beatAt, nextCount, clipStart, fadeInto } from './timeline.js';
 import { pictures, fileTime, trim } from './media.js';
+import { stillPicture } from './layers.js';
 
 const AHEAD = 0.8;   // seconds before a clip is needed that its decoder is started
 const QUEUE = 3;     // pictures kept ready per clip
@@ -53,6 +54,13 @@ export class Player {
 
   paint(f, t) { this.comp.draw(this.get().project, t, f, this.bypass); }
 
+  /* A photo or a text needs no decoder. */
+  lay(item) {
+    const s = stillPicture(item, this.get().assets);
+    if (s) this.comp.upload(2 + item.lane, s.canvas, s.key, { item: item.id, alpha: true, k: s.k });
+    return !!s;
+  }
+
   /* Redraw the still picture. Only the latest wish is carried out, so scrubbing stays quick. */
   show() {
     if (this.playing || this.busy) return;
@@ -74,6 +82,15 @@ export class Player {
           const got = await sink.getCanvas(fileTime(a, layers[s].src));
           if (this.playing || this.busy) return;
           if (got) this.comp.upload(s, got.canvas, `still ${a.id} ${got.timestamp} ${got.canvas.width}`);
+        }
+        for (const { item, src } of f.over) {
+          if (this.lay(item)) continue;
+          const a = assets[item.asset];
+          let sink = this.stills.get(a.id);
+          if (!sink) { sink = pictures(a, this.comp.canvas.width, this.comp.canvas.height, 1); this.stills.set(a.id, sink); }
+          const got = await sink.getCanvas(fileTime(a, src));
+          if (this.playing || this.busy) return;
+          if (got) this.comp.upload(2 + item.lane, got.canvas, `still ${a.id} ${got.timestamp} ${got.canvas.width}`, { item: item.id });
         }
         this.paint(f, t);
       } catch (err) { console.warn('preview', err); }
@@ -124,6 +141,13 @@ export class Player {
         // Hopelessly behind: start again from where the music is.
         if (st && !st.ended && (got ? want - got.timestamp : 0) > 1) { st.stop(); this.streams.delete(c.id); }
       });
+      for (const { item, src } of f.over) {
+        if (this.lay(item)) continue;
+        const id = 'over ' + item.id, st = this.streams.get(id), want = fileTime(this.get().assets[item.asset], src), got = st && st.at(want);
+        if (got) this.comp.upload(2 + item.lane, got.canvas, `play ${id} ${got.timestamp} ${got.canvas.width}`, { item: item.id });
+        if (!got || (want - got.timestamp > Math.max(0.12, got.duration * 2) && !st.ended)) ready = false;
+        if (st && !st.ended && got && want - got.timestamp > 1) { st.stop(); this.streams.delete(id); }
+      }
       this.ticks += 1; if (!ready) this.late += 1;
       this.paint(f, this.time);
       if (this.ticks === 90) { this.fps = Math.round(90000 / (performance.now() - this.since)); this.lateShare = this.late / 90; this.since = performance.now(); if (this.late > 30 && this.onlag) this.onlag(); this.ticks = 0; this.late = 0; }
@@ -145,6 +169,12 @@ export class Player {
         this.streams.set(c.id, new Stream(pictures(a, this.comp.canvas.width, this.comp.canvas.height, QUEUE + 3), fileTime(a, src)));
       }
     });
+    for (const o of p.over) {
+      if (o.kind !== 'video' || t < o.start - AHEAD || t >= Math.min(o.end, duration(p))) continue;
+      const id = 'over ' + o.id, a = assets[o.asset];
+      keep.add(id);
+      if (!this.streams.has(id)) this.streams.set(id, new Stream(pictures(a, this.comp.canvas.width, this.comp.canvas.height, QUEUE + 3), fileTime(a, o.in + Math.max(0, t - o.start))));
+    }
     for (const [id, s] of this.streams) if (!keep.has(id)) { s.stop(); this.streams.delete(id); }
   }
 
