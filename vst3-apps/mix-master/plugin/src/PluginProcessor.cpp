@@ -342,11 +342,7 @@ int MixMasterProcessor::undoListenAll()
 //==============================================================================
 juce::File MixMasterProcessor::mixFolder() const
 {
-   #if MIXALOT_BRAND
-    return brokild::patchFolder ("Mixalot Mix Master", { "mix-master" }, "*.mixalot", { "Mixalot Master", "Mix Master" });
-   #else
-    return brokild::patchFolder ("Mix Master", { "mix-master" }, "*.mixalot");
-   #endif
+    return brokild::housePatchFolder ("Mixalot Mix Master");
 }
 
 juce::Array<juce::File> MixMasterProcessor::mixFiles() const
@@ -382,7 +378,7 @@ bool MixMasterProcessor::saveMix (const juce::File& f, const juce::String& name,
         if (auto* wid = dynamic_cast<juce::AudioProcessorParameterWithID*> (prm); wid != nullptr && wid->paramID != "clean")
             m->setProperty (wid->paramID, apvts.getRawParameterValue (wid->paramID)->load());
     auto* o = new juce::DynamicObject();
-    o->setProperty ("app", "mix-master");
+    o->setProperty ("app", "mixalot-mix-master");
     o->setProperty ("type", "mix");
     o->setProperty ("build", MM_BUILD_ID);
     o->setProperty ("name", name);
@@ -397,7 +393,7 @@ bool MixMasterProcessor::saveMix (const juce::File& f, const juce::String& name,
 bool MixMasterProcessor::loadMix (const juce::File& f, juce::String& rep)
 {
     const auto v = juce::JSON::parse (f.loadFileAsString());
-    if (! v.isObject() || v["app"].toString() != "mix-master" || v["type"].toString() != "mix")
+    if (! v.isObject() || v["app"].toString() != "mixalot-mix-master" || v["type"].toString() != "mix")
     { rep = f.getFileName() + " is not a MIX file"; return false; }
     if (! master) { rep = "another master holds the role"; return false; }
 

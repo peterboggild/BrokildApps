@@ -1,4 +1,4 @@
-// MIX MASTER panel snapshot. Renders the REAL editor to PNGs and measures it:
+// MIXALOT: MIX MASTER panel snapshot. Renders the REAL editor to PNGs and measures it:
 // every control fits and none overlaps, every row's text fits its column (the
 // editor counts painted text that does not fit), the empty session says so,
 // the bus list shows every bus with its state, the report rows after a LISTEN
@@ -209,7 +209,7 @@ int main (int argc, char** argv)
     const juce::ScopedJuceInitialiser_GUI gui;
     const juce::File dir = argc > 1 ? juce::File (juce::String (argv[1])) : juce::File::getCurrentWorkingDirectory();
     dir.createDirectory();
-    std::printf ("MIX MASTER panel snapshot (build %s)\n\n", MM_BUILD_ID);
+    std::printf ("MIXALOT: MIX MASTER panel snapshot (build %s)\n\n", MM_BUILD_ID);
 
     MixMasterProcessor proc;
     prep (proc);
@@ -231,16 +231,12 @@ int main (int argc, char** argv)
     {
         //  the title at the top left: painted, fitting its space, short of the role lamp
         const auto painted = MixMasterEditor::paintedTexts();
-       #if MIXALOT_BRAND
         const auto t = mixalot::titleLayout (MX_TITLE_PREFIX, MX_MASTER_TITLE_WORD, (float) MixMasterEditor::kTitleW);
         std::printf ("  title '%s': prefix %.0f px at %.0f pt + word %.0f px at %.0f pt = %.0f of %d px\n", MX_MASTER_TITLE,
                      t.prefixW, t.smallSize, t.wordW, t.bigSize, t.total(), MixMasterEditor::kTitleW);
         CHECK (painted.contains (MX_TITLE_PREFIX) && painted.contains (MX_MASTER_TITLE_WORD),
                "the Mixalot title is not what is painted");
         CHECK (t.total() <= (float) MixMasterEditor::kTitleW && t.bigSize >= 24.0f, "the title is %.0f px at %.0f pt", t.total(), t.bigSize);
-       #else
-        CHECK (painted.contains ("MIX MASTER"), "the first-name title is not painted");
-       #endif
         CHECK (18 + MixMasterEditor::kTitleW + 8 <= ed->roleLamp().getX(), "the title space runs into the role lamp");
     }
     CHECK (MixMasterEditor::paintedTexts().contains ("No bus in this session - put " MX_BUS_NAME " on your group buses"), "no empty-session line");

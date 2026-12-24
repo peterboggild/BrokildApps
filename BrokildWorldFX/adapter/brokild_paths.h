@@ -190,4 +190,13 @@ inline juce::File patchFolder (const juce::String& pluginName,
     return dir;
 }
 
+/*  The house folder alone, for a plugin that never kept patches anywhere else:
+    Documents/Brokild patches/<Plugin Name>/. Creates it; nothing is migrated. */
+inline juce::File housePatchFolder (const juce::String& pluginName)
+{
+    const auto dir = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
+                         .getChildFile ("Brokild patches").getChildFile (pluginName);
+    return dir.isDirectory() || dir.createDirectory().wasOk() ? dir : juce::File();
+}
+
 } // namespace brokild

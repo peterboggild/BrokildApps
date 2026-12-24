@@ -37,9 +37,9 @@ const DIRS = ["ArtefactB2311_1", "ArtefactB2311", "ArtefactB2311_67", "ArtefactB
               { name: "ATom",               root: SITE + "/vst3-apps/atom/plugin" },
     { name: "GravityWell",        root: SITE + "/vst3-apps/gravity-well/plugin" },
     { name: "OrganDonor",         root: SITE + "/vst3-apps/organ-donor/plugin" },
-    { name: "DrumEQ",             root: SITE + "/vst3-apps/drumeq/plugin" },
-    { name: "BusStrip",           root: SITE + "/vst3-apps/bus-strip/plugin" },
-    { name: "MixMaster",          root: SITE + "/vst3-apps/mix-master/plugin" },
+    { name: "MixalotTracks",      root: SITE + "/vst3-apps/drumeq/plugin" },
+    { name: "MixalotBus",         root: SITE + "/vst3-apps/bus-strip/plugin" },
+    { name: "MixalotMixMaster",   root: SITE + "/vst3-apps/mix-master/plugin" },
   { name: "Beetmachine",        root: SITE + "/vst3-apps/beetmachine/plugin" }];
 
 let bad = 0;
@@ -50,8 +50,8 @@ for (const entry of DIRS) {
   const root = typeof entry === "string" ? path.join(B, d) : entry.root;
   const cml = path.join(root, "CMakeLists.txt");
   if (!fs.existsSync(cml)) { console.log("  " + d.padEnd(18) + "no CMakeLists"); continue; }
-  //  one CMakeLists can make SEVERAL products (the Mixalot pairs: the old name
-  //  and the new one from one source) - every PRODUCT_NAME must have its own
+  //  one CMakeLists can make SEVERAL products (Mixalot: Drum and Mixalot: Guitar
+  //  from one source) - every PRODUCT_NAME must have its own
   //  patch folder of the same name, and every patch folder its product
   const products = [...fs.readFileSync(cml, "utf8").matchAll(/PRODUCT_NAME\s+"([^"]+)"/g)].map(m => m[1]);
   if (products.length > 1) {
@@ -61,7 +61,7 @@ for (const entry of DIRS) {
       for (const f of fs.readdirSync(srcDir)) {
         if (!/\.(cpp|h)$/.test(f)) continue;
         const t = fs.readFileSync(path.join(srcDir, f), "utf8");
-        for (const m of t.matchAll(/patchFolder\s*\(\s*"([^"]+)"/g)) folders.add(m[1]);
+        for (const m of t.matchAll(/(?:p|houseP)atchFolder\s*\(\s*"([^"]+)"/g)) folders.add(m[1]);
         for (const fm of t.matchAll(/patchFolder\s*\([^;]*?\{\s*("(?:[^"\\]|\\.)*"(?:\s*,\s*"(?:[^"\\]|\\.)*")*)\s*\}\s*\)\s*;/gs))
           for (const p of (fm[1].match(/"(?:[^"\\]|\\.)*"/g) || [])) formerAll.add(p.slice(1, -1));
       }
@@ -85,7 +85,7 @@ for (const entry of DIRS) {
     for (const f of fs.readdirSync(srcDir)) {
       if (!/\.(cpp|h)$/.test(f)) continue;
       const t = fs.readFileSync(path.join(srcDir, f), "utf8");
-      const m = t.match(/patchFolder\s*\(\s*"([^"]+)"/);
+      const m = t.match(/(?:p|houseP)atchFolder\s*\(\s*"([^"]+)"/);
       if (m && !folder) folder = m[1];
       //  former names live in the 4th argument, as a brace list of strings
       const fm = t.match(/patchFolder\s*\([^;]*?\{\s*("(?:[^"\\]|\\.)*"(?:\s*,\s*"(?:[^"\\]|\\.)*")*)\s*\}\s*\)\s*;/s);

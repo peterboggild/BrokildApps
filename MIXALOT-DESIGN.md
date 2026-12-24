@@ -508,3 +508,19 @@ recommendation flips to **(B): grow Mixalot: Master into the mastering stage** -
 - Page vst3-apps/mixalot/ (made by tools/make-landing.js), 11-page manual, one zip with all four (tools/make-zip.ps1
   proves every DLL and standalone identical to the build). Gates before release: detest 152, dehost 78, ghost 84,
   bstest 316, bshost 96, mmlimtest 16, mmhost 82, deshotmx 22, gshot 22, bsshotmx 480, mmshotmx 172, all clear.
+
+## One build, four names (2026-12-24, build 261224.1)
+
+- Peter: nobody has used Mixalot yet, so backward compatibility does not count ("No compromises!"). The sections above
+  are the record of how it grew; this one says how it stands.
+- **The products are Mixalot: Drum, Mixalot: Guitar, Mixalot: Bus and Mixalot: Mix Master.** DrumEQ, Bus Strip and Mix
+  Master are only the names of the source folders. No `MIXALOT_BRAND`: each source builds its Mixalot and nothing else.
+- Settings stand in working order in the tables (TRANSIENT before OUT, EQ AMOUNT with the EQ, the de-esser before
+  TRANSIENT, the three-band compressor beside the compressor), presets in listening order, kits name their presets.
+  Settings are still saved by name, never by place, so the order may change again without harm.
+- One name per link (`Local\BrokildMixalot`, `BrokildMixalotDrum`, `BrokildMixalotGuitar`), one tag per file
+  (`mixalot-drum`, `mixalot-guitar`, `mixalot-bus`, `mixalot-mix-master`), one folder per plug-in in Documents\Brokild
+  patches, with no search for older ones.
+- Kept on purpose: the four plug-in codes and the state's own tags (DRUMEQ, BUSSTRIP, MIXMASTER), so a Live set with a
+  Mixalot in it still opens and Tidespor's Ableton import still reads it.
+- The sound is untouched: all 138 presets and the mastering chain give the same samples as 261223.1, bit for bit.

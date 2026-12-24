@@ -35,11 +35,9 @@ namespace de
         float comp = 0, cthr = -20, crat = 4, catk = 10, crel = 120, cknee = 6,
               cmake = 0, cmix = 1, csc = 60, cauto = 1;
 
-        float out = 0;
+        float tran = 0, tatk = 0, tsus = 0;      // transient: attack and sustain, -1..+1
 
-        //  TRANSIENT (added 261121.2, APPENDED so nothing before it moves):
-        //  attack and sustain -1..+1, the switch off by default
-        float tran = 0, tatk = 0, tsus = 0;
+        float out = 0;
     };
 
     struct PSpec
@@ -64,11 +62,8 @@ namespace de
     //  the parameters a kit carries: every one except SOURCE (the kit is
     //  indexed BY source), in table order
     constexpr int kKitValues = kNumParams - 1;
-    //  what an instance from before TRANSIENT publishes: a kit slot holding
-    //  only these is still read, and the values it lacks are left as they are
-    constexpr int kKitValuesV1 = 40;
     void toKitValues (const Params&, float* out);         // kKitValues floats
-    void fromKitValues (Params&, const float* in, int n = kKitValues);   // keeps p.source
+    void fromKitValues (Params&, const float* in);        // keeps p.source
     //  only the values whose bit is set in mask (bit k = kit value k): a MASTER
     //  edit carries what the master changed, a track keeps the rest of its own
     void fromKitValuesMasked (Params&, const float* in, int n, unsigned long long mask);

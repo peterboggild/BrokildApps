@@ -1,4 +1,4 @@
-// DRUMEQ host harness. The bench proves the engine; this proves the WRAPPER and
+// MIXALOT: DRUM host harness. The bench proves the engine; this proves the WRAPPER and
 // THE KIT: the parameter table, the buses, the latency, state, presets on disk,
 // and several instances sharing one kit exactly as tracks in a DAW do (they run
 // in one process here, as they do in the DAW, and meet in the same shared block).
@@ -54,6 +54,12 @@ namespace
     void tickAll (std::initializer_list<DrumEQProcessor*> ps) { for (auto* p : ps) p->kitTick(); }
 }
 
+static int kitNo (const char* name)
+{
+    for (int i = 0; i < de::numKits(); ++i) if (std::strcmp (de::kit (i).name, name) == 0) return i;
+    return -1;
+}
+
 int main()
 {
     std::setvbuf (stdout, nullptr, _IONBF, 0);
@@ -62,7 +68,7 @@ int main()
     //  and a private mix link: a test master must never send EXPORT CLEAN to a DAW
     mixlink::blockName() = L"Local\\BrokildMixalotTestDrumHost" + std::to_wstring (GetCurrentProcessId());
     juce::ScopedJuceInitialiser_GUI init;
-    std::printf ("DRUMEQ host harness\n\n");
+    std::printf ("MIXALOT: DRUM host harness\n\n");
 
     // -- the parameter table, the buses, the latency -------------------------
     {
@@ -102,7 +108,7 @@ int main()
     {
         DrumEQProcessor a; prep (a, 1);
         a.selectSource (de::S_TOM2);
-        a.loadFactoryPreset (2);
+        a.loadFactoryPreset (de::presetIndex (de::S_TOM2, "METAL ATTACK"));
         juce::MemoryBlock mb; a.getStateInformation (mb);
         DrumEQProcessor b; prep (b, 1);
         b.setStateInformation (mb.getData(), (int) mb.getSize());
@@ -122,7 +128,7 @@ int main()
         if (auto* prm = p.apvts.getParameter ("in"))  prm->setValueNotifyingHost (prm->convertTo0to1 (18.0f));
         if (auto* prm = p.apvts.getParameter ("out")) prm->setValueNotifyingHost (prm->convertTo0to1 (-18.0f));
         int snap = -1;
-        for (int i = 0; i < de::numPresets (de::S_SNARE_TOP); ++i) if (std::strcmp (de::preset (de::S_SNARE_TOP, i).name, "SNAP") == 0) snap = i;
+        snap = de::presetIndex (de::S_SNARE_TOP, "SNAP");
         CHECK (snap > 0, "SNARE TOP has no SNAP preset");
         p.loadFactoryPreset (snap);
         const auto q = p.currentParams();
@@ -157,12 +163,12 @@ int main()
 
         //  a factory kit loaded on the kick track reaches the other two
         juce::String rep;
-        kin.loadFactoryKit (2, rep);                  // MODERN METAL
+        kin.loadFactoryKit (kitNo ("MODERN METAL"), rep);                  // MODERN METAL
         tickAll ({ &snr, &tom });
         const char* w = nullptr;
-        CHECK (same (kin.currentParams(), de::presetParams (de::S_KICK_IN, 2), 1e-3f, &w), "the kick did not take MODERN METAL (%s)", w ? w : "?");
-        CHECK (same (snr.currentParams(), de::presetParams (de::S_SNARE_TOP, 2), 1e-3f, &w), "the snare did not take MODERN METAL (%s)", w ? w : "?");
-        CHECK (same (tom.currentParams(), de::presetParams (de::S_TOM1, 2), 1e-3f, &w), "the tom did not take MODERN METAL (%s)", w ? w : "?");
+        CHECK (same (kin.currentParams(), de::presetParams (de::S_KICK_IN, de::presetIndex (de::S_KICK_IN, "METAL CLICK")), 1e-3f, &w), "the kick did not take MODERN METAL (%s)", w ? w : "?");
+        CHECK (same (snr.currentParams(), de::presetParams (de::S_SNARE_TOP, de::presetIndex (de::S_SNARE_TOP, "METAL CRACK")), 1e-3f, &w), "the snare did not take MODERN METAL (%s)", w ? w : "?");
+        CHECK (same (tom.currentParams(), de::presetParams (de::S_TOM1, de::presetIndex (de::S_TOM1, "METAL ATTACK")), 1e-3f, &w), "the tom did not take MODERN METAL (%s)", w ? w : "?");
         CHECK (snr.currentName() == "METAL CRACK" && snr.kitName() == "MODERN METAL", "snare says %s in %s", snr.currentName().toRawUTF8(), snr.kitName().toRawUTF8());
         std::printf ("  MODERN METAL loaded on the kick track: the snare is METAL CRACK, the tom METAL ATTACK\n");
 
@@ -170,7 +176,7 @@ int main()
         if (auto* prm = snr.apvts.getParameter ("b3g")) prm->setValueNotifyingHost (prm->convertTo0to1 (9.0f));
         if (auto* prm = tom.apvts.getParameter ("b1f")) prm->setValueNotifyingHost (prm->convertTo0to1 (163.0f));
         tickAll ({ &snr, &tom });
-        const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("drumeq-hosttest");
+        const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("mixalot-drum-hosttest");
         dir.deleteRecursively(); dir.createDirectory();
         const auto kitFile = dir.getChildFile ("Our drummer.drumkit");
         CHECK (kin.saveKit (kitFile, "OUR DRUMMER", rep), "save kit: %s", rep.toRawUTF8());
@@ -201,7 +207,7 @@ int main()
 
         //  UNLINKED keeps its own
         snr.setLinked (false);
-        kin.loadFactoryKit (1, rep);                  // CLASSIC ROCK
+        kin.loadFactoryKit (kitNo ("CLASSIC ROCK"), rep);                  // CLASSIC ROCK
         tickAll ({ &snr, &tom });
         CHECK (std::abs (snr.currentParams().b3g - 9.0f) < 0.05f, "an unlinked track followed the kit");
         CHECK (same (tom.currentParams(), de::presetParams (de::S_TOM1, 1), 1e-3f, &w), "a linked one did not (%s)", w ? w : "?");
@@ -211,7 +217,7 @@ int main()
         //  a new track joining the kit takes the kit's drum
         {
             DrumEQProcessor oh; prep (oh, 2);
-            kin.loadFactoryKit (2, rep);              // MODERN METAL: OH = METAL CYMBALS ONLY
+            kin.loadFactoryKit (kitNo ("MODERN METAL"), rep);              // MODERN METAL: OH = METAL CYMBALS ONLY
             oh.kitTick();
             oh.selectSource (de::S_OH);
             CHECK (same (oh.currentParams(), de::presetParams (de::S_OH, 2), 1e-3f, &w), "a new OH track did not join the kit (%s)", w ? w : "?");
@@ -408,7 +414,7 @@ int main()
         kick->setTarget (de::S_TOM3);
         if (auto* prm = kick->view().apvts.getParameter ("b1g")) prm->setValueNotifyingHost (prm->convertTo0to1 (4.0f));
         tick();
-        const auto kitFile = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("drumeq-master-test.drumkit");
+        const auto kitFile = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("mixalot-drum-master-test.drumkit");
         juce::String rep;
         CHECK (kick->saveKit (kitFile, "MASTER TEST", rep) && rep.contains ("TOM 3"), "the saved kit lacks the edited TOM 3: %s", rep.toRawUTF8());
         kitFile.deleteFile();
@@ -446,7 +452,7 @@ int main()
         DrumEQProcessor t; prep (t, 1); t.setLinked (false); t.selectSource (de::S_SNARE_TOP);
         {
             int snap = -1;
-            for (int i = 0; i < de::numPresets (de::S_SNARE_TOP); ++i) if (std::strcmp (de::preset (de::S_SNARE_TOP, i).name, "SNAP") == 0) snap = i;
+            snap = de::presetIndex (de::S_SNARE_TOP, "SNAP");
             t.loadFactoryPreset (snap);
             if (auto* prm = t.apvts.getParameter ("pol")) prm->setValueNotifyingHost (1.0f);       // polarity stays: it is not processing
         }

@@ -1,4 +1,4 @@
-# MIX MASTER - the Mixalot Suite's master: LISTEN ALL over every Bus Strip
+# MIXALOT: MIX MASTER - the master: LISTEN ALL over every Mixalot: Bus
 # in the session, the balance between them, the master chain (stage 3).
 # VST3 + Standalone.
 #
@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.22)
 
 # The build id goes on the face of the plugin. Bump it AND re-run
 # cmake -S . -B <dir>, or it does not take.
-set(MM_BUILD_ID "261223.1")
+set(MM_BUILD_ID "261224.1")
 project(MixMaster VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -34,29 +34,9 @@ if(NOT DEFINED BWFX_DIR)
     set(BWFX_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../BrokildWorldFX")
 endif()
 
-# Two products from ONE source (MIXALOT-DESIGN.md 12a): the first name - kept
-# installed, projects use it - and the Mixalot name, a separate plug-in with
-# its own code. The host shows PLUGIN_NAME; the file is PRODUCT_NAME (no ":"
-# in a Windows file name). Everything else is the same function, so the two
-# cannot drift apart.
-juce_add_plugin(MixMaster
-    COMPANY_NAME             "Brokild"
-    PLUGIN_MANUFACTURER_CODE Brkd
-    PLUGIN_CODE              MxMs
-    FORMATS                  VST3 Standalone
-    PRODUCT_NAME             "Mix Master"
-    PLUGIN_NAME              "Mix Master"
-    IS_SYNTH                 FALSE
-    NEEDS_MIDI_INPUT         FALSE
-    NEEDS_MIDI_OUTPUT        FALSE
-    IS_MIDI_EFFECT           FALSE
-    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
-    # Smart App Control can block the freshly built vst3_helper.exe and fail
-    # an otherwise good build at the manifest step. It is optional metadata.
-    VST3_AUTO_MANIFEST       FALSE
-    VST3_CATEGORIES          "Fx" "Analyzer" "Mastering")
-
-juce_add_plugin(MixalotMaster
+# The host shows PLUGIN_NAME; the file is PRODUCT_NAME (no ":" in a Windows
+# file name).
+juce_add_plugin(MixalotMixMaster
     COMPANY_NAME             "Brokild"
     PLUGIN_MANUFACTURER_CODE Brkd
     PLUGIN_CODE              MxMa
@@ -68,16 +48,18 @@ juce_add_plugin(MixalotMaster
     NEEDS_MIDI_OUTPUT        FALSE
     IS_MIDI_EFFECT           FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    # Smart App Control can block the freshly built vst3_helper.exe and fail
+    # an otherwise good build at the manifest step. It is optional metadata.
     VST3_AUTO_MANIFEST       FALSE
     VST3_CATEGORIES          "Fx" "Analyzer" "Mastering")
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../machine-art/machine-art.cmake")
 
-function(mixmaster_setup TGT BRAND)
+function(mixmaster_setup TGT)
 
     juce_generate_juce_header(${TGT})
 
-    # the meter and (later) the master chain run the Bus Strip engine
+    # the meter and the master chain run the Bus Strip engine
     set(BS_ENGINE "${CMAKE_CURRENT_SOURCE_DIR}/../../bus-strip/plugin/engine")
     set(BS_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../bus-strip/plugin/src")
 
@@ -108,7 +90,6 @@ function(mixmaster_setup TGT BRAND)
     target_include_directories(${TGT} PRIVATE "${BWFX_DIR}/adapter")
 
     target_compile_definitions(${TGT} PUBLIC
-        MIXALOT_BRAND=${BRAND}
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
@@ -130,26 +111,18 @@ function(mixmaster_setup TGT BRAND)
     endif()
 endfunction()
 
-mixmaster_setup(MixMaster 0)
-mixmaster_setup(MixalotMaster 1)
+mixmaster_setup(MixalotMixMaster)
 
 # ---------------------------------------------------------------------------
 # The host harness: the REAL wrapper (parameters, buses, latency, state,
 # presets, LISTEN) with no DAW and no window.
 add_executable(mmhost test/hosttest.cpp)
-target_link_libraries(mmhost PRIVATE MixMaster)
-target_include_directories(mmhost PRIVATE $<TARGET_PROPERTY:MixMaster,INCLUDE_DIRECTORIES>)
-target_compile_definitions(mmhost PRIVATE $<TARGET_PROPERTY:MixMaster,COMPILE_DEFINITIONS>)
+target_link_libraries(mmhost PRIVATE MixalotMixMaster)
+target_include_directories(mmhost PRIVATE $<TARGET_PROPERTY:MixalotMixMaster,INCLUDE_DIRECTORIES>)
+target_compile_definitions(mmhost PRIVATE $<TARGET_PROPERTY:MixalotMixMaster,COMPILE_DEFINITIONS>)
 
 # The panel snapshot: renders the real editor to PNGs and measures it.
 add_executable(mmshot test/shoteditor.cpp)
-target_link_libraries(mmshot PRIVATE MixMaster)
-target_include_directories(mmshot PRIVATE $<TARGET_PROPERTY:MixMaster,INCLUDE_DIRECTORIES>)
-target_compile_definitions(mmshot PRIVATE $<TARGET_PROPERTY:MixMaster,COMPILE_DEFINITIONS>)
-
-# The same snapshot on the Mixalot build (its title, its names): one harness,
-# two products. Run it into its own folder.
-add_executable(mmshotmx test/shoteditor.cpp)
-target_link_libraries(mmshotmx PRIVATE MixalotMaster)
-target_include_directories(mmshotmx PRIVATE $<TARGET_PROPERTY:MixalotMaster,INCLUDE_DIRECTORIES>)
-target_compile_definitions(mmshotmx PRIVATE $<TARGET_PROPERTY:MixalotMaster,COMPILE_DEFINITIONS>)
+target_link_libraries(mmshot PRIVATE MixalotMixMaster)
+target_include_directories(mmshot PRIVATE $<TARGET_PROPERTY:MixalotMixMaster,INCLUDE_DIRECTORIES>)
+target_compile_definitions(mmshot PRIVATE $<TARGET_PROPERTY:MixalotMixMaster,COMPILE_DEFINITIONS>)

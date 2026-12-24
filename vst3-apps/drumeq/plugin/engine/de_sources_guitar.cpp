@@ -85,7 +85,7 @@ namespace de
               "gate=1 gthr=-50 grange=15 gatk=0.5 ghold=60 grel=150 gkeylo=40 gkeyhi=4000" },
         };
 
-        //  ---- the presets; index 0 is always STANDARD; new ones are APPENDED --
+        //  ---- the presets; the first is always STANDARD ---------
         const Preset kClean[] = {
             { "STANDARD", "" },
             { "SPARKLE", "hpf=100 b3f=3500 b3g=2.5 b4f=10000 b4g=4" },
@@ -154,11 +154,11 @@ namespace de
         //  ---- the factory RIGS: one preset per source ------------------------
         //  order: CLEAN, CRUNCH, GAIN, FUZZ, ACOUSTIC, BASS CLEAN, BASS DRIVE, BASS DISTORTION
         const Kit kKits[] = {
-            { "STANDARD",     { 0, 0, 0, 0, 0, 0, 0, 0 } },
-            { "CLASSIC ROCK", { 2, 1, 3, 2, 1, 1, 1, 4 } },
-            { "MODERN METAL", { 1, 2, 1, 3, 3, 4, 3, 1 } },
-            { "STONER",       { 2, 3, 3, 1, 4, 1, 2, 2 } },
-            { "INDIE",        { 1, 4, 2, 4, 2, 2, 4, 3 } },
+            { "STANDARD", { "STANDARD", "STANDARD", "STANDARD", "STANDARD", "STANDARD", "STANDARD", "STANDARD", "STANDARD" } },
+            { "CLASSIC ROCK", { "WARM", "CLASSIC ROCK", "THICK", "VINTAGE", "STRUMMED", "ROUND", "ROCK", "DIRTY" } },
+            { "MODERN METAL", { "SPARKLE", "TIGHT", "MODERN METAL", "TAMED FIZZ", "BRIGHT POP", "MODERN", "TIGHT", "METAL" } },
+            { "STONER", { "WARM", "VINTAGE", "THICK", "STONER", "NATURAL", "ROUND", "GROWL", "FUZZ" } },
+            { "INDIE", { "SPARKLE", "INDIE", "TIGHT RHYTHM", "SPLATTER", "FINGERPICKED", "PICK", "VINTAGE", "TIGHT" } },
         };
     }
 
@@ -197,6 +197,12 @@ namespace de
         applyText (p, source (s).standard);
         applyText (p, preset (s, i).values);
         return p;
+    }
+
+    int presetIndex (int s, const char* name)
+    {
+        for (int i = 0; i < numPresets (s); ++i) if (std::strcmp (preset (s, i).name, name) == 0) return i;
+        return -1;
     }
 
     int numKits() { return (int) (sizeof (kKits) / sizeof (kKits[0])); }

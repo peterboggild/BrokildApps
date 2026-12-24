@@ -183,7 +183,7 @@ static void testNeutralAndWiring()
     //  the impulse response through the engine == the product of the designs
     {
         const double fs = 48000;
-        Params p = presetParams (S_SNARE_TOP, 2);           // METAL CRACK
+        Params p = presetParams (S_SNARE_TOP, presetIndex (S_SNARE_TOP, "METAL CRACK"));
         p.comp = 0; p.gate = 0;
         Engine e; e.prepare (fs, 512);
         std::vector<float> imp (16384, 0.0f); imp[0] = 1.0f;
@@ -437,7 +437,7 @@ static void testClicks()
     double worstRatio = 0;
     for (const auto& s : sws)
     {
-        Params p = presetParams (S_SNARE_TOP, 2);
+        Params p = presetParams (S_SNARE_TOP, presetIndex (S_SNARE_TOP, "METAL CRACK"));
         p.gate = 0; p.comp = 0; p.pol = 0; p.lpf = 3000;
         p.*(s.m) = s.a;
         if (s.m == &Params::tran) { p.tatk = 1; p.tsus = -1; }       // switched on at full strength
@@ -609,20 +609,15 @@ static void testPresets()
     int kitBad = 0;
     for (int k = 0; k < numKits(); ++k)
         for (int s = 0; s < kNumSources; ++s)
-            if (kit (k).pick[s] < 0 || kit (k).pick[s] >= numPresets (s)) ++kitBad;
+            if (presetIndex (s, kit (k).pick[s]) < 0) ++kitBad;
     std::printf ("  %d factory kits, every drum's pick a real preset: %s\n", numKits(), kitBad == 0 ? "yes" : "NO");
     CHECK (kitBad == 0, "a kit picks a preset that does not exist");
 
     //  the kit values round-trip
     {
-        Params p = presetParams (S_TOM2, 2), q; float v[kKitValues];
+        Params p = presetParams (S_TOM2, presetIndex (S_TOM2, "METAL ATTACK")), q; float v[kKitValues];
         toKitValues (p, v); q.source = p.source; fromKitValues (q, v);
         CHECK (std::memcmp (&p, &q, sizeof (Params)) == 0, "kit values do not round-trip");
-        //  a slot written by an instance from before TRANSIENT (40 values)
-        Params r; r.tran = 1; r.tatk = 0.5f; r.tsus = -0.25f; r.source = p.source;
-        fromKitValues (r, v, kKitValuesV1);
-        CHECK (r.cthr == p.cthr && r.out == p.out && r.tran == 1 && r.tatk == 0.5f && r.tsus == -0.25f,
-               "an old kit slot does not read, or overwrites the transient");
     }
 
     //  every preset on its own drum: bounded, and how loud it leaves it
@@ -650,7 +645,7 @@ static void testPresets()
 }
 
 //==============================================================================
-//  the hard-compressed presets (261121.2): measured against their drum's
+//  the hard-compressed presets: measured against their drum's
 //  STANDARD on hits at -12 dBFS peak, where FIND DRUM leaves a track. They must
 //  not win by being louder (the level within 1 dB), and SNAP / PUNCH must
 //  actually bring the hit forward against what follows it

@@ -1,7 +1,7 @@
 #pragma once
 
-// DRUMEQ - THE FAMILY. One source builds the drum plug-ins (DrumEQ, Mixalot:
-// Drum) and the guitar one (Mixalot: Guitar, 261121.4): the same engine, panel,
+// DRUMEQ - THE FAMILY. One source builds the drum plug-in (Mixalot: Drum) and
+// the guitar one (Mixalot: Guitar): the same engine, panel,
 // presets machinery, shared block and tests. What differs is WHAT is on the
 // track (the SOURCE list, its bands, presets and factory sets - de_sources.cpp
 // or de_sources_guitar.cpp) and the words. DE_FAMILY is set per CMake target:
@@ -33,7 +33,7 @@
  #define DE_APP_TAG       "mixalot-guitar"
  #define DE_NUM_SOURCES   8
  #define DE_SOURCE_CHOICES "CLEAN|CRUNCH|GAIN|FUZZ|ACOUSTIC|BASS CLEAN|BASS DRIVE|BASS DISTORTION"
- #define DE_BLOCK_NAME    L"Local\\BrokildMixalotGuitar1"
+ #define DE_BLOCK_NAME    L"Local\\BrokildMixalotGuitar"
 #else
  #define DE_ITEM          "drum"
  #define DE_ITEM_CAP      "DRUM"
@@ -44,8 +44,8 @@
  #define DE_GROUP_DIR     "Kits"
  #define DE_LINK_CAP      "LINK"
  #define DE_LINK_DEFAULT  true
- #define DE_APP_TAG       "drumeq"
+ #define DE_APP_TAG       "mixalot-drum"
  #define DE_NUM_SOURCES   11
  #define DE_SOURCE_CHOICES "KICK IN|KICK OUT|SNARE TOP|SNARE BOTTOM|TOM 1|TOM 2|TOM 3|HI-HAT|RIDE|ROOM|OVERHEADS"
- #define DE_BLOCK_NAME    L"Local\\BrokildDrumEQKit3"
+ #define DE_BLOCK_NAME    L"Local\\BrokildMixalotDrum"
 #endif

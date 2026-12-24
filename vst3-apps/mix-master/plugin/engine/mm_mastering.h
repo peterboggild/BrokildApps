@@ -43,6 +43,9 @@ namespace mm
         float b5f = 12000, b5g = 0, b5q = 0.7f, b5m = 0;
         //  COMPRESSOR (the Bus Strip glue); cgr = LISTEN's target gain reduction on the loud parts
         float cmp = 0, cthr = -12, crat = 2, catk = 30, crel = 200, cknee = 6, cmake = 0, cmix = 1, csc = 80, cauto = 1, cgr = 1.5f;
+        //  COMPRESSOR in 3-BAND: crossovers, and a threshold and a makeup per band (low, mid, high). RATIO, KNEE, MIX,
+        //  AUTO and TARGET GR are shared; ATTACK and RELEASE are the mid band's (low slower, high faster).
+        float cmode = 0, xlo = 160, xhi = 3000, t1 = -20, m1 = 0, t2 = -20, m2 = 0, t3 = -30, m3 = 0;
         //  EQ 2: colour after the compressor
         float e2 = 0, lsf = 100, lsg = 0, bf = 1500, bg = 0, bq = 0.7f, hsf = 6000, hsg = 0, air = 0, tilt = 0;
         //  MAXIMISER: drive (set by LISTEN), ceiling (dBTP), release; TARGET is what LISTEN aims for (LUFS integrated)
@@ -50,10 +53,6 @@ namespace mm
         float out = 0;
         float dith = 0;            // 0 OFF, 1 16 BIT, 2 24 BIT
         float ab = 0;              // COMPARE: 1 = hear the input, loudness-matched
-        //  COMPRESSOR in 3-BAND: crossovers, and a threshold and a makeup per band (low, mid, high). RATIO, KNEE, MIX,
-        //  AUTO and TARGET GR are shared; ATTACK and RELEASE are the mid band's (low slower, high faster).
-        //  (Appended: a song saved before has none of these and gets SINGLE.)
-        float cmode = 0, xlo = 160, xhi = 3000, t1 = -20, m1 = 0, t2 = -20, m2 = 0, t3 = -30, m3 = 0;
     };
 
     struct MSpec

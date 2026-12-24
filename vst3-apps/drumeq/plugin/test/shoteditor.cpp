@@ -130,7 +130,8 @@ int main (int argc, char** argv)
     CHECK (outside == 0 && overlaps == 0 && cut == 0, "the panel layout is broken");
 
     // ---- one picture per drum, each with a curve on it ------------------------------
-    const int shots[][2] = { { de::S_KICK_IN, 2 }, { de::S_SNARE_TOP, 2 }, { de::S_TOM3, 1 }, { de::S_HAT, 2 }, { de::S_OH, 1 }, { de::S_ROOM, 1 } };
+    const int metal = DE_FAMILY == 1 ? 2 : 3;      // METAL CLICK, METAL CRACK
+    const int shots[][2] = { { de::S_KICK_IN, metal }, { de::S_SNARE_TOP, metal }, { de::S_TOM3, 1 }, { de::S_HAT, 2 }, { de::S_OH, 1 }, { de::S_ROOM, 1 } };
    #if DE_FAMILY == 1
     const char* names[] = { "gain", "crunch", "fuzz", "clean", "acoustic", "bass-clean" };
    #else
@@ -147,7 +148,7 @@ int main (int argc, char** argv)
 
     //  the display shows the curve: bright ink pixels in the EQ area, and the lit spectrum
     proc.selectSource (de::S_KICK_IN);
-    proc.loadFactoryPreset (2);
+    proc.loadFactoryPreset (metal);
     de->refreshNow();
     const auto img = ed->createComponentSnapshot ({ 16, 100, 990, 286 }, false, 1.0f);
     //  the curve is near-white ink; the lit spectrum is amber-brown in the
@@ -173,18 +174,11 @@ int main (int argc, char** argv)
 
     // ---- the title at the top left fits its space, short of the source row ----------------
     {
-       #if MIXALOT_BRAND
         const auto& t = de->titleDrawn();
         std::printf ("  title '%s': prefix %.0f px at %.0f pt + word %.0f px at %.0f pt = %.0f of %d px\n", MX_DRUM_TITLE,
                      t.prefixW, t.smallSize, t.wordW, t.bigSize, t.total(), DrumEQEditor::kTitleW);
         CHECK (t.total() > 0.0f && t.total() <= (float) DrumEQEditor::kTitleW, "the title is %.0f px for %d", t.total(), DrumEQEditor::kTitleW);
         CHECK (t.bigSize >= 24.0f, "the title word shrank to %.0f pt", t.bigSize);
-       #else
-        //  the first-name title, as drawn since the start: in its 170 px box
-        const float tw = juce::GlyphArrangement::getStringWidth (machineart::stencil (32.0f), MX_DRUM_TITLE);
-        std::printf ("  title '%s': %.0f px of 170\n", MX_DRUM_TITLE, tw);
-        CHECK (tw <= 170.0f, "the title is %.0f px for 170", tw);
-       #endif
         CHECK (18 + DrumEQEditor::kTitleW + 8 <= de->sourceButton (0).getX(), "the title space runs into the source row (x %d)",
                de->sourceButton (0).getX());
     }

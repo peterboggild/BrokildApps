@@ -196,7 +196,7 @@ int main()
         CHECK (lo > -1.2 && hi < 1.2, "a preset moves the level %+.1f / %+.1f dB against its STANDARD", lo, hi);
         int rigBad = 0;
         for (int k = 0; k < de::numKits(); ++k) for (int s = 0; s < de::kNumSources; ++s)
-            if (de::kit (k).pick[s] < 0 || de::kit (k).pick[s] >= de::numPresets (s)) ++rigBad;
+            if (de::presetIndex (s, de::kit (k).pick[s]) < 0) ++rigBad;
         CHECK (rigBad == 0, "a factory rig picks a preset that does not exist");
         std::printf ("  %d factory rigs, every pick a real preset\n", de::numKits());
     }

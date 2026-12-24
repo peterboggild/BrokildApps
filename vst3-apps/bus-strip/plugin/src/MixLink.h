@@ -1,7 +1,7 @@
 #pragma once
 
 /*  MIXALOT - THE LINK. Every Bus Strip and the Mix Master in a session share
-    one small named block of memory ("Local\\BrokildMixalot3", a Windows file
+    one small named block of memory ("Local\\BrokildMixalot", a Windows file
     mapping in the login session - the mechanism DrumEQ's kit uses, KitLink.h).
     Compiled into both plug-ins; header only.
 
@@ -125,7 +125,7 @@ static_assert (std::atomic<uint64_t>::is_always_lock_free, "the link needs lock-
 //  the block's name. TESTS MUST SET THEIR OWN before any instance opens: the
 //  block is session-wide, and a test master on the default name would send
 //  LISTEN ALL to the Bus Strips in a DAW that happens to be open.
-inline std::wstring& blockName() { static std::wstring n = L"Local\\BrokildMixalot3"; return n; }
+inline std::wstring& blockName() { static std::wstring n = L"Local\\BrokildMixalot"; return n; }
 
 inline uint64_t nowMs()
 {

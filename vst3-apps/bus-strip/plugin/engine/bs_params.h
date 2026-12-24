@@ -7,12 +7,7 @@
 // Values are in REAL UNITS everywhere (Hz, dB, ms). BUS re-labels and re-ranges
 // the panel; it never re-interprets a stored number.
 //
-// The BUS list has all five buses from the start (DRUMS, BASS, GUITAR, SYNTH,
-// VOCAL) even while only DRUMS is built: a choice parameter's stored value is
-// a fraction of its list, so growing the list later would move every saved
-// project (the Brain Scan lesson). (NEUTRAL was added 2026-12-23 all the same:
-// BUS is not automatable, and the project state and the preset files keep its
-// own number, 0 to 5, not a fraction; a new bus only ever goes at the end.)
+// BUS is not automatable: the state and the preset files keep its own number.
 
 namespace bs
 {
@@ -34,19 +29,18 @@ namespace bs
         float          b2f = 400,  b2g = 0, b2q = 1.0f;
         float          b3f = 3500, b3g = 0, b3q = 1.0f;
         float b4t = 0, b4f = 12000, b4g = 0, b4q = 0.7f;
+        float eqamt = 1;                         // EQ AMOUNT: every bell and shelf gain times this
 
         float comp = 0, cthr = -18, crat = 4, catk = 10, crel = 150, cknee = 6,
               cmake = 0, cmix = 1, csc = 60, cauto = 1, cgr = 3;
+
+        float ds = 0, dsf = 6500, dsthr = -12, dsrng = 6, dsgr = 4;   // de-esser (VOCAL)
 
         float trans = 0, tatk = 0, tsus = 0;     // transient shaper, dB
 
         float sat = 0, sdrive = 6, schar = 0;    // saturation: drive dB, character 0 odd .. 1 even
 
         float out = 0;
-
-        //  appended later; the table only ever grows at its end
-        float eqamt = 1;                         // EQ AMOUNT: every bell and shelf gain times this
-        float ds = 0, dsf = 6500, dsthr = -12, dsrng = 6, dsgr = 4;   // de-esser (VOCAL)
     };
 
     struct PSpec

@@ -1,7 +1,7 @@
 MIXALOT - a mixing suite in four plug-ins (VST3 + standalone)
 =============================================================
 
-Build 261223.1. Free.
+Build 261224.1. Free.
 
 Drum and guitar tracks, the group buses and the master, each with a plug-in
 that knows what it is on. Press LISTEN and they set themselves up from the
@@ -39,9 +39,6 @@ WHAT IS IN HERE
     Mixalot Bus.exe       or NEUTRAL for anything else
     Mixalot Mix Master.vst3   the master: LISTEN ALL, the balance, mix files,
     Mixalot Mix Master.exe    the master chain and a true-peak limiter
-                          (called Mixalot: Mix Master before build 261223.1; it is
-                          the same plug-in to a DAW, so projects keep it.
-                          Delete the old Mixalot Master.vst3 folder.)
     Mixalot-Manual.pdf    the manual
     README.txt            this file
 

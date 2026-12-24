@@ -35,6 +35,7 @@ namespace bs
             { "b4f",     "Band 4 freq",      K_FLOAT, 20, 20000, 12000, 1000, "Hz", "", &P::b4f, true },
             { "b4g",     "Band 4 gain",      K_FLOAT, -18, 18, 0, 0, "dB", "", &P::b4g, true },
             { "b4q",     "Band 4 Q",         K_FLOAT, 0.3f, 8, 0.7f, 1.2f, "Q", "", &P::b4q, true },
+            { "eqamt",   "EQ amount",        K_FLOAT, 0, 1.5f, 1, 0, "%", "", &P::eqamt, true },
 
             { "comp",    "Compressor",       K_BOOL,  0, 1, 0, 0, "", "", &P::comp, true },
             { "cthr",    "Comp threshold",   K_FLOAT, -60, 0, -18, 0, "dB", "", &P::cthr, true },
@@ -48,6 +49,12 @@ namespace bs
             { "cauto",   "Comp auto release",K_BOOL,  0, 1, 1, 0, "", "", &P::cauto, true },
             { "cgr",     "Listen target GR", K_FLOAT, 0, 12, 3, 0, "dB", "", &P::cgr, true },
 
+            { "ds",      "De-esser",         K_BOOL,  0, 1, 0, 0, "", "", &P::ds, true },
+            { "dsf",     "De-ess frequency", K_FLOAT, 3000, 12000, 6500, 6000, "Hz", "", &P::dsf, true },
+            { "dsthr",   "De-ess threshold", K_FLOAT, -40, 0, -12, 0, "dB", "", &P::dsthr, true },
+            { "dsrng",   "De-ess range",     K_FLOAT, 0, 18, 6, 0, "dB", "", &P::dsrng, true },
+            { "dsgr",    "Listen target de-ess", K_FLOAT, 0, 12, 4, 0, "dB", "", &P::dsgr, true },
+
             { "trans",   "Transient",        K_BOOL,  0, 1, 0, 0, "", "", &P::trans, true },
             { "tatk",    "Transient attack", K_FLOAT, -12, 12, 0, 0, "dB", "", &P::tatk, true },
             { "tsus",    "Transient sustain",K_FLOAT, -12, 12, 0, 0, "dB", "", &P::tsus, true },
@@ -57,13 +64,6 @@ namespace bs
             { "schar",   "Sat character",    K_FLOAT, 0, 1, 0, 0, "%", "", &P::schar, true },
 
             { "out",     "Output",           K_FLOAT, -36, 24, 0, 0, "dB", "", &P::out, true },
-
-            { "eqamt",   "EQ amount",        K_FLOAT, 0, 1.5f, 1, 0, "%", "", &P::eqamt, true },
-            { "ds",      "De-esser",         K_BOOL,  0, 1, 0, 0, "", "", &P::ds, true },
-            { "dsf",     "De-ess frequency", K_FLOAT, 3000, 12000, 6500, 6000, "Hz", "", &P::dsf, true },
-            { "dsthr",   "De-ess threshold", K_FLOAT, -40, 0, -12, 0, "dB", "", &P::dsthr, true },
-            { "dsrng",   "De-ess range",     K_FLOAT, 0, 18, 6, 0, "dB", "", &P::dsrng, true },
-            { "dsgr",    "Listen target de-ess", K_FLOAT, 0, 12, 4, 0, "dB", "", &P::dsgr, true },
         };
     }
 

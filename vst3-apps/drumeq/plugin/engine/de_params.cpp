@@ -56,11 +56,11 @@ namespace de
             { "csc",    "Comp key HPF",   K_FLOAT, 20, 500, 60, 100, "Hz", "", &P::csc, true },
             { "cauto",  "Comp auto release", K_BOOL, 0, 1, 1, 0, "", "", &P::cauto, true },
 
-            { "out",    "Output",         K_FLOAT, -36, 24, 0, 0, "dB", "", &P::out, true },    // down to -36: KEEP LEVEL can give back what IN added
-
             { "tran",   "Transient",      K_BOOL,  0, 1, 0, 0, "", "", &P::tran, true },
             { "tatk",   "Transient attack",  K_FLOAT, -1, 1, 0, 0, "%", "", &P::tatk, true },
             { "tsus",   "Transient sustain", K_FLOAT, -1, 1, 0, 0, "%", "", &P::tsus, true },
+
+            { "out",    "Output",         K_FLOAT, -36, 24, 0, 0, "dB", "", &P::out, true },    // down to -36: KEEP LEVEL can give back what IN added
         };
     }
 
@@ -115,10 +115,10 @@ namespace de
             }
     }
 
-    void fromKitValues (Params& p, const float* in, int n)
+    void fromKitValues (Params& p, const float* in)
     {
         int k = 0;
-        for (int i = 0; i < kNumParams && k < n; ++i)
+        for (int i = 0; i < kNumParams; ++i)
             if (kSpecs[i].member != &Params::source)
             {
                 const auto& s = kSpecs[i];

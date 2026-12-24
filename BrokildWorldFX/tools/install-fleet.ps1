@@ -90,23 +90,15 @@ $plugins = @(
   # Moving it means quarantining the old copy first (install-fleet never looks in another group).
   @{ dir = "MagnetoTransport"; name = "Magneto Transport";  group = "Brokild collection";
      build = "C:\Users\peter\b\_build\MagnetoTransport\plugin" }
-  # Bus Strip: the Mixalot Suite's bus channel (vst3-apps\bus-strip\plugin), stage 1 = DRUMS.
-  @{ dir = "BusStrip";         name = "Bus Strip";          group = "Brokild collection";
-     build = "C:\Users\peter\b\_build\BusStrip\plugin" }
-  # Mix Master: the Mixalot Suite's master track (vst3-apps\mix-master\plugin), stage 3.
-  @{ dir = "MixMaster";        name = "Mix Master";         group = "Brokild collection";
-     build = "C:\Users\peter\b\_build\MixMaster\plugin" }
-  # THE MIXALOT NAMES (MIXALOT-DESIGN.md 12a): the same sources built a second time as separate
-  # plug-ins - the host shows "Mixalot: Drum" etc.; the old three above stay installed for the
-  # projects that use them. Same build folders.
+  # MIXALOT (MIXALOT-DESIGN.md): four plug-ins, the host shows "Mixalot: Drum" etc.
   @{ dir = "MixalotDrum";      name = "Mixalot Drum";       group = "Brokild collection";
      build = "C:\Users\peter\b\_build\DrumEQ\plugin" }
-  # Mixalot: Guitar (261121.4): DrumEQ's source built with the guitar family (DE_FAMILY 1)
+  # (the guitar one is the drum one's source built with DE_FAMILY 1)
   @{ dir = "MixalotGuitar";    name = "Mixalot Guitar";     group = "Brokild collection";
      build = "C:\Users\peter\b\_build\DrumEQ\plugin" }
   @{ dir = "MixalotBus";       name = "Mixalot Bus";        group = "Brokild collection";
      build = "C:\Users\peter\b\_build\BusStrip\plugin" }
-  @{ dir = "MixalotMaster";    name = "Mixalot Mix Master"; group = "Brokild collection";
+  @{ dir = "MixalotMixMaster"; name = "Mixalot Mix Master"; group = "Brokild collection";
      build = "C:\Users\peter\b\_build\MixMaster\plugin" }
   # Clone Wars is deliberately absent: its binary comes from a CI-built zip,
   # never a local build (house rule).

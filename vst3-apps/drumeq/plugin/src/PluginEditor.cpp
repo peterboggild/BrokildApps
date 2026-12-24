@@ -1439,15 +1439,9 @@ void DrumEQEditor::paint (juce::Graphics& g)
         auto head = juce::Rectangle<float> (0, 0, (float) kW, 58.0f);
         g.setColour (juce::Colours::black.withAlpha (0.55f));
         g.fillRect (head);
-       #if MIXALOT_BRAND
         //  MIXALOT: DRUM - measured into the space up to the source row
         lastTitle = mixalot::drawTitle (g, { 18, 2, kTitleW, 38 }, MX_TITLE_PREFIX, MX_DRUM_TITLE_WORD,
                                         masterLook ? kMaster : kHot, kDim);
-       #else
-        g.setFont (stencil (32.0f));
-        g.setColour (masterLook ? kMaster : kHot);
-        g.drawText (MX_DRUM_TITLE, 18, 2, 170, 38, juce::Justification::left);
-       #endif
         g.setFont (mono (10.0f));
         g.setColour (kDim);
         g.drawText (masterLook ? juce::String ("MASTER  ") + DE_BUILD_ID : juce::String (MX_DRUM_SUBTITLE) + DE_BUILD_ID,

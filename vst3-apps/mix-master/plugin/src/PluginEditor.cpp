@@ -1165,7 +1165,6 @@ void MixMasterEditor::paint (juce::Graphics& g)
     //  the header
     g.setColour (juce::Colours::black.withAlpha (0.55f));
     g.fillRect (0, 0, kW, 58);
-   #if MIXALOT_BRAND
     {
         //  MIXALOT: MIX MASTER - measured into the space up to the role lamp
         const juce::Rectangle<int> tb (18, 2, kTitleW, 38);
@@ -1174,11 +1173,6 @@ void MixMasterEditor::paint (juce::Graphics& g)
         gPainted.addIfNotAlreadyThere (MX_MASTER_TITLE_WORD);
         if (lay.total() > (float) kTitleW) { ++gMisfits; gMisfitText.addIfNotAlreadyThere (MX_MASTER_TITLE); }
     }
-   #else
-    g.setFont (stencil (32.0f));
-    g.setColour (kHot);
-    text (g, MX_MASTER_TITLE, { 18, 2, 270, 38 }, juce::Justification::left);
-   #endif
     g.setFont (mono (10.0f));
     g.setColour (kDim);
     text (g, juce::String (MX_MASTER_SUBTITLE) + MM_BUILD_ID, { 18, 40, 200, 12 }, juce::Justification::left);

@@ -1,4 +1,4 @@
-// BUS STRIP panel snapshot. Renders the REAL editor to PNGs in several states
+// MIXALOT: BUS panel snapshot. Renders the REAL editor to PNGs in several states
 // and measures what a picture alone would only suggest: every parameter has a
 // control on the panel, no control overlaps another or leaves the panel, no
 // label, caption, value or painted text is cut off, the knobs are big enough to
@@ -187,7 +187,7 @@ int main (int argc, char** argv)
     const juce::ScopedJuceInitialiser_GUI gui;
     const juce::File dir = argc > 1 ? juce::File (juce::String (argv[1])) : juce::File::getCurrentWorkingDirectory();
     dir.createDirectory();
-    std::printf ("BUS STRIP panel snapshot (build %s)\n\n", BS_BUILD_ID);
+    std::printf ("MIXALOT: BUS panel snapshot (build %s)\n\n", BS_BUILD_ID);
 
     BusStripProcessor proc;
     {
@@ -253,16 +253,12 @@ int main (int argc, char** argv)
     {
         //  the title at the top left: painted, fitting its space, short of the BUS row's label
         const auto painted = BusStripEditor::paintedTexts();
-       #if MIXALOT_BRAND
         const auto t = mixalot::titleLayout (MX_TITLE_PREFIX, MX_BUS_TITLE_WORD, (float) BusStripEditor::kTitleW);
         std::printf ("  title '%s': prefix %.0f px at %.0f pt + word %.0f px at %.0f pt = %.0f of %d px\n", MX_BUS_TITLE,
                      t.prefixW, t.smallSize, t.wordW, t.bigSize, t.total(), BusStripEditor::kTitleW);
-        CHECK (painted.contains (MX_TITLE_PREFIX) && painted.contains (MX_BUS_TITLE_WORD) && ! painted.contains ("BUS STRIP"),
+        CHECK (painted.contains (MX_TITLE_PREFIX) && painted.contains (MX_BUS_TITLE_WORD),
                "the Mixalot title is not what is painted");
         CHECK (t.total() <= (float) BusStripEditor::kTitleW && t.bigSize >= 24.0f, "the title is %.0f px at %.0f pt", t.total(), t.bigSize);
-       #else
-        CHECK (painted.contains ("BUS STRIP"), "the first-name title is not painted");
-       #endif
         CHECK (18 + BusStripEditor::kTitleW + 8 <= be->busButton (0).getX() - 40,
                "the title space runs into the BUS row's label");
     }

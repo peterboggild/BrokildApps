@@ -1,7 +1,7 @@
 #pragma once
 
 /*  DRUMEQ - THE KIT. Every DrumEQ instance in the session shares one small
-    named block of memory ("Local\\BrokildDrumEQKit3", a Windows file mapping in
+    named block of memory ("Local\\BrokildMixalotDrum", a Windows file mapping in
     the login session - the only sanctioned way for plug-in instances to see
     each other, and it works across processes too, so a bridged plug-in or a
     standalone joins the same kit). The mechanism is the Proxima Centauri B
@@ -174,7 +174,7 @@ public:
     {
        #if defined(_WIN32)
         map = CreateFileMappingW (INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, (DWORD) sizeof (Block),
-                                  blockName().c_str());   // the version is in the name: an older instance keeps its own block
+                                  blockName().c_str());
         if (map == nullptr) return false;
         const bool creator = GetLastError() != ERROR_ALREADY_EXISTS;
         blk = (Block*) MapViewOfFile (map, FILE_MAP_ALL_ACCESS, 0, 0, sizeof (Block));

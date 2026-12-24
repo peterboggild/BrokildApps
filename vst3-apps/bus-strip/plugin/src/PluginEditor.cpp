@@ -1509,7 +1509,6 @@ void BusStripEditor::paint (juce::Graphics& g)
         auto head = juce::Rectangle<float> (0, 0, (float) kW, 58.0f);
         g.setColour (juce::Colours::black.withAlpha (0.55f));
         g.fillRect (head);
-       #if MIXALOT_BRAND
         {
             //  MIXALOT: BUS - measured into the space up to the BUS row's label
             const juce::Rectangle<int> tb (18, 2, kTitleW, 38);
@@ -1518,11 +1517,6 @@ void BusStripEditor::paint (juce::Graphics& g)
             gPainted.addIfNotAlreadyThere (MX_BUS_TITLE_WORD);
             if (lay.total() > (float) kTitleW) { ++gMisfits; gMisfitText.addIfNotAlreadyThere (MX_BUS_TITLE); }
         }
-       #else
-        g.setFont (stencil (32.0f));
-        g.setColour (kHot);
-        text (g, MX_BUS_TITLE, { 18, 2, 250, 38 }, juce::Justification::left);
-       #endif
         g.setFont (mono (10.0f));
         g.setColour (kDim);
         text (g, juce::String (MX_BUS_SUBTITLE) + BS_BUILD_ID, { 18, 40, 146, 12 }, juce::Justification::left);

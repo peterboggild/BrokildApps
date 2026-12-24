@@ -44,6 +44,7 @@ namespace de
     struct Preset { const char* name; const char* values; };
     int numPresets (int s);
     const Preset& preset (int s, int i);
+    int presetIndex (int s, const char* name);            // -1 if the source has none of that name
 
     //  neutral -> the source's STANDARD -> the preset's own changes; source set
     Params presetParams (int s, int i);
@@ -52,8 +53,8 @@ namespace de
     //  unknown id or a value that does not parse
     bool applyText (Params&, const char* text, std::string* err = nullptr);
 
-    //  a factory kit is one preset per drum
-    struct Kit { const char* name; int pick[kNumSources]; };
+    //  a factory kit is one preset per drum, by name
+    struct Kit { const char* name; const char* pick[kNumSources]; };
     int numKits();
     const Kit& kit (int i);
 }

@@ -1,14 +1,11 @@
 #pragma once
 
-// MIXALOT - the panel title on the Mixalot builds: "MIXALOT:" small and quiet,
+// MIXALOT - the panel title: "MIXALOT:" small and quiet,
 // then the plug-in's word (DRUM / BUS / MASTER) big in the panel's colour, on
 // one baseline. Sized by MEASURING: the word starts at the house title size
 // (32) and steps down until prefix + gap + word fit the space the panel gives
 // the title (up to the next thing in the header). One function lays it out,
 // so the panel draws and the snapshot harness checks the same numbers.
-//
-// The first-name builds (MIXALOT_BRAND 0) do not use this: they draw their
-// title exactly as they always did.
 
 #include <JuceHeader.h>
 #include "MachineArt.h"
@@ -44,8 +41,8 @@ namespace mixalot
     {
         const auto t = titleLayout (prefix, word, (float) area.getWidth());
         const auto big = machineart::stencil (t.bigSize), small = machineart::stencil (t.smallSize);
-        //  the baseline a 32-point title centred in the box has, so the word sits
-        //  where the first-name title sits
+        //  the baseline a 32-point title centred in the box has, whatever size
+        //  the word came out
         const auto ref = machineart::stencil (32.0f);
         const float baseline = (float) area.getY() + ((float) area.getHeight() - ref.getHeight()) * 0.5f + ref.getAscent();
         float x = (float) area.getX();

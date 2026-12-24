@@ -51,7 +51,7 @@ const body = `<header class="hero">
         Browse the source
       </a>
     </div>
-    <p class="smallnote">Windows VST3 + standalone &middot; free download &middot; source included &middot; build 261223.1</p>
+    <p class="smallnote">Windows VST3 + standalone &middot; free download &middot; source included &middot; build 261224.1</p>
     <figure class="hero-shot">
       <img src="img/master.jpg" alt="The Mixalot: Mix Master panel with six buses in the session, each listed with its type, track name and loudness, beside the LISTEN ALL button and the balance choice" />
     </figure>
@@ -191,7 +191,7 @@ const body = `<header class="hero">
       <tr><td>Bus</td><td>DRUMS, BASS, GUITAR, SYNTH, VOCAL with 5 presets each, NEUTRAL with 12; saturation 8&times; / 16&times; oversampled</td></tr>
       <tr><td>Master</td><td>5 balances, LISTEN ALL, UNDO, mix files, MASTER mode, chain, true-peak limiter, EXPORT CLEAN</td></tr>
       <tr><td>Latency</td><td>None on Drum, Guitar and Bus; the master's limiter 3.2 ms at 48 kHz, reported</td></tr>
-      <tr><td>Build</td><td>261223.1</td></tr>
+      <tr><td>Build</td><td>261224.1</td></tr>
       <tr><td>Licence</td><td>AGPLv3, <a href="${SRC}" target="_blank" rel="noopener">source on GitHub</a></td></tr>
       <tr><td>Price</td><td>Free. No account, no registration, no telemetry.</td></tr>
     </table>

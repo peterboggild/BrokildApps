@@ -232,11 +232,7 @@ void BusStripProcessor::loadFactoryPreset (int i)
 
 juce::File BusStripProcessor::presetFolder() const
 {
-   #if MIXALOT_BRAND
-    const auto root = brokild::patchFolder ("Mixalot Bus", { "bus-strip" }, "*.json", { "Bus Strip" });
-   #else
-    const auto root = brokild::patchFolder ("Bus Strip", { "bus-strip" });
-   #endif
+    const auto root = brokild::housePatchFolder ("Mixalot Bus");
     auto d = root.getChildFile (bs::bus (currentBus()).name);
     d.createDirectory();
     return d;
@@ -252,7 +248,7 @@ juce::Array<juce::File> BusStripProcessor::userPresets() const
 bool BusStripProcessor::saveUserPreset (const juce::File& f, const juce::String& name)
 {
     auto* o = new juce::DynamicObject();
-    o->setProperty ("app", "bus-strip");
+    o->setProperty ("app", "mixalot-bus");
     o->setProperty ("type", "preset");
     o->setProperty ("build", BS_BUILD_ID);
     o->setProperty ("bus", bs::bus (currentBus()).name);
@@ -266,13 +262,12 @@ bool BusStripProcessor::saveUserPreset (const juce::File& f, const juce::String&
 bool BusStripProcessor::loadUserPreset (const juce::File& f)
 {
     const auto v = juce::JSON::parse (f.loadFileAsString());
-    if (! v.isObject() || v["app"].toString() != "bus-strip") return false;
+    if (! v.isObject() || v["app"].toString() != "mixalot-bus") return false;
     //  a preset belongs to its bus; one saved for another bus would put drum
     //  settings on a vocal
     const int b = busByName (v["bus"].toString());
     if (b >= 0 && b != currentBus()) return false;
-    //  this bus's STANDARD first, then whatever the file names: a preset from an
-    //  older build lands every parameter it did not know at the standard
+    //  this bus's STANDARD first, then whatever the file names
     bs::Params p = bs::presetParams (currentBus(), 0);
     varToParams (v["params"], p);
     applyParams (p);
@@ -500,8 +495,6 @@ void BusStripProcessor::linkTick()
         gotSettings = link.settingsCommand (v, n, pn, hasLocks, lk);
         if (gotSettings)
         {
-            //  every value the master sent; a master from an older build sends
-            //  fewer, and the rest stay as they are
             bs::Params q = currentParams();
             for (int i = 0; i < n && i < bs::kNumParams; ++i) q.*(bs::specs()[i].member) = v[i];
             if (! bs::bus ((int) std::lround (q.bus)).ready) q.bus = (float) currentBus();

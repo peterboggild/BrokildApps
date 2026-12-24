@@ -222,8 +222,8 @@ void DrumEQProcessor::loadFactoryPreset (int i)
     //  INPUT and OUTPUT belong to the TRACK, not to the sound: FIND DRUM sets
     //  the INPUT so a hit peaks at -12 dBFS (which is what every preset's
     //  thresholds are written for) and KEEP TRACK LEVEL sets the OUTPUT. A
-    //  preset chosen afterwards keeps them; before 261121.2 it put both back
-    //  to 0 dB and a quiet track's compressor and gate stopped reaching
+    //  preset chosen afterwards keeps them, or a quiet track's compressor and
+    //  gate would stop reaching
     de::Params p = de::presetParams (s, i);
     const auto now = currentParams();
     p.in = now.in; p.out = now.out;
@@ -234,7 +234,7 @@ void DrumEQProcessor::loadFactoryPreset (int i)
 void DrumEQProcessor::applyKitValues (const float* v, int n, const juce::String& name)
 {
     de::Params p = currentParams();
-    if (n >= de::kKitValuesV1) de::fromKitValues (p, v, n);
+    if (n == de::kKitValues) de::fromKitValues (p, v);
     applyParams (p);
     presetName = name;
     //  what we just took is what the kit already has: not a change to publish
@@ -255,7 +255,7 @@ void DrumEQProcessor::kitTick()
         float v[drumkit::kVals]; int n = 0; std::string nm;
         //  a linked instance joins the kit: if the session (or a loaded kit)
         //  already has this drum, take it; otherwise the drum's STANDARD
-        if (link && kit.read (s, v, n, nm) && n >= de::kKitValuesV1)
+        if (link && kit.read (s, v, n, nm) && n == de::kKitValues)
             applyKitValues (v, n, juce::String (nm));
         else
         {
@@ -284,7 +284,7 @@ void DrumEQProcessor::kitTick()
         if (link || forceKitApply)
         {
             float v[drumkit::kVals]; int n = 0; std::string nm; uint32_t g = 0;
-            if (kit.read (s, v, n, nm, &g) && g == gen && n >= de::kKitValuesV1)
+            if (kit.read (s, v, n, nm, &g) && g == gen && n == de::kKitValues)
                 applyKitValues (v, n, juce::String (nm));
         }
     }
@@ -301,7 +301,7 @@ void DrumEQProcessor::kitTick()
             //  holds whichever track on this drum published last, and four ROOM
             //  tracks must keep four INPUTs
             float ev[drumkit::kVals]; int en = 0; unsigned long long mask = 0;
-            if (kit.readEdit (s, ev, en, mask) && en >= de::kKitValuesV1) applyKitEdit (ev, en, mask, juce::String (nm));
+            if (kit.readEdit (s, ev, en, mask) && en == de::kKitValues) applyKitEdit (ev, en, mask, juce::String (nm));
         }
     }
 
@@ -313,7 +313,7 @@ void DrumEQProcessor::kitTick()
         int counts[drumkit::kSrc];
         kit.presence (counts);
         float v[drumkit::kVals]; int n = 0; std::string nm; drumkit::Link::Meta m;
-        if (link && counts[s] > 1 && kit.read (s, v, n, nm, nullptr, &m) && m.writer != kit.myId() && n >= de::kKitValuesV1)
+        if (link && counts[s] > 1 && kit.read (s, v, n, nm, nullptr, &m) && m.writer != kit.myId() && n == de::kKitValues)
         {
             unsigned long long mask = ~0ull;
             for (const char* id : { "in", "out" }) mask &= ~(1ull << (de::indexOf (id) - 1));
@@ -568,10 +568,10 @@ void DrumEQProcessor::loadProxyFromSlot()
     px.lastSource = editTarget;
 
     float v[drumkit::kVals]; int n = 0; std::string nm; drumkit::Link::Meta m;
-    if (kit.read (editTarget, v, n, nm, nullptr, &m) && n >= de::kKitValuesV1)
+    if (kit.read (editTarget, v, n, nm, nullptr, &m) && n == de::kKitValues)
     {
         de::Params p = de::presetParams (editTarget, 0);
-        de::fromKitValues (p, v, n);
+        de::fromKitValues (p, v);
         p.source = (float) editTarget;
         px.applyParams (p);
         px.presetName = juce::String (nm);
@@ -599,7 +599,7 @@ void DrumEQProcessor::syncProxy()
         {
             proxySeq = m.seq;
             const bool mine = m.writer == kit.myId() && m.gen == 0;
-            if (! mine && n >= de::kKitValuesV1) loadProxyFromSlot();
+            if (! mine && n == de::kKitValues) loadProxyFromSlot();
         }
     }
     //  push: the panel moved something
@@ -641,16 +641,13 @@ void DrumEQProcessor::showLiveView (int s)
 }
 
 //==============================================================================
-//  the patch folder: DrumEQ's, or Mixalot: Drum's - which starts with a copy of
-//  DrumEQ's presets and kits (copied once, never moved)
+//  the patch folder
 juce::File DrumEQProcessor::patchRoot()
 {
    #if DE_FAMILY == 1
-    return brokild::patchFolder ("Mixalot Guitar", { "mixalot-guitar" });
-   #elif MIXALOT_BRAND
-    return brokild::patchFolder ("Mixalot Drum", { "drumeq" }, "*.json;*.drumkit", { "DrumEQ" });
+    return brokild::housePatchFolder ("Mixalot Guitar");
    #else
-    return brokild::patchFolder ("DrumEQ", { "drumeq" });
+    return brokild::housePatchFolder ("Mixalot Drum");
    #endif
 }
 
@@ -687,8 +684,7 @@ bool DrumEQProcessor::loadUserPreset (const juce::File& f)
 {
     const auto v = juce::JSON::parse (f.loadFileAsString());
     if (! v.isObject() || v["app"].toString() != DE_APP_TAG) return false;
-    //  this drum's STANDARD first, then whatever the file names: a preset from
-    //  an older build lands every parameter it did not know at the standard
+    //  this drum's STANDARD first, then whatever the file names
     de::Params p = de::presetParams (currentSource(), 0);
     varToParams (v["params"], p);
     //  the track's own INPUT and OUTPUT stay (as for a factory preset)
@@ -728,12 +724,12 @@ bool DrumEQProcessor::saveKit (const juce::File& f, const juce::String& name, ju
     {
         float v[drumkit::kVals]; int n = 0; std::string nm; uint32_t g = 0;
         drumkit::Link::Meta m;
-        const bool have = kit.read (s, v, n, nm, &g, &m) && n >= de::kKitValuesV1;
+        const bool have = kit.read (s, v, n, nm, &g, &m) && n == de::kKitValues;
         //  a drum is in the kit if a track plays it now, the kit loaded last
         //  brought it, or a MASTER set it up for a track still to come
         if (! have || ! (counts[s] > 0 || (g != 0 && g == gen) || m.editSeq > 0)) continue;
         de::Params p = de::presetParams (s, 0);
-        de::fromKitValues (p, v, n);
+        de::fromKitValues (p, v);
         auto* d = new juce::DynamicObject();
         d->setProperty ("source", de::source (s).name);
         d->setProperty ("preset", juce::String (nm));
@@ -828,8 +824,8 @@ void DrumEQProcessor::loadFactoryKit (int i, juce::String& report)
     std::vector<juce::String> names;
     for (int s = 0; s < de::kNumSources; ++s)
     {
-        drums.push_back ({ s, de::presetParams (s, k.pick[s]) });
-        names.push_back (de::preset (s, k.pick[s]).name);
+        drums.push_back ({ s, de::presetParams (s, de::presetIndex (s, k.pick[s])) });
+        names.push_back (k.pick[s]);
     }
     writeKitFromParams (drums, names, k.name);
     report = "all " + juce::String (de::kNumSources) + " " DE_SOURCES_WORD;
