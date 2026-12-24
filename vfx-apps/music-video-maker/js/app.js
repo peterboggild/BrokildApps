@@ -4,7 +4,7 @@ import { sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf,
 import { stalls, openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo } from './beat.js';
 import { Compositor } from './compositor.js';
-import { Player } from './player.js';
+import { pace as rate, Player } from './player.js';
 import { TimelineView } from './timeline-view.js';
 import { openPhoto, sizeOf, stillPicture, BLENDS, FONTS } from './layers.js';
 import { render } from './render.js';
@@ -100,7 +100,9 @@ player.onfault = async (a, err) => {
   a.asking = false; say(`${niceName(a.name)} does not play smoothly here (${err.message}). Projects, Copy report tells more.`);
 };
 player.onsilent = () => say('The phone or browser stopped the sound. Press Play again.');
-player.onlag = () => {
+player.onlag = (late) => {
+  if (rate.gap < 0.02) { rate.gap = 0.028; return; } // first half as many pictures: that is hardly seen
+  if (!late) return;
   const steps = [180, 270, 360, 540, 720], i = steps.indexOf(S.preview);
   if (i > 0) { S.preview = steps[i - 1]; sizePreview(); say('Preview made lighter to keep up. The render is not affected.'); if (S.tab === 'Canvas') ui(); }
 };
@@ -1168,7 +1170,7 @@ const wayOf = (a) => (!a.gpu ? 'not shown yet' : a.gpu.way === 'canvas' ? `throu
 async function playReport() {
   const p = S.project, gl = comp.gl, info = gl.getExtension('WEBGL_debug_renderer_info'), used = [...usedBy(p)].map((id) => S.assets[id]).filter(Boolean);
   const read = async (a) => { try { await a.file.slice(-4096).arrayBuffer(); return 'readable'; } catch (e) { return a.file ? 'NOT readable: ' + e.message : 'no file'; } };
-  return [`Version ${VERSION}, preview ${S.preview}p${player.fps ? `, ${player.fps} pictures a second, ${pct(player.lateShare)} late` : ''}${navigator.standalone ? ', as an app' : ''}${keeps() ? ', keeps copies' : ', points to clips'}`,
+  return [`Version ${VERSION}, preview ${S.preview}p${player.fps ? `, ${player.fps} pictures a second${rate.gap > 0.02 ? ' (halved to keep up)' : ''}, ${player.work.toFixed(1)} ms each, ${pct(player.lateShare)} late` : ''}${navigator.standalone ? ', as an app' : ''}${keeps() ? ', keeps copies' : ', points to clips'}`,
     ...(await Promise.all(used.map(async (a) => `Clip: ${a.lost ? 'MISSING, ' : ''}${a.w}x${a.h} ${a.codec}${a.hdr ? ' HDR' : ''} ${a.photo ? 'photo' : `${a.duration.toFixed(1)} s, ${((a.bytes || a.size || 0) / 1e6).toFixed(0)} MB, ${a.lost ? '' : await read(a) + ', '}played: ${player.played.get(a.id) || 'not yet'}, ${wayOf(a)}`}`))),
     player.faults.size ? `Trouble: ${[...new Set(player.faults.values())].join('; ')}` : 'No trouble noted', stalls.n ? `The decoder fell silent ${stalls.n} times` : '', `Now: ${player.playing ? 'playing' : 'not playing'} at ${player.time.toFixed(1)} of ${duration(p).toFixed(1)}, ${p.clips.length} clips, ${p.over.length} layers, ${player.showing ? 'waiting for a picture, ' : ''}${S.busy ? 'busy, ' : ''}sound ${player.ctx ? player.ctx.state : 'not started'}`, info ? `Graphics: ${gl.getParameter(info.UNMASKED_RENDERER_WEBGL)}` : '', navigator.userAgent].filter(Boolean).join('\n');
 }
@@ -1192,9 +1194,9 @@ function reportOf(file, s, p, hid) {
   return [
     `Rendered ${s.length.toFixed(1)} s in ${s.seconds.toFixed(1)} s (${(s.length / s.seconds).toFixed(2)}x real time)`,
     `${s.w}x${s.h}, ${s.fps} fps, ${(file.size / 1e6).toFixed(1)} MB, ${s.videoCodec} + ${s.audioCodec || 'no sound'}, via ${s.where}${s.rescued ? `, graphics lost ${s.rescued} times` : ''}`,
-    `Per frame: reading ${s.readMs.toFixed(1)} ms, effect and encoding ${s.makeMs.toFixed(1)} ms, sound ${s.soundMs.toFixed(1)} ms`,
+    `Per frame: decoding ${s.readMs.toFixed(1)} ms, to the graphics chip ${s.sendMs.toFixed(1)} ms, effects ${s.drawMs.toFixed(1)} ms, encoding ${s.encodeMs.toFixed(1)} ms${s.hardware ? ' (hardware)' : ' (software)'}, sound ${s.soundMs.toFixed(1)} ms`,
     `Effects: ${[p.look, ...[...p.clips, ...p.over].map((c) => c.look)].flatMap(chain).map((e) => defOf(e.id).name).join(', ') || 'none'}; transitions: ${[...new Set(p.trans.map((t) => t.type))].join(', ') || 'none'}; layers: ${p.over.map((o) => `${o.kind} ${o.blend}`).join(', ') || 'none'}`,
-    `Preview ${S.preview}p${player.fps ? `, ${player.fps} pictures a second, ${pct(player.lateShare)} late` : ', not played'}${hid ? ', page was hidden for a while' : ''}`,
+    `Preview ${S.preview}p${player.fps ? `, ${player.fps} pictures a second${rate.gap > 0.02 ? ' (halved to keep up)' : ''}, ${player.work.toFixed(1)} ms each, ${pct(player.lateShare)} late` : ', not played'}${hid ? ', page was hidden for a while' : ''}`,
     player.faults.size ? `Playing: ${[...new Set(player.faults.values())].join('; ')}` : '',
     ...used.map((a) => `Clip: ${a.w}x${a.h} ${a.codec}${a.hdr ? ' HDR' : ''}, ${wayOf(a)}, ${a.photo ? '' : a.duration.toFixed(1) + ' s, '}${a.sound ? 'sound ' + a.sound.sampleRate : 'no sound'}, ${(a.size / 1e6).toFixed(0)} MB`),
     info ? `Graphics: ${gl.getParameter(info.UNMASKED_RENDERER_WEBGL)}` : '', navigator.userAgent

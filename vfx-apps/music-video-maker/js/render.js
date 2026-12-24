@@ -32,7 +32,9 @@ async function openTarget() {
 export async function render(o) {
   const { project: p, assets, song, compositor: comp, w, h, fps, from, to, signal } = o;
   const bitrate = Math.min(40e6, Math.round(w * h * fps * 0.2));
-  const videoCodec = await getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width: w, height: h, bitrate });
+  // The chip made for encoding is several times quicker than doing it in software; where there is none, software does.
+  let hardwareAcceleration = 'prefer-hardware', videoCodec = await getFirstEncodableVideoCodec(['avc', 'hevc'], { width: w, height: h, bitrate, hardwareAcceleration }).catch(() => null);
+  if (!videoCodec) { hardwareAcceleration = 'no-preference'; videoCodec = await getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width: w, height: h, bitrate }); }
   if (!videoCodec) throw new Error(`This browser cannot make a ${w} × ${h} video. Try 720p.`);
   let audioCodec = null;
   const mix = new Mix({ project: p, assets, song, from, to });
@@ -68,7 +70,7 @@ export async function render(o) {
   const wasW = canvas.width, wasH = canvas.height;
   canvas.width = w; canvas.height = h;
   comp.forgetTrails();
-  const video = new CanvasSource(canvas, { codec: videoCodec, bitrate, keyFrameInterval: 2 });
+  const video = new CanvasSource(canvas, { codec: videoCodec, bitrate, keyFrameInterval: 2, hardwareAcceleration });
   output.addVideoTrack(video, { frameRate: fps });
   let audio = null;
   if (audioCodec) {
@@ -83,7 +85,7 @@ export async function render(o) {
   const shoot = async (f, t, now) => {
     for (let tries = 0; ; tries += 1) {
       let err = null;
-      if (!comp.gl.isContextLost() && !comp.lost) try { comp.draw(p, t, now); if (comp.gl.isContextLost()) throw new DOMException('graphics lost', 'InvalidStateError'); await video.add(f / fps, 1 / fps); return; } catch (e) { err = e; }
+      if (!comp.gl.isContextLost() && !comp.lost) try { const a = performance.now(); comp.draw(p, t, now); if (comp.gl.isContextLost()) throw new DOMException('graphics lost', 'InvalidStateError'); const b = performance.now(); await video.add(f / fps, 1 / fps); time.draw += b - a; time.encode += performance.now() - b; return; } catch (e) { err = e; }
       if (err && err.name !== 'InvalidStateError' && !comp.gl.isContextLost()) throw err;
       stop();
       while (document.hidden) { await new Promise((r) => setTimeout(r, 300)); stop(); } // another app is in front: graphics come back with the page
@@ -96,7 +98,7 @@ export async function render(o) {
     }
   };
   const lay = (item) => { const still = stillPicture(item, assets); if (still) comp.upload(2 + item.lane, still.canvas, 'render ' + still.key, { item: item.id, alpha: true, k: still.k }); return !!still; };
-  const time = { read: 0, make: 0, sound: 0 };
+  const time = { read: 0, make: 0, sound: 0, send: 0, draw: 0, encode: 0 };
   const began = performance.now();
   const stop = () => { if (signal && signal.aborted) throw new DOMException('Stopped', 'AbortError'); };
 
@@ -119,7 +121,7 @@ export async function render(o) {
       let t0 = performance.now();
       const read = async (i, slot, o) => {
         const r = readers[i], { value } = await (r.next || r.it.next()); r.next = null;
-        if (value) { shut(held[slot]); held[slot] = Object.assign(value, { slot, i, a: r.a, o }); show(value); }
+        if (value) { shut(held[slot]); held[slot] = Object.assign(value, { slot, i, a: r.a, o }); const a = performance.now(); show(value); time.send += performance.now() - a; }
         r.left -= 1;
         if (r.left) ask(r); else await r.it.return(); // let its decoder go: phones have few
       };
@@ -156,6 +158,6 @@ export async function render(o) {
   const seconds = (performance.now() - began) / 1000;
   return {
     file: new File([raw], `music-video-${w}x${h}.mp4`, { type: 'video/mp4' }),
-    stats: { frames, fps, w, h, length: frames / fps, seconds, readMs: time.read / frames, makeMs: time.make / frames, soundMs: time.sound / frames, videoCodec, audioCodec, where: out.where, rescued }
+    stats: { frames, fps, w, h, length: frames / fps, seconds, readMs: (time.read - time.send) / frames, sendMs: time.send / frames, drawMs: time.draw / frames, encodeMs: time.encode / frames, hardware: hardwareAcceleration === 'prefer-hardware', makeMs: time.make / frames, soundMs: time.sound / frames, videoCodec, audioCodec, where: out.where, rescued }
   };
 }

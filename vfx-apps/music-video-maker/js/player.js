@@ -7,6 +7,8 @@ import { stillPicture } from './layers.js';
 import { sounds, openAt, Voice } from './sound.js';
 
 const AHEAD = 0.8;   // seconds before a clip is needed that its decoder is started
+/* How close pictures may follow each other: 60 a second, or 30 when the device cannot keep up. */
+export const pace = { gap: 0.0155 };
 const QUEUE = 3;     // pictures kept ready per clip
 const MOST = 3;      // clips decoded at once: each takes a phone tens of megabytes
 
@@ -28,7 +30,7 @@ class Stream {
       if (!alive()) return true;
       this.reached = t; this.heard = performance.now();
       // more than about 60 a second is not seen, and one that is late is worth showing only if there has been none for a while
-      if (!this.bent && t < last + 0.0155) return true;
+      if (!this.bent && t < last + pace.gap) return true;
       if (this.bent && t === last) return true;
       if (t < this.want - 0.15 && performance.now() - drawn < 90) return true;
       last = t; drawn = performance.now(); return false;
@@ -215,6 +217,7 @@ export class Player {
       if (this.loop && this.time >= Math.min(this.loop.to, duration(q)) - 0.005) { this.pause(); this.time = this.loop.from; this.play(); return; }
       if (this.stopAt && this.time >= this.stopAt) { this.stopAt = 0; this.pause(); return; }
       if (this.time >= duration(q)) { this.time = duration(q); this.pause(); return; }
+      const began = performance.now();
       this.clicks(q);
       this.tend(this.time);
       const f = layersAt(q, this.time), { layers } = f;
@@ -235,8 +238,8 @@ export class Player {
       }
       for (const [id, st] of this.streams) if (st.fault && !this.faults.has(id)) { this.faults.set(id, `${st.asset.codec} ${st.asset.w}x${st.asset.h}: ${st.fault.message}`); console.info('playing', id, st.fault); if (this.onfault) this.onfault(st.asset, st.fault); }
       this.ticks += 1; if (!ready) this.late += 1;
-      this.paint(f, this.time);
-      if (this.ticks === 90) { this.fps = Math.round(90000 / (performance.now() - this.since)); this.lateShare = this.late / 90; this.since = performance.now(); if (this.late > 30 && this.onlag) this.onlag(); this.ticks = 0; this.late = 0; }
+      this.paint(f, this.time); this.spent = (this.spent || 0) + performance.now() - began;
+      if (this.ticks === 90) { this.fps = Math.round(90000 / (performance.now() - this.since)); this.lateShare = this.late / 90; this.work = this.spent / 90; this.spent = 0; this.since = performance.now(); if ((this.late > 30 || this.fps < 40) && this.onlag) this.onlag(this.late > 30); this.ticks = 0; this.late = 0; }
       if (this.onframe) this.onframe();
     };
     requestAnimationFrame(tick);

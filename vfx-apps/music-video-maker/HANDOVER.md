@@ -29,9 +29,15 @@ Videoleap. Test 11 answers with:
 - 60 pictures a second in the preview instead of 30, and a clock that runs evenly between the uneven steps of the sound (`even`).
 - In the render, decoder, graphics chip and encoder overlap: the next picture is asked for while this one is drawn.
 - Lost graphics are waited for and the picture is drawn once more (`shoot` in `js/render.js`); the report counts them.
+- The render asks for the hardware encoder first, software where there is none.
+- A device that cannot keep up first gets 30 pictures a second (`pace` in `js/player.js`), and only then a smaller preview.
+- Both reports say where the time goes: decoding, to the graphics chip, effects, encoding; and milliseconds per picture while playing.
 
-Not known until he tries it: how much faster a real iPhone gets, and whether its HDR film goes the direct way. Ask for the render's
-report: "reading" against "effect and encoding" tells what is slowest.
+Not known until he tries it: how much faster a real iPhone gets, and whether its HDR film goes the direct way (the HDR arithmetic in
+`FILM` has never met a browser that needed it: here WebKit hands over HDR already turned down). Ask for the report of a "10 s speed
+test" render and decide from its numbers. If decoding or the way to the graphics chip is what costs, the remedy is small working copies
+of the clips (540p, a key picture twice a second, made in the background) for the preview, with the originals for the render. The
+graphics chip already does all drawing; measured on a slowed computer, the app's own code takes about 1% of the time while playing.
 
 ### Before that: Play stuck
 
