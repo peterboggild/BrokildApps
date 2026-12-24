@@ -1,14 +1,13 @@
 # Music Video Maker: handover
 
-Written 24 December 2026, at test 10. Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
+Written 24 December 2026, at test 11. Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
 Where they differ, this file is newer.
 
 ## Where things stand
 
 - A beat-synced music video editor in the browser: iPhone first, PC too. No build step, no server; everything stays on the device.
 - Live at `https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/`. The label at the top says which test it is.
-- **Test 9 is live. Test 10 waits in pull request 173** (branch `claude/happy-maxwell-3kgpid`), together with this file. It is not
-  merged: ask him first.
+- **Test 10 is live**, and Play works on his iPhone again. Test 11 is on branch `claude/happy-maxwell-3kgpid`: merge only when he says so.
 
 | Test | Pull request | What came |
 |---|---|---|
@@ -17,12 +16,27 @@ Where they differ, this file is newer.
 | 7 | 170 | a moved clip snaps by its left edge, missing clips can be picked, iPhone full screen |
 | 8 | 171 | speed curves; playback no longer stands still when decoding is slow |
 | 9 | 172 | a phone keeps copies of the clips; "Copy report" under Projects; the app offers a newer version |
-| 10 | 173, open | Play always gets going; less memory |
+| 10 | 173 | Play always gets going; less memory |
+| 11 | see the branch | pictures go straight from the decoder to the graphics chip; a render survives lost graphics |
 
-## Start here: the open problem
+## Start here: speed and the failed render
 
-On his iPhone, **after a few edits Play stopped working** (test 9). He suspects memory. Nobody has seen it happen here on a real
-iPhone. Test 10 fixes everything found that could cause it, but **which one he met is not known**:
+With test 10 on his iPhone a 1080p render of 1:27 stopped with "Canvas has no frame", and playback and render were slower than
+Videoleap. Test 11 answers with:
+
+- `films()` / `Compositor.film()`: decoded pictures go to the graphics chip as they are, not by way of a canvas. The colours of each clip are compared
+  once with the canvas way (`judge`), HDR above all; if nothing matches, that clip goes by the canvas. The report says which way.
+- 60 pictures a second in the preview instead of 30, and a clock that runs evenly between the uneven steps of the sound (`even`).
+- In the render, decoder, graphics chip and encoder overlap: the next picture is asked for while this one is drawn.
+- Lost graphics are waited for and the picture is drawn once more (`shoot` in `js/render.js`); the report counts them.
+
+Not known until he tries it: how much faster a real iPhone gets, and whether its HDR film goes the direct way. Ask for the render's
+report: "reading" against "effect and encoding" tells what is slowest.
+
+### Before that: Play stuck
+
+**After a few edits Play stopped working** (test 9). Test 10 fixed everything found that could cause it, and Play works for him now,
+but **which one he met is not known**:
 
 1. Editing while the still picture was loading made `showLoop` fail, and `play()` waited on it. Brought in by test 9.
 2. A loop left over from Slip lay after the end of a shortened video, so Play began again without end.
@@ -32,7 +46,6 @@ iPhone. Test 10 fixes everything found that could cause it, but **which one he m
 
 Next steps:
 
-- When he says yes: merge 173, check the deploy, tell him it is live.
 - If it still sticks, ask for **Projects → Copy report, taken while it is stuck**. Its "Now:" line says what the player is doing;
   "played:" says how many pictures each clip showed; "fell silent" counts decoders that gave nothing.
 - If memory is the cause after all: low-resolution working copies of the clips, made once, with the originals used only for the

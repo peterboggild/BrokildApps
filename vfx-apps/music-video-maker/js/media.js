@@ -57,9 +57,9 @@ async function* patient(begin, list, waits) {
   let at = 0, tries = 0, it = begin(list);
   try {
     while (at < list.length) {
-      let timer; const late = new Promise((r) => { timer = setTimeout(r, waits[tries], patient); }), got = await Promise.race([it.next(), late]); clearTimeout(timer);
+      let timer; const late = new Promise((r) => { timer = setTimeout(r, waits[tries], patient); }), asked = it.next(), got = await Promise.race([asked, late]); clearTimeout(timer);
       if (got === patient) {
-        console.info('playing', `the decoder fell silent at ${list[at].toFixed(2)} s`); it.return().catch(() => {}); tries += 1; stalls.n += 1;
+        console.info('playing', `the decoder fell silent at ${list[at].toFixed(2)} s`); asked.then((r) => { if (r.value && r.value.close) r.value.close(); }).catch(() => {}); it.return().catch(() => {}); tries += 1; stalls.n += 1;
         if (tries >= waits.length) throw new Error('the decoder gives no pictures');
         it = begin(list.slice(at)); continue;
       }
@@ -71,35 +71,32 @@ async function* patient(begin, list, waits) {
 }
 export const stalls = { n: 0 };
 
-/* Canvases for playing are lent out and handed back: a phone gives a page little room for them, and takes its time to clear away old ones. */
-const spare = [];
-export class Ring {
-  constructor(size) { this.size = size; this.all = []; this.n = 0; }
-  next() { const i = this.n % this.size; this.n += 1; return (this.all[i] = this.all[i] || spare.pop() || document.createElement('canvas')); }
-  free() { for (const c of this.all) if (spare.length < 12) spare.push(c); else c.width = c.height = 0; this.all = []; }
+/* Large enough to fill w x h, and no larger than the clip itself. */
+export function fitSize(asset, w, h) { const s = Math.min(1, Math.max(w / asset.w, h / asset.h)); return [Math.max(2, Math.round(asset.w * s)), Math.max(2, Math.round(asset.h * s))]; }
+
+/* Pictures as the decoder made them, for the graphics chip: { sample, timestamp, duration }, or { canvas, ... } for a stand-in.
+   Whoever gets one lets it go with shut(): a phone has room for few. */
+export const shut = (got) => { if (got && got.sample) got.sample.close(); };
+const film = (x) => (x ? { sample: x, timestamp: x.timestamp, duration: x.duration } : null);
+export function films(asset) {
+  if (asset.lost || asset.photo) { const s = standIn(asset); return { drop() {}, get: s.getCanvas, list: s.canvasesAtTimestamps }; }
+  const sink = new VideoSampleSink(asset.track), one = {};
+  return {
+    drop() { if (one.it) one.it.return().catch(() => {}); },
+    get: async (t) => film((await patient((left) => (one.it = sink.samplesAtTimestamps(left)), [t], [2500, 4000, 8000]).next()).value),
+    async* list(times) { for await (const x of patient((left) => sink.samplesAtTimestamps(left), times, [10000, 10000, 15000])) yield film(x); }
+  };
 }
 
-/* As pictures(), for playing: every picture is decoded, but only those that skip(timestamp) lets through are drawn, since on a phone
-   drawing a large or HDR picture costs more than decoding it. from = a time in the file, or a list of times; size() = [w, h] to fill, asked for every picture; ring = the canvases;
+/* The same for playing, straight on. from = a time in the file, or a list of times; those that skip(timestamp) says no to are left out;
    hold.it = what to end when no more is wanted, without waiting for the next picture. */
-export async function* running(asset, size, ring, from, skip, hold = {}) {
+export async function* running(asset, from, skip, hold = {}) {
   const list = typeof from !== 'number';
   if (asset.lost || asset.photo) { const s = standIn(asset); yield* list ? s.canvasesAtTimestamps(from) : s.canvases(); return; }
   const sink = new VideoSampleSink(asset.track);
   hold.it = list ? sink.samplesAtTimestamps(from) : sink.samples(from);
   if (hold.quit) { hold.it.return(); return; }
-  for await (const x of hold.it) {
-    if (!x) continue;
-    try {
-      const { timestamp, duration } = x;
-      if (skip(timestamp)) continue;
-      const [w, h] = size(), s = Math.min(1, Math.max(w / asset.w, h / asset.h)), cw = Math.max(2, Math.round(asset.w * s)), ch = Math.max(2, Math.round(asset.h * s));
-      const c = ring.next();
-      if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
-      x.drawWithFit(c.getContext('2d', { alpha: false }), { fit: 'fill' });
-      yield { canvas: c, timestamp, duration };
-    } finally { x.close(); }
-  }
+  for await (const x of hold.it) { if (!x) continue; if (skip(x.timestamp)) { x.close(); continue; } yield film(x); }
 }
 /* The last place not after t where decoding can begin, in the file's time. */
 export async function keyBefore(asset, t) {

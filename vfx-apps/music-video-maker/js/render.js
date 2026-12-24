@@ -4,7 +4,7 @@ import {
   getFirstEncodableVideoCodec, getFirstEncodableAudioCodec
 } from '../vendor/mediabunny.min.js';
 import { layersAt } from './timeline.js';
-import { pictures, fileTime } from './media.js';
+import { films, shut, fitSize, fileTime } from './media.js';
 import { Mix } from './sound.js';
 import { stillPicture } from './layers.js';
 
@@ -47,13 +47,20 @@ export async function render(o) {
   const timeOf = (f) => from + (f + 0.5) / fps; // the middle of the frame, so a cut on the beat falls cleanly
   // Which source moment each clip must deliver, in order: lets the decoder run straight through.
   const need = [...p.clips, ...p.over].map(() => []), first = p.clips.length, overNo = (item) => first + p.over.indexOf(item);
+  const begins = [], want = (i, f, t) => { begins[i] ??= f; need[i].push(t); };
   for (let f = 0; f < frames; f += 1) {
     const now = layersAt(p, timeOf(f));
-    for (const l of now.layers) need[l.clip].push(fileTime(assets[p.clips[l.clip].asset], l.src));
-    for (const o of now.over) if (o.item.kind === 'video') need[overNo(o.item)].push(fileTime(assets[o.item.asset], o.src));
+    for (const l of now.layers) want(l.clip, f, fileTime(assets[p.clips[l.clip].asset], l.src));
+    for (const o of now.over) if (o.item.kind === 'video') want(overNo(o.item), f, fileTime(assets[o.item.asset], o.src));
   }
   const readers = need.map((times, i) => (times.length
-    ? { left: times.length, it: pictures(assets[(p.clips[i] || p.over[i - first]).asset], w, h, 2).canvasesAtTimestamps(times) } : null));
+    ? { left: times.length, a: assets[(p.clips[i] || p.over[i - first]).asset], it: films(assets[(p.clips[i] || p.over[i - first]).asset]).list(times) } : null));
+
+  // Decoder, graphics chip and encoder are three machines that work side by side, so each picture is asked for while the one before is
+  // drawn, and a clip's decoder is started a little before the clip begins.
+  const ask = (r) => { r.next = r.it.next(); r.next.catch(() => {}); };
+  const soon = Math.round(fps * 0.4), starts = new Map();
+  need.forEach((times, i) => { if (times.length) { const f = Math.max(0, begins[i] - soon); starts.set(f, [...(starts.get(f) || []), readers[i]]); } });
 
   const out = await openTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: false }), target: out.target });
@@ -69,6 +76,26 @@ export async function render(o) {
     output.addAudioTrack(audio);
     mix.start();
   }
+  // The pictures now in use stay at hand: if the phone takes the graphics away in the middle, they are sent once more.
+  const held = [], show = (g) => (g.sample ? comp.film(g.slot, g.sample, g.a, fitSize(g.a, w, h), `render ${g.i} ${g.timestamp}`, g.o) : comp.upload(g.slot, g.canvas, `render ${g.i} ${g.timestamp}`, g.o));
+  let rescued = 0;
+  const onrestore = comp.onrestore; comp.onrestore = null; // the preview keeps away until the render is done
+  const shoot = async (f, t, now) => {
+    for (let tries = 0; ; tries += 1) {
+      let err = null;
+      if (!comp.gl.isContextLost() && !comp.lost) try { comp.draw(p, t, now); if (comp.gl.isContextLost()) throw new DOMException('graphics lost', 'InvalidStateError'); await video.add(f / fps, 1 / fps); return; } catch (e) { err = e; }
+      if (err && err.name !== 'InvalidStateError' && !comp.gl.isContextLost()) throw err;
+      stop();
+      while (document.hidden) { await new Promise((r) => setTimeout(r, 300)); stop(); } // another app is in front: graphics come back with the page
+      if (tries > 5) throw new Error(`The phone took the graphics away, most likely from lack of memory. ${h > 720 && w > 720 ? 'Try 720p, and close' : 'Close'} other apps.`);
+      rescued += 1; console.info('render', `picture ${f} once more: ${err ? err.message : 'graphics lost'}`);
+      for (let k = 0; k < 40 && (comp.lost || comp.gl.isContextLost()); k += 1) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 60 * (tries + 1)));
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      if (!comp.lost) { for (const s of comp.slots) s.key = null; for (const g of held) if (g) show(g); for (const { item } of now.over) lay(item); }
+    }
+  };
+  const lay = (item) => { const still = stillPicture(item, assets); if (still) comp.upload(2 + item.lane, still.canvas, 'render ' + still.key, { item: item.id, alpha: true, k: still.k }); return !!still; };
   const time = { read: 0, make: 0, sound: 0 };
   const began = performance.now();
   const stop = () => { if (signal && signal.aborted) throw new DOMException('Stopped', 'AbortError'); };
@@ -87,24 +114,21 @@ export async function render(o) {
     await output.start();
     for (let f = 0; f < frames; f += 1) {
       stop();
+      for (const r of starts.get(f) || []) if (!r.next && r.left) ask(r);
       const t = timeOf(f), now = layersAt(p, t), { layers } = now;
       let t0 = performance.now();
       const read = async (i, slot, o) => {
-        const r = readers[i], { value } = await r.it.next();
-        if (value) comp.upload(slot, value.canvas, `render ${i} ${value.timestamp}`, o);
+        const r = readers[i], { value } = await (r.next || r.it.next()); r.next = null;
+        if (value) { shut(held[slot]); held[slot] = Object.assign(value, { slot, i, a: r.a, o }); show(value); }
         r.left -= 1;
-        if (!r.left) await r.it.return(); // let its decoder go: phones have few
+        if (r.left) ask(r); else await r.it.return(); // let its decoder go: phones have few
       };
       for (let s = 0; s < layers.length; s += 1) await read(layers[s].clip, s);
       for (const { item } of now.over) {
-        const still = stillPicture(item, assets);
-        if (still) comp.upload(2 + item.lane, still.canvas, 'render ' + still.key, { item: item.id, alpha: true, k: still.k });
-        else await read(overNo(item), 2 + item.lane, { item: item.id });
+        if (!lay(item)) await read(overNo(item), 2 + item.lane, { item: item.id });
       }
       let t1 = performance.now(); time.read += t1 - t0;
-      if (comp.lost) throw new Error('The phone took the graphics away, most likely from lack of memory. Try 720p.');
-      comp.draw(p, t, now);
-      await video.add(f / fps, 1 / fps);
+      await shoot(f, t, now);
       t0 = performance.now(); time.make += t0 - t1;
       await feedSound(from + (f + 1) / fps + 0.5);
       t1 = performance.now(); time.sound += t1 - t0;
@@ -121,7 +145,9 @@ export async function render(o) {
     await out.discard();
     throw err;
   } finally {
-    for (const r of readers) if (r) r.it.return().catch(() => {});
+    for (const r of readers) if (r) { if (r.next) r.next.then((x) => shut(x.value)).catch(() => {}); r.it.return().catch(() => {}); }
+    comp.onrestore = onrestore;
+    held.forEach(shut);
     await mix.close();
     comp.forgetTrails();
     canvas.width = wasW; canvas.height = wasH;
@@ -130,6 +156,6 @@ export async function render(o) {
   const seconds = (performance.now() - began) / 1000;
   return {
     file: new File([raw], `music-video-${w}x${h}.mp4`, { type: 'video/mp4' }),
-    stats: { frames, fps, w, h, length: frames / fps, seconds, readMs: time.read / frames, makeMs: time.make / frames, soundMs: time.sound / frames, videoCodec, audioCodec, where: out.where }
+    stats: { frames, fps, w, h, length: frames / fps, seconds, readMs: time.read / frames, makeMs: time.make / frames, soundMs: time.sound / frames, videoCodec, audioCodec, where: out.where, rescued }
   };
 }
