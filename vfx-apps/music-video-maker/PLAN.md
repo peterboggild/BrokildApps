@@ -1,5 +1,7 @@
 # Music Video Maker: the plan
 
+State, open problems and how to go on: `HANDOVER.md`.
+
 The owner named it on 24 December 2026, and may later rename the whole family (Spor and the rest): keep the name to
 titles and texts, never in saved files or storage keys, and leave a redirect if the folder moves. Agreed with him on 24 December 2026.
 

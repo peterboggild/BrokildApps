@@ -44,25 +44,57 @@ async function soundOf(input) {
 export function pictures(asset, w, h, poolSize) {
   if (asset.lost || asset.photo) return standIn(asset);
   const s = Math.min(1, Math.max(w / asset.w, h / asset.h));
-  return new CanvasSink(asset.track, {
+  const sink = new CanvasSink(asset.track, {
     width: Math.max(2, Math.round(asset.w * s)), height: Math.max(2, Math.round(asset.h * s)), fit: 'fill', poolSize
   });
+  // drop() = the picture on its way is no longer wanted: its decoder is closed at once
+  const one = {}; one.drop = () => { if (one.it) one.it.return().catch(() => {}); };
+  return { drop: one.drop, getCanvas: (t) => patient((left) => (one.it = sink.canvasesAtTimestamps(left)), [t], [2500, 4000, 8000]).next().then((r) => r.value ?? null), canvasesAtTimestamps: (list) => patient((left) => sink.canvasesAtTimestamps(left), list, [10000, 10000, 15000]) };
+}
+/* A decoder may fall silent: no picture, no error, for ever. So nobody waits without an end: it is closed, and a new one
+   goes on from the first picture that is missing. waits = how long to give each try. */
+async function* patient(begin, list, waits) {
+  let at = 0, tries = 0, it = begin(list);
+  try {
+    while (at < list.length) {
+      let timer; const late = new Promise((r) => { timer = setTimeout(r, waits[tries], patient); }), got = await Promise.race([it.next(), late]); clearTimeout(timer);
+      if (got === patient) {
+        console.info('playing', `the decoder fell silent at ${list[at].toFixed(2)} s`); it.return().catch(() => {}); tries += 1; stalls.n += 1;
+        if (tries >= waits.length) throw new Error('the decoder gives no pictures');
+        it = begin(list.slice(at)); continue;
+      }
+      if (got.done) return;
+      tries = 0; at += 1; yield got.value;
+      if (at === list.length) return;
+    }
+  } finally { it.return().catch(() => {}); }
+}
+export const stalls = { n: 0 };
+
+/* Canvases for playing are lent out and handed back: a phone gives a page little room for them, and takes its time to clear away old ones. */
+const spare = [];
+export class Ring {
+  constructor(size) { this.size = size; this.all = []; this.n = 0; }
+  next() { const i = this.n % this.size; this.n += 1; return (this.all[i] = this.all[i] || spare.pop() || document.createElement('canvas')); }
+  free() { for (const c of this.all) if (spare.length < 12) spare.push(c); else c.width = c.height = 0; this.all = []; }
 }
 
-/* The same for playing: every picture is decoded, but only those that skip(timestamp) lets through are drawn, since on a phone
-   drawing a large or HDR picture costs more than decoding it. from = a time in the file, or a list of times; size() = [w, h] to fill, asked for every picture. */
-export async function* running(asset, size, pool, from, skip) {
+/* As pictures(), for playing: every picture is decoded, but only those that skip(timestamp) lets through are drawn, since on a phone
+   drawing a large or HDR picture costs more than decoding it. from = a time in the file, or a list of times; size() = [w, h] to fill, asked for every picture; ring = the canvases;
+   hold.it = what to end when no more is wanted, without waiting for the next picture. */
+export async function* running(asset, size, ring, from, skip, hold = {}) {
   const list = typeof from !== 'number';
   if (asset.lost || asset.photo) { const s = standIn(asset); yield* list ? s.canvasesAtTimestamps(from) : s.canvases(); return; }
-  const all = [], sink = new VideoSampleSink(asset.track);
-  let n = 0;
-  for await (const x of list ? sink.samplesAtTimestamps(from) : sink.samples(from)) {
+  const sink = new VideoSampleSink(asset.track);
+  hold.it = list ? sink.samplesAtTimestamps(from) : sink.samples(from);
+  if (hold.quit) { hold.it.return(); return; }
+  for await (const x of hold.it) {
     if (!x) continue;
     try {
       const { timestamp, duration } = x;
       if (skip(timestamp)) continue;
       const [w, h] = size(), s = Math.min(1, Math.max(w / asset.w, h / asset.h)), cw = Math.max(2, Math.round(asset.w * s)), ch = Math.max(2, Math.round(asset.h * s));
-      const c = all[n % pool] = all[n % pool] || document.createElement('canvas'); n += 1;
+      const c = ring.next();
       if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
       x.drawWithFit(c.getContext('2d', { alpha: false }), { fit: 'fill' });
       yield { canvas: c, timestamp, duration };
@@ -88,7 +120,7 @@ function standIn(a) {
   if (a.photo) a.still = a.photo;
   if (!a.still) { const c = a.still = document.createElement('canvas'), s = 160 / Math.max(a.w, a.h), g = c.getContext('2d'); c.width = Math.max(2, Math.round(a.w * s)); c.height = Math.max(2, Math.round(a.h * s)); const m = Math.max(c.width, c.height); g.filter = 'blur(3px)'; g.drawImage(a.thumb, (c.width - m) / 2, (c.height - m) / 2, m, m); }
   const one = { canvas: a.still, timestamp: 0, duration: 1e9 };
-  return { getCanvas: async () => one, async* canvases() { yield one; }, async* canvasesAtTimestamps(times) { for await (const t of times) yield { ...one, t }; } };
+  return { drop() {}, getCanvas: async () => one, async* canvases() { yield one; }, async* canvasesAtTimestamps(times) { for await (const t of times) yield { ...one, t }; } };
 }
 
 /* The whole clip as n small pictures side by side, made once. */

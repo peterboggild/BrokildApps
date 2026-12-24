@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "check": "node scripts/check.js",
-    "check:browser": "node scripts/check-browser.cjs"
+    "check:browser": "node scripts/check-browser.cjs",
+    "check:webkit": "node scripts/check-webkit.cjs"
   }
 }

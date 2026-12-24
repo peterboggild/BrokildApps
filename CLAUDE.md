@@ -3,6 +3,10 @@
 Many small projects in one repo, served by GitHub Pages at `https://peterboggild.github.io/BrokildApps/`.
 A push to `main` deploys the site (a Pages workflow, about two minutes).
 
+## Working on Music Video Maker (`vfx-apps/music-video-maker/`)
+
+Read `HANDOVER.md` there first: state, the open problem on the owner's iPhone, his rules, and how to check.
+
 ## Working on the VR apps (`vr-apps/`)
 
 **Planet Studio** (a new VR/PC app, not started): the specification and handover is `PLANET-STUDIO-DESIGN.md`.

@@ -1,4 +1,4 @@
-# Music Video Maker, test 9
+# Music Video Maker, test 10
 
 A beat-synced video editor in the browser, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). This is **the
 first five parts of step 2 in `PLAN.md`, and speed curves from step 3**: still a test, now with the real editor's workflow.
