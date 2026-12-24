@@ -1,4 +1,4 @@
-/* Keeps the app working without internet. The network comes first, so a new version arrives by itself; the kept copy is
+/* Keeps the app working without internet. The network comes first, asked whether anything is newer (the browser's own memory of a file may be ten minutes old), so a new version arrives by itself; the kept copy is
    used only when there is no answer. The other apps on this address have their own caches: leave them alone. */
 const CACHE = 'video-editor-files', FILES = [
   './',
@@ -33,6 +33,6 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !u.href.startsWith(self.registration.scope)) return;
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
-    try { const r = await fetch(e.request); if (r.ok && r.status === 200) e.waitUntil(c.put(e.request, r.clone())); return r; } catch (err) { const r = await c.match(e.request, { ignoreSearch: true }); if (r) return r; throw err; }
+    try { const r = await fetch(e.request, { cache: 'no-cache' }); if (r.ok && r.status === 200 && !u.search) e.waitUntil(c.put(e.request, r.clone())); return r; } catch (err) { const r = await c.match(e.request, { ignoreSearch: true }); if (r) return r; throw err; }
   })());
 });

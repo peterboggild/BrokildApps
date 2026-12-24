@@ -104,7 +104,8 @@ iPhone it has storage of its own, apart from Safari's. A new file in `js/` must 
 
 His rule, 24 December 2026: standard saving points to the video clips; only an exported project holds them. A web page on an
 iPhone cannot keep a link to a file, so there the clips are picked again on opening (matched by name and size, or by length and
-shape), with a small still in their place until then. Copies in the browser are a choice, off by default. Dropbox needs nothing of
+shape), with a small still in their place until then. Copies in the browser are a choice, off by default on a computer.
+Since test 9 they are the default on a phone: he found picking the clips again useless, and a web page cannot look in Photos. Dropbox needs nothing of
 its own: on an iPhone it is reached through Files, on a PC it is a folder.
 
 ### How effects are organised (his wish: 20+ of each, so each kind has its own tab)

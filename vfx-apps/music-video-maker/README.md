@@ -1,4 +1,4 @@
-# Music Video Maker, test 8
+# Music Video Maker, test 9
 
 A beat-synced video editor in the browser, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). This is **the
 first five parts of step 2 in `PLAN.md`, and speed curves from step 3**: still a test, now with the real editor's workflow.
@@ -10,10 +10,10 @@ texts, moved, sized and turned on the picture, with blend modes, opacity, fades 
 A clip or video layer can have a speed curve, drawn on the beat grid from standing still to 8 times as fast; its sound follows like a tape (`js/speed.js`).
 
 Files stay on the device. A saved project holds the edit, the song and the photos, and points to the video clips. Chrome and
-Edge on a PC find the clips again by themselves; other browsers, an iPhone above all, ask for them to be picked again. "Keep copies"
-avoids that at the cost of room, and "Save as a file" puts everything in one `.videoproject` file (see `js/storage.js`).
+Edge on a PC find the clips again by themselves; on a phone, or in another browser, the app keeps copies, since it cannot find them there. Either can be
+chosen under Projects, and "Save as a file" puts everything in one `.videoproject` file (see `js/storage.js`).
 
-After a render, **Copy report** gives the speed and formats; that is the result the test is for.
+After a render, or under Projects at any time, **Copy report** gives the speed and formats; that is the result the test is for.
 
     To run it: any static server, e.g.  npx serve .
     To add a filter, an FX or a transition: one entry in js/effects.js (its head explains how).

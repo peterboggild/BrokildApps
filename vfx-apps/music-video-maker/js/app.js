@@ -86,7 +86,19 @@ function clock() { $('clock').textContent = `${mmss(player.time)} / ${mmss(durat
 const seekShow = player.show.bind(player);
 player.show = () => { seekShow(); if (line) line.draw(); clock(); if (S.ready) frame(); };
 player.onframe = () => { line.draw(); clock(); if (S.tab === 'Speed' && lane) lane.draw(); };
-player.onstate = () => { frame(); $('play').textContent = player.playing ? '⏸' : '▶'; $('play').setAttribute('aria-label', player.playing ? 'Pause' : 'Play'); };
+player.onstate = () => { frame(); if (player.playing && lost().length) { showLost(''); } $('play').textContent = player.playing ? '⏸' : '▶'; $('play').setAttribute('aria-label', player.playing ? 'Pause' : 'Play'); };
+/* A phone may stop letting the page read a file that was picked. Then it has to be picked again. */
+player.onfault = async (a, err) => {
+  if (a.lost || a.photo || a.asking || S.assets[a.id] !== a) return;
+  a.asking = true;
+  try { if (a.file) await a.file.slice(0, 4096).arrayBuffer(); } catch {
+    const b = await lostClip({ id: a.id, name: a.name, w: a.w, h: a.h, duration: a.duration, bytes: a.bytes || a.size, thumb: a.thumb.toDataURL('image/jpeg') });
+    if (S.assets[a.id] !== a || S.busy) { a.asking = false; return; }
+    player.pause(); S.assets[a.id] = Object.assign(b, { key: a.key, type: a.type, bytes: a.bytes || a.size, kept: true, ref: a.ref, file: null }); player.forget(a.id); a.input.dispose();
+    showLost('The phone or browser no longer lets the app read it.'); ui(); player.show(); return;
+  }
+  a.asking = false; say(`${niceName(a.name)} does not play smoothly here (${err.message}). Projects, Copy report tells more.`);
+};
 player.onlag = () => {
   const steps = [180, 270, 360, 540, 720], i = steps.indexOf(S.preview);
   if (i > 0) { S.preview = steps[i - 1]; sizePreview(); say('Preview made lighter to keep up. The render is not affected.'); if (S.tab === 'Canvas') ui(); }
@@ -180,7 +192,10 @@ addEventListener('drop', (e) => {
 });
 
 // ---------- projects ----------
-/* A clip is only pointed to, unless copies are asked for. Songs and photos are small, and are copied into the browser's
+/* Whether clips are copied into the app. S.copies is what was chosen for the project; without a choice a clip is pointed to where the
+   browser can find it again by itself (a computer with Chrome or Edge), and copied where it cannot, on an iPhone above all. */
+const canLink = !phone && !!window.showOpenFilePicker, keeps = () => S.copies ?? !canLink;
+/* Songs and photos are small, and are copied into the browser's
    storage, one after the other, while one goes on working. */
 let copying = Promise.resolve();
 function keepFile(a, file) {
@@ -188,7 +203,7 @@ function keepFile(a, file) {
   a.key = disk.newKey(); a.type = file.type; a.bytes = file.size; a.name = a.name || file.name;
   a.file = file; a.kept = false;
   if (S.disk === false) return;
-  if (a.track && !S.copies && !MADE.test(file.name)) { a.ref = true; a.kept = true; const h = handles.get(file); if (h) disk.keepLink(a.key, h); return; }
+  if (a.track && !keeps() && !MADE.test(file.name)) { a.ref = true; a.kept = true; const h = handles.get(file); if (h) disk.keepLink(a.key, h); return; }
   copyFile(a);
 }
 /* The example clips: made here, so nobody could find them again. They are always copied. */
@@ -227,7 +242,7 @@ function save() {
           if (bad) throw bad.failed;
         }
         const w = words(), all = materials(), song = S.song, f = S.feats;
-        const r = { version: 1, id: S.doc.id, name: S.doc.name, changed: Date.now(), project: S.project, out: { short: S.out.short, fps: S.out.fps }, rippleKind: S.rippleKind, copies: !!S.copies,
+        const r = { version: 1, id: S.doc.id, name: S.doc.name, changed: Date.now(), project: S.project, out: { short: S.out.short, fps: S.out.fps }, rippleKind: S.rippleKind, copies: S.copies === false ? 'no' : S.copies,
           files: all.map((a) => ({ id: a === song ? 'song' : a.id, key: a.key, name: a.name, type: a.type || '', bytes: a.bytes, ...(a === song || a.photo ? {} : { ref: !!a.ref, w: a.w, h: a.h, duration: a.duration, thumb: a.thumb.toDataURL('image/jpeg', 0.7) }) })),
           heard: song ? Array.from(f.env, (v) => Math.round(v * 255)) : null };
         await disk.putProject(r);
@@ -278,7 +293,7 @@ function clearDesk() {
   if (S.song) S.song.dispose();
   if (S.result) { URL.revokeObjectURL(S.result.url); S.result = null; }
   player.stills.clear(); comp.forgetTrails(); comp.slots.forEach((s) => { s.key = null; });
-  Object.assign(S, { project: newProject(), assets: {}, song: null, feats: null, fx: 0, open: null, saved: 'new', savedAt: 0, leave: false, copies: false });
+  Object.assign(S, { project: newProject(), assets: {}, song: null, feats: null, fx: 0, open: null, saved: 'new', savedAt: 0, leave: false, copies: undefined });
   pick('all'); line.slide = false; player.time = 0; savedWords = null; forget();
 }
 async function freshName() { const names = new Set((S.disk ? await disk.projects() : []).map((r) => r.name)); let n = 1; while (names.has('Video ' + n)) n += 1; return 'Video ' + n; }
@@ -310,7 +325,7 @@ async function openDoc(r) {
   for (const c of [...S.project.clips, ...S.project.over]) if (c.asset && c.kind !== 'photo') { c.len = Math.min(c.len, assets[c.asset].duration); c.in = Math.min(c.in, Math.max(0, c.len - 0.05)); }
   S.feats = song && Array.isArray(r.heard) ? { env: Float32Array.from(r.heard, (v) => v / 255), hits: S.project.song.hits } : null;
   if (r.out) { if ([720, 1080].includes(r.out.short)) S.out.short = r.out.short; if ([24, 30, 60].includes(r.out.fps)) S.out.fps = r.out.fps; }
-  S.rippleKind = r.rippleKind === 'free' ? 'free' : 'bars'; S.copies = r.copies === true;
+  S.rippleKind = r.rippleKind === 'free' ? 'free' : 'bars'; S.copies = r.copies === true ? true : r.copies === 'no' ? false : undefined; // a plain false is from before there was a choice
   nextClip = topId(S.project) + 1; S.saved = 'saved'; S.savedAt = r.changed; S.tab = null;
   if (phone) foldSong(S.project.over.length > 0);
   sizePreview(); changed(true); savedWords = words(); undoKeys(); showSaved(); ui(); say(''); showLost();
@@ -324,6 +339,8 @@ function showLost(why = '') {
   if (!l.length) return;
 const names = l.map((a) => niceName(a.name)).filter((x) => x !== 'clip');
   $('lostText').textContent = `${why ? why + ' ' : ''}${l.length === 1 ? 'Pick this clip' : `Pick these ${l.length} clips`} again${names.length ? `: ${names.slice(0, 3).join(', ')}${l.length > Math.min(3, names.length) ? ' and more' : ''}` : ''}`;
+  if (!canLink && !why) $('lostText').prepend('The app is not allowed to look in your photos by itself. ', ...(keeps() ? ['Pick the clips one last time and it keeps them. '] : []));
+  $('lostPick').textContent = canLink ? 'Find them' : 'Pick them';
   // the names a phone gives say nothing, so show what to look for
   $('lostText').append(el('span', { class: 'faces' }, ...l.slice(0, 12).map((a) => { const c = el('canvas', { width: 96, height: 96 }); c.getContext('2d').drawImage(a.thumb, 0, 0, 96, 96); return el('span', {}, c, `${a.duration.toFixed(0)} s`); })));
   if (!phone) Promise.all(l.map(async (a) => (await disk.hasLink(a.key) ? a.key : null))).then((k) => { links = new Set(k.filter(Boolean)); });
@@ -331,7 +348,7 @@ const names = l.map((a) => niceName(a.name)).filter((x) => x !== 'clip');
 $('lostLater').onclick = () => { $('lost').hidden = true; };
 async function relink(a, file, opened) {
   const b = opened || await openClip(file);
-  Object.assign(b, { id: a.id, name: a.name, key: a.key, type: file.type, bytes: file.size, file, ref: a.ref && !MADE.test(a.name), kept: true });
+  Object.assign(b, { id: a.id, name: a.name, key: a.key, type: file.type, bytes: file.size, file, ref: a.ref && !keeps() && !MADE.test(a.name), kept: true });
   S.assets[a.id] = b; player.stills.delete(a.id); comp.slots.forEach((s) => { s.key = null; });
   const h = handles.get(file); if (h) await disk.keepLink(a.key, h);
   if (!b.ref) copyFile(b);
@@ -385,7 +402,7 @@ async function findLost(files) {
   }
   const odd = strange.length ? `Not one of the missing clips: ${strange.slice(0, 3).join(', ')}${strange.length > 3 ? ' and more' : ''}.` : '';
   changed(true); ui(); showLost([n ? `${n} found.` : '', odd].filter(Boolean).join(' '));
-  if (odd) say(odd); else if (n) say(lost().length ? `${n} found, ${lost().length} to go` : `All clips are back.${phone && !S.copies ? ' To avoid this next time, choose Keep copies under Projects.' : ''}`);
+  if (odd) say(odd); else if (n) say(lost().length ? `${n} found, ${lost().length} to go` : `All clips are back.${keeps() ? ' The app keeps them from now on.' : canLink ? '' : ' To avoid this next time, choose Keep copies under Projects.'}`);
 }
 $('pickLost').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; if (!f.length) return; if (S.busy) showLost('Still working on something else, try again in a moment.'); else busy(() => findLost(f)); };
 /* On a computer that can keep links, clips are picked in the way that gives one. */
@@ -1029,8 +1046,9 @@ const TABS = {
     out.push(el('p', { class: 'note', id: 'savedNote' }, savedText()));
     out.push(row(btn('Save as a file', () => busy(exportDoc), { disabled: S.saved === 'new' }), btn('Open a file', () => $('pickProject').click()), btn('Make a copy', () => busy(copyDoc), { disabled: S.saved === 'new' })));
     const box = el('div', { id: 'docs' }); out.push(box); listDocs(box);
-    out.push(seg('Clips', [[false, 'Point to them'], [true, 'Keep copies']], !!S.copies, (v) => { S.copies = v; if (v) for (const a of Object.values(S.assets)) if (a.ref && a.file) copyFile(a); touch(); }),
-      note(phone || !window.showOpenFilePicker ? 'Pointing takes no room, but this browser may not find the clips by itself: you pick them again when you come back. Copies open at once, and take as much room as the clips.' : 'Pointing takes no room, and the clips are found again as long as they are not moved. Copies take as much room as the clips.'),
+    out.push(row(btn('Copy report', () => { const t = playReport(); $('report').hidden = false; t.then((x) => { $('report').textContent = x; }); (window.ClipboardItem ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': t.then((x) => new Blob([x], { type: 'text/plain' })) })]) : t.then((x) => navigator.clipboard.writeText(x))).then(() => say('Report copied'), () => say('Mark the text below and copy it')); }), note('If a clip does not play: play it first, then copy this and send it.')), el('pre', { id: 'report', class: 'note', hidden: true, style: 'white-space:pre-wrap;user-select:text;-webkit-user-select:text' }));
+    out.push(seg('Clips', [[false, 'Point to them'], [true, 'Keep copies']], keeps(), (v) => { S.copies = v; if (v) for (const a of Object.values(S.assets)) if (a.ref && a.file) copyFile(a); touch(); }),
+      note(!canLink ? 'Copies open at once and take as much room as the clips; they go when the project is deleted. Pointing takes no room, but a phone does not let the app look in your photos: you would pick every clip again each time you come back.' : 'Pointing takes no room, and the clips are found again as long as they are not moved. Copies take as much room as the clips.'),
       ...(phone && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone ? [note('As an app on your phone: Share, then Add to Home Screen. It opens full screen, also without internet. It keeps its own projects, so take one with you as a file.')] : []),
       note('“Save as a file” puts the clips, the song and the edit in one file that opens on a phone or a PC. A phone may clear what is kept here if the page is not opened for a long time, so do that with anything important.'));
     return out;
@@ -1141,6 +1159,28 @@ async function doRender() {
     openTab('Render'); player.show();
   }
 }
+
+/* What there is to tell when a clip does not play, without having to render first. */
+async function playReport() {
+  const p = S.project, gl = comp.gl, info = gl.getExtension('WEBGL_debug_renderer_info'), used = [...usedBy(p)].map((id) => S.assets[id]).filter(Boolean);
+  const read = async (a) => { try { await a.file.slice(-4096).arrayBuffer(); return 'readable'; } catch (e) { return a.file ? 'NOT readable: ' + e.message : 'no file'; } };
+  return [`Version ${VERSION}, preview ${S.preview}p${player.fps ? `, ${player.fps} pictures a second, ${pct(player.lateShare)} late` : ''}${navigator.standalone ? ', as an app' : ''}${keeps() ? ', keeps copies' : ', points to clips'}`,
+    ...(await Promise.all(used.map(async (a) => `Clip: ${a.lost ? 'MISSING, ' : ''}${a.w}x${a.h} ${a.codec}${a.hdr ? ' HDR' : ''} ${a.photo ? 'photo' : `${a.duration.toFixed(1)} s, ${((a.bytes || a.size || 0) / 1e6).toFixed(0)} MB, ${a.lost ? '' : await read(a) + ', '}played: ${player.played.get(a.id) || 'not yet'}`}`))),
+    player.faults.size ? `Trouble: ${[...new Set(player.faults.values())].join('; ')}` : 'No trouble noted', info ? `Graphics: ${gl.getParameter(info.UNMASKED_RENDERER_WEBGL)}` : '', navigator.userAgent].filter(Boolean).join('\n');
+}
+/* The page may stay open for days on a phone: ask for a newer version when it is looked at again. */
+const VERSION = document.querySelector('header .tag').textContent;
+let looked = -1e9;
+async function newer() {
+  if (document.hidden || location.protocol === 'file:' || performance.now() - looked < 60000) return;
+  looked = performance.now();
+  try {
+    const t = await (await fetch('./?look=' + Date.now(), { cache: 'no-store' })).text(), v = (t.match(/class="tag">([^<]+)</) || [])[1];
+    if (!v || v === VERSION || document.getElementById('newer')) return;
+    document.querySelector('header .tag').replaceWith(el('button', { id: 'newer', class: 'tag main', onclick: async () => { if (S.busy) { say('Wait until this is finished'); return; } await save(); location.reload(); } }, `Get ${v}`));
+  } catch { /* no internet: the kept version does */ }
+}
+document.addEventListener('visibilitychange', newer); setTimeout(newer, 4000);
 
 function reportOf(file, s, p, hid) {
   const gl = comp.gl, info = gl.getExtension('WEBGL_debug_renderer_info');

@@ -55,7 +55,7 @@ class Stream {
       try {
         const [w, h] = this.size(); if (size !== w + ' ' + h) { size = w + ' ' + h; sink = pictures(this.asset, w, h, 3); }
         const t = this.want, got = await sink.getCanvas(t);
-        if (alive() && got && (!this.now || got.timestamp !== this.now.timestamp)) this.now = got;
+        if (alive() && got && (!this.now || got.timestamp !== this.now.timestamp)) { this.now = got; this.shown = (this.shown || 0) + 1; }
         this.misses = 0; await new Promise((r) => setTimeout(r, 15));
       } catch (err) { this.fault = err; this.misses = (this.misses || 0) + 1; if (this.misses > 5) { if (alive()) this.error = err; return; } await new Promise((r) => setTimeout(r, 300)); }
     }
@@ -64,8 +64,9 @@ class Stream {
   at(t, u) {
     this.want = t; this.u = u;
     const now = performance.now(); if (now - (this.asked || 0) > 500) this.heard = now; // just begun, or the page was hidden
+    if (this.asked && now - this.asked < 500) this.seconds = (this.seconds || 0) + (now - this.asked) / 1000;
     this.asked = now;
-    while (this.queue.length && this.queue[0].timestamp <= t + 0.002) this.now = this.queue.shift();
+    while (this.queue.length && this.queue[0].timestamp <= t + 0.002) { this.now = this.queue.shift(); this.shown = (this.shown || 0) + 1; }
     if (this.wake) { const w = this.wake; this.wake = null; w(); }
     if (this.singly) return this.now;
     if (!this.ended && !this.queue.length && t > (this.now ? this.now.timestamp : -1) + 0.5 && now - this.heard > 2500) { this.fault = this.fault || new Error('no pictures while playing'); this.single(); return this.now; }
@@ -92,7 +93,7 @@ export class Player {
   /* get: () => ({ project, assets, song }) */
   constructor(compositor, get) {
     this.comp = compositor; this.get = get; this.time = 0; this.playing = false; this.click = false;
-    this.streams = new Map(); this.stills = new Map(); this.faults = new Map(); this.serial = 0; this.bypass = false; this.onlag = null;
+    this.streams = new Map(); this.stills = new Map(); this.faults = new Map(); this.played = new Map(); this.serial = 0; this.bypass = false; this.onlag = null;
     compositor.onrestore = () => this.show();
   }
 
@@ -148,7 +149,7 @@ export class Player {
           if (got) this.comp.upload(2 + item.lane, got.canvas, `still ${a.id} ${got.timestamp} ${got.canvas.width}`, { item: item.id });
         }
         this.paint(f, t);
-      } catch (err) { console.warn('preview', err); }
+      } catch (err) { console.warn('preview', err); if (this.onfault) for (const id of new Set([...layers.map((l) => p.clips[l.clip].asset), ...f.over.map((x) => x.item.asset)])) if (assets[id]) this.onfault(assets[id], err); }
     }
   }
 
@@ -204,7 +205,7 @@ export class Player {
         if (got) this.comp.upload(2 + item.lane, got.canvas, `play ${id} ${got.timestamp} ${got.canvas.width}`, { item: item.id });
         if (!got || (want - got.timestamp > Math.max(0.12, got.duration * 2) * k && !st.ended)) ready = false;
       }
-      for (const [id, st] of this.streams) if (st.fault && !this.faults.has(id)) { this.faults.set(id, `${st.asset.codec} ${st.asset.w}x${st.asset.h}: ${st.fault.message}`); console.info('playing', id, st.fault); }
+      for (const [id, st] of this.streams) if (st.fault && !this.faults.has(id)) { this.faults.set(id, `${st.asset.codec} ${st.asset.w}x${st.asset.h}: ${st.fault.message}`); console.info('playing', id, st.fault); if (this.onfault) this.onfault(st.asset, st.fault); }
       this.ticks += 1; if (!ready) this.late += 1;
       this.paint(f, this.time);
       if (this.ticks === 90) { this.fps = Math.round(90000 / (performance.now() - this.since)); this.lateShare = this.late / 90; this.since = performance.now(); if (this.late > 30 && this.onlag) this.onlag(); this.ticks = 0; this.late = 0; }
@@ -232,13 +233,15 @@ export class Player {
       keep.add(id);
       if (!this.streams.has(id)) this.streams.set(id, new Stream(a, size, at, t, o.speed && ((u) => moments(Math.max(u, o.start), o.end, at))));
     }
-    for (const [id, s] of this.streams) if (!keep.has(id)) { s.stop(); this.streams.delete(id); }
+    for (const [id, s] of this.streams) if (!keep.has(id)) { this.retire(s); this.streams.delete(id); }
   }
 
   /* A clip was split while playing: the picture that is running belongs to the new half once past the cut. */
   handOver(from, to) { const s = this.streams.get(from); if (s) { this.streams.delete(from); this.streams.set(to, s); } }
 
-  dropStreams() { for (const s of this.streams.values()) s.stop(); this.streams.clear(); }
+  /* What each clip did when last played, for the report. */
+  retire(s) { s.stop(); if (s.seconds > 0.5) this.played.set(s.asset.id, `${s.shown || 0} pictures in ${s.seconds.toFixed(1)} s${s.singly ? ', one by one' : ''}`); }
+  dropStreams() { for (const s of this.streams.values()) this.retire(s); this.streams.clear(); }
 
   /* The sliders are heard while it plays. */
   volumes() { if (this.playing && this.vols) for (const [item, g] of this.vols) g.gain.value = item === 'song' ? songVol(this.get().project) : volOf(item); }
