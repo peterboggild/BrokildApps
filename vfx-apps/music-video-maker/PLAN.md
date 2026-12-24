@@ -1,6 +1,7 @@
-# Video editor: the plan
+# Music Video Maker: the plan
 
-Working title only; the owner has not named it. Agreed with him on 24 December 2026.
+The owner named it on 24 December 2026, and may later rename the whole family (Tidespor and the rest): keep the name to
+titles and texts, never in saved files or storage keys, and leave a redirect if the folder moves. Agreed with him on 24 December 2026.
 
 **What it is:** a browser-based editor for short to medium-long music videos (and some ordinary videos), built around
 two things: cuts and effects that land on the music, and bespoke VFX. One app for iPhone (iOS 27.1) and PC

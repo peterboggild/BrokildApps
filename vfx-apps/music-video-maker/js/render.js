@@ -113,7 +113,7 @@ export async function render(o) {
   const raw = await out.file();
   const seconds = (performance.now() - began) / 1000;
   return {
-    file: new File([raw], `video-${w}x${h}.mp4`, { type: 'video/mp4' }),
+    file: new File([raw], `music-video-${w}x${h}.mp4`, { type: 'video/mp4' }),
     stats: { frames, fps, w, h, length: frames / fps, seconds, readMs: time.read / frames, makeMs: time.make / frames, soundMs: time.sound / frames, videoCodec, audioCodec, where: out.where }
   };
 }

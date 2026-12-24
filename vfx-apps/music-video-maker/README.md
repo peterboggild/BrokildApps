@@ -1,4 +1,4 @@
-# Video editor (working title), test 1
+# Music Video Maker, test 1
 
 A beat-synced video editor in the browser, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). This is **step 1 of
 `PLAN.md`: a test**, not the editor. It exists to show how fast and how far a real phone can go.
