@@ -56,6 +56,16 @@ input[type=number]{font:inherit;font-size:16px;width:92px;height:40px;background
 .head{display:flex;align-items:center;gap:6px;margin-bottom:4px}.head b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.head button{min-height:36px;min-width:36px;padding:0 9px;font-size:14px}
 input[type=text]{font:inherit;font-size:16px;height:40px;background:var(--void);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;min-width:0;user-select:text;-webkit-user-select:text}
 pre{white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--void);border:1px solid var(--line);border-radius:10px;padding:8px;user-select:text;-webkit-user-select:text;margin:0 0 10px}
+#strip{position:relative;flex:none}#line.fold{height:98px!important}
+#fold{position:absolute;left:0;bottom:0;min-height:0;min-width:0;width:34px;height:26px;padding:0;border:0;border-radius:0 8px 0 0;background:rgba(17,26,42,.85);color:var(--dim);font-size:13px}#fold::before{content:"";position:absolute;inset:-6px -8px 0 0}
+/* what can be done to the clip or cut one has tapped */
+#acts{display:flex;gap:4px;padding:0 10px 6px;overflow-x:auto;scrollbar-width:none}#acts::-webkit-scrollbar{display:none}
+#acts button{flex:1 0 38px;max-width:64px;min-width:0;padding:0;min-height:38px;display:flex;align-items:center;justify-content:center;gap:3px;font-size:12px;font-variant-numeric:tabular-nums}
+#acts svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}#acts button[aria-pressed=true]{background:rgba(94,240,218,.12)}
+#ends{position:absolute;inset:0;display:flex;gap:8px;padding:8px;background:#000;justify-content:center}#ends figure{margin:0;flex:0 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}#ends canvas{flex:1;min-height:0;max-width:100%;object-fit:contain;border-radius:8px}#ends figcaption{order:-1;font-size:12px;color:var(--dim)}
+#whole{display:block;width:100%;height:52px;border-radius:8px;touch-action:none;margin-bottom:8px;cursor:ew-resize}
+select{font-size:16px}
+@media (pointer:coarse){#zoomIn,#zoomOut{display:none}}
 @media (min-width:900px){
   main{flex-direction:row}#tools{width:400px;height:auto;border-top:0;border-left:1px solid var(--line)}
   #tabs{order:-1;border-top:0;border-bottom:1px solid var(--line)}#tabs button[aria-selected=true]{box-shadow:inset 0 -2px var(--cyan)}

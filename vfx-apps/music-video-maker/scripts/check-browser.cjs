@@ -1,5 +1,5 @@
 /* The whole path in a real browser: example material -> preview -> render -> ffprobe.
-   node scripts/check-browser.cjs [phone|effects|pc|all] [folder for pictures]     needs playwright and ffmpeg
+   node scripts/check-browser.cjs [phone|effects|edit|pc|all] [folder for pictures]     needs playwright and ffmpeg
    The parts do not depend on each other; with no part named they run side by side. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
@@ -10,7 +10,7 @@ fs.mkdirSync(out, { recursive: true });
 if (part === 'all') {
   const { spawn } = require('child_process');
   let bad = 0;
-  Promise.all(['phone', 'effects', 'pc'].map((x) => new Promise((done) => { const c = spawn(process.execPath, [__filename, x, out], { stdio: 'inherit' }); c.on('exit', (code) => { console.log(`${x}: ${code ? 'FAILED' : 'passed'}`); bad += code ? 1 : 0; done(); }); }))).then(() => { console.log('pictures in ' + out); process.exit(bad ? 1 : 0); });
+  Promise.all(['phone', 'effects', 'edit', 'pc'].map((x) => new Promise((done) => { const c = spawn(process.execPath, [__filename, x, out], { stdio: 'inherit' }); c.on('exit', (code) => { console.log(`${x}: ${code ? 'FAILED' : 'passed'}`); bad += code ? 1 : 0; done(); }); }))).then(() => { console.log('pictures in ' + out); process.exit(bad ? 1 : 0); });
   return;
 }
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -73,6 +73,34 @@ const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_
   ff('-i', f, '-ac', '1', '-ar', '1000', '-f', 'f32le', path.join(out, 'a.raw')); console.log('ok  the rendered file is right');
   // stop a render
   await p.click('text=Render the video'); await p.waitForTimeout(700); await p.click('#stop'); await idle(p); assert.ok(await p.evaluate(() => !__editor.S.result && document.getElementById('cover').hidden)); console.log('ok  a render can be stopped');
+  } else if (part === 'edit') {
+  const get = (fn, a) => p.evaluate(fn, a), press = (n) => p.locator('#acts').getByRole('button', { name: n }).click(), cuts = () => get(() => __editor.S.project.cuts.map((c) => +(c * 112 / 60).toFixed(3)));
+  const spot = (t, y) => get(([t, y]) => { const l = __editor.line, r = l.c.getBoundingClientRect(); return { x: r.left + l.x(t), y: r.top + y }; }, [t, y]);
+  const drag = async (t, y, dx) => { const a = await spot(t, y); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(a.x + dx, a.y, { steps: 6 }); await p.mouse.up(); };
+  const seek = async (t) => { await get((t) => __editor.player.seek(t), t); await idle(p); };
+  const B = 60 / 112, tap = async (t) => { await seek(t); const a = await spot(t + 0.5 * B, 50); await p.mouse.click(a.x, a.y); };
+  assert.deepEqual(await cuts(), [8, 16, 24, 32]);
+  // zoomed in, an edge lands on an eighth of a beat
+  await seek(8 * B); await get(() => __editor.line.setZoom(300)); await drag(8 * B, 40, -300 * B * 0.38); assert.deepEqual(await cuts(), [7.625, 16, 24, 32]);
+  await p.screenshot({ path: `${out}/12-zoomed.png` });
+  await press('Snap to the music'); await drag(7.625 * B, 40, 37); const free = (await cuts())[0]; assert.ok(Math.abs(free * 8 - Math.round(free * 8)) > 0.02, 'free: ' + free); await press('Snap to the music');
+  await p.click('#undo'); await idle(p); await get(() => __editor.line.setZoom(60)); const back = await cuts(); assert.equal(back[0], 7.625); while (!(await p.isDisabled('#undo'))) await p.click('#undo'); assert.equal((await cuts())[0], 8); while (!(await p.isDisabled('#redo'))) await p.click('#redo'); console.log('ok  fine and free edges, undo and redo');
+  // split, slip, copy, delete
+  await tap(0.5); await get(() => { __editor.S.project.cuts = [8, 16, 24, 32].map((b) => b * 60 / 112); }); await seek(2 * B); await press(/^Split/); await idle(p); assert.deepEqual(await cuts(), [2, 8, 16, 24, 32]);
+  await press(/^Slip/); await p.waitForTimeout(1200); await p.screenshot({ path: `${out}/11-slip.png` });
+  const i0 = await get(() => __editor.S.project.clips[1].in), a = await spot(4 * B, 50); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(a.x - 50, a.y, { steps: 5 }); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/13-ends.png` }); await p.mouse.up();
+  const i1 = await get(() => __editor.S.project.clips[1].in); assert.ok(i1 > i0 + 0.5, `${i0} ${i1}`); assert.deepEqual(await cuts(), [2, 8, 16, 24, 32]);
+  await p.waitForFunction(() => __editor.player.playing, null, { timeout: 9000 }); await p.waitForFunction(() => __editor.player.time > 3.2, null, { timeout: 20000 }); await p.waitForFunction(() => __editor.player.playing && __editor.player.time < 2.2, null, { timeout: 20000 }); await p.getByRole('button', { name: 'Done' }).click(); await idle(p); assert.ok(await get(() => !__editor.player.playing && !__editor.player.loop)); console.log('ok  slip keeps place and length, and loops');
+  await press('Duplicate'); assert.deepEqual(await cuts(), [2, 8, 14, 22, 30, 38]); await press('Delete the clip'); assert.deepEqual(await cuts(), [2, 8, 22, 30, 38].map((x, k) => (k === 2 ? x : x)));
+  console.log('ok  copy and delete');
+  // ripple in whole bars, up to a lock
+  await get(() => { const P = __editor.S.project; P.cuts = [2, 8, 16, 24, 32].map((b) => b * 60 / 112); }); await press(/^Ripple/); await seek(8 * B); await drag(8 * B, 40, 60 * B * -4.2); assert.deepEqual(await cuts(), [2, 4, 12, 20, 28]);
+  const lk = await spot(12 * B, 40); await seek(12 * B); const q = await spot(12 * B, 40); await p.mouse.click(q.x, q.y); await idle(p); await press(/^Lock/); await seek(4 * B); await drag(4 * B, 40, 60 * B * 4.2); assert.deepEqual(await cuts(), [2, 8, 12, 20, 28]); await p.screenshot({ path: `${out}/14-lock.png` }); await press(/^Ripple/); console.log('ok  ripple in whole bars, up to a lock');
+  // a time signature from the bar at the playhead
+  await tab(p, 'Song'); await seek(8.2 * B); await p.click('#fromHere'); await p.getByLabel('Time signature').selectOption('7/8'); await seek(15.2 * B); await p.getByLabel('Time signature').selectOption('4/4'); await seek(12 * B); await p.click('#fold'); await p.screenshot({ path: `${out}/15-song.png` });
+  assert.deepEqual(await get(() => __editor.S.project.song.meters.map((m) => `${m.bar} ${m.num}/${m.den}`)), ['0 4/4', '2 7/8', '4 4/4']); console.log('ok  time signatures along the way');
+  // tap to cut while it plays
+  await seek(0); const n0 = (await cuts()).length; await p.click('#play'); await p.waitForFunction(() => __editor.player.time > 5.0); await press(/^Split/); await p.waitForTimeout(400); assert.ok(await get(() => __editor.player.playing)); assert.equal((await cuts()).length, n0 + 1); await p.click('#play'); await idle(p); console.log('ok  tap to cut while playing');
   } else {
   // every filter and FX, seen at 1 s and just after a beat, in the middle and at full
   const sheet = await p.evaluate(async () => {
@@ -102,7 +130,7 @@ const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_
   fs.writeFileSync(`${out}/6-effects.jpg`, Buffer.from(sheet.a.split(',')[1], 'base64')); fs.writeFileSync(`${out}/7-transitions.jpg`, Buffer.from(sheet.b.split(',')[1], 'base64'));
   console.log('    change on the beat:', Object.entries(sheet.res).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')); for (const [k, v] of Object.entries(sheet.res)) if (k !== 'trails') assert.ok(v > 1.5, k + ' does nothing');
   console.log('ok  every effect draws, and every transition begins and ends clean');
-  // a small stack, a clip's own look, saved looks, a transition's length, split and slide, by hand
+  // a small stack, a clip's own look, saved looks, a transition's length, by hand
   await p.evaluate(() => { __editor.player.resize(360, 640); }); await idle(p);
   await tab(p, 'Filters'); await p.getByRole('button', { name: 'Super 8' }).click(); await p.getByText('Clip 1 only').click(); await p.getByRole('button', { name: 'CCTV' }).click(); await tab(p, 'FX'); await p.getByText('Whole video').click(); await p.getByRole('button', { name: 'Glow' }).click(); await p.getByRole('button', { name: 'RGB split' }).click(); await idle(p); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/8-stack.png` });
   const lk = await p.evaluate(() => { const P = __editor.S.project; return [P.look.filter.id, P.look.fx.map((e) => e.id).join(), P.clips.map((c) => (c.look && c.look.filter ? c.look.filter.id : '-')).join()]; }); assert.deepEqual(lk, ['super8', 'glow,rgb', 'cctv,-,-,-']);
@@ -111,9 +139,6 @@ const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_
   await p.evaluate(() => { const P = __editor.S.project; __editor.player.seek(P.cuts[__editor.line.trans] - 0.5); }); await idle(p);
   const e0 = await p.evaluate(() => { const l = __editor.line, P = __editor.S.project, r = l.c.getBoundingClientRect(), T = 60 / 112; return { x: r.left + l.x(P.cuts[l.trans] - T), y: r.top + 24 + 48, px: l.zoom * T, i: l.trans }; });
   await p.mouse.move(e0.x, e0.y); await p.mouse.down(); await p.mouse.move(e0.x - e0.px * 1.05, e0.y, { steps: 6 }); await p.mouse.up(); const t2 = await p.evaluate((i) => __editor.S.project.trans.map((t) => t.type + t.beats).join() + ' ' + i, e0.i); console.log('    ', t2); assert.match(t2, /whip2/); assert.match(t2, /crossfade1/); await idle(p); await p.screenshot({ path: `${out}/10-transition.png` });
-  await tab(p, 'Clips'); await p.evaluate(() => { __editor.player.seek(2.2); }); await p.getByText('Split here').click(); assert.equal(await p.evaluate(() => __editor.S.project.clips.length), 5); await p.getByText('Slide footage on the timeline').click(); await idle(p); await p.screenshot({ path: `${out}/11-slide.png` });
-  const b0 = await p.evaluate(() => { const l = __editor.line, r = l.c.getBoundingClientRect(); return { x: r.left + l.x(__editor.player.time) + 60, y: r.top + 50, in: __editor.S.project.clips[l.selected].in, cuts: __editor.S.project.cuts.join() }; });
-  await p.mouse.move(b0.x, b0.y); await p.mouse.down(); await p.mouse.move(b0.x - 40, b0.y, { steps: 5 }); await p.mouse.up(); const b1 = await p.evaluate(() => ({ in: __editor.S.project.clips[__editor.line.selected].in, cuts: __editor.S.project.cuts.join() })); assert.ok(b1.in > b0.in + 0.3); assert.equal(b1.cuts, b0.cuts); console.log('ok  split and slide');
   // a stack through the real render, with trails
   await p.evaluate(async () => { const { make } = await import('./js/effects.js'); const s = __editor.S; s.project.look.fx.push(make('trails'), make('punch')); s.project.clips.length = 2; s.project.cuts = [0.5, 0.8]; s.project.trans = [{ type: 'burn', beats: 0.5 }]; s.out.short = 360; __editor.line.selected = -1; }); await tab(p, 'Render'); await p.click('text=Render the video'); await idle(p);
   const g = await save(p, 'stack.mp4'); assert.equal(Number(probe(g).streams.find((x) => x.codec_type === 'video').nb_read_frames), 24); console.log(await p.evaluate(() => __editor.S.result.report.split('\n').slice(0, 5).join('\n'))); ff('-ss', '0.4', '-i', g, '-frames:v', '1', `${out}/stack.png`);

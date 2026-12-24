@@ -1,5 +1,5 @@
-import { newProject, newTransition, arrange, settle, keepBeats, duration, outputSize, beatTime, clipStart, fadeInto, period, snapTime, split, slip, maxIn } from './timeline.js';
-import { openClip, openSong, songFromBuffer } from './media.js';
+import { newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
+import { openClip, openSong, songFromBuffer, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo } from './beat.js';
 import { Compositor } from './compositor.js';
 import { Player } from './player.js';
@@ -11,7 +11,7 @@ import { exampleClip, exampleSong } from './example.js';
 const $ = (id) => document.getElementById(id);
 const phone = matchMedia('(pointer: coarse)').matches;
 const S = {
-  project: newProject(), assets: {}, song: null, feats: null, tab: 'Clips', every: 8,
+  project: newProject(), assets: {}, song: null, feats: null, tab: 'Clips', rippleKind: 'bars', meterFrom: 'all',
   preview: phone ? 360 : 540, out: { short: 1080, fps: 30, range: 'all' }, result: null, busy: null, taps: [],
   scope: 'all', fx: 0, open: null   // which look is being edited, which FX of its stack, and which of filter/colour shows its sliders
 };
@@ -55,13 +55,16 @@ try {
   player = new Player(comp, get);
   line = new TimelineView($('line'), player, get, {
     cut: () => clock(),
-    slide: (i) => { const o = $('slideAt'); if (o) { const v = S.project.clips[i].in; o.querySelector('input').value = v; o.querySelector('output').textContent = v.toFixed(1) + ' s'; } },
-    select: (i) => { if (i !== line.selected) line.slide = false; line.selected = i; line.trans = -1; if (S.tab === 'Transitions') S.tab = 'Clips'; ui(); },
-    trans: (i, dragging) => { S.tab = 'Transitions'; line.trans = i; if (dragging) { liveTrans(); clock(); } else { showTrans(); ui(); } }
+    zoom: () => acts(), away: () => { if (line.slide) { slipEnd(); ui(); } },
+    ripple: (e) => (e.shiftKey ? (S.project.ripple === 'off' ? S.rippleKind : 'off') : S.project.ripple),
+    why: (text) => { if (text) say(text); },
+    slide: () => slipping(), slid: () => slipLoop(),
+    select: (i) => { if (i !== line.selected || !line.slide) slipEnd(); line.selected = i; line.trans = -1; if (S.tab === 'Transitions') S.tab = 'Clips'; ui(); },
+    trans: (i, dragging) => { slipEnd(); S.tab = 'Transitions'; line.trans = i; if (dragging) { liveTrans(); clock(); acts(); } else { showTrans(); ui(); } }
   });
 } catch (err) { say(err.message, true); throw err; }
 
-function clock() { $('clock').textContent = `${mmss(player.time)} / ${mmss(duration(S.project))}`; }
+function clock() { $('clock').textContent = `${mmss(player.time)} / ${mmss(duration(S.project))}`; if ($('fromHere')) $('fromHere').textContent = `From bar ${barHere() - startBar(S.project.song) + 1}`; }
 const seekShow = player.show.bind(player);
 player.show = () => { seekShow(); if (line) line.draw(); clock(); };
 player.onframe = () => { line.draw(); clock(); };
@@ -87,7 +90,7 @@ function changed(resettle) {
   if (resettle) settle(S.project);
   player.time = Math.min(player.time, duration(S.project));
   $('empty').hidden = S.project.clips.length > 0;
-  player.show();
+  player.show(); acts();
 }
 
 // ---------- files ----------
@@ -101,11 +104,9 @@ async function addClips(files) {
       const a = await openClip(f);
       S.assets[a.id] = a;
       // Begin a little way in: the first moments of a hand-held clip are usually the phone being raised.
-      p.clips.push({ id: nextClip++, asset: a.id, in: a.duration > 6 ? 0.5 : 0, len: a.duration });
+      append(p, { id: nextClip++, asset: a.id, in: a.duration > 6 ? 0.5 : 0, len: a.duration });
     } catch (err) { bad = `${f.name}: ${err.message}`; }
   }
-  while (p.trans.length < p.clips.length - 1) p.trans.push(newTransition());
-  arrange(p, S.every); player.time = 0;
   say(bad, !!bad);
   changed(); ui();
 }
@@ -124,19 +125,16 @@ async function useSong(song) {
   if (S.song) S.song.dispose();
   S.song = song; S.feats = f;
   const s = S.project.song;
+  forget(); // undo would bring back the old song's beat
   s.hits = f.hits;
   if (f.tempo) { s.bpm = f.tempo.bpm; s.offset = f.tempo.offset; s.barShift = f.tempo.barShift; } else { s.bpm = 120; s.offset = 0; s.barShift = 0; }
-  startAtBar(0);
-  arrange(S.project, S.every); player.time = 0;
+  s.meters = [{ bar: 0, num: 4, den: 4 }]; firstBar(s); startAtBar(s, 0);
+  ontoBeats(S.project); player.time = 0;
   say(f.tempo ? (f.tempo.clear < 2.5 ? 'The beat is unclear here: check it with the click' : `Found ${f.tempo.bpm.toFixed(1)} BPM`) : 'No clear beat found: tap it in');
   changed(); ui();
 }
 
-/* Let the video begin on bar n of the song. */
-function startAtBar(n) { const s = S.project.song; s.start = 0; let k = s.barShift % 4; while (beatTime(s, k) < -1e-6) k += 4; while (beatTime(s, k - 4) >= 0) k -= 4; s.start = Math.max(0, beatTime(s, k + n * 4)); }
-const barNow = () => { const s = S.project.song; let k = s.barShift % 4; while (s.offset + (k - 4) * period(s) >= -1e-6) k -= 4; while (s.offset + k * period(s) < -1e-6) k += 4; return Math.round((s.start - (s.offset + k * period(s))) / period(s) / 4); };
-
-async function busy(fn) { if (S.busy) return; S.busy = true; try { await fn(); } catch (err) { say(err.message || String(err), true); console.error(err); } finally { S.busy = null; } }
+async function busy(fn) { if (S.busy) return; S.busy = true; try { await fn(); } catch (err) { say(err.message || String(err), true); console.error(err); } finally { S.busy = null; keepHistory(); } }
 $('pickClips').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) busy(() => addClips(f)); };
 $('pickSong').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) busy(async () => { player.pause(); say('Opening the song', true); await useSong(await openSong(f)); }); };
 $('demo').onclick = () => busy(async () => {
@@ -146,6 +144,7 @@ $('demo').onclick = () => busy(async () => {
     const b = await exampleClip('night', 10, (x) => say(`Making example clip 2: ${pct(x)}`, true));
     await addClips([a, b, a, b]);
     if (!S.song) await useSong(songFromBuffer('Example song', await exampleSong()));
+    arrange(S.project, 8); changed(); ui();
   } finally { $('demo').disabled = false; }
 });
 addEventListener('dragover', (e) => e.preventDefault());
@@ -211,12 +210,122 @@ function sliders(e, remove, more = []) {
   ];
 }
 
+/* At the playhead. While the song plays it cuts without stopping: tap along with the music. */
 function doSplit() {
-  const p = S.project;
-  player.pause();
-  const i = split(p, player.time, nextClip);
-  if (i === false) { say('Too close to a cut to split here. Move the timeline a little.'); return; }
-  nextClip += 1; line.selected = i; player.seek(clipStart(p, i)); changed(); ui();
+  const p = S.project, live = player.playing, t = player.time;
+  slipEnd();
+  const i = split(p, t, nextClip, line.step);
+  if (i === false) { if (!live) say('Too close to a cut to split here. Move the timeline a little.'); return; }
+  if (live && t >= clipStart(p, i)) player.handOver(p.clips[i - 1].id, nextClip);
+  nextClip += 1; line.trans = -1;
+  if (live) { line.selected = -1; $('empty').hidden = true; } else { line.selected = i; player.seek(clipStart(p, i)); changed(); }
+  ui();
+}
+function doDuplicate() { const i = line.selected; player.pause(); slipEnd(); if (!duplicate(S.project, i, nextClip)) { say('A locked cut leaves no room for a copy here'); return; } nextClip += 1; line.selected = i + 1; changed(true); ui(); }
+function doDelete() { player.pause(); slipEnd(); removeClip(S.project, line.selected); line.selected = -1; line.trans = -1; changed(); ui(); }
+
+// ---------- undo ----------
+/* A copy is kept after every touch, click or key that changed the edit. Switches such as snapping are not steps to undo. */
+const past = { list: [], at: -1 };
+const copyOf = () => { const { song: { hits, ...song }, ripple, snap, triplets, ...rest } = S.project; return JSON.stringify({ ...rest, song }); };
+function keepHistory() {
+  const now = copyOf();
+  if (now === past.list[past.at] || S.busy || line.drag) return;
+  past.list.length = past.at + 1; past.list.push(now);
+  if (past.list.length > 100) past.list.shift();
+  past.at = past.list.length - 1; undoKeys();
+}
+function forget() { past.list = []; past.at = -1; }
+function undoKeys() { $('undo').disabled = past.at < 1; $('redo').disabled = past.at >= past.list.length - 1; }
+function travel(d) {
+  if (S.busy || !past.list[past.at + d]) return;
+  player.pause(); slipEnd(); past.at += d;
+  const p = S.project, { hits } = p.song, shape = p.canvas;
+  Object.assign(p, JSON.parse(past.list[past.at])); p.song.hits = hits;
+  line.selected = -1; line.trans = -1; S.fx = 0; S.open = null;
+  if (p.canvas !== shape) sizePreview();
+  changed(); ui(); undoKeys();
+}
+for (const n of ['pointerup', 'click', 'change', 'keyup']) document.addEventListener(n, () => setTimeout(keepHistory));
+
+// ---------- slip: same place and length, another part of the footage ----------
+let ends = null;
+function slipStart() {
+  player.pause(); line.slide = true; S.tab = 'Clips'; line.trans = -1;
+  const p = S.project, i = line.selected;
+  if (maxIn(p, i) < 0.05) { line.slide = false; say('This clip uses all its footage. Make it shorter first, then it can be slid.'); return; }
+  if (player.time < clipStart(p, i) || player.time >= p.cuts[i]) player.seek(clipStart(p, i));
+  ui(); slipping();
+}
+function slipEnd() { if (!line.slide) return; line.slide = false; player.loop = null; player.pause(); $('ends').hidden = true; ends = null; }
+/* The first and last picture, following the finger. Only the latest place is fetched. */
+async function slipping() {
+  const p = S.project, i = line.selected, c = p.clips[i], a = S.assets[c.asset];
+  player.pause(); drawWhole();
+  if (!ends || ends.clip !== c.id) { ends = { clip: c.id }; const box = $('screen'); ends.sinks = [0, 1].map(() => pictures(a, box.clientWidth / 2, box.clientHeight, 1)); }
+  $('ends').hidden = false; ends.wish = true;
+  if (ends.running) return;
+  const e = ends; e.running = true;
+  try {
+    while (e.wish && ends === e) {
+      e.wish = false;
+      const n = p.cuts[i] - clipStart(p, i) + fadeInto(p, i);
+      const got = await Promise.all([c.in, c.in + n - 0.03].map((s, k) => e.sinks[k].getCanvas(fileTime(a, s))));
+      got.forEach((g, k) => { if (!g) return; const v = $('ends').querySelectorAll('canvas')[k]; v.width = g.canvas.width; v.height = g.canvas.height; v.getContext('2d').drawImage(g.canvas, 0, 0); });
+    }
+  } catch (err) { console.warn('slip', err); } finally { e.running = false; }
+}
+/* On letting go: that part again and again with the music. */
+function slipLoop() {
+  const p = S.project, i = line.selected;
+  $('ends').hidden = true;
+  player.loop = { from: clipStart(p, i), to: p.cuts[i] }; player.time = player.loop.from; player.play();
+}
+/* The whole recording, with the part in use marked. */
+function drawWhole() {
+  const c = $('whole'), p = S.project, i = line.selected;
+  if (!c || i < 0) return;
+  const k = p.clips[i], a = S.assets[k.asset], g = c.getContext('2d'), w = c.width, h = c.height, n = p.cuts[i] - clipStart(p, i) + fadeInto(p, i);
+  g.fillStyle = '#111a2a'; g.fillRect(0, 0, w, h);
+  if (a.strip) g.drawImage(a.strip, 0, 0, w, h);
+  const x0 = k.in / k.len * w, x1 = Math.min(w, (k.in + n) / k.len * w);
+  g.fillStyle = 'rgba(4,6,11,.68)'; g.fillRect(0, 0, x0, h); g.fillRect(x1, 0, w, h);
+  g.strokeStyle = '#ffb454'; g.lineWidth = 5; g.strokeRect(x0 + 2.5, 2.5, Math.max(4, x1 - x0 - 5), h - 5);
+  if ($('part')) $('part').textContent = `${k.in.toFixed(1)} to ${(k.in + n).toFixed(1)} s of ${k.len.toFixed(1)} s`;
+}
+function slipPanel() {
+  const p = S.project, i = line.selected, k = p.clips[i], a = S.assets[k.asset];
+  const c = el('canvas', { id: 'whole', width: 720, height: 104, 'aria-label': 'The whole recording: drag to choose the part' });
+  const go = (e) => { const r = c.getBoundingClientRect(), n = p.cuts[i] - clipStart(p, i) + fadeInto(p, i); slip(p, i, (e.clientX - r.left) / r.width * k.len - n / 2); slipping(); line.draw(); };
+  c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); go(e); }; c.onpointermove = (e) => { if (c.hasPointerCapture(e.pointerId)) go(e); }; c.onpointerup = () => slipLoop(); c.onpointercancel = c.onpointerup;
+  filmstrip(a).then(drawWhole, () => {}); requestAnimationFrame(drawWhole);
+  return [el('div', { class: 'head' }, el('b', { id: 'part' }, ''), btn('Done', () => { slipEnd(); ui(); }, { class: 'main' })), c, note('Drag on the clip in the timeline for fine steps, or here to jump. The clip keeps its place and length. Let go, and it plays in a loop with the music.')];
+}
+
+// ---------- the row of tools over the timeline ----------
+const ICON = {
+  add: 'M12 5v14M5 12h14', split: 'M12 3v18M8 7H4v10h4M16 7h4v10h-4', slip: 'M4 6v12M20 6v12M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', chain: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2',
+  snap: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4'
+};
+const stepText = () => { const s = line.step, k = S.project.triplets && s && s < 1 ? { 3: '⅓', 6: '⅙', 12: '1/12' }[Math.round(1 / s)] : { 0: 'bar', 1: '1', 0.5: '½', 0.25: '¼', 0.125: '⅛' }[s]; return { auto: k, beat: '1', bar: 'bar', hit: 'hit', off: 'off' }[S.project.snap]; };
+let actsWere = '';
+function acts() {
+  if (!line) return;
+  const p = S.project, any = p.clips.length > 0, on = line.selected >= 0, cut = line.trans, onCut = cut >= 0 && cut < p.trans.length, locked = onCut && !!p.trans[cut].lock;
+  const now = [any, on, line.slide, cut, locked, p.ripple, p.snap, stepText(), onCut].join();
+  if (now === actsWere && $('acts').children.length) return;
+  actsWere = now;
+  const a = (icon, label, fn, o = {}, text) => { const b = btn('', fn, { 'aria-label': label, title: label, ...o }); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]}"/></svg>`; if (text) b.append(text); return b; };
+  $('acts').replaceChildren(
+    a('add', 'Add clips', () => $('pickClips').click()),
+    a('split', 'Split at the playhead (S). While it plays: tap to cut', doSplit, { disabled: !any }),
+    a('slip', 'Slip: another part of the footage, same place and length', () => { if (line.slide) { slipEnd(); ui(); } else slipStart(); }, { disabled: !on, 'aria-pressed': !!line.slide }),
+    a('copy', 'Duplicate the clip', doDuplicate, { disabled: !on }),
+    a('bin', 'Delete the clip', doDelete, { disabled: !on }),
+    a('lock', locked ? 'Unlock this cut' : 'Lock this cut: ripple stops here', () => { p.trans[cut].lock = !locked; say(locked ? 'Cut unlocked' : 'Cut locked: it stays here, whatever is moved before it'); line.draw(); acts(); }, { disabled: !onCut, 'aria-pressed': locked }),
+    a('chain', 'Ripple: everything after follows', () => { p.ripple = p.ripple === 'off' ? S.rippleKind : 'off'; say(p.ripple === 'off' ? 'Only the border you drag moves' : p.ripple === 'bars' ? 'Everything after follows, in whole bars' : 'Everything after follows'); acts(); if (S.tab === 'Clips') ui(); }, { 'aria-pressed': p.ripple !== 'off' }),
+    a('snap', 'Snap to the music', () => { if (p.snap === 'off') p.snap = S.snapWas || 'auto'; else { S.snapWas = p.snap; p.snap = 'off'; } line.draw(); acts(); if (S.tab === 'Clips') ui(); }, { 'aria-pressed': p.snap !== 'off' }, stepText()));
 }
 
 // ---------- live tiles ----------
@@ -248,56 +357,65 @@ const nearestCut = () => { const p = S.project; let b = 0; p.trans.forEach((_, i
 /* Put the playhead in the middle of the chosen transition, so it is what one sees. */
 function showTrans() { const p = S.project, i = line.trans; line.selected = -1; player.seek(p.cuts[i] - fadeInto(p, i + 1) / 2); }
 function playAround() { const p = S.project, i = line.trans, T = period(p.song); player.seek(Math.max(0, p.cuts[i] - fadeInto(p, i + 1) - T)); player.stopAt = Math.min(duration(p), p.cuts[i] + T); player.play(); }
-const beatsText = (b) => (b === 0.25 ? '¼ beat' : b === 0.5 ? '½ beat' : b === 1 ? '1 beat' : `${b} beats`);
+const beatsText = (b) => (b === 0.25 ? '¼ beat' : b === 0.5 ? '½ beat' : b === 1 ? '1 beat' : `${+b.toFixed(2)} beats`);
 function lengths(i) {
   const p = S.project, tr = p.trans[i];
   if (tr.type === 'cut') return [note('A hard cut, exactly on its place. Drag the orange handle on the timeline to the left to make it last.')];
-  const real = fadeInto(p, i + 1) / period(p.song);
+  const says = () => { const real = fadeInto(p, i + 1) / period(p.song); return real < tr.beats - 0.01 ? `${beatsText(tr.beats)}, shortened to ${real.toFixed(1)} because the clips are short.` : `${beatsText(tr.beats)}, ${(real * period(p.song)).toFixed(2)} s. It is finished exactly on the cut.`; };
+  const told = note(says());
   return [
     seg('Length', [[0.25, '¼'], [0.5, '½'], [1, '1'], [2, '2'], [4, '4'], [8, '8']], tr.beats, (v) => { tr.beats = v; settle(p); showTrans(); changed(); liveTrans(); }),
-    note(real < tr.beats - 0.01 ? `${beatsText(tr.beats)}, shortened to ${real.toFixed(1)} because the clips are short.` : `${beatsText(tr.beats)}, ${(real * period(p.song)).toFixed(2)} s. It is finished exactly on the cut.`)
+    slide('Exactly', tr.beats, Math.max(4, Math.ceil(tr.beats)), (v) => Math.max(0.05, v).toFixed(2), (v) => { tr.beats = Math.max(0.05, v); settle(p); told.textContent = says(); player.show(); }, () => liveTrans()),
+    told
   ];
 }
 function liveTrans() { if ($('lengths')) $('lengths').replaceChildren(...lengths(line.trans)); }
 
 // ---------- panels ----------
+const barHere = () => { const s = S.project.song; return Math.max(0, barAt(s, beatAt(s, player.time) + 1e-3).n); };
+const METERS = ['2/4', '3/4', '4/4', '5/4', '6/4', '7/4', '3/8', '5/8', '6/8', '7/8', '9/8', '10/8', '11/8', '12/8', '13/8', '15/8'];
 const TABS = {
   Clips() {
     const p = S.project;
-    const out = [row(btn('Add clips', () => $('pickClips').click(), { class: p.clips.length ? '' : 'main' }), p.clips.length ? btn('Split here', doSplit) : null, p.clips.length ? btn('Duplicate', () => { const i = clipNow(), c = p.clips[i], n = p.cuts[i] - clipStart(p, i); player.pause(); p.clips.splice(i + 1, 0, { ...structuredClone(c), id: nextClip++ }); p.cuts.splice(i, 0, p.cuts[i]); for (let k = i + 1; k < p.cuts.length; k += 1) p.cuts[k] += n; p.trans.splice(i, 0, { type: 'cut', beats: 1 }); line.selected = i + 1; changed(true); ui(); }) : null)];
-    if (p.clips.length) out.push(
-      seg('Snap to', [['half', '½'], ['beat', 'Beat'], ['bar', 'Bar'], ['hit', 'Hit'], ['off', 'Off']], p.snap, (v) => { p.snap = v; line.draw(); }),
-      seg('Moving a cut', [[false, 'Only this cut'], [true, 'All after follow']], p.ripple, (v) => { p.ripple = v; }),
-      seg('New clip every', [[1, 'Beat'], [4, 'Bar'], [8, '2 bars'], [16, '4 bars'], [32, '8 bars']], S.every, (v) => { S.every = v; arrange(p, v); player.time = 0; changed(); }));
+    if (line.slide && line.selected >= 0) return slipPanel();
+    if (!p.clips.length) return [note('Your clips are listed here. Tap a clip on the timeline to work on it, and a white handle to choose its transition.')];
+    const out = [];
     p.clips.forEach((c, i) => {
       const a = S.assets[c.asset], on = line.selected === i;
       const th = el('canvas', { width: 128, height: 128 }); th.getContext('2d').drawImage(a.thumb, 0, 0);
       const swap = (j) => { [p.clips[i], p.clips[j]] = [p.clips[j], p.clips[i]]; line.selected = j; changed(true); ui(); };
-      const box = el('div', { class: 'clip' + (on ? ' on' : ''), onclick: (e) => { if (e.target.closest('button,input') || on) return; line.selected = i; line.slide = false; player.seek(clipStart(p, i)); ui(); } },
-        th, el('div', { class: 'name' }, el('b', {}, a.name), el('small', {}, `${a.w}×${a.h} · ${mmss(a.duration)} · ${a.codec}${a.hdr ? ' HDR' : ''}`)),
-        btn('↑', () => swap(i - 1), { disabled: i === 0, 'aria-label': 'Earlier' }), btn('↓', () => swap(i + 1), { disabled: i === p.clips.length - 1, 'aria-label': 'Later' }),
-        btn('✕', () => { player.pause(); p.clips.splice(i, 1); p.cuts.splice(i, 1); p.trans.splice(Math.min(i, p.trans.length - 1), 1); line.selected = -1; if (p.clips.length) changed(true); else { p.cuts = []; changed(); } ui(); }, { 'aria-label': 'Remove' }),
-        on ? el('div', { style: 'flex-basis:100%' },
-          el('div', { id: 'slideAt' }, slide('Footage from', Math.min(c.in, maxIn(p, i)), Math.max(0.01, maxIn(p, i)), (v) => v.toFixed(1) + ' s', (v) => { slip(p, i, v); player.pause(); if (player.time < clipStart(p, i) || player.time >= p.cuts[i]) player.time = clipStart(p, i); changed(); })),
-          maxIn(p, i) < 0.05 ? note('This clip uses all its footage. Make it shorter, and the footage can be slid.') : btn('Slide footage on the timeline', () => { line.slide = !line.slide; ui(); }, { 'aria-pressed': !!line.slide })) : null);
-      out.push(box);
+      out.push(el('div', { class: 'clip' + (on ? ' on' : ''), onclick: (e) => { if (e.target.closest('button') || on) return; line.selected = i; line.trans = -1; player.seek(clipStart(p, i)); ui(); } },
+        th, el('div', { class: 'name' }, el('b', {}, `${i + 1}  ${a.name}`), el('small', {}, `${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s of ${a.duration.toFixed(1)} · ${a.w}×${a.h}${a.hdr ? ' HDR' : ''}`)),
+        btn('↑', () => swap(i - 1), { disabled: i === 0, 'aria-label': 'Earlier' }), btn('↓', () => swap(i + 1), { disabled: i === p.clips.length - 1, 'aria-label': 'Later' })));
     });
+    out.push(
+      seg('Snap to', [['auto', 'Zoom'], ['beat', 'Beat'], ['bar', 'Bar'], ['hit', 'Hit'], ['off', 'Off']], p.snap, (v) => { p.snap = v; line.draw(); acts(); }),
+      seg('Beat split in', [[false, 'Halves'], [true, 'Thirds']], p.triplets, (v) => { p.triplets = v; line.draw(); acts(); }),
+      seg('Ripple moves', [['bars', 'Whole bars'], ['free', 'Any step']], S.rippleKind, (v) => { S.rippleKind = v; if (p.ripple !== 'off') p.ripple = v; acts(); }),
+      note('Snap to Zoom: the lines you see are the ones you snap to, so zoom in to be more precise. Whole bars keep later cuts on the same beat of the bar.'));
     return out;
   },
   Song() {
     const s = S.project.song;
     if (!S.song) return [row(btn('Add a song', () => $('pickSong').click(), { class: 'main' })), note('From Files on an iPhone: MP3, M4A, WAV, FLAC. The tempo, beats and bars are found for you.')];
-    const tempo = (bpm) => { if (!(bpm >= 30 && bpm <= 300)) return; keepBeats(S.project, () => { const b = Math.max(0, barNow()); s.bpm = Math.round(bpm * 1000) / 1000; startAtBar(b); }); changed(); ui(); };
+    const tempo = (bpm) => { if (!(bpm >= 30 && bpm <= 300)) return; keepBeats(S.project, () => { const b = startBar(s); s.bpm = Math.round(bpm * 1000) / 1000; firstBar(s); startAtBar(s, b); }); changed(); ui(); };
     const click = btn('Click', () => { player.click = !player.click; click.setAttribute('aria-pressed', player.click); }, { 'aria-pressed': player.click });
-    const nudge = (d) => { const b = barNow(); s.offset += d; while (s.offset < 0) { s.offset += period(s) * 4; } startAtBar(Math.max(0, b)); changed(true); };
+    const nudge = (d) => { const b = startBar(s); s.offset += d; firstBar(s); startAtBar(s, b); changed(true); };
+    const from0 = startBar(s), here = barHere(), sig = barAt(s, barStart(s, here));
+    /* A new signature may move the bars, but the video goes on beginning on one. */
+    const meter = (fn) => { fn(); firstBar(s); startAtBar(s, startBar(s)); changed(); ui(); };
     return [
       row(el('b', { class: 'grow' }, S.song.name), btn('Change', () => $('pickSong').click())),
       row(lab('Tempo'), el('input', { type: 'number', step: 0.1, min: 30, max: 300, value: +s.bpm.toFixed(2), 'aria-label': 'Beats per minute', onchange: (e) => tempo(Number(e.target.value)) }), btn('÷2', () => tempo(s.bpm / 2)), btn('×2', () => tempo(s.bpm * 2)), click),
+      row(lab('Time signature'), (() => { const x = el('select', { 'aria-label': 'Time signature', onchange: (e) => { const [n, d] = e.target.value.split('/').map(Number); meter(() => { if (S.meterFrom === 'all') s.meters = [{ bar: 0, num: n, den: d }]; else setMeter(s, barHere(), n, d); }); } }, ...METERS.map((m) => el('option', { value: m }, m))); x.value = `${sig.num}/${sig.den}`; return x; })(),
+        el('div', { class: 'seg', role: 'group', 'aria-label': 'Where it holds' }, ...[['all', 'Whole song'], ['here', `From bar ${here - from0 + 1}`]].map(([v, t]) => btn(t, () => { S.meterFrom = v; ui(); }, { 'aria-pressed': S.meterFrom === v, id: v === 'here' ? 'fromHere' : '' })))),
+      S.meterFrom === 'here' ? note('Put the playhead in the bar where it changes, then choose. It holds until the next change.') : null,
+      ...(s.meters.length > 1 ? [row(lab('Changes'), ...s.meters.slice(1).map((m) => btn(`Bar ${m.bar - from0 + 1}: ${m.num}/${m.den}  ✕`, () => meter(() => { s.meters = s.meters.filter((x) => x !== m); }), { 'aria-label': `Remove the change to ${m.num}/${m.den}` })))] : []),
       note('Play with Click on: if the clicks miss the music, tap the beat or shift it.'),
       row(lab('Tap the beat'), btn('Tap', tap, { class: 'main', id: 'tap' }), el('span', { class: 'note', id: 'tapped' }, 'while the song plays')),
       row(lab('Shift the beat'), btn('◀ 10 ms', () => nudge(-0.01)), btn('10 ms ▶', () => nudge(0.01))),
-      row(lab('First of the bar'), btn('One beat later', () => { s.barShift = (s.barShift + 1) % 4; startAtBar(Math.max(0, barNow())); changed(true); ui(); })),
-      row(lab('Start at bar'), btn('−', () => { startAtBar(Math.max(0, barNow() - 1)); changed(); ui(); }), el('b', {}, String(barNow() + 1)), btn('+', () => { startAtBar(barNow() + 1); if (s.start > S.song.duration - 2) startAtBar(barNow() - 1); changed(); ui(); }), btn('+8', () => { const b = barNow(); startAtBar(b + 8); if (s.start > S.song.duration - 2) startAtBar(b); changed(); ui(); }))
+      row(lab('First of the bar'), btn('One beat later', () => { s.barShift += 4 / s.meters[0].den; firstBar(s); startAtBar(s, startBar(s)); changed(true); ui(); })),
+      row(lab('Start at bar'), ...[['−', -1], [String(from0 + 1), 0], ['+', 1], ['+8', 8]].map(([t, d]) => (d ? btn(t, () => { startAtBar(s, from0 + d); if (s.start > S.song.duration - 2) startAtBar(s, from0); changed(); ui(); }) : el('b', {}, t))))
     ];
   },
   Transitions() {
@@ -308,7 +426,7 @@ const TABS = {
     const pick = (type) => () => { tr.type = type; if (type !== 'cut' && !tr.beats) tr.beats = 1; settle(p); changed(); ui(); playAround(); };
     return [
       el('div', { class: 'head' }, btn('‹', () => go(i - 1), { disabled: i === 0, 'aria-label': 'Previous transition' }), el('b', {}, `Clip ${i + 1} to ${i + 2}`), btn('›', () => go(i + 1), { disabled: i === p.trans.length - 1, 'aria-label': 'Next transition' }),
-        btn('▶ Try', playAround), btn('Apply to all', () => { p.trans = p.trans.map(() => ({ ...tr })); settle(p); changed(); say('All transitions are now like this one'); })),
+        btn('▶ Try', playAround), btn('Apply to all', () => { p.trans = p.trans.map((x) => ({ ...tr, lock: x.lock })); settle(p); changed(); say('All transitions are now like this one'); })),
       el('div', { class: 'tiles' }, noneTile('Cut', '|', tr.type === 'cut', pick('cut')), ...order(list('transition')).map((id) => tile(id, { on: tr.type === id, sel: tr.type === id, pick: pick(id), job: () => ({ transition: id, a: thumbOf(i), b: thumbOf(i + 1), x: tileX() }) }))),
       el('div', { id: 'lengths' }, ...lengths(i)),
       ...(tr.type === 'cut' ? [] : [row(favourite(tr.type))])
@@ -403,8 +521,8 @@ function tap() {
   player.pause();
   keepBeats(S.project, () => {
   s.bpm = r.bpm; const T = period(s);
-  s.barShift = 0; s.offset = ((r.at % (4 * T)) + 4 * T) % (4 * T);
-  startAtBar(0); });
+  s.barShift = 0; s.offset = ((r.at % T) + T) % T; s.barShift = Math.round((r.at - s.offset) / T);
+  firstBar(s); startAtBar(s, 0); });
   changed(); ui(); say(`Tapped ${r.bpm.toFixed(1)} BPM`);
 }
 
@@ -413,26 +531,27 @@ function ui() {
   const old = $('panel').querySelector('.tiles'), at = old ? old.scrollLeft : 0, same = $('panel').dataset.tab === S.tab;
   jobs = [];
   for (const [id, t] of [['toCanvas', 'Canvas'], ['toRender', 'Render']]) $(id).setAttribute('aria-pressed', S.tab === t);
-  $('tabs').replaceChildren(...['Clips', 'Song', 'Transitions', 'Filters', 'FX', 'Looks'].map((t) => btn(t, () => { S.tab = t; ui(); $('panel').scrollTop = 0; if (t === 'Transitions' && S.project.trans.length) showTrans(); else line.trans = -1; line.draw(); }, { role: 'tab', 'aria-selected': t === S.tab })));
+  $('tabs').replaceChildren(...['Clips', 'Song', 'Transitions', 'Filters', 'FX', 'Looks'].map((t) => btn(t, () => { if (t !== 'Clips') slipEnd(); S.tab = t; ui(); $('panel').scrollTop = 0; if (t === 'Transitions' && S.project.trans.length) showTrans(); else line.trans = -1; line.draw(); }, { role: 'tab', 'aria-selected': t === S.tab })));
   $('panel').replaceChildren(...TABS[S.tab]().filter(Boolean));
   $('panel').dataset.tab = S.tab;
   const row_ = $('panel').querySelector('.tiles');
   if (row_ && same) row_.scrollLeft = at;
   drawTiles();
-  line.draw(); clock();
+  line.draw(); clock(); acts();
 }
 
 // ---------- render ----------
 let abort = null;
 $('stop').onclick = () => abort && abort.abort();
 async function doRender() {
+  slipEnd();
   player.pause();
   if (player.showing) await player.showing;
   if (S.result) { URL.revokeObjectURL(S.result.url); S.result = null; }
   const p = structuredClone(S.project), o = S.out, size = outputSize(p.canvas, o.short), end = duration(p);
   abort = new AbortController();
   player.busy = true;
-  $('cover').hidden = false; $('coverText').textContent = 'Starting'; $('coverSub').textContent = ''; $('bar').value = 0; $('tools').inert = true; $('transport').inert = true; for (const id of ['line', 'toCanvas', 'toRender']) $(id).inert = true;
+  $('cover').hidden = false; $('coverText').textContent = 'Starting'; $('coverSub').textContent = ''; $('bar').value = 0; $('tools').inert = true; $('transport').inert = true; for (const id of ['strip', 'acts', 'toCanvas', 'toRender']) $(id).inert = true;
   let lock = null, hid = false;
   const keep = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch { /* not offered here */ } };
   const vis = () => { if (document.hidden) hid = true; else keep(); };
@@ -452,7 +571,7 @@ async function doRender() {
     document.removeEventListener('visibilitychange', vis);
     if (lock) lock.release().catch(() => {});
     player.busy = false; abort = null;
-    $('cover').hidden = true; for (const id of ['tools', 'transport', 'line', 'toCanvas', 'toRender']) $(id).inert = false;
+    $('cover').hidden = true; for (const id of ['tools', 'transport', 'strip', 'acts', 'toCanvas', 'toRender']) $(id).inert = false;
     comp.slots.forEach((s) => { s.key = null; });
     S.tab = 'Render'; ui(); $('panel').scrollTop = 0; player.show();
   }
@@ -472,10 +591,14 @@ function reportOf(file, s, p, hid) {
   ].filter(Boolean).join('\n');
 }
 
-for (const [id, t] of [['toCanvas', 'Canvas'], ['toRender', 'Render']]) $(id).onclick = () => { S.tab = t; line.trans = -1; ui(); $('panel').scrollTop = 0; };
+for (const [id, t] of [['toCanvas', 'Canvas'], ['toRender', 'Render']]) $(id).onclick = () => { slipEnd(); S.tab = t; line.trans = -1; ui(); $('panel').scrollTop = 0; };
 
 // ---------- transport ----------
 $('play').onclick = () => { player.stopAt = 0; if (player.playing) player.pause(); else player.play(); };
+$('add').onclick = () => $('pickClips').click();
+$('undo').onclick = () => travel(-1);
+$('redo').onclick = () => travel(1);
+$('fold').onclick = () => { const f = $('line').classList.toggle('fold'); $('fold').textContent = f ? '▴' : '▾'; $('fold').setAttribute('aria-expanded', !f); };
 $('home').onclick = () => player.seek(0);
 $('zoomIn').onclick = () => line.setZoom(line.zoom * 1.5);
 $('zoomOut').onclick = () => line.setZoom(line.zoom / 1.5);
@@ -486,10 +609,13 @@ $('orig').addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (S.busy || e.target.closest('input:not([type=range])')) return;
   const p = S.project, step = e.shiftKey ? 'bar' : 'beat';
-  if (e.key === 's' && !e.ctrlKey && !e.metaKey && p.clips.length) doSplit();
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); }
+  else if (e.key === 's' && !e.ctrlKey && !e.metaKey && p.clips.length) doSplit();
   else if (e.key === ' ') { e.preventDefault(); $('play').click(); }
   else if (e.target.closest('input')) return;
-  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const T = period(p.song) * (e.shiftKey ? 4 : 1); player.seek(snapTime(p.song, player.time + (e.key === 'ArrowRight' ? T : -T), step)); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const d = e.key === 'ArrowRight' ? 1 : -1; player.seek(snapTime(p.song, player.time + d * 0.002, step, 1, d)); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && line.selected >= 0) doDelete();
+  else if (e.key === 'Escape') { slipEnd(); ui(); }
   else if (e.key === 'Home') player.seek(0); else if (e.key === 'End') player.seek(duration(p));
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) player.pause(); });

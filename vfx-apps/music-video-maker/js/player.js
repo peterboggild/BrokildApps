@@ -1,6 +1,6 @@
 /* The preview: plays the timeline at low resolution, with the song as the clock.
    When the device cannot keep up, pictures are skipped; the music never waits. */
-import { layersAt, duration, beatTime, beatAt, isBar, clipStart, fadeInto } from './timeline.js';
+import { layersAt, duration, beatTime, beatAt, nextCount, clipStart, fadeInto } from './timeline.js';
 import { pictures, fileTime, trim } from './media.js';
 
 const AHEAD = 0.8;   // seconds before a clip is needed that its decoder is started
@@ -87,6 +87,7 @@ export class Player {
     this.ctx = this.ctx || new AudioContext({ latencyHint: 'playback' });
     this.ctx.resume();
     if (this.time >= duration(p) - 0.05) this.time = 0;
+    if (this.loop && (this.time < this.loop.from || this.time >= this.loop.to - 0.05)) this.time = this.loop.from;
     this.playing = true;
     if (this.onstate) this.onstate();
     const run = this.serial += 1;
@@ -101,11 +102,12 @@ export class Player {
     this.t0 = this.ctx.currentTime + 0.12 - this.time;
     this.since = performance.now(); this.ticks = 0; this.late = 0; this.playedFrom = this.time;
     if (song) this.feed(song, p.song.start + this.time, p.song.start + duration(p), alive);
-    this.nextBeat = Math.ceil(beatAt(p.song, this.time) - 1e-3);
+    this.nextBeat = nextCount(p.song, beatAt(p.song, this.time));
     const tick = () => {
       if (!alive()) return;
       this.time = Math.max(this.playedFrom, this.ctx.currentTime - this.t0 - (this.ctx.outputLatency || 0));
       const { project: q } = this.get();
+      if (this.loop && this.time >= Math.min(this.loop.to, duration(q)) - 0.005) { this.pause(); this.time = this.loop.from; this.play(); return; }
       if (this.stopAt && this.time >= this.stopAt) { this.stopAt = 0; this.pause(); return; }
       if (this.time >= duration(q)) { this.time = duration(q); this.pause(); return; }
       this.clicks(q);
@@ -146,6 +148,9 @@ export class Player {
     for (const [id, s] of this.streams) if (!keep.has(id)) { s.stop(); this.streams.delete(id); }
   }
 
+  /* A clip was split while playing: the picture that is running belongs to the new half once past the cut. */
+  handOver(from, to) { const s = this.streams.get(from); if (s) { this.streams.delete(from); this.streams.set(to, s); } }
+
   dropStreams() { for (const s of this.streams.values()) s.stop(); this.streams.clear(); }
 
   async feed(song, from, to, alive) {
@@ -166,15 +171,15 @@ export class Player {
   }
 
   clicks(p) {
-    while (beatTime(p.song, this.nextBeat) < this.time + 0.25) {
-      const t = beatTime(p.song, this.nextBeat), when = this.t0 + t;
+    while (beatTime(p.song, this.nextBeat.at) < this.time + 0.25) {
+      const t = beatTime(p.song, this.nextBeat.at), when = this.t0 + t;
       if (this.click && when > this.ctx.currentTime) {
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.frequency.value = isBar(p.song, this.nextBeat) ? 1800 : 1200;
+        o.frequency.value = this.nextBeat.bar ? 1800 : 1200;
         g.gain.setValueAtTime(0.35, when); g.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
         o.connect(g).connect(this.gain); o.start(when); o.stop(when + 0.06);
       }
-      this.nextBeat += 1;
+      this.nextBeat = nextCount(p.song, this.nextBeat.at + 0.01);
     }
   }
 

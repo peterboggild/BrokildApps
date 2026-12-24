@@ -11,7 +11,7 @@
 </head>
 <body>
 <header>
-  <strong>Music Video Maker</strong><span class="tag">test 2</span>
+  <strong>Music Video Maker</strong><span class="tag">test 3</span>
   <button id="toCanvas">Canvas</button><button id="toRender">Render</button>
 </header>
 <main>
@@ -19,9 +19,11 @@
     <div id="screen">
       <canvas id="view" width="360" height="640"></canvas>
       <div id="empty">
-        <p>Add two or more clips and a song.<br>Nothing leaves your device.</p>
-        <button id="demo" class="main">Try with example material</button>
+        <p>Add your clips here and a song under Song.<br>Nothing leaves your device.</p>
+        <button id="add" class="main">Add clips</button>
+        <button id="demo">Try with example material</button>
       </div>
+      <div id="ends" hidden><figure><canvas></canvas><figcaption>First picture</figcaption></figure><figure><canvas></canvas><figcaption>Last picture</figcaption></figure></div>
       <p id="msg" role="status" aria-live="polite"></p>
       <div id="cover" hidden>
         <p id="coverText">Rendering</p>
@@ -35,9 +37,12 @@
       <button id="play" class="main" aria-label="Play">▶</button>
       <button id="orig" aria-label="Hold to see it without the effects">Original</button>
       <span id="clock">0:00.0 / 0:00.0</span>
+      <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
       <button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button>
     </div>
-    <canvas id="line" aria-label="Timeline: drag to move, pinch to zoom, drag the white handles to move the cuts, tap one to choose its transition"></canvas>
+    <div id="acts" role="toolbar" aria-label="Editing"></div>
+    <div id="strip"><canvas id="line" aria-label="Timeline: drag to move, pinch to zoom, drag the white handles to move the cuts, tap one to choose its transition"></canvas>
+      <button id="fold" aria-label="Fold the song lane" aria-expanded="true">▾</button></div>
   </section>
   <section id="tools">
     <nav role="tablist" id="tabs"></nav>

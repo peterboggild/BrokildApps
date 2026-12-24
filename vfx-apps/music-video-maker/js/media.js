@@ -34,6 +34,20 @@ export function pictures(asset, w, h, poolSize) {
   });
 }
 
+/* The whole clip as n small pictures side by side, made once. */
+export async function filmstrip(asset, n = 10) {
+  if (asset.strip) return asset.strip;
+  const c = document.createElement('canvas'), g = c.getContext('2d'), sink = pictures(asset, 72, 72, 1);
+  c.width = n * 72; c.height = 72;
+  for (let i = 0; i < n; i += 1) {
+    const got = await sink.getCanvas(fileTime(asset, (i + 0.5) / n * asset.duration));
+    if (!got) continue;
+    const { width: w, height: h } = got.canvas, s = Math.max(72 / w, 72 / h);
+    g.save(); g.beginPath(); g.rect(i * 72, 0, 72, 72); g.clip(); g.drawImage(got.canvas, i * 72 + (72 - w * s) / 2, (72 - h * s) / 2, w * s, h * s); g.restore();
+  }
+  return (asset.strip = c);
+}
+
 /* Seconds into the clip -> the file's own clock, kept inside the file. */
 export const fileTime = (asset, src) => asset.first + Math.min(Math.max(0, src), Math.max(0, asset.duration - 0.001));
 
