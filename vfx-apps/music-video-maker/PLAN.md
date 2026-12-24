@@ -34,7 +34,8 @@ The numbers from the phone decide preview size, layer count and export limits; a
 The phone comes first. But he wants a full-scale version whenever the screen allows it: one app, whose layout grows
 with the space, not two apps. Build nothing in a way that only fits a phone. Proposed for a large screen: all lanes open
 at once, a tall timeline across the full width, effects and settings side by side, footage list always visible, keyboard
-and mouse for everything (hover, right-click, modifier keys).
+and mouse for everything (hover, right-click, modifier keys). Built like that in test 12, from 1100 px wide: footage list to the
+left (drag to reorder), tools to the right, the timeline across all of it with a bar that sets its height, a Keys list.
 
 ### The timeline, as he wants it (24 December 2026)
 
@@ -96,6 +97,11 @@ name alone, and one pick serves every use of the same film. The file list must o
 His rule, 24 December 2026: every clip has its own beginning and end. Moving the beginning of a clip leaves a gap; it never
 stretches the clip before it. A gap is stored on the clip after it (`gap`, in seconds) and is black in the video. Hold and drag
 moves the whole clip between its neighbours. With nothing chosen, the white handle moves the border between two clips.
+
+### A clip's place in the frame
+
+His request: two fingers on the picture move, size and turn a clip in one go. Two fingers choose the clip seen, or keep the chosen one
+even under a layer; one finger moves what is chosen. What it leaves free is black, or blurred with Blurred edges. *All like this* copies it.
 
 ### On the Home Screen
 

@@ -142,6 +142,12 @@ export function sourceTime(p, i, t) {
 /* The same for a layer. */
 export const overSource = (p, o, t) => o.in + travel(o, period(p.song), 0, Math.max(0, t - o.start));
 
+/* Where a main clip's picture lies in the frame, on top of how it is fitted: x and y as parts of the frame, turn in degrees.
+   Only written down when it is not the ordinary one. */
+// c may be gone: a clip can be deleted while its picture is on the way
+export const placeOf = (c) => (c && c.place) || { x: 0, y: 0, scale: 1, turn: 0 };
+export function setPlace(c, { x, y, scale, turn }) { if (Math.abs(x) + Math.abs(y) + Math.abs(turn) < 1e-6 && Math.abs(scale - 1) < 1e-6) delete c.place; else c.place = { x, y, scale, turn }; }
+
 /* How far a photo that moves slowly has been enlarged at time t. */
 export function zoomAt(p, i, t) {
   const { move } = p.clips[i], a = clipStart(p, i) - fadeInto(p, i), x = Math.max(0, Math.min(1, (t - a) / (p.cuts[i] - a)));
@@ -228,7 +234,7 @@ export function splitOver(p, o, t, id, step) {
 /* Take main clip i up over the others. What it leaves is filled as when a clip is deleted. */
 export function lift(p, i, photo) {
   if (p.clips.length < 2) return null;
-  const { gap, ...c } = p.clips[i], start = clipStart(p, i), end = p.cuts[i], { move, ...rest } = c, o = newOver({ ...rest, ...(photo ? { kind: 'photo', in: 0 } : { kind: 'video', in: sourceTime(p, i, start) }) });
+  const { gap, ...c } = p.clips[i], start = clipStart(p, i), end = p.cuts[i], { move, place: at, ...rest } = c, o = newOver({ ...rest, ...(at || {}), ...(photo ? { kind: 'photo', in: 0 } : { kind: 'video', in: sourceTime(p, i, start) }) });
   const was = keepAll(p);
   removeClip(p, i);
   if (addOver(p, o, start, end - start)) return o;

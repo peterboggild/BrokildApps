@@ -3,7 +3,7 @@ import {
   Output, Mp4OutputFormat, StreamTarget, BufferTarget, CanvasSource, AudioBufferSource,
   getFirstEncodableVideoCodec, getFirstEncodableAudioCodec
 } from '../vendor/mediabunny.min.js';
-import { layersAt } from './timeline.js';
+import { layersAt, placeOf } from './timeline.js';
 import { films, shut, fitSize, fileTime } from './media.js';
 import { Mix } from './sound.js';
 import { stillPicture } from './layers.js';
@@ -79,7 +79,7 @@ export async function render(o) {
     mix.start();
   }
   // The pictures now in use stay at hand: if the phone takes the graphics away in the middle, they are sent once more.
-  const held = [], show = (g) => (g.sample ? comp.film(g.slot, g.sample, g.a, fitSize(g.a, w, h), `render ${g.i} ${g.timestamp}`, g.o) : comp.upload(g.slot, g.canvas, `render ${g.i} ${g.timestamp}`, g.o));
+  const held = [], show = (g) => (g.sample ? comp.film(g.slot, g.sample, g.a, fitSize(g.a, w, h, g.i < first ? placeOf(p.clips[g.i]).scale : p.over[g.i - first].scale), `render ${g.i} ${g.timestamp}`, g.o) : comp.upload(g.slot, g.canvas, `render ${g.i} ${g.timestamp}`, g.o));
   let rescued = 0;
   const onrestore = comp.onrestore; comp.onrestore = null; // the preview keeps away until the render is done
   const shoot = async (f, t, now) => {

@@ -72,7 +72,10 @@ async function* patient(begin, list, waits) {
 export const stalls = { n: 0 };
 
 /* Large enough to fill w x h, and no larger than the clip itself. */
-export function fitSize(asset, w, h) { const s = Math.min(1, Math.max(w / asset.w, h / asset.h)); return [Math.max(2, Math.round(asset.w * s)), Math.max(2, Math.round(asset.h * s))]; }
+export function fitSize(asset, w, h, scale = 1) {
+  const k = scale <= 1 ? 1 : scale <= 1.5 ? 1.5 : scale <= 2 ? 2 : scale <= 3 ? 3 : 8, s = Math.min(1, k * Math.max(w / asset.w, h / asset.h)); // in few steps, so that pinching does not make it anew each time
+  return [Math.max(2, Math.round(asset.w * s)), Math.max(2, Math.round(asset.h * s))];
+}
 
 /* Pictures as the decoder made them, for the graphics chip: { sample, timestamp, duration }, or { canvas, ... } for a stand-in.
    Whoever gets one lets it go with shut(): a phone has room for few. */
