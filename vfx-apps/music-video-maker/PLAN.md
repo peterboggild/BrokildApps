@@ -51,6 +51,7 @@ His wishes:
 
 Proposed to him, and built in test 3:
 
+- A clip that is moved snaps by its *beginning* (his rule, 24 December 2026); its end only snaps when the end itself is dragged.
 - Grid lines and snapping at 1/2, 1/4 and 1/8 beat as the zoom allows; everything free with Snap off.
 - Dragging an edge is a roll from the start; a chain icon turns ripple on.
 - Ripple in whole bars as the normal choice; a cut can be locked, and the last clip before the lock absorbs the change.
