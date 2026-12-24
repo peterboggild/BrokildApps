@@ -198,7 +198,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>This manual is for Spor 0.3.3.</p>
+<p>This manual is for Spor 0.3.4.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -253,12 +253,13 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <p>Double-click a header to <strong>open</strong> the track. Double-click again to fold it.</p>
 <figure class="shot"><a href="shots/trackopen.jpg" target="_blank"><img src="shots/trackopen.jpg" alt="An open audio track: 1 its input · 2 monitoring (Auto, In, Off) · 3 what is on it · 4 a send fader per return (Massive, Room, Spring, Delay). An open MIDI track shows its transposing instead of the input." loading="lazy"></a><figcaption>An open audio track: 1 its input · 2 monitoring (Auto, In, Off) · 3 what is on it · 4 a send fader per return (Massive, Room, Spring, Delay). An open MIDI track shows its transposing instead of the input.</figcaption></figure>
 <p>Click a header to select the track; <kbd>↑</kbd> and <kbd>↓</kbd> select the one above or below. <kbd>Ctrl+click</kbd> and <kbd>Shift+click</kbd> on names select several tracks, which have a menu of their own (align, group, link, delete).</p>
+<p><strong>Narrow headers:</strong> the <strong>«</strong> button above the track list, or <kbd>Shift+B</kbd>, makes all the headers narrow: a shorter name, mute, solo, arm, automation and a short level. Pan, sends and transposing are hidden (they are in the mixer), and the waveforms get the room. An opened track keeps its input and monitoring. The same button brings the full headers back.</p>
 </div>
 <h2 id="the-timeline">The timeline</h2>
 <div data-block>
 <ul>
 <li><strong>Click</strong> anywhere on the tracks to put the playhead there.</li>
-<li><strong>Drag</strong> across the tracks to select a time range (over several tracks if you drag up or down). <kbd>Shift+click</kbd> stretches it.</li>
+<li><strong>Drag</strong> across the tracks to select a time range (over several tracks if you drag up or down; on a group's row, all the tracks in it). <kbd>Shift+click</kbd> stretches it.</li>
 <li>A clip is moved by the strip along its top; its edges trim it; the small squares at its top corners set its fades. See <a href="#editing">Editing</a>.</li>
 <li>The <strong>ruler</strong> above has three bands: the parts at the top, the loop brace in the middle, the bar numbers below. Click the bar numbers to move the playhead.</li>
 </ul>
@@ -659,8 +660,8 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 </div>
 <h2 id="edit-audio">Edit audio</h2>
 <div data-block>
-<p>Right-click an audio clip → <strong>Edit audio…</strong> opens its recording in an audio editor, for work on the sound itself: cutting out a cough, silencing a stretch, a fade or a gain on part of it, a look at the spectrogram. <strong>?</strong> in the editor lists its keys.</p>
-<p><strong>Save</strong> (<kbd>Ctrl+S</kbd>) makes an edited copy in the song's folder, and every clip that played the recording plays the copy: one step, so <kbd>Ctrl+Z</kbd> in Spor brings the original back. The original is never changed. If you close with something unsaved, the window asks.</p>
+<p>Right-click an audio clip → <strong>Edit audio…</strong> opens its recording (on a clip with takes: the take heard where you click) in an audio editor, for work on the sound itself: cutting out a cough, silencing a stretch, a fade or a gain on part of it, a look at the spectrogram. <strong>?</strong> in the editor lists its keys.</p>
+<p><strong>Save</strong> (<kbd>Ctrl+S</kbd>) makes an edited copy in the song's folder, and every clip that played the recording plays the copy: one step, so <kbd>Ctrl+Z</kbd> in Spor brings the original back. The original is never changed. (A take takes the edit only if its length is unchanged: silence a stretch rather than cut it out.) If you close with something unsaved, the window asks.</p>
 </div>
 <h2 id="parts">Parts</h2>
 <div data-block>
@@ -693,7 +694,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h2 id="tempo-and-time-signature">Tempo and time signature</h2>
 <div data-block>
 <p>The <strong>tempo</strong> (beats per minute) and the <strong>time signature</strong> are in the top bar. Type a new tempo and clips that follow the tempo keep their place in the bars: MIDI clips always, audio clips when they are warped. The bar and beat grid is drawn over all tracks.</p>
-<p>The top bar sets the time signature from bar 1. Any meter works (5/4, 7/8, 12/8). Changes later in the song come in with a Guitar Pro file (song menu → Import).</p>
+<p>The top bar sets the time signature from bar 1. Any meter works (5/4, 7/8, 12/8). To change it later in the song, right-click the bar numbers at that bar → <strong>Time signature from bar …</strong>, and write it, for example 7/8. It holds until the next change; the same menu at that bar takes the change away.</p>
 </div>
 <h2 id="warp-markers">Warp markers</h2>
 <div data-block>
@@ -971,6 +972,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td><strong>Full mix</strong></td><td>one WAV of the whole song as you hear it, with the master or without it</td></tr>
 <tr><td><strong>Stems</strong></td><td>one WAV per group, each as it sounds in the mix (through its effects, without what it sends to the returns), and one per return in use. Played together, they add up to the mix.</td></tr>
 <tr><td><strong>Tracks</strong></td><td>the selected tracks (a file each, or one file with them together), or all tracks (a file each; muted tracks, the Reference group and empty tracks are left out); dry or wet</td></tr>
+<tr><td><strong>Mix page</strong></td><td>one HTML file with the whole song in it, to send to the band: see <a href="#sending-the-song-to-the-band">Sending the song to the band</a></td></tr>
 <tr><td><strong>For Sigt</strong></td><td>a folder Sigt opens: a WAV per track (without its Mixalot, with its fader moves in it), and Sigt's setup file with the groups, faders, pans and every Mixalot. Always 24-bit at the song's rate.</td></tr>
 <tr><td><strong>Click track</strong></td><td><code>&lt;song&gt; - click.wav</code>: a loud click on the first beat of each bar and a softer one on the others, following the time signatures. Always 24-bit at the song's rate.</td></tr>
 </tbody></table>
@@ -1005,6 +1007,14 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 </div>
 <h2 id="sending-the-song-to-the-band">Sending the song to the band</h2>
 <div data-block>
+<p><strong>Mix page</strong> is the simplest: one file, sent as it is. Double-clicked, it opens in a browser, with nothing to install and no internet needed. The band hears the song at your faders and pans, and can solo, mute, set their own balance and turn every Mixalot, on the tracks, the groups and the master. Switching to the <em>Reference mix</em> plays Spor's finished mix, to compare. What they change stays on their own computer; <strong>As sent</strong> brings your mix back.</p>
+<ul>
+<li>A track's Mixalot: Drum or Guitar can be turned in the page when nothing comes after it. Everything else on a track is baked into its sound: VST3 plugins, Spor's other effects, a Mixalot: Bus.</li>
+<li>Effects on a group other than its Mixalot are left out; the message after the export says so.</li>
+<li>Each return in use is a track in a group of its own, <em>Returns</em>, with its reverb or delay as it sounds in your mix. Turning a track down does not turn down its reverb there.</li>
+<li>The sound is MP3 (128 kbit/s; drums and the finished mix 192). A six-minute song takes about 5 MB a track. It takes about as long to make as <em>For Sigt</em>.</li>
+<li>Made for Chrome and Edge. Not tried on an iPhone yet.</li>
+</ul>
 <p><em>For Sigt</em> gives the folder to put where the band's Sigt finds it. They hear the song as Spor plays it, set their own balance, and leave comments on the tracks.</p>
 <p class="note"><strong>Note:</strong> comments made in Sigt do not come back into Spor yet. Comments written in Spor (see <a href="#comments">Comments</a>) stay in the song.</p>
 </div>
@@ -1165,6 +1175,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td><kbd>3</kbd></td><td>The bottom panel with the selected channel's editor and effects</td></tr>
 <tr><td><kbd>E</kbd></td><td>The bottom panel with the selected track's effects</td></tr>
 <tr><td><kbd>B</kbd></td><td>Open or fold the browser (instruments, effects, files)</td></tr>
+<tr><td><kbd>Shift + B</kbd></td><td>Narrow or full track headers (narrow: name, M, S, record, A and a short level)</td></tr>
 <tr><td><kbd>A</kbd></td><td>Show the automation lane of the control last touched</td></tr>
 <tr><td><kbd>F1</kbd></td><td>The manual</td></tr>
 </tbody></table>
@@ -1388,6 +1399,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h3 id="the-ruler">The ruler</h3>
 <p><em>Right-click the bar numbers.</em></p>
 <table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
+<tr><td>Time signature from bar 20…</td><td>4/4 now; it holds until the next change</td><td></td></tr>
 <tr><td>Loop, punch and recording ▸</td><td>also: right-click the loop bar</td><td></td></tr>
 <tr><td>↳ Loop</td><td>the song goes round between the loop markers (click the bar: the same)</td><td></td></tr>
 <tr><td>↳ Punch in/out</td><td>a recording takes only the loop's stretch; what is sung before and after is kept hidden under the clip's edges</td><td><kbd>Shift+P</kbd></td></tr>
@@ -1422,6 +1434,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>New part here</td><td>at the nearest bar line (or Alt + double-click)</td><td></td></tr>
 <tr><td>Rename…</td><td>or double-click it</td><td></td></tr>
 <tr><td>Delete part</td><td>the part before it runs on; undo brings it back</td><td></td></tr>
+<tr><td>Time signature from bar 20…</td><td>4/4 now; it holds until the next change</td><td></td></tr>
 <tr><td>Loop, punch and recording ▸</td><td>also: right-click the loop bar</td><td></td></tr>
 <tr><td>↳ Loop</td><td>the song goes round between the loop markers (click the bar: the same)</td><td></td></tr>
 <tr><td>↳ Punch in/out</td><td>a recording takes only the loop's stretch; what is sung before and after is kept hidden under the clip's edges</td><td><kbd>Shift+P</kbd></td></tr>
