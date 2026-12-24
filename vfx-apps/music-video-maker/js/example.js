@@ -65,3 +65,12 @@ export async function exampleSong() {
   }
   return ctx.startRendering();
 }
+
+/* Sound as a file, so that the example song can be saved with a project like any other. */
+export function wavFile(name, buffer) {
+  const ch = buffer.numberOfChannels, n = buffer.length, v = new DataView(new ArrayBuffer(44 + n * ch * 2)), str = (at, s) => { for (let i = 0; i < s.length; i += 1) v.setUint8(at + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * ch * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
+  v.setUint32(24, buffer.sampleRate, true); v.setUint32(28, buffer.sampleRate * ch * 2, true); v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * ch * 2, true);
+  for (let c = 0; c < ch; c += 1) { const d = buffer.getChannelData(c); for (let i = 0; i < n; i += 1) v.setInt16(44 + (i * ch + c) * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true); }
+  return new File([v.buffer], name, { type: 'audio/wav' });
+}

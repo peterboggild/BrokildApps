@@ -1,4 +1,5 @@
 /* Checks of the parts that need no browser: node scripts/check.js */
+import { cleanProject, topId } from '../js/project.js';
 import assert from 'node:assert/strict';
 import * as T from '../js/timeline.js';
 import * as E from '../js/effects.js';
@@ -160,6 +161,14 @@ test('a clip lifted up and put back shows the same footage', () => {
   const p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; const was = T.sourceTime(p, 1, 3), o = T.lift(p, 1); assert.deepEqual([o.start, o.end, o.in], [3, 5, was]); close(p.cuts, [3, 8]);
   assert.equal(T.lower(p, o, 3.2), 1); close(p.cuts, [3, 5, 10]); assert.equal(p.over.length, 0); near(T.sourceTime(p, 1, 3), was, 1e-9);
   const one = make(['a']); assert.equal(T.lift(one, 0), null);
+});
+test('a project reads back as it was written, and nonsense does no harm', () => {
+  const p = make(['a', 'b', 'a']); p.clips.forEach((c, i) => { c.id = i + 1; c.look = null; }); p.trans[1].lock = true; p.trans[0].type = 'whip'; T.setMeter(p.song, 3, 7, 8);
+  T.addOver(p, T.newOver({ id: 9, kind: 'text', text: { say: 'Hi', font: 'serif', colour: '#ff0000', outline: true, box: '' } }), 1, 2); T.addOver(p, T.newOver({ id: 10, kind: 'video', asset: 'b', in: 1, len: 5, blend: 'screen', turn: 30 }), 1, 2);
+  const have = new Set(['a', 'b']), back = cleanProject(JSON.parse(JSON.stringify(p)), have); assert.deepEqual(back, p); assert.equal(topId(back), 10);
+  for (const x of [null, 5, {}, { clips: 3, over: [null, 4], song: { bpm: 'x', meters: [{ bar: 2 }] } }, { clips: [{ asset: 'a', in: -5, len: 'q', id: 'x' }, { asset: 'gone' }, { asset: 'b', id: 1e99, len: 4 }], cuts: [NaN, 1, -4], trans: [{ type: 'constructor' }], over: [{ kind: 'text', lane: 99, start: 1, text: { font: '__proto__', colour: 'red;x' } }] }]) {
+    const c = cleanProject(x, have); assert.equal(c.cuts.length, c.clips.length); assert.ok(c.cuts.every(Number.isFinite)); assert.equal(c.trans.length, Math.max(0, c.clips.length - 1)); T.layersAt(c, 0.5); assert.ok(c.over.every((o) => o.lane < T.LANES && o.text.font === 'clean'));
+  }
 });
 test('looks from a file are checked', () => {
   const l = E.cleanLook({ filter: { id: 'vhs', p: { age: 9, hiss: 0.2 }, kick: 'nonsense' }, fx: [{ id: 'glitch' }, { id: 'vhs' }, { id: 'constructor' }, null, 7], colour: 'x' });

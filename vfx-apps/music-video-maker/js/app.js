@@ -1,5 +1,5 @@
 import { newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
-import { openClip, openSong, songFromBuffer, pictures, fileTime, filmstrip } from './media.js';
+import { openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo } from './beat.js';
 import { Compositor } from './compositor.js';
 import { Player } from './player.js';
@@ -7,12 +7,14 @@ import { TimelineView } from './timeline-view.js';
 import { openPhoto, sizeOf, stillPicture, BLENDS, FONTS } from './layers.js';
 import { render } from './render.js';
 import { list, defOf, make, defaults, emptyLook, isEmpty, chain, STARTERS, cleanLook } from './effects.js';
-import { exampleClip, exampleSong } from './example.js';
+import { exampleClip, exampleSong, wavFile } from './example.js';
+import { cleanProject, usedBy, topId } from './project.js';
+import * as disk from './storage.js';
 
 const $ = (id) => document.getElementById(id);
 const phone = matchMedia('(pointer: coarse)').matches;
 const S = {
-  project: newProject(), assets: {}, song: null, feats: null, tab: 'Clips', rippleKind: 'bars', meterFrom: 'all',
+  project: newProject(), doc: null, saved: 'new', assets: {}, song: null, feats: null, tab: 'Clips', rippleKind: 'bars', meterFrom: 'all',
   preview: phone ? 360 : 540, out: { short: 1080, fps: 30, range: 'all' }, result: null, busy: null, taps: [],
   scope: 'all', fx: 0, open: null   // which look is being edited, which FX of its stack, and which of filter/colour shows its sliders
 };
@@ -70,7 +72,7 @@ try {
       choose(o.id); if (phone) foldSong(true); changed(true); ui(); return o;
     },
     lower: (o, t) => { const i = lower(S.project, o, t); if (i === false) { say('A locked cut leaves no room for it here'); return; } line.layer = null; line.selected = i; changed(true); ui(); },
-    select: (i) => { if (i !== line.selected || !line.slide) slipEnd(); line.selected = i; line.trans = -1; line.layer = null; if (S.tab === 'Transitions' || S.tab === 'Add') S.tab = 'Clips'; ui(); },
+    select: (i) => { if (i !== line.selected || !line.slide) slipEnd(); line.selected = i; line.trans = -1; line.layer = null; if (['Transitions', 'Add', 'Projects'].includes(S.tab)) S.tab = 'Clips'; ui(); },
     trans: (i, dragging) => { slipEnd(); S.tab = 'Transitions'; line.trans = i; line.layer = null; if (dragging) { liveTrans(); clock(); acts(); } else { showTrans(); ui(); } }
   });
 } catch (err) { say(err.message, true); throw err; }
@@ -101,6 +103,7 @@ function changed(resettle) {
   if (resettle) settle(S.project);
   player.time = Math.min(player.time, duration(S.project));
   $('empty').hidden = S.project.clips.length > 0;
+  document.body.classList.toggle('bare', !S.project.clips.length);
   player.show(); acts();
 }
 
@@ -113,7 +116,7 @@ async function addClips(files) {
     say(`Reading ${f.name}`, true);
     try {
       const a = await openClip(f);
-      S.assets[a.id] = a;
+      keepFile(a, f);
       // Begin a little way in: the first moments of a hand-held clip are usually the phone being raised.
       append(p, { id: nextClip++, asset: a.id, in: a.duration > 6 ? 0.5 : 0, len: a.duration });
     } catch (err) { bad = `${f.name}: ${err.message}`; }
@@ -122,7 +125,7 @@ async function addClips(files) {
   changed(); ui();
 }
 
-async function useSong(song) {
+async function useSong(song, file) {
   say('Listening to the song', true);
   const an = new Analyser(song.duration, song.sampleRate);
   let shown = 0;
@@ -134,7 +137,7 @@ async function useSong(song) {
   await new Promise((r) => setTimeout(r, 30));
   const f = an.finish();
   if (S.song) S.song.dispose();
-  S.song = song; S.feats = f;
+  S.song = song; S.feats = f; keepFile(song, file);
   const s = S.project.song;
   forget(); // undo would bring back the old song's beat
   s.hits = f.hits;
@@ -145,25 +148,272 @@ async function useSong(song) {
   changed(); ui();
 }
 
-async function busy(fn) { if (S.busy) return; S.busy = true; try { await fn(); } catch (err) { say(err.message || String(err), true); console.error(err); } finally { S.busy = null; keepHistory(); } }
+async function busy(fn) { if (S.busy) return; S.busy = true; try { await fn(); } catch (err) { say(err.message || String(err), true); console.error(err); } finally { S.busy = null; keepHistory(); touch(); } }
 $('pickClips').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) busy(() => addClips(f)); };
-$('pickSong').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) busy(async () => { player.pause(); say('Opening the song', true); await useSong(await openSong(f)); }); };
+$('pickSong').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) busy(async () => { player.pause(); say('Opening the song', true); await useSong(await openSong(f), f); }); };
 $('demo').onclick = () => busy(async () => {
   $('demo').disabled = true;
   try {
     const a = await exampleClip('sunset', 10, (x) => say(`Making example clip 1: ${pct(x)}`, true));
     const b = await exampleClip('night', 10, (x) => say(`Making example clip 2: ${pct(x)}`, true));
     await addClips([a, b, a, b]);
-    if (!S.song) await useSong(songFromBuffer('Example song', await exampleSong()));
+    if (!S.song) { const f = wavFile('Example song.wav', await exampleSong()); await useSong(await openSong(f), f); }
     arrange(S.project, 8); changed(); ui();
   } finally { $('demo').disabled = false; }
 });
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => {
   e.preventDefault();
+  const items = [...e.dataTransfer.items].filter((x) => x.kind === 'file' && x.getAsFileSystemHandle).map((x) => [x.getAsFile(), x.getAsFileSystemHandle().catch(() => null)]);
   const f = [...e.dataTransfer.files], snd = f.find((x) => x.type.startsWith('audio/')), vid = f.filter((x) => x.type.startsWith('video/')), pic = f.filter((x) => x.type.startsWith('image/'));
-  busy(async () => { for (const x of pic) await addTop(x); if (vid.length) await addClips(vid); if (snd) await useSong(await openSong(snd)); });
+  busy(async () => {
+    for (const [x, h] of items) { const got = await h, same = got && f.find((y) => y.name === x.name && y.size === x.size); if (same) handles.set(same, got); }
+    if (lost().length && vid.length) { await findLost(vid); return; }
+    for (const x of pic) await addTop(x); if (vid.length) await addClips(vid); if (snd) await useSong(await openSong(snd), snd); });
 });
+
+// ---------- projects ----------
+/* A clip is only pointed to, unless copies are asked for. Songs and photos are small, and are copied into the browser's
+   storage, one after the other, while one goes on working. */
+let copying = Promise.resolve();
+function keepFile(a, file) {
+  if (a !== S.song) S.assets[a.id] = a;
+  a.key = disk.newKey(); a.type = file.type; a.bytes = file.size; a.name = a.name || file.name;
+  a.file = file; a.kept = false;
+  if (S.disk === false) return;
+  if (a.track && !S.copies) { a.ref = true; a.kept = true; const h = handles.get(file); if (h) disk.keepLink(a.key, h); return; }
+  copyFile(a);
+}
+/* Files picked on a computer that can be linked to. */
+const handles = new WeakMap();
+function copyFile(a) {
+  const { file } = a; a.ref = false; a.kept = false;
+  a.copy = copying = copying.then(async () => { a.failed = null; try { await disk.putMedia(a.key, file); a.kept = true; } catch (err) { a.failed = err; } });
+  a.again = () => { a.copy = copying = copying.then(async () => { if (a.kept) return; a.failed = null; try { await disk.putMedia(a.key, file); a.kept = true; } catch (err) { a.failed = err; } }); };
+}
+const words = () => { const { song: { hits, ...song }, ...rest } = S.project; return JSON.stringify([rest, song, S.doc.name, S.song && S.song.key, S.out.short, S.out.fps, S.rippleKind, S.copies, materials().map((a) => `${a.key} ${a.bytes}${a.ref ? ' ref' : ''}`)]); };
+let savedWords = null, saveTimer, saving = null, asked = false;
+function touch() {
+  if (S.busy || S.disk === false || !S.ready) return;
+  if (savedWords === null) { if (!S.project.clips.length && !S.song) return; } else if (words() === savedWords) return;
+  if (S.saved !== 'saving') S.saved = 'waiting';
+  showSaved(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 700);
+}
+const materials = () => [...[...usedBy(S.project)].map((id) => S.assets[id]), ...(S.song ? [S.song] : [])];
+/* Writes the project down once all its files are safe, so what is stored is always whole. */
+function save() {
+  clearTimeout(saveTimer);
+  if (saving) { S.again = true; return saving; }
+  saving = (async () => {
+    S.saved = 'saving'; showSaved();
+    try {
+      do {
+        S.again = false;
+        for (;;) {
+          const wait = materials().filter((a) => !a.kept);
+          if (!wait.length) break;
+          for (const a of wait) if (a.failed) a.again();
+          await Promise.all(wait.map((a) => a.copy));
+          const bad = wait.find((a) => a.failed);
+          if (bad) throw bad.failed;
+        }
+        const w = words(), all = materials(), song = S.song, f = S.feats;
+        const r = { version: 1, id: S.doc.id, name: S.doc.name, changed: Date.now(), project: S.project, out: { short: S.out.short, fps: S.out.fps }, rippleKind: S.rippleKind, copies: !!S.copies,
+          files: all.map((a) => ({ id: a === song ? 'song' : a.id, key: a.key, name: a.name, type: a.type || '', bytes: a.bytes, ...(a === song || a.photo ? {} : { ref: !!a.ref, w: a.w, h: a.h, duration: a.duration, thumb: a.thumb.toDataURL('image/jpeg', 0.7) }) })),
+          heard: song ? Array.from(f.env, (v) => Math.round(v * 255)) : null };
+        await disk.putProject(r);
+        savedWords = w; S.savedAt = r.changed;
+        try { localStorage.setItem('last-project-v1', S.doc.id); } catch { /* it is still in the list */ }
+        if (!asked) { asked = true; if (navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
+      } while (S.again || words() !== savedWords);
+      S.saved = 'saved';
+    } catch (err) {
+      S.saved = 'failed'; console.info('save', err);
+      S.why = err.name === 'QuotaExceededError' ? 'there is not enough room for the clips on this device or in this browser' : err.message || String(err);
+      say(`Not saved: ${S.why}. You can go on working, but do not close the page.`, true);
+    } finally { saving = null; showSaved(); }
+    return S.saved === 'saved';
+  })();
+  return saving;
+}
+const savedText = () => ({ new: 'Saved by itself as soon as there is something in it.', waiting: 'Saving…', saving: `Saving… ${materials().filter((a) => !a.kept).length ? 'copying the clips. Keep the page open.' : ''}`, saved: `Saved on this device at ${new Date(S.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`, failed: `Not saved: ${S.why}.` }[S.saved]);
+function showSaved() {
+  $('docName').textContent = S.doc.name; $('docState').textContent = S.disk === false ? 'cannot save' : { new: 'projects', waiting: 'saving…', saving: 'saving…', saved: 'saved', failed: 'NOT SAVED' }[S.saved];
+  $('toProjects').classList.toggle('bad', S.saved === 'failed');
+  if ($('savedNote')) $('savedNote').textContent = savedText();
+}
+const mb = (b) => (b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB');
+
+/* One window at a time may have a project open, or they would write over each other. */
+let release = null;
+function claim(id) {
+  if (!navigator.locks) return Promise.resolve(true);
+  return new Promise((done) => {
+    navigator.locks.request('project ' + id, { ifAvailable: true }, (lock) => {
+      if (!lock) { done(false); return null; }
+      const before = release;
+      return new Promise((free) => { release = free; if (before) before(); done(true); });
+    }).catch(() => done(true));
+  });
+}
+/* Before leaving what is open. A second try leaves it even if it could not be saved. */
+async function putAway() {
+  player.pause(); slipEnd();
+  if (S.disk === false || (savedWords === null && !S.project.clips.length && !S.song)) return true;
+  if (savedWords !== words()) { say('Saving first', true); if (!(await save())) { if (S.leave) { S.leave = false; return true; } S.leave = true; say(`Not saved: ${S.why}. Do it once more to leave it anyway.`, true); return false; } }
+  say(''); return true;
+}
+function clearDesk() {
+  clearTimeout(saveTimer);
+  for (const a of Object.values(S.assets)) if (a.input) a.input.dispose();
+  if (S.song) S.song.dispose();
+  if (S.result) { URL.revokeObjectURL(S.result.url); S.result = null; }
+  player.stills.clear(); comp.forgetTrails(); comp.slots.forEach((s) => { s.key = null; });
+  Object.assign(S, { project: newProject(), assets: {}, song: null, feats: null, scope: 'all', fx: 0, open: null, saved: 'new', savedAt: 0, leave: false, copies: false });
+  Object.assign(line, { selected: -1, trans: -1, layer: null, slide: false }); player.time = 0; savedWords = null; forget();
+}
+async function freshName() { const names = new Set((S.disk ? await disk.projects() : []).map((r) => r.name)); let n = 1; while (names.has('Video ' + n)) n += 1; return 'Video ' + n; }
+async function newDoc() {
+  if (!(await putAway())) return;
+  const id = disk.newKey(); await claim(id);
+  clearDesk(); S.doc = { id, name: await freshName() };
+  S.tab = 'Clips'; sizePreview(); changed(); comp.black(); undoKeys(); showSaved(); showLost(); ui();
+}
+/* Everything is opened before what is on the desk is put away, so a project that fails to open costs nothing. */
+async function openDoc(r) {
+  if (r.id !== S.doc.id && !(await claim(r.id))) throw new Error('That project is open in another window');
+  const assets = {}; let song = null;
+  try {
+    let n = 0;
+    for (const f of r.files) {
+      say(`Opening “${String(r.name).slice(0, 60)}”: ${n += 1} of ${r.files.length}`, true);
+      let file = f.ref ? await disk.linked(f.key) : await disk.media(f.key, f.name, f.type);
+      if (f.ref && file && file.size !== f.bytes) file = null; // changed since: better asked for than wrong
+      const a = !file ? await lostClip(f) : f.id === 'song' ? await openSong(file) : /^p/.test(f.id) ? await openPhoto(file, f.id) : await openClip(file);
+      Object.assign(a, { key: f.key, type: f.type, bytes: file ? file.size : f.bytes, kept: true, ref: !!f.ref, file });
+      if (f.id === 'song') song = a; else { a.id = f.id; assets[f.id] = a; }
+    }
+  } catch (err) { for (const a of Object.values(assets)) if (a.input) a.input.dispose(); if (song) song.dispose(); await claim(S.doc.id); throw err; }
+  clearDesk();
+  S.assets = assets; S.song = song; S.doc = { id: r.id, name: String(r.name || 'Video').slice(0, 60) };
+  S.project = cleanProject(r.project, new Set(Object.keys(assets)));
+  // a clip can never be longer than its file, whatever is written
+  for (const c of [...S.project.clips, ...S.project.over]) if (c.asset && c.kind !== 'photo') { c.len = Math.min(c.len, assets[c.asset].duration); c.in = Math.min(c.in, Math.max(0, c.len - 0.05)); }
+  S.feats = song && Array.isArray(r.heard) ? { env: Float32Array.from(r.heard, (v) => v / 255), hits: S.project.song.hits } : null;
+  if (r.out) { if ([720, 1080].includes(r.out.short)) S.out.short = r.out.short; if ([24, 30, 60].includes(r.out.fps)) S.out.fps = r.out.fps; }
+  S.rippleKind = r.rippleKind === 'free' ? 'free' : 'bars'; S.copies = r.copies === true;
+  nextClip = topId(S.project) + 1; S.saved = 'saved'; S.savedAt = r.changed; S.tab = 'Clips';
+  if (phone) foldSong(S.project.over.length > 0);
+  sizePreview(); changed(true); savedWords = words(); undoKeys(); showSaved(); ui(); say(''); showLost();
+  try { localStorage.setItem('last-project-v1', r.id); } catch { /* it is still in the list */ }
+}
+/* Clips that have to be picked again. */
+const lost = () => [...usedBy(S.project)].map((id) => S.assets[id]).filter((a) => a && a.lost);
+function showLost() {
+  const l = lost(); $('lost').hidden = !l.length;
+  if (l.length) { $('lostText').textContent = `${l.length === 1 ? 'Pick this clip' : `Pick these ${l.length} clips`} again: ${l.slice(0, 3).map((a) => a.name).join(', ')}${l.length > 3 ? ' and more' : ''}`; }
+}
+async function relink(a, file, opened) {
+  const b = opened || await openClip(file);
+  Object.assign(b, { id: a.id, name: a.name, key: a.key, type: file.type, bytes: file.size, file, ref: a.ref, kept: true });
+  S.assets[a.id] = b; player.stills.delete(a.id); comp.slots.forEach((s) => { s.key = null; });
+  const h = handles.get(file); if (h) await disk.keepLink(a.key, h);
+  if (S.copies) copyFile(b);
+}
+$('lostPick').onclick = async () => {
+  // On a computer the links may still be good and only need a yes.
+  const l = lost(), had = [];
+  for (const a of l) if (await disk.hasLink(a.key)) had.push(a);
+  if (!had.length) { pickVideos('pickLost'); return; }
+  await busy(async () => { for (const a of had) { const f = await disk.linked(a.key, true); if (f && f.size === a.bytes) await relink(a, f); else await disk.dropLink(a.key); } });
+  changed(); ui(); showLost();
+};
+async function findLost(files) {
+  let n = 0; const strange = [];
+  for (const f of files) {
+    say(`Looking at ${f.name}`, true);
+    const l = lost(); if (!l.length) break;
+    let hit = l.find((a) => a.name === f.name && a.bytes === f.size), b = null;
+    try { b = await openClip(f); } catch { strange.push(f.name); continue; }
+    // A phone may hand the same film over with another name or size, but not with another length and shape.
+    const like = (a) => Math.abs(a.duration - b.duration) < 0.06 && Math.abs(a.w / a.h - b.w / b.h) < 0.02;
+    hit = hit || l.find((a) => like(a) && a.name === f.name) || l.find((a) => like(a) && a.bytes === f.size) || (l.filter(like).length === 1 ? l.find(like) : null);
+    // One missing, one picked, and it is long enough: take it.
+    if (!hit && l.length === 1 && files.length === 1 && [...S.project.clips, ...S.project.over].every((c) => c.asset !== l[0].id || c.in + 0.5 < b.duration)) { [hit] = l; say(`Used ${f.name} in its place`); }
+    if (!hit) { strange.push(f.name); b.input.dispose(); continue; }
+    await relink(hit, f, b); n += 1;
+    for (const c of [...S.project.clips, ...S.project.over]) if (c.asset === hit.id) c.len = b.duration;
+  }
+  changed(true); ui(); showLost();
+  if (strange.length) say(`Not one of the missing clips: ${strange.slice(0, 3).join(', ')}`); else if (n) say(lost().length ? `${n} found, ${lost().length} to go` : 'All clips are back');
+}
+$('pickLost').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) busy(() => findLost(f)); };
+/* On a computer that can keep links, clips are picked in the way that gives one. */
+async function pickVideos(id) {
+  if (phone || !window.showOpenFilePicker) { $(id).click(); return; }
+  let got;
+  try { got = await showOpenFilePicker({ multiple: true, types: [{ description: 'Video', accept: { 'video/*': ['.mp4', '.mov', '.m4v', '.webm', '.mkv', '.ts'] } }] }); } catch (err) { if (err.name !== 'AbortError') $(id).click(); return; }
+  const files = await Promise.all(got.map(async (h) => { const f = await h.getFile(); handles.set(f, h); return f; }));
+  busy(() => (id === 'pickLost' ? findLost(files) : addClips(files)));
+}
+
+async function copyDoc() {
+  if (!(await save())) return;
+  const r = await disk.project(S.doc.id); await disk.putProject({ ...r, id: disk.newKey(), name: (r.name + ' copy').slice(0, 60), changed: Date.now() - 1 });
+  say('Copied. You are still in the first one.'); ui();
+}
+/* Through the share sheet on a phone, where it can go to Files, Dropbox or a computer; a download on a PC. */
+async function exportDoc() {
+  if (lost().length) { say('Pick the missing clips first, so that they can go into the file'); return; }
+  if (savedWords !== words() && !(await save())) return;
+  const r = await disk.project(S.doc.id), name = (r.name.replace(/[^\p{L}\p{N} _-]+/gu, ' ').trim() || 'video') + '.videoproject', file = new File([await disk.pack(r, (id) => S.assets[id].file)], name, { type: 'application/octet-stream' });
+  if (phone && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const url = URL.createObjectURL(file); el('a', { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 600000);
+  say(`Project file made: ${mb(file.size)}`);
+}
+$('pickProject').onchange = (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (f) busy(async () => { if (!(await putAway())) return; const r = await disk.unpack(f, (i, n) => say(`Reading the project file: ${i} of ${n}`, true)); await disk.putProject(r); await openDoc(r); });
+};
+async function listDocs(box) {
+  let all, room;
+  try { all = await disk.projects(); room = await navigator.storage.estimate(); } catch { return; }
+  box.replaceChildren(...all.map((r) => {
+    const here = r.id === S.doc.id;
+    return el('div', { class: 'clip' + (here ? ' on' : '') }, el('div', { class: 'name' }, el('b', {}, here ? S.doc.name : r.name), el('small', {}, `${new Date(r.changed).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${mb(r.files.reduce((s, f) => s + (f.ref ? 0 : f.bytes || f.size || 0), 0))}${here ? ' · open now' : ''}`)),
+      here ? null : btn('Open', () => busy(async () => { if (await putAway()) await openDoc(await disk.project(r.id)); })),
+      btn('✕', (ev) => { const b = ev.currentTarget; if (b.textContent === '✕') { b.textContent = 'Delete?'; setTimeout(() => { b.textContent = '✕'; }, 3000); return; } busy(() => deleteDoc(r)); }, { 'aria-label': 'Delete ' + r.name }));
+  }));
+  if (room && room.quota && all.length) box.append(note(`${mb(room.usage)} used of about ${mb(room.quota)} this browser allows.`));
+}
+async function deleteDoc(r) {
+  const here = r.id === S.doc.id;
+  if (!here && !(await claimed(r.id))) throw new Error('That project is open in another window');
+  if (here) { player.pause(); slipEnd(); clearTimeout(saveTimer); if (saving) await saving; }
+  await disk.dropProject(r.id);
+  if (here) { clearDesk(); const id = disk.newKey(); await claim(id); S.doc = { id, name: await freshName() }; sizePreview(); changed(); comp.black(); undoKeys(); showSaved(); showLost(); }
+  await tidy(); S.tab = 'Projects'; ui();
+}
+/* Is it free, without taking it? */
+async function claimed(id) { if (!navigator.locks) return true; const { held } = await navigator.locks.query(); return !held.some((l) => l.name === 'project ' + id); }
+/* Copies no project needs are let go, but never while another window may be in the middle of something. */
+async function tidy() {
+  if (navigator.locks) { const { held } = await navigator.locks.query(); if (held.some((l) => l.name.startsWith('project ') && l.name !== 'project ' + S.doc.id)) return; }
+  await disk.sweep([...Object.values(S.assets), S.song].filter((a) => a && !a.ref).map((a) => a.key));
+}
+async function boot() {
+  $('empty').inert = true;
+  try {
+    S.disk = await disk.works();
+    if (!S.disk) { showSaved(); return; }
+    S.doc.name = await freshName(); showSaved();
+    let last = null; try { last = localStorage.getItem('last-project-v1'); } catch { /* none */ }
+    const r = last && await disk.project(last).catch(() => null);
+    if (r && r.files) await openDoc(r).catch(async (err) => { await claim(S.doc.id); say(`“${r.name}” did not open: ${err.message}`, true); });
+    else await claim(S.doc.id);
+    await tidy().catch(() => {});
+  } finally { $('empty').inert = false; }
+}
 
 // ---------- effects: shared pieces ----------
 const store = {
@@ -268,7 +518,7 @@ function travel(d) {
   if (p.canvas !== shape) sizePreview();
   changed(); ui(); undoKeys();
 }
-for (const n of ['pointerup', 'click', 'change', 'keyup']) document.addEventListener(n, () => setTimeout(keepHistory));
+for (const n of ['pointerup', 'click', 'change', 'keyup']) document.addEventListener(n, () => setTimeout(() => { keepHistory(); touch(); }));
 
 // ---------- slip: same place and length, another part of the footage ----------
 let ends = null;
@@ -346,7 +596,7 @@ function acts() {
   actsWere = now;
   const a = (icon, label, fn, o = {}, text) => { const b = btn('', fn, { 'aria-label': label, title: label, ...o }); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]}"/></svg>`; if (text) b.append(text); return b; };
   $('acts').replaceChildren(
-    a('add', 'Add', () => { if (!any) { $('pickClips').click(); return; } slipEnd(); enlarge(false); S.tab = 'Add'; ui(); $('panel').scrollTop = 0; }, { 'aria-pressed': S.tab === 'Add' }),
+    a('add', 'Add', () => { if (!any) { pickVideos('pickClips'); return; } slipEnd(); enlarge(false); S.tab = 'Add'; ui(); $('panel').scrollTop = 0; }, { 'aria-pressed': S.tab === 'Add' }),
     a('split', 'Split at the playhead (S). While it plays: tap to cut', doSplit, { disabled: !any }),
     a('slip', 'Slip: another part of the footage, same place and length', () => { if (line.slide) { slipEnd(); ui(); } else slipStart(); }, { disabled: !film, 'aria-pressed': !!line.slide }),
     a('copy', 'Duplicate the clip', doDuplicate, { disabled: !on }),
@@ -357,7 +607,7 @@ function acts() {
 }
 
 // ---------- layers ----------
-function choose(id) { line.layer = id; line.selected = -1; line.trans = -1; if (['Transitions', 'Add', 'Canvas', 'Render', 'Song'].includes(S.tab)) S.tab = 'Clips'; }
+function choose(id) { line.layer = id; line.selected = -1; line.trans = -1; if (['Transitions', 'Add', 'Canvas', 'Render', 'Song', 'Projects'].includes(S.tab)) S.tab = 'Clips'; }
 function laid(o, n) {
   if (!S.project.clips.length) { say('Add a clip first: layers lie on top of the clips'); return; }
   player.pause(); slipEnd();
@@ -369,8 +619,8 @@ const twoBars = () => barAt(S.project.song, beatAt(S.project.song, player.time))
 async function addTop(f) {
   say(`Reading ${f.name}`, true);
   const film = !f.type.startsWith('image/') && !/\.(jpe?g|png|webp|heic|heif|gif|avif)$/i.test(f.name);
-  const id = nextClip++, a = film ? await openClip(f) : await openPhoto(f, 'p' + id);
-  S.assets[a.id] = a; say('');
+  const id = nextClip++, a = film ? await openClip(f) : await openPhoto(f, 'p' + Date.now().toString(36) + id);
+  keepFile(a, f); say('');
   laid(newOver({ id, kind: film ? 'video' : 'photo', asset: a.id, len: film ? a.duration : 1e6 }), film ? a.duration : twoBars());
 }
 function addText() { laid(newOver({ id: nextClip++, kind: 'text', text: { say: 'Your text', font: 'clean', colour: '#ffffff', outline: false, box: '' } }), twoBars()); }
@@ -515,7 +765,7 @@ const TABS = {
       const th = el('canvas', { width: 128, height: 128 }); th.getContext('2d').drawImage(a.thumb, 0, 0);
       const swap = (j) => { [p.clips[i], p.clips[j]] = [p.clips[j], p.clips[i]]; line.selected = j; changed(true); ui(); };
       out.push(el('div', { class: 'clip' + (on ? ' on' : ''), onclick: (e) => { if (e.target.closest('button') || on) return; line.selected = i; line.layer = null; line.trans = -1; player.seek(clipStart(p, i)); ui(); } },
-        th, el('div', { class: 'name' }, el('b', {}, `${i + 1}  ${a.name}`), el('small', {}, `${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s of ${a.duration.toFixed(1)} · ${a.w}×${a.h}${a.hdr ? ' HDR' : ''}`)),
+        th, el('div', { class: 'name' }, el('b', {}, `${i + 1}  ${a.name}`), el('small', {}, `${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s of ${a.duration.toFixed(1)} · ${a.w}×${a.h}${a.hdr ? ' HDR' : ''}${a.lost ? ' · pick it again' : ''}`)),
         btn('↑', () => swap(i - 1), { disabled: i === 0, 'aria-label': 'Earlier' }), btn('↓', () => swap(i + 1), { disabled: i === p.clips.length - 1, 'aria-label': 'Later' })));
     });
     out.push(
@@ -528,7 +778,7 @@ const TABS = {
   Add() {
     const top = (t, fn) => btn(t, fn);
     return [
-      el('div', { class: 'adds' }, top('Clips, after the last', () => $('pickClips').click()), top('Video or photo on top', () => $('pickTop').click()), top('Text on top', addText), top(S.song ? 'Another song' : 'Song', () => $('pickSong').click())),
+      el('div', { class: 'adds' }, top('Clips, after the last', () => pickVideos('pickClips')), top('Video or photo on top', () => $('pickTop').click()), top('Text on top', addText), top(S.song ? 'Another song' : 'Song', () => $('pickSong').click())),
       note('What goes on top is laid where the playhead is. You can also drag a clip up from the bottom row, and down again.')
     ];
   },
@@ -613,6 +863,19 @@ const TABS = {
     out.push(row(btn('Open looks from a file', () => $('pickLook').click()), saved.length ? btn('Save my looks as a file', saveLooks) : null));
     return out;
   },
+  Projects() {
+    const out = [];
+    if (S.disk === false) return [note('This browser does not let the page save here, for example in a private window. Your work is lost when the page is closed.')];
+    const name = el('input', { type: 'text', class: 'grow', value: S.doc.name, maxLength: 60, 'aria-label': 'Name of the project', oninput: (e) => { S.doc.name = e.target.value.trim() || 'Video'; touch(); showSaved(); } });
+    out.push(row(name, btn('New', () => busy(newDoc))));
+    out.push(el('p', { class: 'note', id: 'savedNote' }, savedText()));
+    out.push(row(btn('Save as a file', () => busy(exportDoc), { disabled: S.saved === 'new' }), btn('Open a file', () => $('pickProject').click()), btn('Make a copy', () => busy(copyDoc), { disabled: S.saved === 'new' })));
+    const box = el('div', { id: 'docs' }); out.push(box); listDocs(box);
+    out.push(seg('Clips', [[false, 'Point to them'], [true, 'Keep copies']], !!S.copies, (v) => { S.copies = v; if (v) for (const a of Object.values(S.assets)) if (a.ref && a.file) copyFile(a); touch(); }),
+      note(phone || !window.showOpenFilePicker ? 'Pointing takes no room, but this browser may not find the clips by itself: you pick them again when you come back. Copies open at once, and take as much room as the clips.' : 'Pointing takes no room, and the clips are found again as long as they are not moved. Copies take as much room as the clips.'),
+      note('“Save as a file” puts the clips, the song and the edit in one file that opens on a phone or a PC. A phone may clear what is kept here if the page is not opened for a long time, so do that with anything important.'));
+    return out;
+  },
   Canvas() {
     const p = S.project;
     return [
@@ -667,7 +930,7 @@ function ui() {
   // Tiles keep their place in the row when the panel is made anew.
   const old = $('panel').querySelector('.tiles'), at = old ? old.scrollLeft : 0, same = $('panel').dataset.tab === S.tab;
   jobs = [];
-  for (const [id, t] of [['toCanvas', 'Canvas'], ['toRender', 'Render']]) $(id).setAttribute('aria-pressed', S.tab === t);
+  for (const [id, t] of [['toCanvas', 'Canvas'], ['toRender', 'Render'], ['toProjects', 'Projects']]) $(id).setAttribute('aria-pressed', S.tab === t);
   $('tabs').replaceChildren(...['Clips', 'Song', 'Transitions', 'Filters', 'FX', 'Looks'].map((t) => btn(t === 'Clips' && line.item ? 'Layer' : t, () => { if (t !== 'Clips') slipEnd(); else if (S.tab === t && !document.body.classList.contains('big')) line.layer = null; enlarge(false); S.tab = t; ui(); $('panel').scrollTop = 0; if (t === 'Transitions' && S.project.trans.length) showTrans(); else line.trans = -1; line.draw(); }, { role: 'tab', 'aria-selected': t === S.tab })));
   $('panel').replaceChildren(...TABS[S.tab]().filter(Boolean));
   $('panel').dataset.tab = S.tab;
@@ -684,11 +947,12 @@ async function doRender() {
   slipEnd();
   player.pause();
   if (player.showing) await player.showing;
+  if (lost().length) { say('Pick the missing clips first'); return; }
   if (S.result) { URL.revokeObjectURL(S.result.url); S.result = null; }
   const p = structuredClone(S.project), o = S.out, size = outputSize(p.canvas, o.short), end = duration(p);
   abort = new AbortController();
   player.busy = true; frame();
-  $('cover').hidden = false; $('coverText').textContent = 'Starting'; $('coverSub').textContent = ''; $('bar').value = 0; $('tools').inert = true; $('transport').inert = true; for (const id of ['strip', 'acts', 'toCanvas', 'toRender']) $(id).inert = true;
+  $('cover').hidden = false; $('coverText').textContent = 'Starting'; $('coverSub').textContent = ''; $('bar').value = 0; $('tools').inert = true; $('transport').inert = true; for (const id of ['strip', 'acts', 'toCanvas', 'toRender', 'toProjects']) $(id).inert = true;
   let lock = null, hid = false;
   const keep = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch { /* not offered here */ } };
   const vis = () => { if (document.hidden) hid = true; else keep(); };
@@ -708,7 +972,7 @@ async function doRender() {
     document.removeEventListener('visibilitychange', vis);
     if (lock) lock.release().catch(() => {});
     player.busy = false; abort = null;
-    $('cover').hidden = true; for (const id of ['tools', 'transport', 'strip', 'acts', 'toCanvas', 'toRender']) $(id).inert = false;
+    $('cover').hidden = true; for (const id of ['tools', 'transport', 'strip', 'acts', 'toCanvas', 'toRender', 'toProjects']) $(id).inert = false;
     comp.slots.forEach((s) => { s.key = null; });
     S.tab = 'Render'; ui(); $('panel').scrollTop = 0; player.show();
   }
@@ -728,13 +992,13 @@ function reportOf(file, s, p, hid) {
   ].filter(Boolean).join('\n');
 }
 
-for (const [id, t] of [['toCanvas', 'Canvas'], ['toRender', 'Render']]) $(id).onclick = () => { slipEnd(); enlarge(false); S.tab = t; line.trans = -1; ui(); $('panel').scrollTop = 0; };
+for (const [id, t] of [['toCanvas', 'Canvas'], ['toRender', 'Render'], ['toProjects', 'Projects']]) $(id).onclick = () => { slipEnd(); enlarge(false); S.tab = t; line.trans = -1; ui(); $('panel').scrollTop = 0; };
 
 // ---------- transport ----------
 $('play').onclick = () => { player.stopAt = 0; if (player.playing) player.pause(); else player.play(); };
 function enlarge(on) { document.body.classList.toggle('big', on); $('big').setAttribute('aria-pressed', on); }
 $('big').onclick = () => enlarge(!document.body.classList.contains('big'));
-$('add').onclick = () => $('pickClips').click();
+$('add').onclick = () => pickVideos('pickClips');
 $('undo').onclick = () => travel(-1);
 $('redo').onclick = () => travel(1);
 function foldSong(want) { const f = $('line').classList.toggle('fold', want); $('fold').textContent = f ? '▴' : '▾'; $('fold').setAttribute('aria-expanded', !f); }
@@ -748,7 +1012,7 @@ $('orig').addEventListener('pointerdown', orig(true));
 for (const n of ['pointerup', 'pointerleave', 'pointercancel']) $('orig').addEventListener(n, orig(false));
 $('orig').addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
-  if (S.busy || e.target.closest('input:not([type=range])')) return;
+  if (S.busy || e.target.closest('input:not([type=range]),textarea,select')) return;
   const p = S.project, step = e.shiftKey ? 'bar' : 'beat';
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); }
   else if (e.key === 's' && !e.ctrlKey && !e.metaKey && p.clips.length) doSplit();
@@ -761,6 +1025,10 @@ addEventListener('keydown', (e) => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) player.pause(); });
 
-S.ready = true; sizePreview(); ui(); comp.black();
+S.doc = { id: disk.newKey(), name: 'Video 1' }; S.ready = true; sizePreview(); ui(); comp.black();
 if (!('VideoDecoder' in window) || !('VideoEncoder' in window)) say('This browser is too old for this test. On an iPhone it needs iOS 26 or newer.', true);
-window.__editor = { S, player, comp, line }; // for the automatic checks
+addEventListener('pagehide', () => { if (S.saved === 'waiting') save(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.saved === 'waiting') save(); });
+addEventListener('beforeunload', (e) => { if (['waiting', 'saving', 'failed'].includes(S.saved)) e.preventDefault(); });
+await busy(boot);
+window.__editor = { S, player, comp, line, disk, save }; // for the automatic checks

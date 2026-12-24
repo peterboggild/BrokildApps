@@ -4,7 +4,8 @@ import {
   Input, BlobSource, ALL_FORMATS, CanvasSink, AudioBufferSink
 } from '../vendor/mediabunny.min.js';
 
-let nextId = 1;
+/* Ids that stay unique when projects are saved and opened again. */
+const newId = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 export async function openClip(file) {
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
@@ -18,7 +19,7 @@ export async function openClip(file) {
     const codec = await track.getCodec();
     const hdr = await track.hasHighDynamicRange().catch(() => false);
     const asset = {
-      id: 'v' + nextId++, name: file.name || 'clip', size: file.size, input, track,
+      id: newId(), name: file.name || 'clip', size: file.size, input, track,
       first, duration: end - first, w, h, codec, hdr
     };
     asset.thumb = await thumbnail(asset);
@@ -28,10 +29,25 @@ export async function openClip(file) {
 
 /* A reader that hands out pictures of the clip, upright and no larger than needed to fill w x h. */
 export function pictures(asset, w, h, poolSize) {
+  if (asset.lost) return standIn(asset);
   const s = Math.min(1, Math.max(w / asset.w, h / asset.h));
   return new CanvasSink(asset.track, {
     width: Math.max(2, Math.round(asset.w * s)), height: Math.max(2, Math.round(asset.h * s)), fit: 'fill', poolSize
   });
+}
+
+/* A clip whose file has to be picked again: its size, length and one small picture are known, so the edit can be seen
+   and worked on meanwhile. */
+export async function lostClip(f) {
+  const n = (v, d) => (typeof v === 'number' && v > 0 && v < 1e6 ? v : d), thumb = document.createElement('canvas'), g = thumb.getContext('2d');
+  thumb.width = thumb.height = 128; g.fillStyle = '#26364f'; g.fillRect(0, 0, 128, 128);
+  if (typeof f.thumb === 'string' && f.thumb.startsWith('data:image/jpeg;base64,')) try { const i = new Image(); i.src = f.thumb; await i.decode(); g.drawImage(i, 0, 0, 128, 128); } catch { /* the plain colour will do */ }
+  return { id: f.id, name: f.name, lost: true, w: n(f.w, 16), h: n(f.h, 9), duration: n(f.duration, 1), first: 0, codec: 'missing', size: f.bytes || 0, thumb };
+}
+function standIn(a) {
+  if (!a.still) { const c = a.still = document.createElement('canvas'), s = 160 / Math.max(a.w, a.h), g = c.getContext('2d'); c.width = Math.max(2, Math.round(a.w * s)); c.height = Math.max(2, Math.round(a.h * s)); const m = Math.max(c.width, c.height); g.filter = 'blur(3px)'; g.drawImage(a.thumb, (c.width - m) / 2, (c.height - m) / 2, m, m); }
+  const one = { canvas: a.still, timestamp: 0, duration: 1e9 };
+  return { getCanvas: async () => one, async* canvases() { yield one; }, async* canvasesAtTimestamps(times) { for await (const t of times) yield { ...one, t }; } };
 }
 
 /* The whole clip as n small pictures side by side, made once. */

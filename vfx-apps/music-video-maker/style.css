@@ -68,6 +68,11 @@ select{font-size:16px}select.grow{flex:1;min-width:0}
 /* the layer one has chosen, held directly on the picture */
 #screen{touch-action:none;overflow:hidden}#frame{position:absolute;border:1.5px solid var(--amber);border-radius:3px;pointer-events:none;z-index:2;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 #grip{position:absolute;right:-13px;bottom:-13px;width:26px;height:26px;border-radius:50%;background:var(--amber);border:2px solid #0b0f18;pointer-events:auto;cursor:nwse-resize;touch-action:none}#grip::before{content:"";position:absolute;inset:-10px}
+#lost{position:absolute;left:8px;right:8px;top:8px;z-index:3;display:flex;align-items:center;gap:10px;background:rgba(17,26,42,.94);border:1px solid var(--amber);border-radius:12px;padding:8px 10px;font-size:13px}#lostText{flex:1;min-width:0;max-height:3.9em;overflow:hidden}
+#toProjects{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.15;max-width:42vw;min-width:0;text-align:left}#toProjects b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#toProjects small{font-size:10.5px;color:var(--dim)}#toProjects.bad{border-color:var(--orange)}#toProjects.bad small{color:var(--orange);font-weight:700}
+#empty h1{font-size:21px;margin:0;color:var(--ink)}
+@media (max-width:899px){.bare #transport,.bare #acts,.bare #big{display:none}}
+@media (max-width:899px){header strong{display:none}}
 #big{position:absolute;right:6px;top:6px;z-index:3;min-height:36px;min-width:36px;padding:0;background:rgba(17,26,42,.8)}
 #frame.mid{border-color:var(--cyan)}
 textarea{font:inherit;font-size:16px;width:100%;min-height:58px;background:var(--void);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;resize:vertical;margin-bottom:8px;display:block;user-select:text;-webkit-user-select:text}
