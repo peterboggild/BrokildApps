@@ -1,5 +1,6 @@
 /* The strip under the preview. The playhead stands still in the middle and the film slides under it. */
 import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, fadeInto, duration, gapOf, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, LANES } from './timeline.js';
+import { speedAt } from './speed.js';
 import { RATE } from './beat.js';
 import { isEmpty } from './effects.js';
 
@@ -202,6 +203,11 @@ export class TimelineView {
       const d = fadeInto(p, i + 1);
       if (d) { const xf = this.x(p.cuts[i] - d); g.fillStyle = i === this.trans ? 'rgba(255,180,84,.7)' : 'rgba(94,240,218,.45)'; g.beginPath(); g.moveTo(xf, this.cy + CLIP_H); g.lineTo(x1, this.cy + CLIP_H); g.lineTo(x1, this.cy); g.fill(); }
       g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.shadowColor = '#000'; g.shadowBlur = 3; g.fillText(`${i + 1}  ${niceName(a.name)}`, Math.max(x0, 0) + (i === this.selected && !this.slide ? 18 : 8), this.cy + 15);
+      if (clip.speed) { // how fast it runs: as filmed lies in the middle
+        const s = clipStart(p, i), T = 60 / song.bpm; g.beginPath();
+        for (let x = Math.max(0, x0); x <= Math.min(w, x1); x += 2) { const v = speedAt(clip, (this.t(x) - s) / T); g.lineTo(x, this.cy + CLIP_H * (v < 1 ? 0.92 - 0.37 * v : 0.55 - 0.12 * Math.log2(v))); }
+        g.strokeStyle = '#5ef0da'; g.lineWidth = 2; g.shadowBlur = 0; g.stroke(); g.shadowBlur = 3;
+      }
       if (clip.sound) { g.fillStyle = '#5ef0da'; g.fillText('♪', Math.max(x0, 0) + (isEmpty(clip.look) ? 8 : 22), this.cy + CLIP_H - 7); }
       if (i === this.selected && x1 - x0 > 90) { g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(`${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s`, Math.min(x1, w) - 18, this.cy + CLIP_H - 7); g.textAlign = 'left'; }
       if (!isEmpty(clip.look)) { g.fillStyle = '#5ef0da'; g.fillText('✦', Math.max(x0, 0) + 8, this.cy + CLIP_H - 7); }

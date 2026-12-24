@@ -92,3 +92,5 @@ input[type=color]{width:48px;height:40px;padding:3px;border:1px solid var(--line
 @media (max-height:520px) and (max-width:899px){#panel{max-height:110px}#line{height:calc(98px + var(--lanes)*28px)}}
 .level .slide{flex:1;min-width:0}.level.off .slide{opacity:.5}
 #lost{align-items:flex-start;flex-wrap:nowrap}#lost button{flex:none}#lostLater{min-width:34px;padding:0}.faces{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.faces span{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--dim)}.faces canvas{width:44px;height:44px;border-radius:7px}
+#speed{display:block;width:100%;height:124px;touch-action:none;border-radius:10px;margin-bottom:8px;cursor:crosshair}.speedrow{flex-wrap:nowrap;margin-bottom:8px}.speedrow b{font-size:13px;font-weight:600}.speedrow button{min-height:36px}.curves{display:flex;gap:6px;overflow-x:auto;margin:0 -12px;padding:0 12px 2px;scrollbar-width:none}.curves::-webkit-scrollbar{display:none}.curves .land{border-color:#ffb454;color:#ffb454}.curves button{flex:none;min-height:36px;font-size:13px}
+@media (min-width:900px){#speed{height:200px}.curves{flex-wrap:wrap}}

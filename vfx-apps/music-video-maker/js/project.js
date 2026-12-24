@@ -2,6 +2,7 @@
    A project file may come from anywhere, so nothing in it is trusted: every value is checked. */
 import { newProject, newOver, settle, LANES, MIN_CLIP, LOUDEST } from './timeline.js';
 import { EFFECTS, cleanLook } from './effects.js';
+import { FASTEST } from './speed.js';
 import { BLENDS, FONTS } from './layers.js';
 
 const num = (v, d, lo = -Infinity, hi = Infinity) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -22,7 +23,8 @@ export function cleanProject(x, have) {
   Object.assign(p.song, { bpm: num(s.bpm, 120, 30, 300), offset: num(s.offset, 0, -1e4, 1e5), barShift: num(s.barShift, 0, -1e5, 1e5), start: num(s.start, 0, 0, 1e5), hits: arr(s.hits, 1e5).filter((h) => typeof h === 'number' && Number.isFinite(h)) });
   const meters = arr(s.meters, 500).filter((m) => m && Number.isInteger(m.bar) && m.bar >= 0 && Number.isInteger(m.num) && m.num > 0 && m.num < 33 && [2, 4, 8, 16].includes(m.den)).map(({ bar, num: n, den }) => ({ bar, num: n, den })).sort((a, b) => a.bar - b.bar).filter((m, i, a) => !i || m.bar !== a[i - 1].bar);
   if (meters.length && meters[0].bar === 0) p.song.meters = meters;
-  const footage = (c) => { const len = num(c.len, 0.5, 0.05, 1e6); return { asset: c.asset, in: num(c.in, 0, 0, Math.max(0, len - 0.05)), len }; };
+  const curve = (s) => { const q = arr(s && s.points, 1000).filter((x) => x && typeof x === 'object').map((x) => ({ b: num(x.b, 0, -1e5, 1e5), v: num(x.v, 1, 0, FASTEST) })).sort((a, b) => a.b - b.b); return q.length ? { speed: { points: q, smooth: s.smooth !== false } } : {}; };
+  const footage = (c) => { const len = num(c.len, 0.5, 0.05, 1e6); return { asset: c.asset, in: num(c.in, 0, 0, Math.max(0, len - 0.05)), len, ...curve(c.speed) }; };
   const volume = (c) => { const v = num(c.level, 1, 0, LOUDEST); return { ...(c.sound === true ? { sound: true } : {}), ...(v !== 1 ? { level: v } : {}) }; };
   if (num(x.songLevel, 1, 0, LOUDEST) !== 1) p.songLevel = num(x.songLevel, 1, 0, LOUDEST);
   if (x.songOff === true) p.songOff = true;
