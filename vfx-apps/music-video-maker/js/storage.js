@@ -49,15 +49,16 @@ function link(what, ...a) {
 }
 export const keepLink = (key, handle) => link('put', handle, key).catch(() => {});
 export const dropLink = (key) => link('delete', key).catch(() => {});
-/* The linked file, or null. ask = may show the browser's question, which needs a click. */
-export async function linked(key, ask) {
+/* The linked file, or null; why.gone says that it is no longer there, and not just that the browser said no.
+   ask = may show the browser's question, which needs a click. */
+export async function linked(key, ask, why = {}) {
   try {
     const h = await link('get', key);
     if (!h) return null;
     const o = { mode: 'read' };
     if (await h.queryPermission(o) !== 'granted' && !(ask && await h.requestPermission(o) === 'granted')) return null;
     return await h.getFile();
-  } catch { return null; }
+  } catch (err) { why.gone = err.name === 'NotFoundError'; return null; }
 }
 export const hasLink = async (key) => !!(await link('get', key).catch(() => null));
 

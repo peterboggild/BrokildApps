@@ -90,6 +90,9 @@ function lowerBound(a, x) {
   return lo;
 }
 
+/* Photos on an iPhone hands clips over under made-up names such as 149EA309-2C3C-4250-BD83-96D08238D0F1.mov. */
+export const niceName = (n) => (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{12,}/i.test(n) ? 'clip' : n);
+
 /* The nearest place on the grid. dir -1 or 1: the nearest that is not later or not earlier. */
 export function snapTime(song, t, mode, step = 1, dir = 0) {
   if (mode === 'off') return Math.max(0, t);

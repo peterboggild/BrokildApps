@@ -1,5 +1,5 @@
 /* The strip under the preview. The playhead stands still in the middle and the film slides under it. */
-import { beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, fadeInto, duration, gapOf, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, LANES } from './timeline.js';
+import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, fadeInto, duration, gapOf, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, LANES } from './timeline.js';
 import { RATE } from './beat.js';
 import { isEmpty } from './effects.js';
 
@@ -201,7 +201,7 @@ export class TimelineView {
       g.fillStyle = 'rgba(4,6,11,.35)'; g.fillRect(x0, this.cy, x1 - x0, CLIP_H);
       const d = fadeInto(p, i + 1);
       if (d) { const xf = this.x(p.cuts[i] - d); g.fillStyle = i === this.trans ? 'rgba(255,180,84,.7)' : 'rgba(94,240,218,.45)'; g.beginPath(); g.moveTo(xf, this.cy + CLIP_H); g.lineTo(x1, this.cy + CLIP_H); g.lineTo(x1, this.cy); g.fill(); }
-      g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.shadowColor = '#000'; g.shadowBlur = 3; g.fillText(`${i + 1}  ${a.name}`, Math.max(x0, 0) + (i === this.selected && !this.slide ? 18 : 8), this.cy + 15);
+      g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.shadowColor = '#000'; g.shadowBlur = 3; g.fillText(`${i + 1}  ${niceName(a.name)}`, Math.max(x0, 0) + (i === this.selected && !this.slide ? 18 : 8), this.cy + 15);
       if (clip.sound) { g.fillStyle = '#5ef0da'; g.fillText('♪', Math.max(x0, 0) + (isEmpty(clip.look) ? 8 : 22), this.cy + CLIP_H - 7); }
       if (i === this.selected && x1 - x0 > 90) { g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(`${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s`, Math.min(x1, w) - 18, this.cy + CLIP_H - 7); g.textAlign = 'left'; }
       if (!isEmpty(clip.look)) { g.fillStyle = '#5ef0da'; g.fillText('✦', Math.max(x0, 0) + 8, this.cy + CLIP_H - 7); }
@@ -224,7 +224,7 @@ export class TimelineView {
       if (o.fadeIn) { g.beginPath(); g.moveTo(x0, y); g.lineTo(Math.min(x1, x0 + o.fadeIn * T), y); g.lineTo(x0, y + H); g.fill(); }
       if (o.fadeOut) { g.beginPath(); g.moveTo(x1, y); g.lineTo(Math.max(x0, x1 - o.fadeOut * T), y); g.lineTo(x1, y + H); g.fill(); }
       g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.shadowColor = '#000'; g.shadowBlur = 3;
-      g.fillText((o.sound ? '♪ ' : '') + (isEmpty(o.look) ? '' : '✦ ') + (o.kind === 'text' ? `“${o.text.say.replace(/\n/g, ' ')}”` : a.name), Math.max(x0, 0) + (sel ? 16 : 7), y + 17);
+      g.fillText((o.sound ? '♪ ' : '') + (isEmpty(o.look) ? '' : '✦ ') + (o.kind === 'text' ? `“${o.text.say.replace(/\n/g, ' ')}”` : niceName(a.name)), Math.max(x0, 0) + (sel ? 16 : 7), y + 17);
       g.restore();
       if (sel) {
         g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.beginPath(); g.roundRect(x0 + 1, y + 1, x1 - x0 - 2, H - 2, 5); g.stroke();

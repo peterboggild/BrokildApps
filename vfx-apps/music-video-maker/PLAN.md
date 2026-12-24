@@ -83,6 +83,12 @@ what is chosen. On a phone the panel is closed until a tool is opened, so the pi
 A clip's own sound is off until it is turned on; level (up to 200%) and mute are kept apart, for clips, layers and the song. In a
 transition the sounds cross like the pictures. `js/sound.js` mixes for the finished video; the preview follows the same list.
 
+### Clips that must be picked again
+
+Photos on an iPhone gives a clip a new made-up name each time and cannot be linked to, so after a restart they are picked again (he
+wants clips pointed to, not copied; *Keep copies* is the way out). They are known by size, length, shape and small picture, never by
+name alone, and one pick serves every use of the same film. The file list must open directly in the click, with nothing awaited before.
+
 ### Clip edges
 
 His rule, 24 December 2026: every clip has its own beginning and end. Moving the beginning of a clip leaves a gap; it never

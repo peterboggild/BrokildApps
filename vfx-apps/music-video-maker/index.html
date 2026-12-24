@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Music Video">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="bare">
@@ -31,7 +31,7 @@
         <button id="demo">Try with example material</button>
       </div>
       <div id="frame" hidden><i id="grip" title="Drag to size and turn"></i></div>
-      <div id="lost" hidden><span id="lostText"></span><button id="lostPick" class="main">Find them</button></div>
+      <div id="lost" hidden><span id="lostText"></span><button id="lostPick" class="main">Find them</button><button id="lostLater" aria-label="Later">✕</button></div>
       <div id="ends" hidden><figure><canvas></canvas><figcaption>First picture</figcaption></figure><figure><canvas></canvas><figcaption>Last picture</figcaption></figure></div>
       <p id="msg" role="status" aria-live="polite"></p>
       <div id="cover" hidden>
@@ -46,7 +46,7 @@
       <button id="play" class="main" aria-label="Play">▶</button>
       <button id="orig" aria-label="Hold to see it without the effects" title="Hold to see it without the effects"></button>
       <button id="clock" title="To the start">0:00.0 / 0:00.0</button>
-      <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
+      <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled></button><button id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled></button>
       <button id="ripple" aria-label="Ripple: everything after follows" title="Ripple: everything after follows"></button><button id="snap" aria-label="Snap to the music" title="Snap to the music"><span id="snapText"></span></button>
       <button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button>
     </div>
