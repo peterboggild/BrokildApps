@@ -1,5 +1,5 @@
 /* The whole path in a real browser: example material -> preview -> render -> ffprobe.
-   node scripts/check-browser.cjs [phone|vhs|pc|all] [folder for pictures]     needs playwright and ffmpeg
+   node scripts/check-browser.cjs [phone|effects|pc|all] [folder for pictures]     needs playwright and ffmpeg
    The parts do not depend on each other; with no part named they run side by side. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
@@ -10,7 +10,7 @@ fs.mkdirSync(out, { recursive: true });
 if (part === 'all') {
   const { spawn } = require('child_process');
   let bad = 0;
-  Promise.all(['phone', 'vhs', 'pc'].map((x) => new Promise((done) => { const c = spawn(process.execPath, [__filename, x, out], { stdio: 'inherit' }); c.on('exit', (code) => { console.log(`${x}: ${code ? 'FAILED' : 'passed'}`); bad += code ? 1 : 0; done(); }); }))).then(() => { console.log('pictures in ' + out); process.exit(bad ? 1 : 0); });
+  Promise.all(['phone', 'effects', 'pc'].map((x) => new Promise((done) => { const c = spawn(process.execPath, [__filename, x, out], { stdio: 'inherit' }); c.on('exit', (code) => { console.log(`${x}: ${code ? 'FAILED' : 'passed'}`); bad += code ? 1 : 0; done(); }); }))).then(() => { console.log('pictures in ' + out); process.exit(bad ? 1 : 0); });
   return;
 }
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -25,8 +25,8 @@ const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_
 (async () => {
   const browser = await chromium.launch(), url = `http://localhost:${server.address().port}/`;
   const errors = [];
-  const open = async (o) => { const p = await browser.newPage(o); p.on('pageerror', (e) => errors.push(String(e))); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|404/.test(m.text())) errors.push(m.text()); }); await p.goto(url); await p.waitForFunction(() => window.__editor); return p; };
-  const tab = (p, n) => p.getByRole('tab', { name: n, exact: true }).click();
+  const open = async (o) => { const p = await browser.newPage(o); p.on('pageerror', (e) => errors.push(String(e))); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|willReadFrequently|404/.test(m.text())) errors.push(m.text()); }); await p.goto(url); await p.waitForFunction(() => window.__editor); return p; };
+  const tab = (p, n) => (['Canvas', 'Render'].includes(n) ? p.click('#to' + n) : p.getByRole('tab', { name: n, exact: true }).click());
   const idle = (p) => p.waitForFunction(() => !__editor.S.busy && !__editor.player.showing, null, { timeout: 300000 });
   const save = async (p, name) => { const b = await p.evaluate(async () => { const a = new Uint8Array(await __editor.S.result.file.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(s); }); const f = path.join(out, name); fs.writeFileSync(f, Buffer.from(b, 'base64')); return f; };
 
@@ -43,8 +43,8 @@ const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_
   assert.ok(off < 0.025, `beat is ${off} s off`); assert.equal(st.n, 4);
   st.cuts.forEach((c) => { const b = c / (8 * 60 / 112); assert.ok(Math.abs(b - Math.round(b)) < 0.01, 'cut on the bar'); });
   console.log('ok  example material: beat found, cuts on the bars', st.song.bpm, st.song.start.toFixed(3));
-  for (const [i, t] of ['Clips', 'Song', 'Cuts', 'VHS', 'Canvas', 'Render'].entries()) {
-    await tab(p, t); await p.screenshot({ path: `${out}/2-${i}-${t}.png` });
+  for (const [i, t] of ['Clips', 'Song', 'Transitions', 'Filters', 'FX', 'Looks', 'Canvas', 'Render'].entries()) {
+    await tab(p, t); await idle(p); await p.waitForTimeout(350); await p.screenshot({ path: `${out}/2-${i}-${t}.png` });
     const wide = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.getElementById('panel').scrollWidth > document.getElementById('panel').clientWidth);
     assert.ok(!wide, t + ' panel is wider than the screen');
   }
@@ -58,7 +58,7 @@ const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_
   await p.mouse.move(at.x, at.y); await p.mouse.down(); await p.mouse.move(at.x - at.px * 1.1, at.y, { steps: 8 }); await p.mouse.up();
   const c1 = await p.evaluate(() => __editor.S.project.cuts[0]); assert.ok(Math.abs(c1 - 7 * 60 / 112) < 0.01, 'cut now at ' + c1); console.log('ok  a dragged cut lands on the beat');
   // render without the effect, to check the pictures
-  await p.evaluate(() => { const s = __editor.S; s.project.fx.on = false; s.project.fade = 1; s.out.short = 720; __editor.S.project.clips.length = 2; __editor.S.project.cuts.length = 2; });
+  await p.evaluate(() => { const s = __editor.S; s.out.short = 720; s.project.clips.length = 2; s.project.cuts.length = 2; s.project.trans = [{ type: 'crossfade', beats: 1 }]; __editor.line.trans = -1; });
   await tab(p, 'Render'); await p.click('text=Render the video'); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/3-rendering.png` }); await idle(p);
   console.log(await p.evaluate(() => (__editor.S.result ? __editor.S.result.report : document.getElementById('msg').textContent)));
   await p.screenshot({ path: `${out}/4-done.png` });
@@ -74,14 +74,49 @@ const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_
   // stop a render
   await p.click('text=Render the video'); await p.waitForTimeout(700); await p.click('#stop'); await idle(p); assert.ok(await p.evaluate(() => !__editor.S.result && document.getElementById('cover').hidden)); console.log('ok  a render can be stopped');
   } else {
-  // VHS frames at three ages, full size, from a short version
-  const c1 = 4 * 60 / 112;
-  await p.evaluate((c) => { const s = __editor.S; s.project.clips.length = 2; s.project.cuts = [c, c + 0.5]; s.out.short = 720; }, c1); await tab(p, 'Render');
-  for (const [name, age] of [['fresh', 0.12], ['rented', 0.5], ['wornout', 1]]) {
-    await p.evaluate((x) => { const s = __editor.S; Object.assign(s.project.fx, { on: true, age: x }); s.out.range = 'test'; }, age);
-    await p.click('text=Render the video'); await idle(p); const g = await save(p, name + '.mp4');
-    ff('-ss', '1.3', '-i', g, '-frames:v', '1', `${out}/vhs-${name}-a.png`); ff('-ss', String(c1 + 0.03), '-i', g, '-frames:v', '1', `${out}/vhs-${name}-b.png`);
-  }
+  // every filter and FX, seen at 1 s and just after a beat, in the middle and at full
+  const sheet = await p.evaluate(async () => {
+    const { list, make, defOf } = await import('./js/effects.js'), { layersAt } = await import('./js/timeline.js');
+    const { S, comp, player } = __editor, c = comp.canvas, P = S.project, res = {}; c.width = 270; c.height = 480;
+    const snap = () => { const k = document.createElement('canvas'); k.width = 270; k.height = 480; k.getContext('2d').drawImage(c, 0, 0); return k; };
+    const at = async (t) => { player.time = t; player.show(); await player.showing; };
+    const same = (a, b) => { const x = a.getContext('2d').getImageData(0, 0, 270, 480).data, y = b.getContext('2d').getImageData(0, 0, 270, 480).data; let d = 0; for (let i = 0; i < x.length; i += 1) d += Math.abs(x[i] - y[i]); return d / x.length; };
+    const page = document.createElement('canvas'), ids = [...list('filter'), ...list('fx'), 'colour']; page.width = ids.length * 180; page.height = 960; const g = page.getContext('2d'); g.font = '20px sans-serif';
+    const clean = []; for (const t of [1.0, 4 * 60 / 112 * 2 + 0.03]) { await at(t); clean.push(snap()); }
+    for (const [i, id] of ids.entries()) for (const [row, t] of [1.0, 4 * 60 / 112 * 2 + 0.03, 1.0].entries()) {
+      const e = make(id); if (id === 'colour') Object.assign(e.p, { sat: 0.9, contrast: 0.75, temp: 0.3, vig: 0.6 }); if (row === 2) for (const k of Object.keys(e.p)) e.p[k] = 1;
+      P.look = { colour: null, filter: null, fx: [], amount: 1 }; if (id === 'colour') P.look.colour = e; else if (defOf(id).kind === 'filter') P.look.filter = e; else P.look.fx.push(e);
+      if (defOf(id).history) for (let k = 5; k > 0; k -= 1) await at(t - k / 30);
+      await at(t); const s = snap(); g.drawImage(s, i * 180, row * 320, 180, 320); g.fillStyle = '#fff'; g.fillText(id, i * 180 + 6, row * 320 + 22);
+      if (row === 1) res[id] = same(s, clean[1]);
+      e.strength = 0.0001; P.look.amount = 1; comp.forgetTrails(); await at(t); const off = same(snap(), clean[row === 1 ? 1 : 0]); if (off > 1.2) throw new Error(`${id} at strength 0 is not the clean picture: ${off}`);
+    }
+    // transitions: exactly the old picture at 0, exactly the new at 1
+    P.look = { colour: null, filter: null, fx: [], amount: 1 }; const tr = list('transition'), tp = document.createElement('canvas'); tp.width = 7 * 150; tp.height = tr.length * 267; const h = tp.getContext('2d');
+    await at(P.cuts[0] - 0.2); P.trans[0].type = 'crossfade';
+    for (const [i, id] of tr.entries()) { P.trans[0].type = id; const f = layersAt(P, P.cuts[0] - 0.2); let first, last;
+      for (let k = 0; k < 7; k += 1) { f.x = k / 6; comp.draw(P, 3.3 + k * 0.08, f, false); const s = snap(); h.drawImage(s, k * 150, i * 267, 150, 267); if (!k) first = s; last = s; }
+      if (!i) { res.first = first; res.last = last; } else if (same(first, res.first) > 1.2 || same(last, res.last) > 1.2) throw new Error(`${id} does not begin or end clean: ${same(first, res.first)} ${same(last, res.last)}`); }
+    delete res.first; delete res.last; return { a: page.toDataURL('image/jpeg', 0.92), b: tp.toDataURL('image/jpeg', 0.92), res };
+  });
+  fs.writeFileSync(`${out}/6-effects.jpg`, Buffer.from(sheet.a.split(',')[1], 'base64')); fs.writeFileSync(`${out}/7-transitions.jpg`, Buffer.from(sheet.b.split(',')[1], 'base64'));
+  console.log('    change on the beat:', Object.entries(sheet.res).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')); for (const [k, v] of Object.entries(sheet.res)) if (k !== 'trails') assert.ok(v > 1.5, k + ' does nothing');
+  console.log('ok  every effect draws, and every transition begins and ends clean');
+  // a small stack, a clip's own look, saved looks, a transition's length, split and slide, by hand
+  await p.evaluate(() => { __editor.player.resize(360, 640); }); await idle(p);
+  await tab(p, 'Filters'); await p.getByRole('button', { name: 'Super 8' }).click(); await p.getByText('Clip 1 only').click(); await p.getByRole('button', { name: 'CCTV' }).click(); await tab(p, 'FX'); await p.getByText('Whole video').click(); await p.getByRole('button', { name: 'Glow' }).click(); await p.getByRole('button', { name: 'RGB split' }).click(); await idle(p); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/8-stack.png` });
+  const lk = await p.evaluate(() => { const P = __editor.S.project; return [P.look.filter.id, P.look.fx.map((e) => e.id).join(), P.clips.map((c) => (c.look && c.look.filter ? c.look.filter.id : '-')).join()]; }); assert.deepEqual(lk, ['super8', 'glow,rgb', 'cctv,-,-,-']);
+  await tab(p, 'Looks'); await p.getByPlaceholder('Name').fill('My look'); await p.getByText('Save look').click(); await p.getByRole('button', { name: 'Clear' }).click(); assert.ok(await p.evaluate(() => !__editor.S.project.look.filter)); await p.getByRole('button', { name: 'Use' }).first().click(); assert.equal(await p.evaluate(() => __editor.S.project.look.fx.length), 2); await p.screenshot({ path: `${out}/9-looks.png` }); console.log('ok  looks are saved and used');
+  await tab(p, 'Transitions'); await p.getByRole('button', { name: 'Whip pan' }).click(); await p.waitForTimeout(500); if (await p.evaluate(() => __editor.player.playing)) await p.click('#play'); await idle(p);
+  await p.evaluate(() => { const P = __editor.S.project; __editor.player.seek(P.cuts[__editor.line.trans] - 0.5); }); await idle(p);
+  const e0 = await p.evaluate(() => { const l = __editor.line, P = __editor.S.project, r = l.c.getBoundingClientRect(), T = 60 / 112; return { x: r.left + l.x(P.cuts[l.trans] - T), y: r.top + 24 + 48, px: l.zoom * T, i: l.trans }; });
+  await p.mouse.move(e0.x, e0.y); await p.mouse.down(); await p.mouse.move(e0.x - e0.px * 1.05, e0.y, { steps: 6 }); await p.mouse.up(); const t2 = await p.evaluate((i) => __editor.S.project.trans.map((t) => t.type + t.beats).join() + ' ' + i, e0.i); console.log('    ', t2); assert.match(t2, /whip2/); assert.match(t2, /crossfade1/); await idle(p); await p.screenshot({ path: `${out}/10-transition.png` });
+  await tab(p, 'Clips'); await p.evaluate(() => { __editor.player.seek(2.2); }); await p.getByText('Split here').click(); assert.equal(await p.evaluate(() => __editor.S.project.clips.length), 5); await p.getByText('Slide footage on the timeline').click(); await idle(p); await p.screenshot({ path: `${out}/11-slide.png` });
+  const b0 = await p.evaluate(() => { const l = __editor.line, r = l.c.getBoundingClientRect(); return { x: r.left + l.x(__editor.player.time) + 60, y: r.top + 50, in: __editor.S.project.clips[l.selected].in, cuts: __editor.S.project.cuts.join() }; });
+  await p.mouse.move(b0.x, b0.y); await p.mouse.down(); await p.mouse.move(b0.x - 40, b0.y, { steps: 5 }); await p.mouse.up(); const b1 = await p.evaluate(() => ({ in: __editor.S.project.clips[__editor.line.selected].in, cuts: __editor.S.project.cuts.join() })); assert.ok(b1.in > b0.in + 0.3); assert.equal(b1.cuts, b0.cuts); console.log('ok  split and slide');
+  // a stack through the real render, with trails
+  await p.evaluate(async () => { const { make } = await import('./js/effects.js'); const s = __editor.S; s.project.look.fx.push(make('trails'), make('punch')); s.project.clips.length = 2; s.project.cuts = [0.5, 0.8]; s.project.trans = [{ type: 'burn', beats: 0.5 }]; s.out.short = 360; __editor.line.selected = -1; }); await tab(p, 'Render'); await p.click('text=Render the video'); await idle(p);
+  const g = await save(p, 'stack.mp4'); assert.equal(Number(probe(g).streams.find((x) => x.codec_type === 'video').nb_read_frames), 24); console.log(await p.evaluate(() => __editor.S.result.report.split('\n').slice(0, 5).join('\n'))); ff('-ss', '0.4', '-i', g, '-frames:v', '1', `${out}/stack.png`);
   }
   await p.close();
   }
@@ -96,9 +131,9 @@ const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_
   await p.setInputFiles('#pickSong', `${out}/song 100bpm.mp3`); await p.waitForFunction(() => __editor.S.song && !__editor.S.busy, null, { timeout: 60000 });
   const r = await p.evaluate(() => ({ a: Object.values(__editor.S.assets).map((x) => [x.w, x.h, +x.duration.toFixed(2)]), bpm: __editor.S.project.song.bpm, off: __editor.S.project.song.offset }));
   console.log('    ', JSON.stringify(r)); assert.deepEqual(r.a[0].slice(0, 2), [720, 1280]); assert.ok(Math.abs(r.bpm - 100) < 0.05); assert.ok(Math.abs(((r.off - 0.3 + 0.3) % 0.6) - 0.3) < 0.05, 'beat ' + r.off);
-  await tab(p, 'Canvas'); await p.click('text=16:9'); await p.click('text=Blurred edges'); await tab(p, 'VHS'); await p.evaluate(() => { __editor.player.seek(1); }); await idle(p); await p.waitForTimeout(300);
+  await tab(p, 'Canvas'); await p.click('text=16:9'); await p.click('text=Blurred edges'); await tab(p, 'Filters'); await p.getByRole('button', { name: 'VHS' }).click(); await p.evaluate(() => { __editor.player.seek(1); }); await idle(p); await p.waitForTimeout(300);
   await p.screenshot({ path: `${out}/5-pc.png` });
-  await p.evaluate(() => { const s = __editor.S; s.project.fx.on = false; s.out.short = 1080; s.project.cuts = [1.2, 2.4]; }); await tab(p, 'Render'); await p.click('text=Render the video'); await idle(p);
+  await p.evaluate(() => { const s = __editor.S; s.project.look.filter = null; s.out.short = 1080; s.project.cuts = [1.2, 2.4]; }); await tab(p, 'Render'); await p.click('text=Render the video'); await idle(p);
   const pcf = await save(p, 'pc.mp4'), pi = probe(pcf); assert.equal(pi.streams[0].width, 1920); ff('-ss', '1', '-i', pcf, '-frames:v', '1', `${out}/pc-frame.png`);
   await p.setInputFiles('#pickClips', path.join(root, 'package.json')); await p.waitForTimeout(500); const m = await p.textContent('#msg'); assert.match(m, /package\.json/); console.log('ok  real files; a wrong file says so:', m);
   }

@@ -3,7 +3,7 @@ import {
   Output, Mp4OutputFormat, StreamTarget, BufferTarget, CanvasSource, AudioBufferSource,
   getFirstEncodableVideoCodec, getFirstEncodableAudioCodec
 } from '../vendor/mediabunny.min.js';
-import { layersAt, pulseAt } from './timeline.js';
+import { layersAt } from './timeline.js';
 import { pictures, fileTime, trim } from './media.js';
 
 const PREFIX = 'render-';
@@ -52,6 +52,7 @@ export async function render(o) {
   const canvas = comp.canvas;
   const wasW = canvas.width, wasH = canvas.height;
   canvas.width = w; canvas.height = h;
+  comp.forgetTrails();
   const video = new CanvasSource(canvas, { codec: videoCodec, bitrate, keyFrameInterval: 2 });
   output.addVideoTrack(video, { frameRate: fps });
   let audio = null, chunks = null, audioAt = songFrom;
@@ -78,7 +79,7 @@ export async function render(o) {
     await output.start();
     for (let f = 0; f < frames; f += 1) {
       stop();
-      const t = timeOf(f), { layers, mix } = layersAt(p, t);
+      const t = timeOf(f), now = layersAt(p, t), { layers } = now;
       let t0 = performance.now();
       for (let s = 0; s < layers.length; s += 1) {
         const i = layers[s].clip, r = readers[i], { value } = await r.it.next();
@@ -88,7 +89,7 @@ export async function render(o) {
       }
       let t1 = performance.now(); time.read += t1 - t0;
       if (comp.lost) throw new Error('The phone took the graphics away, most likely from lack of memory. Try 720p.');
-      comp.draw({ mix, fit: p.fit, fx: p.fx, pulse: pulseAt(p, t), time: t });
+      comp.draw(p, t, now);
       await video.add(f / fps, 1 / fps);
       t0 = performance.now(); time.make += t0 - t1;
       await feedSound(songFrom + (f + 1) / fps + 0.5);
@@ -108,6 +109,7 @@ export async function render(o) {
   } finally {
     for (const r of readers) if (r) r.it.return().catch(() => {});
     if (chunks) chunks.return().catch(() => {});
+    comp.forgetTrails();
     canvas.width = wasW; canvas.height = wasH;
   }
   const raw = await out.file();

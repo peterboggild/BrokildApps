@@ -1,6 +1,6 @@
 /* The preview: plays the timeline at low resolution, with the song as the clock.
    When the device cannot keep up, pictures are skipped; the music never waits. */
-import { layersAt, pulseAt, duration, beatTime, beatAt, isBar, clipStart, fadeInto } from './timeline.js';
+import { layersAt, duration, beatTime, beatAt, isBar, clipStart, fadeInto } from './timeline.js';
 import { pictures, fileTime, trim } from './media.js';
 
 const AHEAD = 0.8;   // seconds before a clip is needed that its decoder is started
@@ -51,10 +51,7 @@ export class Player {
 
   forget(assetId) { this.stills.delete(assetId); this.comp.slots.forEach((s) => { s.key = null; }); }
 
-  paint(mix, t) {
-    const { project: p } = this.get();
-    this.comp.draw({ mix, fit: p.fit, fx: this.bypass ? null : p.fx, pulse: pulseAt(p, t), time: t });
-  }
+  paint(f, t) { this.comp.draw(this.get().project, t, f, this.bypass); }
 
   /* Redraw the still picture. Only the latest wish is carried out, so scrubbing stays quick. */
   show() {
@@ -67,7 +64,7 @@ export class Player {
     while (this.wish && !this.playing && !this.busy) {
       this.wish = false;
       const { project: p, assets } = this.get(), t = Math.min(this.time, Math.max(0, duration(p) - 0.001));
-      const { layers, mix } = layersAt(p, t);
+      const f = layersAt(p, t), { layers } = f;
       if (!layers.length) { this.comp.black(); continue; }
       try {
         for (let s = 0; s < layers.length; s += 1) {
@@ -78,7 +75,7 @@ export class Player {
           if (this.playing || this.busy) return;
           if (got) this.comp.upload(s, got.canvas, `still ${a.id} ${got.timestamp} ${got.canvas.width}`);
         }
-        this.paint(mix, t);
+        this.paint(f, t);
       } catch (err) { console.warn('preview', err); }
     }
   }
@@ -102,17 +99,18 @@ export class Player {
     if (!alive()) return;
     this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination);
     this.t0 = this.ctx.currentTime + 0.12 - this.time;
-    this.drawn = 0; this.ticks = 0; this.late = 0; this.playedFrom = this.time;
+    this.since = performance.now(); this.ticks = 0; this.late = 0; this.playedFrom = this.time;
     if (song) this.feed(song, p.song.start + this.time, p.song.start + duration(p), alive);
     this.nextBeat = Math.ceil(beatAt(p.song, this.time) - 1e-3);
     const tick = () => {
       if (!alive()) return;
       this.time = Math.max(this.playedFrom, this.ctx.currentTime - this.t0 - (this.ctx.outputLatency || 0));
       const { project: q } = this.get();
+      if (this.stopAt && this.time >= this.stopAt) { this.stopAt = 0; this.pause(); return; }
       if (this.time >= duration(q)) { this.time = duration(q); this.pause(); return; }
       this.clicks(q);
       this.tend(this.time);
-      const { layers, mix } = layersAt(q, this.time);
+      const f = layersAt(q, this.time), { layers } = f;
       let ready = true;
       layers.forEach((l, s) => {
         const c = q.clips[l.clip], st = this.streams.get(c.id), want = fileTime(this.get().assets[c.asset], l.src);
@@ -125,8 +123,8 @@ export class Player {
         if (st && !st.ended && (got ? want - got.timestamp : 0) > 1) { st.stop(); this.streams.delete(c.id); }
       });
       this.ticks += 1; if (!ready) this.late += 1;
-      this.paint(mix, this.time);
-      if (this.ticks === 90) { if (this.late > 30 && this.onlag) this.onlag(); this.ticks = 0; this.late = 0; }
+      this.paint(f, this.time);
+      if (this.ticks === 90) { this.fps = Math.round(90000 / (performance.now() - this.since)); this.lateShare = this.late / 90; this.since = performance.now(); if (this.late > 30 && this.onlag) this.onlag(); this.ticks = 0; this.late = 0; }
       if (this.onframe) this.onframe();
       requestAnimationFrame(tick);
     };

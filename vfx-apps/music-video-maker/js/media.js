@@ -38,12 +38,12 @@ export function pictures(asset, w, h, poolSize) {
 export const fileTime = (asset, src) => asset.first + Math.min(Math.max(0, src), Math.max(0, asset.duration - 0.001));
 
 async function thumbnail(asset) {
-  const got = await pictures(asset, 96, 96, 1).getCanvas(fileTime(asset, asset.duration * 0.3));
+  const got = await pictures(asset, 128, 128, 1).getCanvas(fileTime(asset, asset.duration * 0.3));
   const c = document.createElement('canvas');
-  c.width = 96; c.height = 96;
+  c.width = 128; c.height = 128;
   if (got) {
-    const { width: w, height: h } = got.canvas, s = Math.max(96 / w, 96 / h);
-    c.getContext('2d').drawImage(got.canvas, (96 - w * s) / 2, (96 - h * s) / 2, w * s, h * s);
+    const { width: w, height: h } = got.canvas, s = Math.max(128 / w, 128 / h);
+    c.getContext('2d').drawImage(got.canvas, (128 - w * s) / 2, (128 - h * s) / 2, w * s, h * s);
   }
   return c;
 }

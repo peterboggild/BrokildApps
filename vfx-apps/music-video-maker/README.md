@@ -1,17 +1,18 @@
-# Music Video Maker, test 1
+# Music Video Maker, test 2
 
-A beat-synced video editor in the browser, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). This is **step 1 of
-`PLAN.md`: a test**, not the editor. It exists to show how fast and how far a real phone can go.
+A beat-synced video editor in the browser, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). This is **the
+first part of step 2 in `PLAN.md`**: still a test, now with the real editor's workflow.
 
-It does: clips, a song with automatic tempo, beats and bars, cuts that snap to them, crossfades that land on the beat,
-a VHS effect with an Age slider that kicks with the music, four canvas shapes, a low-resolution preview, and a render to
-MP4. It does not yet: save a project, undo, or play the clips' own sound (only the song is heard).
+It does: clips, a song with automatic tempo, beats and bars, cuts that snap to them, splitting, sliding the footage under
+a clip, ripple; six transitions, each cut with its own kind and length; a filter, colour and a stack of FX, on the whole
+video or on one clip, kicking with the music; saved looks; four canvas shapes, a low-resolution preview, and a render to MP4. It does not yet: save a project, undo, or play the clips' own sound (only the song is heard).
 
-Files stay on the device. Nothing is saved between visits, so do not reload in the middle of something.
+Files stay on the device. Only looks and favourites are kept between visits, so do not reload in the middle of something.
 
 After a render, **Copy report** gives the speed and formats; that is the result the test is for.
 
     To run it: any static server, e.g.  npx serve .
+    To add a filter, an FX or a transition: one entry in js/effects.js (its head explains how).
     npm run check           tempo, snapping and timeline logic (Node only)
     npm run check:browser   the whole path in Chromium; needs playwright and ffmpeg
 

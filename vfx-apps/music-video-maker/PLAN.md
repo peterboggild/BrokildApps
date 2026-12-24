@@ -14,13 +14,25 @@ file moves between them; the original clips must be on both.
 
 | Step | What | Status |
 |---|---|---|
-| 1 | **Test**: clips, a song with beat detection, a snapped crossfade, VHS, MP4 export. Tells us the phone's real speed and limits | built, awaiting the owner's test |
-| 2 | **Editor**: timeline, layers, blend modes, colour, canvas sizes, saved projects | |
+| 1 | **Test**: clips, a song with beat detection, a snapped crossfade, VHS, MP4 export. Tells us the phone's real speed and limits | live 24 December 2026; works on the owner's iPhone, speed report not in yet |
+| 2a | **Workflow**: tabs, a transition per cut, 6 transitions, 6 filters + colour, 6 FX, looks, split, slide, ripple | built 24 December 2026 |
+| 2b | **Layers**: clips, photos and text over clips; move, scale, turn, opacity, blend modes. The owner asked for it | next |
+| 2c | **Safety**: undo/redo, autosave, project files; the clips' own sound | |
+| 2d | Fill up to 20+ of each effect, once he has judged the first six | |
 | 3 | **Music and motion**: speed curves, automation, sound-reactive effects | |
 | 4 | **Looks**: the full Age series, saved looks | |
 | 5 | **Fractal clips** from Fractal Video | |
 
-Do not start step 2 before the numbers from the phone are in: they decide preview size, layer count and export limits.
+The numbers from the phone decide preview size, layer count and export limits; ask for the report again.
+
+### How effects are organised (his wish: 20+ of each, so each kind has its own tab)
+
+- Tabs: Clips, Song, Transitions, Filters, FX, Looks. Canvas and Render are buttons at the top.
+- *Filter* = how the picture looks (one at a time, plus Colour). *FX* = what happens to it (several, in order).
+- Both can sit on the whole video or on one clip; a clip's own come first, the whole video's on top.
+- Live tiles made from his own clip; favourites first; removed effects come back as they were set.
+- Everything about an effect is one entry in `js/effects.js`. Tabs, sliders, tiles, render and the browser check follow from it.
+- A transition belongs to the cut, not to the clip, so reordering clips leaves it in place.
 
 ## Features agreed
 
