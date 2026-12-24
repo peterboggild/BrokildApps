@@ -1,7 +1,8 @@
 /* The preview: plays the timeline at low resolution, with the song as the clock.
    When the device cannot keep up, pictures are skipped; the music never waits. */
-import { layersAt, duration, beatTime, beatAt, isBar, clipStart, fadeInto } from './timeline.js';
+import { layersAt, duration, beatTime, beatAt, nextCount, clipStart, fadeInto } from './timeline.js';
 import { pictures, fileTime, trim } from './media.js';
+import { stillPicture } from './layers.js';
 
 const AHEAD = 0.8;   // seconds before a clip is needed that its decoder is started
 const QUEUE = 3;     // pictures kept ready per clip
@@ -53,6 +54,13 @@ export class Player {
 
   paint(f, t) { this.comp.draw(this.get().project, t, f, this.bypass); }
 
+  /* A photo or a text needs no decoder. */
+  lay(item) {
+    const s = stillPicture(item, this.get().assets);
+    if (s) this.comp.upload(2 + item.lane, s.canvas, s.key, { item: item.id, alpha: true, k: s.k });
+    return !!s;
+  }
+
   /* Redraw the still picture. Only the latest wish is carried out, so scrubbing stays quick. */
   show() {
     if (this.playing || this.busy) return;
@@ -75,6 +83,15 @@ export class Player {
           if (this.playing || this.busy) return;
           if (got) this.comp.upload(s, got.canvas, `still ${a.id} ${got.timestamp} ${got.canvas.width}`);
         }
+        for (const { item, src } of f.over) {
+          if (this.lay(item)) continue;
+          const a = assets[item.asset];
+          let sink = this.stills.get(a.id);
+          if (!sink) { sink = pictures(a, this.comp.canvas.width, this.comp.canvas.height, 1); this.stills.set(a.id, sink); }
+          const got = await sink.getCanvas(fileTime(a, src));
+          if (this.playing || this.busy) return;
+          if (got) this.comp.upload(2 + item.lane, got.canvas, `still ${a.id} ${got.timestamp} ${got.canvas.width}`, { item: item.id });
+        }
         this.paint(f, t);
       } catch (err) { console.warn('preview', err); }
     }
@@ -87,6 +104,7 @@ export class Player {
     this.ctx = this.ctx || new AudioContext({ latencyHint: 'playback' });
     this.ctx.resume();
     if (this.time >= duration(p) - 0.05) this.time = 0;
+    if (this.loop && (this.time < this.loop.from || this.time >= this.loop.to - 0.05)) this.time = this.loop.from;
     this.playing = true;
     if (this.onstate) this.onstate();
     const run = this.serial += 1;
@@ -101,11 +119,12 @@ export class Player {
     this.t0 = this.ctx.currentTime + 0.12 - this.time;
     this.since = performance.now(); this.ticks = 0; this.late = 0; this.playedFrom = this.time;
     if (song) this.feed(song, p.song.start + this.time, p.song.start + duration(p), alive);
-    this.nextBeat = Math.ceil(beatAt(p.song, this.time) - 1e-3);
+    this.nextBeat = nextCount(p.song, beatAt(p.song, this.time));
     const tick = () => {
       if (!alive()) return;
       this.time = Math.max(this.playedFrom, this.ctx.currentTime - this.t0 - (this.ctx.outputLatency || 0));
       const { project: q } = this.get();
+      if (this.loop && this.time >= Math.min(this.loop.to, duration(q)) - 0.005) { this.pause(); this.time = this.loop.from; this.play(); return; }
       if (this.stopAt && this.time >= this.stopAt) { this.stopAt = 0; this.pause(); return; }
       if (this.time >= duration(q)) { this.time = duration(q); this.pause(); return; }
       this.clicks(q);
@@ -122,6 +141,13 @@ export class Player {
         // Hopelessly behind: start again from where the music is.
         if (st && !st.ended && (got ? want - got.timestamp : 0) > 1) { st.stop(); this.streams.delete(c.id); }
       });
+      for (const { item, src } of f.over) {
+        if (this.lay(item)) continue;
+        const id = 'over ' + item.id, st = this.streams.get(id), want = fileTime(this.get().assets[item.asset], src), got = st && st.at(want);
+        if (got) this.comp.upload(2 + item.lane, got.canvas, `play ${id} ${got.timestamp} ${got.canvas.width}`, { item: item.id });
+        if (!got || (want - got.timestamp > Math.max(0.12, got.duration * 2) && !st.ended)) ready = false;
+        if (st && !st.ended && got && want - got.timestamp > 1) { st.stop(); this.streams.delete(id); }
+      }
       this.ticks += 1; if (!ready) this.late += 1;
       this.paint(f, this.time);
       if (this.ticks === 90) { this.fps = Math.round(90000 / (performance.now() - this.since)); this.lateShare = this.late / 90; this.since = performance.now(); if (this.late > 30 && this.onlag) this.onlag(); this.ticks = 0; this.late = 0; }
@@ -143,8 +169,17 @@ export class Player {
         this.streams.set(c.id, new Stream(pictures(a, this.comp.canvas.width, this.comp.canvas.height, QUEUE + 3), fileTime(a, src)));
       }
     });
+    for (const o of p.over) {
+      if (o.kind !== 'video' || t < o.start - AHEAD || t >= Math.min(o.end, duration(p))) continue;
+      const id = 'over ' + o.id, a = assets[o.asset];
+      keep.add(id);
+      if (!this.streams.has(id)) this.streams.set(id, new Stream(pictures(a, this.comp.canvas.width, this.comp.canvas.height, QUEUE + 3), fileTime(a, o.in + Math.max(0, t - o.start))));
+    }
     for (const [id, s] of this.streams) if (!keep.has(id)) { s.stop(); this.streams.delete(id); }
   }
+
+  /* A clip was split while playing: the picture that is running belongs to the new half once past the cut. */
+  handOver(from, to) { const s = this.streams.get(from); if (s) { this.streams.delete(from); this.streams.set(to, s); } }
 
   dropStreams() { for (const s of this.streams.values()) s.stop(); this.streams.clear(); }
 
@@ -166,15 +201,15 @@ export class Player {
   }
 
   clicks(p) {
-    while (beatTime(p.song, this.nextBeat) < this.time + 0.25) {
-      const t = beatTime(p.song, this.nextBeat), when = this.t0 + t;
+    while (beatTime(p.song, this.nextBeat.at) < this.time + 0.25) {
+      const t = beatTime(p.song, this.nextBeat.at), when = this.t0 + t;
       if (this.click && when > this.ctx.currentTime) {
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.frequency.value = isBar(p.song, this.nextBeat) ? 1800 : 1200;
+        o.frequency.value = this.nextBeat.bar ? 1800 : 1200;
         g.gain.setValueAtTime(0.35, when); g.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
         o.connect(g).connect(this.gain); o.start(when); o.stop(when + 0.06);
       }
-      this.nextBeat += 1;
+      this.nextBeat = nextCount(p.song, this.nextBeat.at + 0.01);
     }
   }
 

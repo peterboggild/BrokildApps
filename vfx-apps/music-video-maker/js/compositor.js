@@ -1,7 +1,8 @@
 /* Draws one finished frame: each clip fitted to the canvas with its own look, the transition,
    then the look of the whole video. Preview and render use this same code at different sizes. */
 import { HEAD, defOf, chain } from './effects.js';
-import { pulseAt, transitionAt } from './timeline.js';
+import { pulseAt, transitionAt, LANES } from './timeline.js';
+import { BLENDS, baseSize } from './layers.js';
 
 const VERT = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
@@ -20,6 +21,18 @@ void main(){
 }`;
 const COPY = HEAD + `uniform sampler2D src; uniform vec2 shift; uniform float scale; void main(){ o=vec4(texture(src,(uv-.5)*scale+.5+shift).rgb,1.); }`;
 const BLEND = HEAD + `uniform sampler2D src,clean; uniform float strength; void main(){ o=vec4(mix(texture(clean,uv).rgb,texture(src,uv).rgb,strength),1.); }`;
+
+/* A layer laid over what is below it. Its colours come multiplied by how solid they are, so soft edges stay clean. */
+const OVER = HEAD + `uniform sampler2D base,pic,mask; uniform vec2 size,centre,half_; uniform float turn,alpha; uniform int mode,masked;
+void main(){
+  vec3 b=texture(base,uv).rgb; vec2 d=uv*size-centre; float c=cos(turn),s=sin(turn); vec2 q=vec2(d.x*c-d.y*s,d.x*s+d.y*c);
+  vec2 e=half_-abs(q); float a=clamp(min(e.x,e.y)+.5,0.,1.); vec2 p=clamp(q/half_*.5+.5,0.,1.); vec3 t=texture(pic,p).rgb;
+  float m=texture(mask,vec2(p.x,1.-p.y)).a; if(masked==1){ t=m>.002?min(t/m,1.):vec3(0.); a*=m; } a*=alpha; vec3 r=t;
+  if(mode==1) r=1.-(1.-b)*(1.-t); else if(mode==2) r=min(b+t,1.); else if(mode==3) r=b*t;
+  else if(mode==4) r=mix(2.*b*t,1.-2.*(1.-b)*(1.-t),step(.5,b)); else if(mode==5) r=(1.-2.*t)*b*b+2.*t*b;
+  else if(mode==6) r=max(b,t); else if(mode==7) r=min(b,t); else if(mode==8) r=abs(b-t);
+  o=vec4(mix(b,r,a),1.);
+}`;
 
 function source(def) {
   const own = Object.keys(def.params || {}).map((k) => `uniform float ${k};`).join('');
@@ -42,7 +55,7 @@ export class Compositor {
     if (!gl) throw new Error('This browser has no WebGL2, which the effects need.');
     gl.bindVertexArray(gl.createVertexArray());
     this.progs = {};
-    this.slots = [0, 1].map(() => ({ tex: this.texture(), w: 1, h: 1, key: null }));
+    this.slots = Array.from({ length: 2 + LANES }, () => ({ tex: this.texture(), w: 1, h: 1, key: null }));
     this.pool = []; this.history = new Map(); this.thumbs = new Map(); this.frame = 0;
   }
 
@@ -96,12 +109,16 @@ export class Compositor {
   forgetTrails() { for (const h of this.history.values()) this.give(h.t); this.history.clear(); }
 
   /* key tells pictures apart, so a frame shown twice is only sent once */
-  upload(slot, src, key) {
+  upload(slot, src, key, o = {}) {
     const s = this.slots[slot], gl = this.gl;
+    s.item = o.item; s.k = o.k || 1;
     if (this.lost || s.key === key) return;
     gl.bindTexture(gl.TEXTURE_2D, s.tex);
+    if (o.alpha) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
-    s.w = src.width; s.h = src.height; s.key = key;
+    if (o.alpha) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    if (slot > 1) this.filter(s.tex, !!o.alpha);
+    s.alpha = !!o.alpha; s.w = src.width; s.h = src.height; s.key = key;
   }
 
   pass(prog, target, uniforms, view) {
@@ -177,9 +194,25 @@ export class Compositor {
     });
     let s = sheets[0];
     if (sheets[1]) { s = this.transition(transitionAt(p, f.layers[0].clip).type, sheets[0], sheets[1], f.x, t); this.give(sheets[0]); this.give(sheets[1]); }
+    for (const o of f.over) if (!o.item.clear) s = this.over(s, o, t, pulseOf, plain);
     if (!plain) s = this.look(p.look, s, t, pulseOf, 'all');
+    for (const o of f.over) if (o.item.clear) s = this.over(s, o, t, pulseOf, plain);
     this.copy(s.tex, null);
     this.give(s);
+  }
+
+  /* One layer on top of a sheet; returns a new sheet and frees the old. */
+  over(base, { item: i, alpha }, time, pulseOf, plain) {
+    const slot = this.slots[2 + i.lane];
+    if (!slot.key || slot.item !== i.id || alpha <= 0) return base; // its picture is not here yet
+    const { w: W, h: H } = base, [w, h] = baseSize(i.kind, slot.w, slot.h, slot.k, W, H);
+    // Drawn no larger than it is seen, in few sizes so that pinching does not fill the memory.
+    const q = (i.scale > 1 ? 2 : i.scale > 0.5 ? 1 : 0.5) * Math.min(1, 2048 / Math.max(w, h) / 2), sheet = this.take(Math.max(2, Math.round(w * q)), Math.max(2, Math.round(h * q)));
+    this.pass(this.program('fit', () => FIT), sheet, { a: slot.tex, sa: [sheet.w, sheet.h], size: [sheet.w, sheet.h], fitMode: 0 });
+    const pic = plain ? sheet : this.look(i.look, sheet, time, pulseOf, 'over' + i.id), out = this.take(W, H);
+    this.pass(this.program('over', () => OVER), out, { base: base.tex, pic: pic.tex, mask: slot.tex, size: [W, H], centre: [(0.5 + i.x) * W, (0.5 - i.y) * H], half_: [Math.max(0.5, w * i.scale / 2), Math.max(0.5, h * i.scale / 2)], turn: i.turn * Math.PI / 180, alpha, mode: Math.max(0, BLENDS.findIndex(([b]) => b === i.blend)), masked: slot.alpha ? 1 : 0 });
+    this.give(pic); this.give(base);
+    return out;
   }
 
   transition(type, a, b, x, time) {

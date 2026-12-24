@@ -16,9 +16,9 @@ file moves between them; the original clips must be on both.
 |---|---|---|
 | 1 | **Test**: clips, a song with beat detection, a snapped crossfade, VHS, MP4 export. Tells us the phone's real speed and limits | live 24 December 2026; works on the owner's iPhone, speed report not in yet |
 | 2a | **Workflow**: tabs, a transition per cut, 6 transitions, 6 filters + colour, 6 FX, looks, split, slide, ripple | built 24 December 2026 |
-| 2b | **Timeline round**: see "The timeline, as he wants it" below | agreed 24 December 2026, waiting for his go-ahead |
-| 2c | **Layers**: clips, photos and text over clips; move, scale, turn, opacity, blend modes. At least two lanes above the main one | after 2b |
-| 2d | **Safety**: undo/redo, autosave, project files; the clips' own sound | |
+| 2b | **Timeline round**: see "The timeline, as he wants it" below | built 24 December 2026 (test 3), not yet tried on his phone |
+| 2c | **Layers**: clips, photos and text over clips; move, scale, turn, opacity, blend modes. At least two lanes above the main one | built 24 December 2026 (test 3): four lanes, see `js/layers.js` |
+| 2d | **Safety** (next): autosave (undo/redo came with 2b), project files; the clips' own sound | |
 | 2e | Fill up to 20+ of each effect, once he has judged the first six | |
 | 3 | **Music and motion**: speed curves, automation, sound-reactive effects | |
 | 4 | **Looks**: the full Age series, saved looks | |
@@ -38,7 +38,7 @@ and mouse for everything (hover, right-click, modifier keys).
 His wishes:
 
 - Zooming in shows finer subdivisions of the beat, so a clip edge can be placed more precisely in the music.
-- Choose the time signature in Song (it is fixed at 4/4 now). Open question: one for the song, or changing along the way?
+- Choose the time signature in Song (it is fixed at 4/4 now). Built so that it can change along the way.
 - Crossfade length also completely free, by a handle, not only in steps.
 - Drag a clip up onto lanes above; at least two more lanes. The audio lane collapsible to make room.
 - "Add clips" and the help text take too much space.
@@ -48,7 +48,7 @@ His wishes:
   **roll** (the border between two clips moves, the rest stays).
 - A setting that eases ripple pushing later cuts off the music; otherwise he will correct by hand.
 
-Proposed to him, not yet confirmed one by one:
+Proposed to him, and built in test 3:
 
 - Grid lines and snapping at 1/2, 1/4 and 1/8 beat as the zoom allows; everything free with Snap off.
 - Dragging an edge is a roll from the start; a chain icon turns ripple on.
@@ -57,6 +57,18 @@ Proposed to him, not yet confirmed one by one:
 - While slipping: first and last picture side by side, the whole clip as a strip with the chosen part marked, and a loop
   of that part with the music on letting go.
 - Collapsed audio still shows the beats. *Tap to cut*: play the song and tap where cuts should come.
+
+How it is built: a beat is always a quarter note, so a bar of 7/8 is 3.5 beats; bar 0 is the first whole bar of the song and
+`song.meters` says from which bar each signature holds. Snap "Zoom" snaps to the finest lines drawn. Tapping the split icon
+while the song plays is tap to cut. Undo compares the project after every touch, so new features get it for free.
+
+Layers: they stay where they are in the music, whatever ripple does to the clips below. Dragging a clip up lifts it, dragging
+it down puts it back; photos and texts cannot go down. One picture per lane at a time, so at most four extra videos are
+decoded at once; the phone report decides if that is too many.
+
+An edge belongs to the clip one has chosen (his rule, 24 December 2026), and trimming never loses anything: dragging back
+brings it all back. With the chain off, the neighbour gives way or fills, and both keep their pictures where they are in the
+music; with it on, only the chosen clip changes and the rest moves along whole.
 
 ### How effects are organised (his wish: 20+ of each, so each kind has its own tab)
 
