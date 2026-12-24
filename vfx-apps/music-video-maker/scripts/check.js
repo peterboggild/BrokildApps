@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { cleanProject, topId } from '../js/project.js';
 import assert from 'node:assert/strict';
 import * as T from '../js/timeline.js';
+import * as V from '../js/speed.js';
 import * as E from '../js/effects.js';
 import { Analyser, tapTempo } from '../js/beat.js';
 
@@ -204,6 +205,39 @@ const soundChecks = async () => {
   p.trans[0] = { type: 'crossfade', beats: 1 }; test('sounds cross as the pictures do', () => { const [a, b] = sounds(p, assets), d = T.fadeInto(p, 1), m = 2 - d / 2; assert.ok(d > 0.3); near(b.from, 2 - d, 1e-9); near(openAt(a, m) ** 2 + openAt(b, m) ** 2, 1, 1e-6); assert.equal(openAt(a, 2.01), 0); });
   p.trans[0].type = 'cut'; delete p.songOff; song.chunks = tone(44100, 440, 30).chunks; ({ out } = await mixAll({ project: p, assets, song, from: 0, to: 4 })); test('together never over the top', () => assert.ok(out.every((v) => Math.abs(v) <= 1)));
 };
+test('speed curves: footage is the area under the curve', () => {
+  const c = { speed: { smooth: true, points: [{ b: 1, v: 1 }, { b: 3, v: 4 }, { b: 3, v: 0 }, { b: 5, v: 0 }, { b: 6, v: 2 }] } };
+  for (const smooth of [true, false]) { c.speed = { ...c.speed, smooth }; for (const [a, z] of [[-1, 0.3], [0.2, 2.1], [0, 4], [1.2, 3.9]]) { let s = 0; const N = 40000; for (let k = 0; k < N; k += 1) s += V.speedAt(c, (a + (z - a) * (k + 0.5) / N) / 0.5) * (z - a) / N; near(V.travel(c, 0.5, a, z), s, 1e-3); } }
+  for (const have of [0.3, 1.1, 2.4, 9]) { const z = V.reach(c, 0.5, -0.4, have); near(V.travel(c, 0.5, -0.4, z), have, 1e-6); near(V.travel(c, 0.5, V.reachBack(c, 0.5, 2.9, have), 2.9), have, 1e-6); }
+  assert.ok(V.reach({ speed: { points: [{ b: 0, v: 0 }] } }, 0.5, 0, 1) > 1e5); for (let k = 1; k < V.CURVES.length; k += 1) for (const [n, on] of [[8, 0], [3.5, 0.4], [0.5, 0.2]]) { const q = V.curveOf(k, n, on).points; assert.ok(q.length && q.every((x, i) => x.v >= 0 && x.v <= V.FASTEST && (!i || x.b >= q[i - 1].b)), V.CURVES[k][0] + n); }
+});
+test('a moment is made to land on a beat', () => {
+  for (const speed of [undefined, { smooth: true, points: [{ b: 0, v: 0.5 }, { b: 3, v: 2 }, { b: 6, v: 1 }] }, V.curveOf(4, 8, 0)]) for (const [t, b] of [[2.3, 2], [2.6, 3], [4.4, 4]]) { const c = { speed }, d = { speed: V.landOn(c, t, b) }; near(V.travel(d, 0.5, 0, b * 0.5), V.travel(c, 0.5, 0, t * 0.5), 1e-9); near(V.speedAt(d, 7), V.speedAt(c, 7), 1e-9); assert.ok(d.speed.points.every((q, i, all) => !i || q.b >= all[i - 1].b)); }
+  assert.equal(V.landOn({}, 9, 1), null); assert.equal(V.landOn({}, 0, 1), null);
+});
+test('a clip with a speed curve is edited like any other', () => {
+  const p = make(['a', 'b', 'a']); p.cuts = [3, 6, 9]; fades(p, 1); p.clips.forEach((c) => { c.in = 1; }); const see = (i, t) => T.sourceTime(p, i, t), o = {};
+  const first = see(1, 3); assert.ok(T.setSpeed(p, 1, V.curveOf(3, 6, 0), o)); near(see(1, 3), first, 1e-9); close(p.cuts, [3, 6, 9]); const was = [3, 4, 5, 5.9].map((t) => see(1, t));
+  const same = () => [4, 5].forEach((t, k) => near(see(1, t), was[k + 1], 1e-9)); const base = T.edgeState(p);
+  assert.ok(T.moveCut(p, 0, 3.5, { edge: 'start', base, step: 1 })); same(); assert.ok(T.moveCut(p, 0, 3, { edge: 'start', base })); T.moveCut(p, 0, 2.5, { edge: 'both', base, step: 1 }); same(); T.moveCut(p, 0, 3, { edge: 'both', base, step: 1 }); [3, 4, 5, 5.9].forEach((t, k) => near(see(1, t), was[k], 1e-9));
+  const i = T.split(p, 4.5, 77, 1); assert.equal(i, 2); near(T.sourceTime(p, 1, 4), was[1], 1e-9); near(T.sourceTime(p, 2, 5), was[2], 1e-9); near(T.sourceTime(p, 2, 5.9), was[3], 1e-9);
+  T.keepBeats(p, () => { p.song.bpm = 60; }); near(T.sourceTime(p, 2, 10) - T.sourceTime(p, 2, 9), 2 * V.travel(p.clips[2], 0.5, 0, 0.5), 1e-6);
+});
+test('too little footage for the speed: it ends earlier, and slower again it comes back', () => {
+  const p = make(['a', 'b', 'a']); p.cuts = [3, 6, 9]; fades(p, 0); p.clips.forEach((c) => { c.in = 1; }); const base = T.edgeState(p), o = { base }, k = (v) => ({ points: [{ b: 0, v }], smooth: true });
+  assert.ok(T.setSpeed(p, 1, k(6), o)); assert.match(o.why, /runs out/); close(p.cuts, [3, 4.5, 9]); near(T.clipStart(p, 2), 6, 1e-9); near(T.sourceTime(p, 2, 7), 2, 1e-9);
+  assert.ok(T.setSpeed(p, 1, k(1), { base })); close(p.cuts, [3, 6, 9]); p.clips[1].in = 9.5; assert.ok(!T.setSpeed(p, 1, k(8), {})); assert.equal(p.clips[1].speed.points[0].v, 1);
+  p.clips[1].in = 1; T.setSpeed(p, 1, k(0.5)); const v = T.lift(p, 1); near(v.speed.points[0].v, 0.5, 0); near(T.overAt(p, 5)[0].src, 2, 1e-9); T.trimOver(p, v, 1, 5.5, 1); T.trimOver(p, v, -1, 4, 1); near(T.overAt(p, 5)[0].src, 2, 1e-9); T.lower(p, v, 4); near(T.sourceTime(p, 1, T.clipStart(p, 1) + 1), 2, 1e-9);
+});
+test('whatever is done with speeds, clips stay inside their footage', () => {
+  let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, p = make(['a', 'b', 'a', 'b']); p.clips.forEach((c) => { c.in = 1; }); fades(p, 0.5);
+  for (let q = 0; q < 4000; q += 1) {
+    p.ripple = ['off', 'off', 'free', 'bars'][Math.floor(r() * 4)]; const i = Math.floor(r() * 4), w = r();
+    if (w < 0.35) { const k = Math.floor(r() * V.CURVES.length); T.setSpeed(p, i, r() < 0.5 ? V.curveOf(k, r() * 9 + 0.3, r()) : { smooth: r() < 0.5, points: [0, 1, 2].map(() => ({ b: r() * 8 - 1, v: r() * 8 * r() })).sort((a, b) => a.b - b.b) }); }
+    else if (w < 0.5) T.moveClip(p, i, r() * 14); else if (w < 0.6) { p.trans[Math.floor(r() * 3)].beats = r() * 3; T.settle(p); } else T.moveCut(p, Math.min(i, 2), r() * 16, { edge: ['start', 'end'][q % 2], step: 0.5 });
+    p.clips.forEach((c, k) => { const s = T.clipStart(p, k); assert.ok(p.cuts[k] - s >= T.MIN_CLIP - 1e-6 && c.in >= 0 && T.sourceTime(p, k, p.cuts[k]) <= c.len + 1e-5, `step ${q} clip ${k} ${JSON.stringify(c)} ${s} ${p.cuts}`); });
+  }
+});
 await soundChecks();
 test('a photo can be any length, both ways', () => {
   const p = make(['a']); p.clips[0].in = 0; p.cuts = [3]; T.append(p, { id: 5, asset: 'p', ...T.PHOTO, move: 'in' }, 2); near(p.cuts[1], 5, 0.3); assert.ok(T.moveCut(p, 1, 90, { edge: 'end' })); near(p.cuts[1], 90, 0.3); p.trans[0].type = 'cut'; assert.ok(T.moveCut(p, 0, 4, { edge: 'start' })); assert.ok(T.moveCut(p, 0, 3, { edge: 'start' })); near(T.zoomAt(p, 1, 3), 1, 1e-6); near(T.zoomAt(p, 1, p.cuts[1]), 1.18, 1e-6);

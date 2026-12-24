@@ -21,7 +21,7 @@ file moves between them; the original clips must be on both.
 | 2d | **Safety**: autosave, several projects, project files (undo/redo came with 2b) | built 24 December 2026 (test 4) |
 | 2f | The clips' own sound with level and mute; a photo as a clip in the bottom row; menus that follow what is chosen | built 24 December 2026 (test 5) |
 | 2e | Fill up to 20+ of each effect, once he has judged the first six | |
-| 3 | **Music and motion**: speed curves, automation, sound-reactive effects | |
+| 3 | **Music and motion**: speed curves (built, test 8), automation, sound-reactive effects | |
 | 4 | **Looks**: the full Age series, saved looks | Age series built 24 December 2026 (test 6), with 15 filters, 15 FX and 16 transitions in all; the goal is 20+ of each |
 | 5 | **Fractal clips** from Fractal Video | |
 
@@ -146,6 +146,9 @@ A lane under the clip. As Spor's manual describes its lanes: click adds a point,
 removes it, points land on the grid, Alt is free, Shift is fine. Height is speed, from freeze to about 8x. "Land on
 beat" adjusts the curve so a chosen moment of the clip hits a chosen beat. The same lane automates every other setting.
 Spor's code is not in this repo; only its manual (`spor/manual.html`).
+
+Built in test 8 for clips and video layers, in the clip's Speed panel rather than as a lane under it (more room for a finger), with
+ready-made curves. Not yet: running backwards, and the same lane for other settings.
 
 ### Looks (his request)
 

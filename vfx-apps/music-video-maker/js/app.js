@@ -1,4 +1,6 @@
-import { niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
+import { CURVES, curveOf, landOn, travel as footage } from './speed.js';
+import { SpeedView } from './speed-view.js';
+import { sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo } from './beat.js';
 import { Compositor } from './compositor.js';
@@ -83,7 +85,7 @@ function lifted(i) {
 function clock() { $('clock').textContent = `${mmss(player.time)} / ${mmss(duration(S.project))}`; if ($('fromHere')) $('fromHere').textContent = `From bar ${barHere() - startBar(S.project.song) + 1}`; }
 const seekShow = player.show.bind(player);
 player.show = () => { seekShow(); if (line) line.draw(); clock(); if (S.ready) frame(); };
-player.onframe = () => { line.draw(); clock(); };
+player.onframe = () => { line.draw(); clock(); if (S.tab === 'Speed' && lane) lane.draw(); };
 player.onstate = () => { frame(); $('play').textContent = player.playing ? '⏸' : '▶'; $('play').setAttribute('aria-label', player.playing ? 'Pause' : 'Play'); };
 player.onlag = () => {
   const steps = [180, 270, 360, 540, 720], i = steps.indexOf(S.preview);
@@ -561,8 +563,8 @@ let ends = null;
 /* What is chosen, clip or layer: where it lies, how much footage it shows, and how far in that may begin. */
 function held() {
   const p = S.project, o = line.item, i = line.selected;
-  if (o) { const n = o.end - o.start; return { c: o, from: o.start, to: o.end, n, max: Math.max(0, o.len - n) }; }
-  return { c: p.clips[i], from: clipStart(p, i), to: p.cuts[i], n: p.cuts[i] - clipStart(p, i) + fadeInto(p, i), max: maxIn(p, i) };
+  if (o) { const n = footage(o, period(p.song), 0, o.end - o.start); return { c: o, from: o.start, to: o.end, n, max: Math.max(0, o.len - n) }; }
+  return { c: p.clips[i], from: clipStart(p, i), to: p.cuts[i], n: uses(p, i), max: maxIn(p, i) };
 }
 function slipTo(v) { if (line.item) line.item.in = Math.max(0, Math.min(v, held().max)); else slip(S.project, line.selected, v); }
 function slipStart() {
@@ -623,6 +625,7 @@ const ICON = {
   sound: 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5', filter: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11zM9 14a3 3 0 0 0 3 3', fx: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16v5M16.5 18.5h5M5 16v3M3.5 17.5h3',
   look: 'M6 3h12v18l-6-4.5L6 21z', song: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z', clips: 'M4 6h4M4 12h4M4 18h4M11 6h9M11 12h9M11 18h9', canvas: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4', back: 'M15 5l-7 7 7 7', text: 'M5 7V4h14v3M12 4v16M9 20h6', blend: 'M9 4a6 6 0 1 0 0 12A6 6 0 0 0 9 4zM15 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12z',
   move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', up: 'M12 15V4M7 9l5-5 5 5M4 20h16', beat: 'M8 21h8l-2.5-17h-3zM12 15l6-9M7 15h10', bars: 'M5 4v16M19 4v16M10 8v8M14.5 8v8', flag: 'M6 21V4h12l-3 4 3 4H6', trans: 'M3 5h8v14H3zM21 5l-7 7 7 7z', play: 'M7 4l13 8-13 8z', all: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  speed: 'M4.5 18a9 9 0 1 1 15 0M12 14l4-5.5M12 14h.01',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3', down: 'M6 9l6 6 6-6',
   snap: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4'
 };
@@ -649,9 +652,9 @@ function tools(c) {
   const copy = does('copy', 'Copy', doDuplicate, { say: 'Duplicate the clip' }), bin = does('bin', 'Delete', doDelete, { say: 'Delete the clip' }), sound = (x) => open(x.sound ? 'sound' : 'mute', 'Sound');
   if (c === 'clip') {
     const x = p.clips[i], photo = !!S.assets[x.asset].photo;
-    return [split, ...(photo ? [open('move', 'Movement')] : [slipping_, sound(x)]), ...looks, bin, copy, does('up', 'Lift', () => { if (lifted(i)) line.draw(); }, { say: 'Lift it onto a lane above' }), open('look', 'Looks')];
+    return [split, ...(photo ? [open('move', 'Movement')] : [open('speed', 'Speed'), slipping_, sound(x)]), ...looks, bin, copy, does('up', 'Lift', () => { if (lifted(i)) line.draw(); }, { say: 'Lift it onto a lane above' }), open('look', 'Looks')];
   }
-  if (c === 'layer') return [...(it.kind === 'text' ? [open('text', 'Text')] : []), open('blend', 'Blend'), open('move', 'Place'), ...(it.kind === 'video' ? [slipping_, sound(it)] : []), ...looks, bin, split, copy, open('look', 'Looks')];
+  if (c === 'layer') return [...(it.kind === 'text' ? [open('text', 'Text')] : []), open('blend', 'Blend'), open('move', 'Place'), ...(it.kind === 'video' ? [open('speed', 'Speed'), slipping_, sound(it)] : []), ...looks, bin, split, copy, open('look', 'Looks')];
   if (c === 'trans') { const t = p.trans[line.trans]; return [split, open('trans', 'Change', 'Transitions'), does('play', 'Try', playAround), does('lock', t.lock ? 'Locked' : 'Lock', () => { t.lock = !t.lock; say(t.lock ? 'Cut locked: it stays here, whatever is moved before it' : 'Cut unlocked'); line.draw(); acts(); }, { on: !!t.lock, say: t.lock ? 'Unlock this cut' : 'Lock this cut: ripple stops here' }), does('all', 'Use for all', () => { p.trans = p.trans.map((x) => ({ ...t, lock: x.lock })); settle(p); changed(); say('All transitions are now like this one'); })]; }
   if (c === 'gap') return [does('bin', 'Close', () => shutGap(line.hole), { say: 'Close the gap' })];
   if (c === 'song') return S.song ? [...(any ? [split] : []), open(p.songOff ? 'mute' : 'sound', 'Level', 'Song'), open('beat', 'Tempo'), open('bars', 'Bars', 'Bars', { say: 'Time signature and bars' }), open('flag', 'Start', 'Start', { say: 'Where in the song the video starts' }), does('song', 'Change', () => $('pickSong').click(), { say: 'Another song' })] : [does('song', 'Add song', () => $('pickSong').click())];
@@ -772,7 +775,7 @@ function ownSound(c) {
   const a = S.assets[c.asset], all = [...S.project.clips, ...S.project.over].filter((x) => x !== c && x.asset && S.assets[x.asset].sound);
   if (a.lost) return [];
   if (!a.sound) return [note('This clip has no sound of its own.')];
-  return [level(c), all.length ? row(btn(c.sound ? 'All clips like this' : 'Mute all clips', () => { for (const x of all) { delete x.sound; delete x.level; if (c.sound) x.sound = true; if (c.level !== undefined) x.level = c.level; } player.volumes(); say(c.sound ? 'All clips are heard this loud' : 'Only the song is heard'); ui(); })) : null].filter(Boolean);
+  return [level(c), c.speed ? note('The sound follows the speed, higher and lower like a tape.') : null, all.length ? row(btn(c.sound ? 'All clips like this' : 'Mute all clips', () => { for (const x of all) { delete x.sound; delete x.level; if (c.sound) x.sound = true; if (c.level !== undefined) x.level = c.level; } player.volumes(); say(c.sound ? 'All clips are heard this loud' : 'Only the song is heard'); ui(); })) : null].filter(Boolean);
 }
 const pickRow = (label, list, value, fn) => { const x = el('select', { class: 'grow', 'aria-label': label, onchange: (e) => { fn(e.target.value); player.show(); } }, ...list.map(([v, t]) => el('option', { value: v }, t))); x.value = value; return row(lab(label), x); };
 const LAYER = {
@@ -795,6 +798,47 @@ const LAYER = {
       seg('Whole-video look', [[false, 'Covers it too'], [true, 'Leaves it clean']], o.clear, (v) => { o.clear = v; player.show(); })];
   }
 };
+
+// ---------- speed ----------
+/* The lengths before the speed was touched, so a clip that ended early for lack of footage gets its length back. */
+let paced = null, lane = null;
+const layout = () => JSON.stringify([S.project.cuts, S.project.clips.map((c) => [c.id, c.gap || 0]), S.project.over.map((o) => [o.id, o.start, o.end])]);
+function pace(speed) {
+  const p = S.project, x = line.item || line.selected, c = line.item || p.clips[x];
+  if (!paced || paced.id !== c.id || paced.now !== layout()) paced = { id: c.id, base: edgeState(p), end: c.end, n: line.item ? c.end - c.start : p.cuts[x] - clipStart(p, x) };
+  const o = { base: paced.base, end: paced.end };
+  if (speed && !(lane && lane.drag) && speed.points.every((q) => q.v === 1)) speed = null;
+  const ok = setSpeed(p, x, speed, o);
+  if (o.why) say(o.why);
+  paced.now = layout(); line.draw(); return ok;
+}
+function speedPanel() {
+  const p = S.project, it = line.item, i = line.selected, c = it || p.clips[i], span = () => (it ? [it.start, it.end] : [clipStart(p, i), p.cuts[i]]);
+  const before = lane && lane.id === c.id ? lane : { point: -1, tap: null }, was = before.point, says = el('b', { class: 'grow', id: 'speedSays' }), cv = el('canvas', { id: 'speed', 'aria-label': 'Speed curve: tap to add a point, drag to move it, tap it twice to remove it' });
+  lane = new SpeedView(cv, {
+    get: () => { const [start, end] = span(); return { c, start, end, long: paced && paced.id === c.id && paced.now === layout() ? Math.max(paced.n, end - start) : end - start, project: p, feats: S.feats, time: player.time }; },
+    begin: () => player.pause(),
+    set: (points) => { const ok = pace(points.length ? { points, smooth: c.speed ? c.speed.smooth : true } : null); says.textContent = lane.text(); return ok; },
+    show: (t) => { player.time = t; player.show(); says.textContent = lane.text(); clock(); line.draw(); },
+    end: () => { changed(); ui(); }
+  });
+  lane.id = c.id; lane.tap = before.tap; lane.point = c.speed && c.speed.points[was] ? was : -1; says.textContent = lane.text();
+  const [a, z] = span(), T = period(p.song), n = (z - a) / T, b0 = beatAt(p.song, a), on = Math.max(0, Math.ceil(b0 - 1e-3) - b0), bar = (snapTime(p.song, a + n * T / 2, 'bar') - a) / T, mid = bar > n * 0.2 && bar < n * 0.8 ? bar : undefined; // a drop comes on a bar if one is near the middle
+  const go = () => { const [x, y] = span(); player.seek(Math.max(0, x - T)); player.stopAt = Math.min(duration(p), y + T); player.play(); };
+  requestAnimationFrame(() => lane && lane.draw());
+  return [cv, el('div', { class: 'row speedrow' }, says,
+    lane.point >= 0 ? btn('Remove', () => lane.remove(), { 'aria-label': 'Remove the point' }) : null,
+    c.speed && c.speed.points.length > 1 ? btn(c.speed.smooth ? 'Smooth' : 'Straight', () => { pace({ ...c.speed, smooth: !c.speed.smooth }); changed(); ui(); }, { 'aria-label': 'Smooth or straight lines' }) : null,
+    btn('Try', go, { class: 'main' })),
+  el('div', { class: 'curves' }, btn('Land on beat', () => {
+    player.pause(); const [x, y] = span(), t = player.time, b = snapTime(p.song, t, 'beat');
+    if (t <= x || t >= y) { say('Put the playhead on the moment in this clip that should hit the beat'); return; }
+    if (Math.abs(b - t) < 0.004) { say('That moment is on a beat already'); return; }
+    const s = b < y ? landOn(c, (t - x) / T, (b - x) / T) : null;
+    if (!s) { say('That moment cannot reach the beat'); return; }
+    lane.point = -1; if (pace(s)) { player.time = b; player.show(); changed(); ui(); say('The moment you were at now hits the beat'); }
+  }, { class: 'land' }), ...CURVES.map(([name], k) => btn(name, () => { player.pause(); lane.point = -1; if (pace(curveOf(k, n, on, mid))) { changed(); ui(); go(); } })))];
+}
 
 // ---------- live tiles ----------
 const TILE = 96;
@@ -877,6 +921,7 @@ const TABS = {
   Slip: () => slipPanel(),
   Sound: () => ownSound(line.item || S.project.clips[line.selected]),
   Movement() { const c = S.project.clips[line.selected]; return [seg('Movement', [['', 'Still'], ['in', 'Slowly in'], ['out', 'Slowly out']], c.move || '', (v) => { if (v) c.move = v; else delete c.move; player.show(); }), note('The photo grows or shrinks a little for as long as it is seen.')]; },
+  Speed: () => speedPanel(),
   Gap: () => [note('Nothing here: black in the video.'), row(btn('Close the gap', () => shutGap(line.hole)))],
   Text: () => LAYER.Text(line.item), Place: () => LAYER.Place(line.item), Blend: () => LAYER.Blend(line.item),
   Add() {
@@ -1149,5 +1194,5 @@ addEventListener('pagehide', () => { if (S.saved === 'waiting') save(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.saved === 'waiting') save(); });
 addEventListener('beforeunload', (e) => { if (['waiting', 'saving', 'failed'].includes(S.saved)) e.preventDefault(); });
 await busy(boot);
-window.__editor = { S, player, comp, line, disk, save }; // for the automatic checks
+window.__editor = { S, player, comp, line, disk, save, source: (i, t) => sourceTime(S.project, i, t) }; // for the automatic checks
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // opens without internet

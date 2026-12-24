@@ -1,22 +1,26 @@
 /* The preview: plays the timeline at low resolution, with the song as the clock.
    When the device cannot keep up, pictures are skipped; the music never waits. */
-import { layersAt, duration, beatTime, beatAt, nextCount, clipStart, fadeInto, volOf, songVol } from './timeline.js';
+import { layersAt, duration, beatTime, beatAt, nextCount, clipStart, fadeInto, volOf, songVol, sourceTime, overSource, period } from './timeline.js';
+import { speedAt } from './speed.js';
 import { pictures, fileTime, trim } from './media.js';
 import { stillPicture } from './layers.js';
-import { sounds, openAt } from './sound.js';
+import { sounds, openAt, Voice } from './sound.js';
 
 const AHEAD = 0.8;   // seconds before a clip is needed that its decoder is started
 const QUEUE = 3;     // pictures kept ready per clip
 
 class Stream {
-  constructor(sink, at) { this.queue = []; this.now = null; this.stopped = false; this.wake = null; this.want = at; this.run(sink, at); }
+  /* times: where a clip with a speed curve is read, picture by picture; otherwise it is read straight on */
+  constructor(sink, at, times) { this.times = times; this.queue = []; this.now = null; this.stopped = false; this.wake = null; this.want = at; this.run(sink, at); }
   async run(sink, at) {
-    this.it = sink.canvases(at);
+    this.it = this.times ? sink.canvasesAtTimestamps(this.times) : sink.canvases(at);
+    let last = -1;
     try {
       while (!this.stopped) {
         if (this.queue.length >= QUEUE) { await new Promise((r) => { this.wake = r; }); continue; }
         const { value, done } = await this.it.next();
         if (done) { this.ended = true; break; }
+        if (this.times) { if (!value || value.timestamp === last) continue; last = value.timestamp; }
         this.queue.push(value);
       }
     } catch (err) { this.error = err; }
@@ -33,6 +37,9 @@ class Stream {
   }
   stop() { this.stopped = true; if (this.wake) this.wake(); }
 }
+
+/* The moments of the footage that are seen from t0 to t1, 30 a second, leaving out what would be the same picture. */
+function* moments(t0, t1, at) { let last = -1; for (let t = t0; t < t1; t += 1 / 30) { const s = at(t); if (s > last + 0.008) { last = s; yield s; } } }
 
 export class Player {
   /* get: () => ({ project, assets, song }) */
@@ -138,20 +145,20 @@ export class Player {
       let ready = true;
       layers.forEach((l, s) => {
         const c = q.clips[l.clip], st = this.streams.get(c.id), want = fileTime(this.get().assets[c.asset], l.src);
-        const got = st && st.at(want);
+        const got = st && st.at(want), k = c.speed ? Math.max(1, speedAt(c, (this.time - clipStart(q, l.clip)) / period(q.song))) : 1;
         if (got) {
           this.comp.upload(s, got.canvas, `play ${c.id} ${got.timestamp} ${got.canvas.width}`);
-          if (want - got.timestamp > Math.max(0.12, got.duration * 2) && !st.ended) ready = false;
+          if (want - got.timestamp > Math.max(0.12, got.duration * 2) * k && !st.ended) ready = false;
         } else ready = false;
         // Hopelessly behind: start again from where the music is.
-        if (st && !st.ended && (got ? want - got.timestamp : 0) > 1) { st.stop(); this.streams.delete(c.id); }
+        if (st && !st.ended && (got ? want - got.timestamp : 0) > k) { st.stop(); this.streams.delete(c.id); }
       });
       for (const { item, src } of f.over) {
         if (this.lay(item)) continue;
-        const id = 'over ' + item.id, st = this.streams.get(id), want = fileTime(this.get().assets[item.asset], src), got = st && st.at(want);
+        const id = 'over ' + item.id, st = this.streams.get(id), want = fileTime(this.get().assets[item.asset], src), got = st && st.at(want), k = item.speed ? Math.max(1, speedAt(item, (this.time - item.start) / period(q.song))) : 1;
         if (got) this.comp.upload(2 + item.lane, got.canvas, `play ${id} ${got.timestamp} ${got.canvas.width}`, { item: item.id });
-        if (!got || (want - got.timestamp > Math.max(0.12, got.duration * 2) && !st.ended)) ready = false;
-        if (st && !st.ended && got && want - got.timestamp > 1) { st.stop(); this.streams.delete(id); }
+        if (!got || (want - got.timestamp > Math.max(0.12, got.duration * 2) * k && !st.ended)) ready = false;
+        if (st && !st.ended && got && want - got.timestamp > k) { st.stop(); this.streams.delete(id); }
       }
       this.ticks += 1; if (!ready) this.late += 1;
       this.paint(f, this.time);
@@ -170,15 +177,15 @@ export class Player {
       if (t < from - AHEAD || t >= to) return;
       keep.add(c.id);
       if (!this.streams.has(c.id)) {
-        const a = assets[c.asset], src = c.in + Math.max(0, t - from);
-        this.streams.set(c.id, new Stream(pictures(a, this.comp.canvas.width, this.comp.canvas.height, QUEUE + 3), fileTime(a, src)));
+        const a = assets[c.asset], at = (u) => fileTime(a, sourceTime(p, i, u));
+        this.streams.set(c.id, new Stream(pictures(a, this.comp.canvas.width, this.comp.canvas.height, QUEUE + 3), at(t), c.speed && moments(Math.max(t, from), to, at)));
       }
     });
     for (const o of p.over) {
       if (o.kind !== 'video' || t < o.start - AHEAD || t >= Math.min(o.end, duration(p))) continue;
-      const id = 'over ' + o.id, a = assets[o.asset];
+      const id = 'over ' + o.id, a = assets[o.asset], at = (u) => fileTime(a, overSource(p, o, u));
       keep.add(id);
-      if (!this.streams.has(id)) this.streams.set(id, new Stream(pictures(a, this.comp.canvas.width, this.comp.canvas.height, QUEUE + 3), fileTime(a, o.in + Math.max(0, t - o.start))));
+      if (!this.streams.has(id)) this.streams.set(id, new Stream(pictures(a, this.comp.canvas.width, this.comp.canvas.height, QUEUE + 3), at(t), o.speed && moments(Math.max(t, o.start), o.end, at)));
     }
     for (const [id, s] of this.streams) if (!keep.has(id)) { s.stop(); this.streams.delete(id); }
   }
@@ -195,6 +202,7 @@ export class Player {
   async feed(s, alive, shaped) {
     const gain = this.ctx.createGain(), begin = Math.max(s.from, this.time), shift = (s.src.first || 0) + s.at - s.from, a = begin + shift, b = s.to + shift;
     gain.connect(this.gain); this.vols.set(s.item, gain);
+    if (s.pass) { await this.feedBent(s, begin, gain, alive); return; }
     try {
       while (alive() && this.t0 + begin - this.ctx.currentTime > 1.5) await new Promise((r) => setTimeout(r, 200));
       if (!alive()) return;
@@ -211,6 +219,25 @@ export class Player {
         while (alive() && when - this.ctx.currentTime > 1.5) await new Promise((r) => setTimeout(r, 200));
       }
     } catch (err) { console.warn('sound', err); }
+  }
+
+  /* A sound that follows a speed curve is worked out here, as for the finished video, a quarter of a second at a time. */
+  async feedBent(s, begin, gain, alive) {
+    const rate = this.ctx.sampleRate, n = Math.round(rate / 4), v = new Voice({ ...s, vol: 1 }, rate);
+    try {
+      for (let k = 0; begin + k * n / rate < s.to; k += 1) {
+        const t = begin + k * n / rate, when = this.t0 + t;
+        while (alive() && when - this.ctx.currentTime > 1.2) await new Promise((r) => setTimeout(r, 150));
+        if (!alive()) break;
+        const two = [new Float32Array(n), new Float32Array(n)];
+        await v.add(two, t, n);
+        if (!alive()) break;
+        const late = this.ctx.currentTime - when; if (late > n / rate) continue;
+        const b = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: rate }), src = this.ctx.createBufferSource();
+        two.forEach((d, c) => b.copyToChannel(d, c)); src.buffer = b; src.connect(gain); src.start(Math.max(when, this.ctx.currentTime), Math.max(0, late));
+      }
+    } catch (err) { console.warn('sound', err); }
+    await v.close();
   }
 
   clicks(p) {
