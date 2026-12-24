@@ -1151,6 +1151,7 @@ function reportOf(file, s, p, hid) {
     `Per frame: reading ${s.readMs.toFixed(1)} ms, effect and encoding ${s.makeMs.toFixed(1)} ms, sound ${s.soundMs.toFixed(1)} ms`,
     `Effects: ${[p.look, ...[...p.clips, ...p.over].map((c) => c.look)].flatMap(chain).map((e) => defOf(e.id).name).join(', ') || 'none'}; transitions: ${[...new Set(p.trans.map((t) => t.type))].join(', ') || 'none'}; layers: ${p.over.map((o) => `${o.kind} ${o.blend}`).join(', ') || 'none'}`,
     `Preview ${S.preview}p${player.fps ? `, ${player.fps} pictures a second, ${pct(player.lateShare)} late` : ', not played'}${hid ? ', page was hidden for a while' : ''}`,
+    player.faults.size ? `Playing: ${[...new Set(player.faults.values())].join('; ')}` : '',
     ...used.map((a) => `Clip: ${a.w}x${a.h} ${a.codec}${a.hdr ? ' HDR' : ''}, ${a.photo ? '' : a.duration.toFixed(1) + ' s, '}${a.sound ? 'sound ' + a.sound.sampleRate : 'no sound'}, ${(a.size / 1e6).toFixed(0)} MB`),
     info ? `Graphics: ${gl.getParameter(info.UNMASKED_RENDERER_WEBGL)}` : '', navigator.userAgent
   ].filter(Boolean).join('\n');

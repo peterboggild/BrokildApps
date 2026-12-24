@@ -1,7 +1,7 @@
 /* Reading clips and songs. Everything is read in pieces from the file; nothing is held whole
    (except a song in a format only the browser's older decoder knows). */
 import {
-  Input, BlobSource, ALL_FORMATS, CanvasSink, AudioBufferSink
+  Input, BlobSource, ALL_FORMATS, CanvasSink, AudioBufferSink, VideoSampleSink, EncodedPacketSink
 } from '../vendor/mediabunny.min.js';
 
 /* Ids that stay unique when projects are saved and opened again. */
@@ -47,6 +47,33 @@ export function pictures(asset, w, h, poolSize) {
   return new CanvasSink(asset.track, {
     width: Math.max(2, Math.round(asset.w * s)), height: Math.max(2, Math.round(asset.h * s)), fit: 'fill', poolSize
   });
+}
+
+/* The same for playing: every picture is decoded, but only those that skip(timestamp) lets through are drawn, since on a phone
+   drawing a large or HDR picture costs more than decoding it. from = a time in the file, or a list of times; size() = [w, h] to fill, asked for every picture. */
+export async function* running(asset, size, pool, from, skip) {
+  const list = typeof from !== 'number';
+  if (asset.lost || asset.photo) { const s = standIn(asset); yield* list ? s.canvasesAtTimestamps(from) : s.canvases(); return; }
+  const all = [], sink = new VideoSampleSink(asset.track);
+  let n = 0;
+  for await (const x of list ? sink.samplesAtTimestamps(from) : sink.samples(from)) {
+    if (!x) continue;
+    try {
+      const { timestamp, duration } = x;
+      if (skip(timestamp)) continue;
+      const [w, h] = size(), s = Math.min(1, Math.max(w / asset.w, h / asset.h)), cw = Math.max(2, Math.round(asset.w * s)), ch = Math.max(2, Math.round(asset.h * s));
+      const c = all[n % pool] = all[n % pool] || document.createElement('canvas'); n += 1;
+      if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+      x.drawWithFit(c.getContext('2d', { alpha: false }), { fit: 'fill' });
+      yield { canvas: c, timestamp, duration };
+    } finally { x.close(); }
+  }
+}
+/* The last place not after t where decoding can begin, in the file's time. */
+export async function keyBefore(asset, t) {
+  if (asset.lost || asset.photo) return null;
+  const k = await (asset.keys = asset.keys || new EncodedPacketSink(asset.track)).getKeyPacket(t, { metadataOnly: true });
+  return k && k.timestamp;
 }
 
 /* A clip whose file has to be picked again: its size, length and one small picture are known, so the edit can be seen
