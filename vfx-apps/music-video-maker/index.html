@@ -17,10 +17,11 @@
 </head>
 <body class="bare">
 <header>
-  <strong>Music Video Maker</strong><button id="toProjects" aria-label="Projects"><b id="docName">Video 1</b><small id="docState">projects</small></button><span class="tag">test 11</span>
-  <button id="toRender">Render</button>
+  <strong>Music Video Maker</strong><button id="toProjects" aria-label="Projects"><b id="docName">Video 1</b><small id="docState">projects</small></button><span class="tag">test 12</span>
+  <button id="toKeys">Keys</button><button id="toRender">Render</button>
 </header>
 <main>
+  <aside id="shelf" aria-label="What the video is made of"></aside>
   <section id="stage">
     <div id="screen">
       <canvas id="view" width="360" height="640"></canvas>
@@ -50,6 +51,7 @@
       <button id="ripple" aria-label="Ripple: everything after follows" title="Ripple: everything after follows"></button><button id="snap" aria-label="Snap to the music" title="Snap to the music"><span id="snapText"></span></button>
       <button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button>
     </div>
+    <div id="sizer" role="separator" aria-orientation="horizontal" aria-label="Height of the timeline" tabindex="0" title="Drag to make the timeline higher or lower"></div>
     <div id="strip"><canvas id="line" aria-label="Timeline: drag to move, pinch to zoom, drag the white handles to move the cuts, tap one to choose its transition"></canvas>
       <button id="fold" aria-label="Fold the song lane" aria-expanded="true">▾</button></div>
   </section>
@@ -58,6 +60,7 @@
     <nav role="toolbar" id="tabs" aria-label="Tools for what is chosen"></nav>
   </section>
 </main>
+<div id="menu" role="menu" hidden></div>
 <input type="file" id="pickClips" accept="video/*,image/*" multiple hidden>
 <input type="file" id="pickTop" accept="video/*,image/*" hidden>
 <input type="file" id="pickSong" accept="audio/*,.mp3,.m4a,.wav,.aif,.aiff,.flac,.ogg" hidden>

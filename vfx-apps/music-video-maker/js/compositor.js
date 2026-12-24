@@ -1,23 +1,27 @@
 /* Draws one finished frame: each clip fitted to the canvas with its own look, the transition,
    then the look of the whole video. Preview and render use this same code at different sizes. */
 import { HEAD, defOf, chain } from './effects.js';
-import { pulseAt, transitionAt, LANES, zoomAt } from './timeline.js';
+import { pulseAt, transitionAt, LANES, zoomAt, placeOf } from './timeline.js';
 import { BLENDS, baseSize } from './layers.js';
 
 const VERT = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
 
 const FIT = HEAD + `
-uniform sampler2D a; uniform vec2 sa,size; uniform int fitMode; uniform float zoom;
+uniform sampler2D a; uniform vec2 sa,size; uniform int fitMode,placed; uniform float zoom,turn; uniform vec2 shift;
 void main(){
-  vec2 p=uv-.5,z=p/(zoom>0.?zoom:1.); float pic=sa.x/sa.y,out_=size.x/size.y;
+  vec2 p=uv-.5,z=p;
+  if(placed==1){ vec2 d=(p-shift)*size; float c=cos(turn),s=sin(turn); z=vec2(d.x*c-d.y*s,d.x*s+d.y*c)/size; }
+  z/=zoom>0.?zoom:1.; float pic=sa.x/sa.y,out_=size.x/size.y;
   vec2 cover=pic>out_?vec2(out_/pic,1.):vec2(1.,pic/out_),contain=pic>out_?vec2(1.,pic/out_):vec2(out_/pic,1.);
   vec2 c=z*(fitMode==0?cover:contain)+.5; c.y=1.-c.y; o=vec4(0.,0.,0.,1.);
-  if(fitMode==0||(all(greaterThanEqual(c,vec2(0.)))&&all(lessThanEqual(c,vec2(1.))))){ o.rgb=textureLod(a,c,0.).rgb; return; }
-  if(fitMode==1) return;
+  float in_=fitMode==0||(all(greaterThanEqual(c,vec2(0.)))&&all(lessThanEqual(c,vec2(1.))))?1.:0.;
+  if(placed==1){ vec2 e=(.5-abs(c-.5))/max(fwidth(c),vec2(1e-6)); in_=clamp(min(e.x,e.y)+.5,0.,1.); } // its own edges, smooth when turned
+  vec3 pic_=textureLod(a,clamp(c,0.,1.),0.).rgb;
+  if(in_>=1.||fitMode!=2){ o.rgb=pic_*in_; return; }
   vec2 q=p*cover*.9+.5; q.y=1.-q.y; vec3 sum=vec3(0.); float lod=log2(max(sa.x,sa.y)/28.);
   for(int i=0;i<12;i++){ float r=sqrt((float(i)+.5)/12.)*.07,g=float(i)*2.39996; sum+=textureLod(a,q+vec2(cos(g),sin(g))*r,lod).rgb; }
-  o.rgb=sum/12.*.55;
+  o.rgb=mix(sum/12.*.55,pic_,in_);
 }`;
 /* A picture as the decoder gave it: turned upright, made smaller without flicker, and HDR (HLG) brought down to an ordinary screen. */
 const FILM = HEAD + `uniform sampler2D src; uniform vec2 size,from; uniform int turn,mirror,hdr; uniform float gain;
@@ -244,9 +248,9 @@ export class Compositor {
     const W = this.canvas.width, H = this.canvas.height, fitMode = { fill: 0, fit: 1, blur: 2 }[p.fit];
     const pulses = {}, pulseOf = (m) => (pulses[m] ??= pulseAt(p.song, t, m));
     const sheets = f.layers.map((l, i) => {
-      const s = this.slots[i], clip = p.clips[l.clip], sheet = this.take(W, H);
+      const s = this.slots[i], clip = p.clips[l.clip], at = placeOf(clip), sheet = this.take(W, H);
       this.filter(s.tex, fitMode === 2);
-      this.pass(this.program('fit', () => FIT), sheet, { a: s.tex, sa: [s.w, s.h], size: [W, H], fitMode, zoom: zoomAt(p, l.clip, t) });
+      this.pass(this.program('fit', () => FIT), sheet, { a: s.tex, sa: [s.w, s.h], size: [W, H], fitMode, zoom: zoomAt(p, l.clip, t) * at.scale, placed: clip.place ? 1 : 0, shift: [at.x, -at.y], turn: at.turn * Math.PI / 180 });
       return plain ? sheet : this.look(clip.look, sheet, t, pulseOf, 'clip' + clip.id);
     });
     let s = sheets[0];

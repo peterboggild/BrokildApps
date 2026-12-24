@@ -1,6 +1,6 @@
 /* The preview: plays the timeline at low resolution, with the song as the clock.
    When the device cannot keep up, pictures are skipped; the music never waits. */
-import { layersAt, duration, beatTime, beatAt, nextCount, clipStart, fadeInto, volOf, songVol, sourceTime, overSource, period } from './timeline.js';
+import { placeOf, layersAt, duration, beatTime, beatAt, nextCount, clipStart, fadeInto, volOf, songVol, sourceTime, overSource, period } from './timeline.js';
 import { speedAt } from './speed.js';
 import { films, shut, fitSize, running, keyBefore, fileTime, trim } from './media.js';
 import { stillPicture } from './layers.js';
@@ -114,9 +114,9 @@ export class Player {
   forget(assetId) { this.stills.delete(assetId); this.comp.slots.forEach((s) => { s.key = null; }); }
 
   /* A picture into its place on the graphics chip, no larger than the preview needs. */
-  send(slot, a, got, key, o) {
+  send(slot, a, got, key, scale, o) {
     if (!got.sample) { this.comp.upload(slot, got.canvas, `${key} ${got.timestamp}`, o); return; }
-    const size = fitSize(a, this.comp.canvas.width, this.comp.canvas.height);
+    const size = fitSize(a, this.comp.canvas.width, this.comp.canvas.height, scale);
     this.comp.film(slot, got.sample, a, size, `${key} ${got.timestamp} ${size[0]}`, o);
   }
 
@@ -140,7 +140,7 @@ export class Player {
     while (this.wish && !this.playing && !this.busy) {
       this.wish = false;
       const { project: p, assets } = this.get(), t = Math.min(this.time, Math.max(0, duration(p) - 0.001));
-      const f = layersAt(p, t), { layers } = f;
+      const f = layersAt(p, t), { layers } = f, seen = layers.map((l) => p.clips[l.clip]), edited = () => { if (layers.some((l, i) => p.clips[l.clip] !== seen[i])) this.wish = true; return this.wish; };
       if (!p.clips.length) { this.comp.black(); continue; }
       try {
         for (let s = 0; s < layers.length; s += 1) {
@@ -149,8 +149,8 @@ export class Player {
           if (!sink) { sink = films(a); this.stills.set(a.id, sink); }
           const got = await sink.get(fileTime(a, layers[s].src));
           if (this.playing || this.busy) { shut(got); return; }
-          if (this.wish) { shut(got); break; } // edited meanwhile: what was asked for may not be there any more
-          if (got) { this.send(s, a, got, `still ${a.id}`); shut(got); }
+          if (edited()) { shut(got); break; } // edited meanwhile: what was asked for may not be there any more
+          if (got) { this.send(s, a, got, `still ${a.id}`, placeOf(p.clips[layers[s].clip]).scale); shut(got); }
         }
         if (this.wish) continue;
         for (const { item, src } of f.over) {
@@ -160,10 +160,10 @@ export class Player {
           if (!sink) { sink = films(a); this.stills.set(a.id, sink); }
           const got = await sink.get(fileTime(a, src));
           if (this.playing || this.busy) { shut(got); return; }
-          if (this.wish) { shut(got); break; }
-          if (got) { this.send(2 + item.lane, a, got, `still ${a.id}`, { item: item.id }); shut(got); }
+          if (edited()) { shut(got); break; }
+          if (got) { this.send(2 + item.lane, a, got, `still ${a.id}`, item.scale, { item: item.id }); shut(got); }
         }
-        if (this.wish) continue;
+        if (edited()) continue;
         this.paint(f, t);
       } catch (err) { console.warn('preview', err); if (this.onfault) for (const id of new Set([...layers.map((l) => (p.clips[l.clip] || {}).asset), ...f.over.map((x) => x.item.asset)])) if (assets[id]) this.onfault(assets[id], err); }
     }
@@ -226,14 +226,14 @@ export class Player {
         const c = q.clips[l.clip], st = this.streams.get(c.id), want = fileTime(this.get().assets[c.asset], l.src);
         const got = st && st.at(want, this.time), k = c.speed ? Math.max(1, speedAt(c, (this.time - clipStart(q, l.clip)) / period(q.song))) : 1;
         if (got) {
-          this.send(s, st.asset, got, `play ${c.id}`);
+          this.send(s, st.asset, got, `play ${c.id}`, placeOf(c).scale);
           if (want - got.timestamp > Math.max(0.12, got.duration * 2) * k && !st.ended) ready = false;
         } else ready = false;
       });
       for (const { item, src } of f.over) {
         if (this.lay(item)) continue;
         const id = 'over ' + item.id, st = this.streams.get(id), want = fileTime(this.get().assets[item.asset], src), got = st && st.at(want, this.time), k = item.speed ? Math.max(1, speedAt(item, (this.time - item.start) / period(q.song))) : 1;
-        if (got) this.send(2 + item.lane, st.asset, got, `play ${id}`, { item: item.id });
+        if (got) this.send(2 + item.lane, st.asset, got, `play ${id}`, item.scale, { item: item.id });
         if (!got || (want - got.timestamp > Math.max(0.12, got.duration * 2) * k && !st.ended)) ready = false;
       }
       for (const [id, st] of this.streams) if (st.fault && !this.faults.has(id)) { this.faults.set(id, `${st.asset.codec} ${st.asset.w}x${st.asset.h}: ${st.fault.message}`); console.info('playing', id, st.fault); if (this.onfault) this.onfault(st.asset, st.fault); }

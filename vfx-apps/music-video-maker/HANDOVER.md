@@ -1,13 +1,13 @@
 # Music Video Maker: handover
 
-Written 24 December 2026, at test 11. Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
+Written 24 December 2026, at test 12. Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
 Where they differ, this file is newer.
 
 ## Where things stand
 
 - A beat-synced music video editor in the browser: iPhone first, PC too. No build step, no server; everything stays on the device.
 - Live at `https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/`. The label at the top says which test it is.
-- **Test 10 is live**, and Play works on his iPhone again. Test 11 is on branch `claude/happy-maxwell-3kgpid`: merge only when he says so.
+- **Test 12 is live** (he asked for it to be published when done). Play and the 1080p render work on his iPhone since test 11.
 
 | Test | Pull request | What came |
 |---|---|---|
@@ -17,7 +17,8 @@ Where they differ, this file is newer.
 | 8 | 171 | speed curves; playback no longer stands still when decoding is slow |
 | 9 | 172 | a phone keeps copies of the clips; "Copy report" under Projects; the app offers a newer version |
 | 10 | 173 | Play always gets going; less memory |
-| 11 | see the branch | pictures go straight from the decoder to the graphics chip; a render survives lost graphics |
+| 11 | 174 | pictures go straight from the decoder to the graphics chip; a render survives lost graphics |
+| 12 | 175 | two fingers move, size and turn a clip in the frame; the full-size layout for the PC |
 
 ## Start here: speed and the failed render
 
@@ -65,7 +66,9 @@ speed curves feel, and any report text.
 
 His order: speed curves (done), then his choice among the rest. Ask him.
 
-- The full-size layout for the PC, one app whose layout grows with the screen.
+- What he thinks of the PC layout (test 12), which was built while he slept, from the proposal in `PLAN.md`.
+- He found the finished video a little softer than the original, "not bad though". Offered, not asked for yet: a High quality choice
+  (about twice the data) and 4K. `bitrate` in `js/render.js` is 0.2 bit per pixel now.
 - More effects, to 20+ of each kind.
 - The curve lane for other settings, and effects that react to the sound. Running backwards.
 - Fractal clips, from Fractal Video.
@@ -105,6 +108,10 @@ What must stay true:
 - A curve's points are in beats from the clip's beginning, and are replaced, never changed in place.
 - **Play never waits without an end** for anything: not a picture, a decoder or the sound.
 - A slow decoder is not restarted unless decoding can begin further ahead; restarting made pictures stand still for seconds.
+- A clip's place in the frame is `clip.place` = { x, y, scale, turn }, left out when ordinary, on top of Fill/Fit/Blur. On the picture
+  `body()` in `js/app.js` treats a clip and a layer alike. A larger clip gets a finer picture (`fitSize`).
+- The large layout is one CSS block (`min-width:1100px`) and the part "a large screen" in `js/app.js`; the timeline's rows then follow
+  its height (`tall`, `ch`, `lh`). Three layouts in all: under 900 px, 900 to 1100, and above.
 - `player.loop` belongs to Slip and is cleared when Slip ends.
 - On a phone the file picker must open directly in the tap, with nothing awaited before it.
 - New files in `js/` go into the list in `sw.js`. The label in `index.html` and the title of `README.md` carry the test number;

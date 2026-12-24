@@ -1,6 +1,6 @@
 /* A project as data: what is written down, and a careful reading of what comes back.
    A project file may come from anywhere, so nothing in it is trusted: every value is checked. */
-import { newProject, newOver, settle, LANES, MIN_CLIP, LOUDEST } from './timeline.js';
+import { newProject, setPlace, newOver, settle, LANES, MIN_CLIP, LOUDEST } from './timeline.js';
 import { EFFECTS, cleanLook } from './effects.js';
 import { FASTEST } from './speed.js';
 import { BLENDS, FONTS } from './layers.js';
@@ -33,6 +33,7 @@ export function cleanProject(x, have) {
     if (!c || !have.has(c.asset)) return;
     const gap = num(c.gap, 0, 0, 1e5);
     p.clips.push({ id: id(c.id), ...footage(c), look: look(c.look), ...(gap > 1e-6 ? { gap } : {}), ...volume(c), ...(['in', 'out'].includes(c.move) ? { move: c.move } : {}) });
+    if (c.place && typeof c.place === 'object') setPlace(p.clips[p.clips.length - 1], { x: num(c.place.x, 0, -2, 2), y: num(c.place.y, 0, -2, 2), scale: num(c.place.scale, 1, 0.05, 8), turn: num(c.place.turn, 0, -360, 360) });
     last = num(arr(x.cuts)[i], last + gap + 2, last + gap + MIN_CLIP, 2e5); p.cuts.push(last);
     if (p.clips.length > 1) { const t = arr(x.trans)[i - 1] || {}, known = typeof t.type === 'string' && Object.hasOwn(EFFECTS, t.type) && EFFECTS[t.type].kind === 'transition'; p.trans.push({ type: known ? t.type : 'cut', beats: num(t.beats, 1, 0.01, 16), ...(t.lock === true ? { lock: true } : {}) }); }
   });
