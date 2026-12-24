@@ -459,7 +459,6 @@ function done() { player.show(); ui(); }
 const memory = new Map();
 const remember = (e) => memory.set(e.id, structuredClone(e));
 const recall = (id) => structuredClone(memory.get(id)) || make(id);
-const order = (ids) => [...ids].sort((a, b) => store.favs.includes(b) - store.favs.includes(a));
 function favourite(id) {
   const on = store.favs.includes(id);
   return btn(on ? '★' : '☆', () => { store.favs = on ? store.favs.filter((x) => x !== id) : [...store.favs, id]; store.keep(); ui(); }, { 'aria-label': on ? 'Remove from favourites' : 'Make it a favourite', title: 'Favourites come first' });
@@ -769,20 +768,27 @@ let jobs = [];
 const thumbOf = (i) => S.assets[S.project.clips[i].asset].thumb;
 const thumbNow = () => (line.item && scope() === 'clip' ? (line.item.kind === 'text' ? textThumb(line.item) : S.assets[line.item.asset].thumb) : thumbOf(clipNow()));
 const tileX = () => { const t = performance.now() / 1000 % 2.2; return Math.min(1, Math.max(0, (t - 0.4) / 1.2)); };
+const faces = new Map(); // a tile keeps its picture when the panel is built again
 function tile(id, o) {
-  const c = el('canvas', { width: TILE, height: TILE });
+  if (!faces.has(id)) faces.set(id, el('canvas', { width: TILE, height: TILE }));
+  const c = faces.get(id);
   const b = el('button', { type: 'button', class: 'tile' + (o.sel ? ' sel' : ''), 'aria-pressed': o.on, onclick: o.pick, title: defOf(id).name }, c, defOf(id).name, o.no ? el('span', { class: 'no' }, String(o.no)) : null, store.favs.includes(id) ? el('span', { class: 'fav' }, '★') : null);
   jobs.push({ c, job: o.job });
   return b;
 }
+/* favourites first, then group by group, each with its name in front */
+const grouped = (kind, draw) => {
+  const ids = list(kind), favs = ids.filter((id) => store.favs.includes(id)), rest = ids.filter((id) => !favs.includes(id)), names = [...new Set(rest.map((id) => defOf(id).group))];
+  return [['Favourites', favs], ...names.map((n) => [n, rest.filter((id) => defOf(id).group === n)])].filter(([, l]) => l.length).flatMap(([n, l]) => [el('span', { class: 'grp' }, n), ...l.map(draw)]);
+};
 const noneTile = (text, sign, on, pick) => el('button', { type: 'button', class: 'tile' + (on ? ' sel' : ''), 'aria-pressed': on, onclick: pick }, el('span', { class: 'none' }, sign), text);
 function drawTiles() {
   if (!jobs.length || document.hidden || player.playing || player.busy || player.showing || S.busy) return;
-  const box = $('panel').getBoundingClientRect();
-  const seen = jobs.filter(({ c }) => { const r = c.getBoundingClientRect(); return r.width && r.right > box.left && r.left < box.right && r.bottom > box.top && r.top < box.bottom; }).slice(0, 12);
+  const box = ($('panel').querySelector('.tiles') || $('panel')).getBoundingClientRect();
+  const seen = jobs.filter(({ c }) => { const r = c.getBoundingClientRect(); return r.width && r.right > box.left && r.left < box.right && r.bottom > box.top && r.top < box.bottom; }).sort((a, b) => (a.c.drawn || 0) - (b.c.drawn || 0)).slice(0, 12); // the ones that have waited longest
   const now = performance.now() / 1000 % 600, T = period(S.project.song);
   try {
-    comp.tiles(seen.map((x) => x.job()), TILE, now, Math.exp(-(now % T) / 0.13)).forEach((d, i) => seen[i].c.getContext('2d').putImageData(d, 0, 0));
+    comp.tiles(seen.map((x) => x.job()), TILE, now, Math.exp(-(now % T) / 0.13)).forEach((d, i) => { seen[i].c.drawn = performance.now(); seen[i].c.getContext('2d').putImageData(d, 0, 0); });
   } catch (err) { jobs = []; say(err.message, true); }
 }
 setInterval(drawTiles, phone ? 125 : 80);
@@ -888,7 +894,7 @@ const TABS = {
     return [
       el('div', { class: 'head' }, btn('‹', () => go(i - 1), { disabled: i === 0, 'aria-label': 'Previous transition' }), el('b', {}, `Clip ${i + 1} to ${i + 2}`), btn('›', () => go(i + 1), { disabled: i === p.trans.length - 1, 'aria-label': 'Next transition' }),
         tr.type === 'cut' ? null : favourite(tr.type)),
-      el('div', { class: 'tiles' }, noneTile('Cut', '|', tr.type === 'cut', use('cut')), ...order(list('transition')).map((id) => tile(id, { on: tr.type === id, sel: tr.type === id, pick: use(id), job: () => ({ transition: id, a: thumbOf(i), b: thumbOf(i + 1), x: tileX() }) }))),
+      el('div', { class: 'tiles' }, noneTile('Cut', '|', tr.type === 'cut', use('cut')), ...grouped('transition', (id) => tile(id, { on: tr.type === id, sel: tr.type === id, pick: use(id), job: () => ({ transition: id, a: thumbOf(i), b: thumbOf(i + 1), x: tileX() }) }))),
       el('div', { id: 'lengths' }, ...lengths(i))
     ];
   },
@@ -899,7 +905,7 @@ const TABS = {
     const t = [
       tile('colour', { on: !!l.colour, sel: S.open === 'colour', pick: () => { l.colour = l.colour || make('colour'); S.open = 'colour'; done(); }, job: () => ({ a: thumbNow(), effect: l.colour || { ...make('colour'), p: { ...defaults('colour'), sat: 0.8, contrast: 0.65 } } }) }),
       noneTile('No filter', '∅', !l.filter, () => { l.filter = null; S.open = null; done(); }),
-      ...order(list('filter')).map((id) => tile(id, { on: !!l.filter && l.filter.id === id, sel: S.open === 'filter' && l.filter.id === id, pick: () => { if (!l.filter || l.filter.id !== id) l.filter = recall(id); S.open = 'filter'; done(); }, job: () => ({ a: thumbNow(), effect: l.filter && l.filter.id === id ? l.filter : make(id) }) }))
+      ...grouped('filter', (id) => tile(id, { on: !!l.filter && l.filter.id === id, sel: S.open === 'filter' && l.filter.id === id, pick: () => { if (!l.filter || l.filter.id !== id) l.filter = recall(id); S.open = 'filter'; done(); }, job: () => ({ a: thumbNow(), effect: l.filter && l.filter.id === id ? l.filter : make(id) }) }))
     ];
     out.push(el('div', { class: 'tiles' }, ...t));
     if (S.open) out.push(...sliders(l[S.open], () => { remember(l[S.open]); l[S.open] = null; S.open = null; done(); }));
@@ -911,7 +917,7 @@ const TABS = {
     if (!l) return [note('Add clips first, and then this is where they are given a look.')];
     S.fx = Math.min(S.fx, l.fx.length - 1);
     if (S.fx < 0 && l.fx.length) S.fx = 0;
-    out.push(el('div', { class: 'tiles' }, ...order(list('fx')).map((id) => {
+    out.push(el('div', { class: 'tiles' }, ...grouped('fx', (id) => {
       const at = l.fx.findIndex((e) => e.id === id);
       return tile(id, { on: at >= 0, sel: at >= 0 && at === S.fx, no: at >= 0 && l.fx.length > 1 ? at + 1 : null, pick: () => { if (at < 0) { l.fx.push(recall(id)); S.fx = l.fx.length - 1; } else S.fx = at; done(); }, job: () => ({ a: thumbNow(), effect: at >= 0 ? l.fx[at] : make(id) }) });
     })));
@@ -1006,7 +1012,7 @@ function ui() {
   // a tool that what is chosen does not have is put away
   if (S.tab && !HEAD.includes(S.tab) && !(S.tab === 'Slip' ? line.slide : tools(c).some((t) => t.tab === S.tab))) S.tab = null;
   const f = FIRST[c], tab = S.tab || (WIDE.matches ? (typeof f === 'function' ? f() : f) : null);
-  const old = $('panel').querySelector('.tiles'), at = old ? old.scrollLeft : 0, same = $('panel').dataset.tab === String(tab);
+  const old = $('panel').querySelector('.tiles'), at = old ? [old.scrollLeft, old.scrollTop] : [0, 0], same = $('panel').dataset.tab === String(tab);
   jobs = [];
   for (const [id, t] of [['toRender', 'Render'], ['toProjects', 'Projects']]) $(id).setAttribute('aria-pressed', S.tab === t);
   $('panel').hidden = !tab;
@@ -1014,7 +1020,7 @@ function ui() {
   $('panel').replaceChildren(...(tab ? [el('div', { class: 'title' }, el('h2', {}, about), WIDE.matches ? null : btn('⌄', shut, { 'aria-label': 'Close the panel' })), ...TABS[tab]().filter(Boolean)] : []));
   $('panel').dataset.tab = String(tab);
   const row_ = $('panel').querySelector('.tiles');
-  if (row_ && same) row_.scrollLeft = at;
+  if (row_ && same) [row_.scrollLeft, row_.scrollTop] = at;
   drawTiles();
   line.draw(); clock(); acts();
 }

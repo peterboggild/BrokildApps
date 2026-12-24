@@ -2,6 +2,7 @@
    the render all follow from it.
 
    kind    'filter' (how the picture looks), 'fx' (what happens to it), 'transition' (from A to B)
+   group   the heading its tile stands under
    params  sliders 0..1, each a GLSL float of the same name: [label, start value]
    glsl    filter/fx:   vec3 effect(vec2 uv)            read the picture with S(uv)
            transition:  vec3 effect(vec2 uv, float x)   A(uv) and B(uv); x goes 0..1 and must give
@@ -161,6 +162,92 @@ vec3 effect(vec2 uv){ float noise_=hiss*2., wob=wobble*2.;
   c+=grains(p,fr)*grain*(.06+.13*age); float d=specks(p,fr,dust*(.2+age),15.); c=mix(c,vec3(.92,.90,.84),d*.8*step(.3,rnd(ivec3(fr,23,1)))); c=mix(c,vec3(.06),hair(p,fr,dust*age*.7)*.7); c+=vec3(.25,.5,.3)*lines_(p,fr,dust*age*.7)*.6;
   c*=1.+(rnd(ivec3(fr,24,0))-.5)*.05*age+pulse*.35; c*=1.-.40*pow(corner(uv),2.5)*(.5+age); return c; }` },
 
+  film16: { kind: 'filter', group: 'Film', name: '16mm', kick: 'off',
+    params: { age: ['Age', 0.4], grain: ['Grain', 0.5], dust: ['Dust', 0.4], weave: ['Unsteady', 0.4], rich: ['Colour', 0.6] },
+    glsl: FILM + `vec3 effect(vec2 uv){
+  int fr=int(floor(time*24.+.001)); float ft=float(fr)/24.; vec2 p=(uv-.5)*.985+.5+vec2(wave(ft*4.,121,0),wave(ft*6.,122,0)*1.4)*.006*weave;
+  vec3 c=soft(p,.0014+.0016*age); float y=grey(c); c=mix(vec3(y),c,.55+.8*rich); c=mix(c,c*c*(3.-2.*c),.55);
+  c*=mix(vec3(1.),vec3(1.05,1.01,.90),.4+age*.6); c+=vec3(-.012,.012,.030)*(1.-smoothstep(0.,.4,y)); c=mix(c,vec3(.06,.055,.05)+c*.88,age); // greenish-blue shadows, creamy lights
+  c+=grains(p,fr)*grain*(.09+.14*age)*(1.2-y); float d=specks(p,fr,dust*(.25+age),16.); c=mix(c,vec3(.03),d*.8*step(.4,rnd(ivec3(fr,123,1)))); c=mix(c,vec3(.95,.93,.85),d*.7*step(rnd(ivec3(fr,123,1)),.4)); c=mix(c,vec3(.04),hair(p,fr,dust*age)*.75);
+  c+=vec3(.55,.75,.35)*lines_(p,fr,dust*age)*.4;
+  vec2 cue=(uv-vec2(.93,.93))*size/unit; if(mod(ft,8.)<.17) c=mix(vec3(.02),c,smoothstep(.018,.022,length(cue))); // the mark that tells the projectionist to change reels
+  c*=1.+(rnd(ivec3(fr,124,0))-.5)*.07*(.3+age)+pulse*.4; vec2 k=abs(uv-.5)*size/unit-(.5*size/unit-.02); return c*(1.-.45*pow(corner(uv),2.4))*smoothstep(.0215,.018,length(max(k,0.))); }` },
+
+  burnt: { kind: 'filter', group: 'Film', name: 'Burnt film', kick: 'bar',
+    params: { damage: ['Damage', 0.5], heat: ['Heat', 0.5], flicker: ['Flicker', 0.5], grain: ['Grain', 0.5] },
+    glsl: FILM + `vec3 effect(vec2 uv){
+  int fr=int(floor(time*18.+.001)); float ft=float(fr)/18.; int k=fr/5; vec2 p=(uv-.5)*.97+.5; p.y+=(rnd(ivec3(fr,131,0))-.5)*.012*flicker; p.x+=wave(p.y*6.+ft*3.,132,0)*.006*heat;
+  vec3 c=soft(p,.003); float y=grey(c); c=mix(vec3(y),c,.55); c=c*vec3(1.16,.92,.66)+vec3(.07,.02,0.); c=mix(c,c*c*(3.-2.*c),.5);
+  vec2 q=uv*size/unit; vec2 far=vec2(rnd(ivec3(k,133,0)),rnd(ivec3(k,134,0)))*37.; float n=cloud(q*2.1+far+ft*.12,135)*.52+cloud(q*5.3+far,136)*.30+cloud(q*14.+far,137)*.18;
+  float edge=1.-min(min(uv.x,1.-uv.x)*size.x,min(uv.y,1.-uv.y)*size.y)/unit*3.; float h=n+.16*edge+.30*damage+.24*pulse-.93; // over 0 there is a hole
+  float warm=smoothstep(-.34,0.,h); c=mix(c,c*vec3(.95,.48,.18)+vec3(.12,.03,0.)*heat,warm); float bub=cloud(q*46.+far,138); c*=1.-.8*smoothstep(-.13,-.02,h)*(.55+.45*bub);
+  c+=vec3(1.,.40,.08)*exp(-pow((h+.012)*46.,2.))*heat*1.3; float hole=smoothstep(0.,.03,h); c=mix(c,vec3(1.,.94,.78)*(.9+.12*rnd(ivec3(fr,139,0))),hole);
+  c+=grains(p,fr)*grain*.2*(1.-hole); c=mix(c,vec3(.03),specks(p,fr,.4+damage,12.)*.8); c+=lines_(p,fr,damage)*.35; c*=1.+(rnd(ivec3(fr,140,0))-.5)*.4*flicker; return c*(1.-.5*pow(corner(uv),2.)); }` },
+
+  camcorder: { kind: 'filter', group: 'Tape and TV', name: '90s camcorder', kick: 'off',
+    params: { age: ['Age', 0.4], sharp: ['Hard edges', 0.6], smear: ['Light smear', 0.5], comb: ['Interlace', 0.5], hiss: ['Noise', 0.4] },
+    glsl: `vec3 effect(vec2 uv){
+  int fr=int(floor(time*30.+.001)); vec2 g=size/unit*480.,s=1./g; vec2 p=uv; float L=floor(p.y*g.y); p.y=(L+.5)/g.y;
+  p.x+=(mod(L,2.)-.5)*(.0035*comb+.02*pulse)*(.35+abs(wave(time*2.,141,0))); p.x+=(rnd(ivec3(int(L),fr,142))-.5)*.003*age;
+  vec3 m=S(p); float y=grey(m),l=grey(S(p-vec2(s.x*1.6,0.))),r=grey(S(p+vec2(s.x*1.6,0.))),u=grey(S(p+vec2(0.,s.y*2.))),d=grey(S(p-vec2(0.,s.y*2.)));
+  vec3 q=vec3(0.); for(int i=-3;i<=3;i++) q+=S(p+vec2(float(i)*s.x*(2.2+3.*age)-.003*age,0.)); q=q/7.; q-=grey(q); // colour is coarser than light
+  y+=(4.*y-l-r-u-d)*(.15+.9*sharp)*.5; y=(y-.5)*1.12+.52; float hot=0.; for(int i=0;i<9;i++) hot+=smoothstep(.86,1.,grey(S(vec2(p.x,(float(i)+.5)/9.)))); 
+  y+=hot/9.*smear*.8; y=y>.85?.85+(y-.85)*.35+smoothstep(.85,.95,y)*.08:y;
+  y+=(rnd(ivec3(int(p.x*g.x),int(L),fr))-.5)*hiss*(.05+.22*age)*(1.3-y); vec3 cn=vec3(rnd(ivec3(int(p.x*g.x/9.),int(L/4.),fr+3)),rnd(ivec3(int(p.x*g.x/9.),int(L/4.),fr+4)),rnd(ivec3(int(p.x*g.x/9.),int(L/4.),fr+5)))-.5;
+  vec3 c=vec3(y)+q*(1.35-.4*age)+cn*hiss*(.02+.14*age); c*=vec3(.97,1.,1.07); c=mix(c,vec3(.05)+c*.9,age); float b=step(1.-(uv.y),.004+.014*age); return c*(1.-b); }` },
+
+  webcam: { kind: 'filter', group: 'Digital', name: 'Early webcam', kick: 'off',
+    params: { coarse: ['Coarseness', 0.5], squeeze: ['Compression', 0.6], hiss: ['Dim-room noise', 0.5], tinge: ['Colour cast', 0.5] },
+    glsl: `vec3 effect(vec2 uv){
+  int fr=int(floor(time*10.+.001)); vec2 g=floor(size/unit*mix(300.,110.,coarse)); vec2 at=uv*g,c0=floor(at),f=fract(at); f=smoothstep(.25,.75,f); // enlarged by a cheap player: soft, but one still sees the dots
+  vec2 a=(c0+.5)/g,b=1./g; vec3 c=mix(mix(S(a),S(a+vec2(b.x,0.)),f.x),mix(S(a+vec2(0.,b.y)),S(a+b),f.x),f.y);
+  vec2 bl=floor(c0/8.),m=(bl*8.+4.)/g; vec3 blk=(S(m)+S(m+b*2.)+S(m-b*2.)+S(m+vec2(b.x,-b.y)*2.))*.25; float detail=length(S(m+b*3.)-S(m-b*3.)); // flat blocks lose all their detail
+  float lose=squeeze*smoothstep(.35,.02,detail)*.95; c=mix(c,blk,lose); vec3 q=blk-grey(blk); c=grey(c)+mix(c-grey(c),q,squeeze);
+  float dark=1.-grey(c); c+=(vec3(rnd(ivec3(ivec2(c0),fr)),rnd(ivec3(ivec2(c0),fr+1)),rnd(ivec3(ivec2(c0),fr+2)))-.5)*hiss*(.10+.34*dark);
+  c=pow(max(c,0.),vec3(.82)); c=mix(c,c*vec3(.86,1.03,1.16)+vec3(.0,.02,.05),tinge); float n=mix(40.,11.,squeeze); c=floor(c*n+.5)/n; c=mix(c,vec3(1.),step(.9,c));
+  vec2 e=step(mod(c0,8.),vec2(.5)); c*=1.-.07*squeeze*max(e.x,e.y); if(rnd(ivec3(int(bl.y),fr,151))<.03*squeeze+.35*pulse) c=mix(c,S(m+vec2(.09,0.)),.8); return c*(1.-.35*dot(uv-.5,uv-.5)*2.); }` },
+
+  oldphone: { kind: 'filter', group: 'Digital', name: 'Old phone', kick: 'off',
+    params: { coarse: ['Coarseness', 0.5], squeeze: ['Compression', 0.6], wash: ['Washed out', 0.5], jelly: ['Jelly', 0.4] },
+    glsl: `vec3 effect(vec2 uv){
+  int fr=int(floor(time*12.+.001)); float ft=float(fr)/12.; vec2 p=uv; p.x+=wave(ft*3.1+uv.y*1.3,161,0)*.022*jelly+pulse*.03*sin(uv.y*7.); // the chip is read from top to bottom, so the picture leans
+  vec2 g=floor(size/unit*mix(260.,120.,coarse)),b=1./g; vec2 mb=floor(p*g/16.); vec2 slip=(vec2(rnd(ivec3(ivec2(mb),fr/7)),rnd(ivec3(ivec2(mb),fr/7+50)))-.5)*step(.72,rnd(ivec3(ivec2(mb),fr/7+90)))*squeeze*.030;
+  vec2 q=p+slip; vec3 c=vec3(0.); for(int i=0;i<9;i++){ vec2 o_=vec2(float(i%3)-1.,float(i/3)-1.); c+=S((floor((q+o_*b*.8)*g)+.5)*b); } c/=9.; vec3 h=S((floor(q*g)+.5)*b); vec3 w=c+(h-c)*(1.9-squeeze); // smeared, then sharpened again
+  vec3 k=S((floor(q*g/8.)*8.+4.)*b); c=grey(w)+(mix(w,k,.75)-grey(mix(w,k,.75)))*(1.-.35*wash); float ring=(rnd(ivec3(ivec2(floor(q*g/2.)),fr))-.5)*length(h-c)*squeeze*.9; c+=ring;
+  c=c*mix(1.,.80,wash)+.13*wash; c=mix(c,smoothstep(vec3(0.),vec3(.86),c),.6); c*=vec3(1.04,1.01,.88); float n=mix(64.,18.,squeeze); c=floor(c*n+.5)/n; return c*(1.-.5*pow(length(uv-.5)*1.3,3.)); }` },
+
+  corrupt: { kind: 'filter', group: 'Digital', name: 'Corrupted file', kick: 'bar',
+    params: { damage: ['Damage', 0.5], blocks: ['Block size', 0.4], colour: ['Wrong colours', 0.5], drag: ['Dragged', 0.5] },
+    glsl: `vec3 effect(vec2 uv){
+  int fr=int(floor(time*6.+.001)); float a=clamp(damage*(.55+.45*wave(time*.7,171,0))+pulse*(.3+.5*damage),0.,1.); vec2 g=size/unit*mix(64.,16.,blocks); vec2 c=floor(uv*g); ivec2 b=ivec2(c); vec2 p=uv;
+  ivec2 big=ivec2(floor(c/vec2(7.,3.))); float bad=rnd(ivec3(big,fr/3)); if(bad<a*.75){ vec2 v=(vec2(rnd(ivec3(big,fr/3+11)),rnd(ivec3(big,fr/3+12)))-.5)*vec2(.34,.16)*drag; p+=v*fract(time*1.0+rnd(ivec3(big,13))); }
+  float near=bad<a*.55?2.2:.12; float one_=rnd(ivec3(b,fr+20)); bool dead=one_<a*.20*near; if(dead) p=(c+.5+vec2(0.,3.*rnd(ivec3(b.x,fr,21))))/g; if(rnd(ivec3(b.y,fr/2,22))<a*.22) p.x=mix(p.x,(floor(p.x*5.)+.5)/5.,.9); // a line that repeats its last good block
+  p=mir(p); vec3 v=S(p); if(bad<a*.75*.6) v=mix(v,vec3(grey(v))+(S(mir(p+vec2(.07,.0)))-grey(S(mir(p+vec2(.07,0.)))))*1.6,colour);
+  float s=rnd(ivec3(b,fr/2+30)); if(s<a*.09*near*(.3+colour)){ float t=rnd(ivec3(b.y,fr/2,31)); v=mix(v,t<.34?vec3(.0,.85,.35):t<.67?vec3(.95,.10,.75):vec3(grey(v)),.75); }
+  if(s>1.-a*.10*near){ vec2 f=fract(uv*g*vec2(4.,1.)); v=mix(v,vec3(step(.5,f.x)),.35); } float n=mix(256.,7.,a*step(bad,a*.5)); v=floor(v*n+.5)/n; if(uv.y<a*rnd(ivec3(fr/4,32,0))*.35-.12) v=mix(vec3(.45,.46,.45),v,.12); return v; }` },
+
+  thermal: { kind: 'filter', group: 'Strange', name: 'Heat camera', kick: 'beat',
+    params: { range: ['Contrast', 0.5], shift: ['Warmer', 0.4], hiss: ['Noise', 0.3], outline: ['Outlines', 0.3] },
+    glsl: `vec3 heat_(float t){ t=clamp(t,0.,1.); vec3 c=mix(vec3(.01,.0,.10),vec3(.22,.02,.55),smoothstep(0.,.25,t)); c=mix(c,vec3(.80,.08,.45),smoothstep(.2,.45,t)); c=mix(c,vec3(1.,.42,.05),smoothstep(.42,.65,t)); c=mix(c,vec3(1.,.86,.18),smoothstep(.62,.84,t)); return mix(c,vec3(1.),smoothstep(.84,1.,t)); }
+vec3 effect(vec2 uv){ int fr=int(floor(time*15.+.001)); vec2 g=size/unit*200.,b=1./g,p=(floor(uv*g)+.5)/g; p=mix(p,uv,.55); float y=0.; for(int i=0;i<9;i++) y+=grey(S(p+vec2(float(i%3)-1.,float(i/3)-1.)*b*1.3)); y/=9.;
+  float e=abs(grey(S(p+vec2(b.x*1.5,0.)))-grey(S(p-vec2(b.x*1.5,0.))))+abs(grey(S(p+vec2(0.,b.y*1.5)))-grey(S(p-vec2(0.,b.y*1.5)))); y=(y-.45)*(.8+range*1.4)+.45+(shift-.4)*.7+pulse*.22; y+=(rnd(ivec3(ivec2(floor(uv*g)),fr))-.5)*hiss*.22+(rnd(ivec3(int(uv.y*g.y),fr,7))-.5)*hiss*.05;
+  return heat_(y)+e*outline*1.6; }` },
+
+  riso: { kind: 'filter', group: 'Strange', name: 'Two inks', kick: 'off',
+    params: { dots: ['Dot size', 0.4], ink: ['First ink', 0.62], second: ['Second ink', 0.94], slip: ['Misprint', 0.4], paper: ['Paper', 0.5] },
+    glsl: `vec3 hue_(float h){ return clamp(abs(fract(h+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.); }
+float dot_(vec2 uv,float a,float tone){ float n=mix(150.,42.,dots); mat2 m=mat2(cos(a),sin(a),-sin(a),cos(a)); vec2 f=fract(m*(uv*size/unit)*n)-.5; float r=sqrt(clamp(tone,0.,1.))*.72,w=max(.06,n/unit*.9); return smoothstep(r+w,r-w,length(f)); }
+vec3 effect(vec2 uv){ int fr=int(floor(time*8.+.001)); vec2 mv=vec2(.0045,.003)*slip*2.+vec2(wave(float(fr),181,0),wave(float(fr),182,0))*.003*slip+pulse*vec2(.02,-.012); vec3 a=S(uv),b=S(clamp(uv+mv,0.,1.));
+  float ya=1.-grey(a),yb=1.-grey(b); float k1=smoothstep(.12,.95,ya),k2=clamp(.25+.9*(b.r-b.b)+.55*yb-.25,0.,1.); vec3 i1=mix(vec3(.10),hue_(ink),.75)*.72,i2=mix(vec3(1.),hue_(second),.86); vec2 q=uv*size/unit;
+  float fib=cloud(q*180.,183)*.5+cloud(q*vec2(60.,14.),184)*.5; vec3 c=mix(vec3(.98),vec3(.95,.91,.82),paper)-fib*.07*paper; float wear=.86+.14*step(.10,cloud(q*230.,185));
+  c*=mix(vec3(1.),i2,dot_(uv+mv,1.31,k2)*wear); c*=mix(vec3(1.),i1,dot_(uv,.26,k1)*wear); return c; }` },
+
+  neon: { kind: 'filter', group: 'Strange', name: 'Neon lines', kick: 'beat',
+    params: { lines: ['Lines', 0.6], shine: ['Glow', 0.5], colour: ['Colour', 0.5], picture: ['Picture behind', 0.15], flow: ['Colour flow', 0.4] },
+    glsl: `float edge_(vec2 p,float r){ vec2 d=r*unit/size; float a=grey(S(p+vec2(-d.x,d.y))),b=grey(S(p+vec2(0.,d.y))),c=grey(S(p+d)),e=grey(S(p-vec2(d.x,0.))),f=grey(S(p+vec2(d.x,0.))),g=grey(S(p-d)),h=grey(S(p-vec2(0.,d.y))),i=grey(S(p+vec2(d.x,-d.y))); return length(vec2(c+2.*f+i-a-2.*e-g,a+2.*b+c-g-2.*h-i)); }
+vec3 effect(vec2 uv){ float t=mix(1.1,.16,lines),e=smoothstep(t*.5,t*1.3,edge_(uv,.0032)),w=edge_(uv,.010)*.5+edge_(uv,.022)*.35; vec2 q=uv*size/unit; float h=colour+.22*sin(q.x*2.1+time*flow*2.)+.20*cos(q.y*1.7-time*flow*1.4);
+  vec3 k=.5+.5*cos(6.28318*(h+vec3(0.,.33,.67))); k=mix(k,vec3(1.),.08); float p_=.75+.9*pulse; return S(uv)*picture*(1.-.4*e)+k*e*1.25*p_+vec3(1.)*pow(e,4.)*.35+k*min(w,1.2)*shine*.75*p_; }` },
+
   // ---------------------------------------------------------------- fx
   glitch: { kind: 'fx', group: 'Broken', name: 'Glitch', kick: 'beat',
     params: { amount: ['Amount', 0.6], blocks: ['Block size', 0.5], split: ['Colour split', 0.5] },
@@ -198,24 +285,87 @@ vec3 effect(vec2 uv){ float noise_=hiss*2., wob=wobble*2.;
     glsl: `uniform sampler2D prev; uniform float dt; vec3 effect(vec2 uv){ vec3 c=S(uv); if(dt<=0.) return c; float k=dt*30.; float z=1.-(.045*grow+.06*pulse)*k; vec3 l=texture(prev,(uv-.5)*z+.5).rgb;
   l=mix(l,l.brg,turn*.12*k); float keep=pow(mix(.55,.965,keepOn),k); return mix(mix(c,l,keep*.93),max(c,l*keep-.002*k),light); }` },
 
+  strobe: { kind: 'fx', group: 'Light', name: 'Strobe', kick: 'beat', hint: 'Fast flashes can be dangerous for people with photosensitive epilepsy.',
+    params: { amount: ['Amount', 0.7], white: ['Black to white', 1], flick: ['Flicker', 0], speed: ['Flicker speed', 0.4] },
+    glsl: `vec3 effect(vec2 uv){ float a=amount*drive*mix(1.,step(.5,fract(time*mix(2.,12.,speed))),flick); vec3 c=S(uv); return mix(c,mix(c*c*.15,vec3(1.)-(1.-c)*.25,white),a); }` },
+
+  negative: { kind: 'fx', group: 'Light', name: 'Negative', kick: 'beat',
+    params: { amount: ['Amount', 0.9], hue: ['Colour turn', 0], solar: ['Half and half', 0] },
+    glsl: `vec3 effect(vec2 uv){ vec3 c=S(uv),n=1.-c; vec3 s=1.-abs(c*2.-1.); n=mix(n,s*1.1,solar); float a=hue*6.28318,k=cos(a),q=sin(a); vec3 u=vec3(.57735); n=n*k+cross(u,n)*q+u*dot(u,n)*(1.-k); return mix(c,clamp(n,0.,1.),smoothstep(0.,.5,drive)*amount); }` },
+
+  mirror: { kind: 'fx', group: 'Bend', name: 'Mirror', kick: 'off',
+    params: { angle: ['Direction', 0], place: ['Which part', 0.5], four: ['Four ways', 0], sway: ['Sway', 0.2] },
+    glsl: `vec3 effect(vec2 uv){ vec2 p=(uv-.5)*size/unit; float a=angle*3.14159; mat2 m=mat2(cos(a),-sin(a),sin(a),cos(a)); vec2 q=m*p; float s=(place-.5)*.9+sin(time*.7)*.12*sway+pulse*.16; q.x=abs(q.x)+s; if(four>.5) q.y=abs(q.y)+s*.6; q=transpose(m)*q; return S(mir(q*unit/size+.5)); }` },
+
+  waves: { kind: 'fx', group: 'Bend', name: 'Ripples', kick: 'beat',
+    params: { amount: ['Amount', 0.5], length_: ['Wave length', 0.4], speed: ['Speed', 0.5], shine: ['Shine', 0.3] },
+    glsl: `vec3 effect(vec2 uv){ vec2 p=(uv-.5)*size/unit; float r=length(p),k=mix(70.,14.,length_),w=r*k-time*mix(4.,26.,speed),a=amount*drive*.05*exp(-r*.8); vec2 d=r>1e-4?p/r:vec2(0.); vec2 q=uv+d*sin(w)*a*unit/size; float l=cos(w)*drive*amount; return S(mir(q))*(1.+l*shine*.6)+max(l,0.)*shine*.06; }` },
+
+  pixels: { kind: 'fx', group: 'Broken', name: 'Pixels', kick: 'beat',
+    params: { coarse: ['Coarseness', 0.6], levels: ['Few colours', 0.3], gap: ['Gaps', 0.2] },
+    glsl: `vec3 effect(vec2 uv){ float d=smoothstep(0.,.35,drive); if(d<.01) return S(uv); float n=mix(260.,mix(120.,12.,coarse),ceil(d*4.)/4.); vec2 g=max(floor(size/unit*n),1.),c=(floor(uv*g)+.5)/g,b=.25/g; vec3 v=(S(c+b)+S(c-b)+S(c+vec2(b.x,-b.y))+S(c+vec2(-b.x,b.y)))*.25;
+  float k=mix(64.,4.,sqrt(levels)); v=mix(v,floor(v*k+.5)/k,step(.01,levels)); vec2 f=abs(fract(uv*g)-.5)*2.; float e=max(f.x,f.y); return v*(1.-gap*d*.85*smoothstep(.80,.92,e)); }` },
+
+  slices: { kind: 'fx', group: 'Broken', name: 'Slices', kick: 'beat',
+    params: { amount: ['Amount', 0.5], count: ['Slices', 0.4], angle: ['Direction', 0], uneven: ['Uneven', 0.5] },
+    glsl: `vec3 effect(vec2 uv){ vec2 p=(uv-.5)*size/unit; float a=angle*3.14159; mat2 m=mat2(cos(a),-sin(a),sin(a),cos(a)); vec2 q=m*p; float n=floor(mix(3.,40.,count*count)); float k=q.y*n; k+=uneven*.8*wave(k*.6,191,0); int i=int(floor(k)); float dir=mod(float(i)+400.,2.)*2.-1.;
+  q.x+=dir*mix(1.,.3+1.5*rnd(ivec3(i,192,0)),uneven)*amount*.55*drive*drive; vec3 c=S(mir(transpose(m)*q*unit/size+.5)); return c*(1.-.35*smoothstep(.44,.5,abs(fract(k)-.5))*min(drive*amount*3.,1.)); }` },
+
+  rays: { kind: 'fx', group: 'Light', name: 'Light rays', kick: 'beat', mips: true,
+    params: { amount: ['Amount', 0.5], from: ['Only the bright', 0.5], reach: ['Length', 0.6], side: ['From the side', 0.5], tint: ['Warmth', 0.6] },
+    glsl: `vec3 effect(vec2 uv){ vec2 at=vec2(side,.72),d=(uv-at)*mix(.25,.92,reach)/20.,p=uv; float j=rnd(ivec3(ivec2(uv*size),3)); p-=d*j; vec3 r=vec3(0.); float w=1.,sum=0.,lod=max(0.,log2(unit/300.));
+  for(int i=0;i<20;i++){ vec3 v=textureLod(src,p,lod).rgb; float m=max(v.r,max(v.g,v.b)); r+=v*smoothstep(from*.75,from*.75+.25,m)*w; sum+=w; w*=.93; p-=d; } r=r/sum*mix(vec3(.75,.95,1.3),vec3(1.3,.98,.68),tint)*amount*3.*(.25+.75*drive); return 1.-(1.-clamp(S(uv),0.,1.))*(1.-clamp(r,0.,1.)); }` },
+
+  tunnel: { kind: 'fx', group: 'Bend', name: 'Tunnel', kick: 'off',
+    params: { depth: ['Picture size', 0.55], flow: ['Travel', 0.4], turn: ['Twist', 0.3], shade_: ['Darker inside', 0.3] },
+    glsl: `vec3 effect(vec2 uv){ float s=mix(.35,.86,depth),k=fract(time*flow*.9),a=(turn-.0)*.6; vec2 r=size/unit; vec2 p=(uv-.5)*r*(1.-.15*pulse); float g=pow(s,k); float b=a*k; p=mat2(cos(b),sin(b),-sin(b),cos(b))*p*g; float dim=-k;
+  mat2 m=mat2(cos(a),sin(a),-sin(a),cos(a)); for(int i=0;i<16;i++){ vec2 q=m*p/s; if(any(greaterThan(abs(q),r*.5))) break; p=q; dim+=1.; } return S(mir(p/r+.5))*pow(1.-.45*shade_,max(dim,0.)); }` },
+
+  bubble: { kind: 'fx', group: 'Bend', name: 'Bubble', kick: 'beat',
+    params: { amount: ['Amount', 0.6], width: ['Size', 0.6], pinch: ['In or out', 0], drift: ['Drift', 0.3] },
+    glsl: `vec3 effect(vec2 uv){ vec2 at=vec2(wave(time*.4,201,0),wave(time*.33,202,0))*.30*drift,p=(uv-.5)*size/unit-at; float R=mix(.18,.75,width),r=length(p)/R; if(r>=1.) return S(uv); float f=1.-r*r; f*=f; float k=amount*drive*(pinch>.5?-1.1:.72); vec2 q=p*(1.-k*f); vec3 c=S(mir((q+at)*unit/size+.5)); vec2 l=p/R-vec2(-.35,.45); return c+smoothstep(.16,0.,length(l))*.25*amount*drive*step(pinch,.5); }` },
+
   // ---------------------------------------------------------------- transitions
-  crossfade: { kind: 'transition', name: 'Crossfade', glsl: `vec3 effect(vec2 uv,float x){ return mix(A(uv),B(uv),x*x*(3.-2.*x)); }` },
-  black: { kind: 'transition', name: 'Through black', glsl: `vec3 effect(vec2 uv,float x){ float a=1.-smoothstep(0.,.5,x),b=smoothstep(.5,1.,x); return A(uv)*a+B(uv)*b; }` },
-  whip: { kind: 'transition', name: 'Whip pan',
+  crossfade: { kind: 'transition', group: 'Soft', name: 'Crossfade', glsl: `vec3 effect(vec2 uv,float x){ return mix(A(uv),B(uv),x*x*(3.-2.*x)); }` },
+  black: { kind: 'transition', group: 'Soft', name: 'Through black', glsl: `vec3 effect(vec2 uv,float x){ float a=1.-smoothstep(0.,.5,x),b=smoothstep(.5,1.,x); return A(uv)*a+B(uv)*b; }` },
+  whip: { kind: 'transition', group: 'Moving', name: 'Whip pan',
     glsl: `vec3 strip(vec2 p){ float k=floor(p.x); vec2 q=vec2(p.x-k,p.y); if(mod(abs(k),2.)>.5&&k<2.5) q.x=1.-q.x; return k<.5?A(q):k>2.5?B(q):(k<1.5?A(q):B(q)); }
 vec3 effect(vec2 uv,float x){ float e=x<.5?4.*x*x*x:1.-pow(2.-2.*x,3.)*.5,v=12.*pow(min(x,1.-x),2.),j=rnd(ivec3(ivec2(uv*size),5)); vec3 c=vec3(0.);
   for(int i=0;i<14;i++){ float t=((float(i)+j)/14.-.5)*v*.16; c+=strip(vec2(clamp(uv.x+e*3.+t,0.,3.9999),uv.y)); } return c/14.; }` },
-  through: { kind: 'transition', name: 'Zoom through',
+  through: { kind: 'transition', group: 'Moving', name: 'Zoom through',
     glsl: `vec3 effect(vec2 uv,float x){ vec2 q=uv-.5; float e=x<.5?4.*x*x*x:1.-pow(2.-2.*x,3.)*.5,v=4.*x*(1.-x); float j=rnd(ivec3(ivec2(uv*size),5)),za=exp(-e*2.2),zb=exp((1.-e)*1.6); vec3 a=vec3(0.),b=vec3(0.);
   for(int i=0;i<12;i++){ float t=1.-((float(i)+j)/12.)*.32*v; a+=A(mir(q*za*t+.5)); b+=B(mir(q*zb*t+.5)); } return mix(a,b,smoothstep(.35,.65,x))/12.; }` },
-  shatter: { kind: 'transition', name: 'Glitch',
+  shatter: { kind: 'transition', group: 'Broken', name: 'Glitch',
     glsl: `vec3 effect(vec2 uv,float x){ float a=sin(3.14159*clamp(x,0.,1.)); int fr=int(floor(time*24.+.001)); vec2 g=size/unit*vec2(5.,16.); ivec2 b=ivec2(floor(uv*g)); int r=int(floor(uv.y*26.));
   bool in_=rnd(ivec3(b,3))*.96+.02<x; vec2 p=uv; if(rnd(ivec3(r,fr,1))<a*.6) p.x+=(rnd(ivec3(r,fr,2))-.5)*.45*a; float s=.035*a*(rnd(ivec3(r,fr,4))+.3); vec2 u=mir(p+vec2(s,0.)),w=mir(p-vec2(s,0.)); p=mir(p);
   return in_?vec3(B(u).r,B(p).g,B(w).b):vec3(A(u).r,A(p).g,A(w).b); }` },
-  burn: { kind: 'transition', name: 'Film burn',
+  burn: { kind: 'transition', group: 'Broken', name: 'Film burn',
     glsl: `vec3 effect(vec2 uv,float x){ vec2 p=uv*size/unit; float n=cloud(p*2.2+vec2(time*.5,0.),1)*.55+cloud(p*5.+vec2(0.,time*.9),2)*.3+cloud(p*13.,3)*.15; float h=x*1.7-.35-n; // how far the fire has come here
   vec3 a=A(uv),b=B(uv); float live=smoothstep(0.,.08,x)*smoothstep(1.,.88,x); float hot=smoothstep(-.34,0.,h)*live,gone=smoothstep(.0,.30,h); a=mix(a,a*vec3(1.4,.8,.45),hot);
-  vec3 c=mix(a,b,x<=0.?0.:x>=1.?1.:gone); float rim=exp(-pow((h-.06)*7.5,2.))*live; return c+vec3(1.5,.62,.14)*rim+vec3(1.,.85,.6)*pow(rim,3.)*.9; }` }
+  vec3 c=mix(a,b,x<=0.?0.:x>=1.?1.:gone); float rim=exp(-pow((h-.06)*7.5,2.))*live; return c+vec3(1.5,.62,.14)*rim+vec3(1.,.85,.6)*pow(rim,3.)*.9; }` },
+  flash: { kind: 'transition', group: 'Soft', name: 'White flash', glsl: `vec3 effect(vec2 uv,float x){ float w=1.-abs(2.*x-1.); vec3 c=x<.5?A(uv):B(uv); return mix(c*(1.+w*1.5),vec3(1.),w*w*w); }` },
+  leak: { kind: 'transition', group: 'Soft', name: 'Light leak',
+    glsl: `vec3 effect(vec2 uv,float x){ vec2 p=uv*size/unit; float w=sin(3.14159*clamp(x,0.,1.)); w*=w; float n=cloud(p*1.4+vec2(time*.8,x*3.),211)*.6+cloud(p*3.1-vec2(time*.5,0.),212)*.4; float d=length((uv-vec2(1.35-x*1.7,.6+.2*n))*vec2(1.,.7)); float l=w*smoothstep(1.05,.05,d+.35*n-.25*w);
+  vec3 c=mix(A(uv),B(uv),smoothstep(.36,.64,x)); return 1.-(1.-clamp(c,0.,1.))*(1.-clamp(l*vec3(1.6,.75,.26)+l*l*vec3(.6,.9,.8),0.,1.)); }` },
+  push: { kind: 'transition', group: 'Moving', name: 'Push up',
+    glsl: `vec3 effect(vec2 uv,float x){ float e=x<.5?4.*x*x*x:1.-pow(2.-2.*x,3.)*.5,v=12.*pow(min(x,1.-x),2.),j=rnd(ivec3(ivec2(uv*size),5)); vec3 c=vec3(0.); for(int i=0;i<12;i++){ float y=clamp(uv.y-e+1.+((float(i)+j)/12.-.5)*v*.07,0.,1.9999); c+=y<1.?B(vec2(uv.x,y)):A(vec2(uv.x,y-1.)); } return c/12.; }` },
+  spin: { kind: 'transition', group: 'Moving', name: 'Spin',
+    glsl: `vec2 turn_(vec2 q,float a,float z){ q*=size/unit; q=mat2(cos(a),sin(a),-sin(a),cos(a))*q*z; return mir(q*unit/size+.5); }
+vec3 effect(vec2 uv,float x){ vec2 q=uv-.5; float e=x<.5?4.*x*x*x:1.-pow(2.-2.*x,3.)*.5,v=4.*x*(1.-x); v*=v; float j=rnd(ivec3(ivec2(uv*size),5)),z=1.+.5*v; vec3 a=vec3(0.),b=vec3(0.); for(int i=0;i<14;i++){ float t=((float(i)+j)/14.-.5)*.75*v; a+=A(turn_(q,e*3.14159+t,z)); b+=B(turn_(q,(e-1.)*3.14159+t,z)); } return mix(a,b,smoothstep(.4,.6,x))/14.; }` },
+  iris: { kind: 'transition', group: 'Soft', name: 'Iris',
+    glsl: `vec3 effect(vec2 uv,float x){ vec2 p=(uv-.5)*size/unit; float far=length(.5*size/unit)+.06,e=x*x*(3.-2.*x),r=e*(far+.06)-.06,d=length(p)-r; float w=sin(3.14159*clamp(x,0.,1.)); vec3 c=mix(B(uv),A(uv),smoothstep(-.004,.004,d)); return c*(1.-.55*w*smoothstep(.10,0.,d)*step(0.,d))+vec3(1.,.9,.7)*w*smoothstep(.012,0.,abs(d))*.5; }` },
+  melt: { kind: 'transition', group: 'Soft', name: 'Melt',
+    glsl: `vec3 effect(vec2 uv,float x){ vec2 p=uv*size/unit; float n=cloud(vec2(p.x*9.,p.y*1.2),221)*.6+cloud(p*4.,222)*.4,run=x*x*(.25+.9*cloud(vec2(p.x*14.,1.),223)); vec3 a=A(vec2(uv.x,min(uv.y+run*.55*(1.-uv.y*.3),1.))); float t=(1.-grey(a))*.5+n*.5,k=smoothstep(t-.16,t+.16,x*1.36-.18); return mix(mix(A(uv),a,smoothstep(0.,.12,x)),B(uv),k); }` },
+  ink: { kind: 'transition', group: 'Soft', name: 'Ink',
+    glsl: `vec3 effect(vec2 uv,float x){ vec2 p=uv*size/unit,s=size/unit; float n=cloud(p*3.,231)*.5+cloud(p*8.,232)*.3+cloud(p*21.,233)*.2,d=9.; for(int i=0;i<5;i++){ vec2 c=(vec2(rnd(ivec3(i,234,0)),rnd(ivec3(i,235,0)))*.8+.1)*s; d=min(d,length(p-c)+.12*rnd(ivec3(i,236,0))); } float w=smoothstep(0.,.06,x)*smoothstep(1.,.9,x),h=x*x*(max(s.x,s.y)*.95+.75)-.02-d-(n-.5)*.42*min(x*4.,1.); // the drops spread
+  float in_=x<=0.?0.:x>=1.?1.:smoothstep(0.,.02,h); vec3 c=mix(A(uv),B(uv),in_); float wet=w*(smoothstep(-.07,0.,h)*(1.-in_)+in_*exp(-max(h,0.)*9.)); return mix(c,vec3(.025,.02,.06),clamp(wet,0.,1.)*.92); }` },
+  mosaic: { kind: 'transition', group: 'Broken', name: 'Mosaic',
+    glsl: `vec3 effect(vec2 uv,float x){ float w=1.-abs(2.*x-1.); vec2 p=uv; if(w>.04){ float n=max(6.,floor(420.*pow(.018,w))); vec2 g=max(floor(size/unit*n),1.); p=(floor(uv*g)+.5)/g; } return mix(A(p),B(p),smoothstep(.38,.62,x)); }` },
+  tiles: { kind: 'transition', group: 'Moving', name: 'Flip tiles',
+    glsl: `vec3 effect(vec2 uv,float x){ vec2 g=floor(size/unit*4.+.5),c=floor(uv*g),f=fract(uv*g)-.5; float late=(c.x+(g.y-1.-c.y))/(g.x+g.y-2.)*.75+rnd(ivec3(ivec2(c),241))*.25,t=clamp(x*2.-late,0.,1.); t=t*t*(3.-2.*t); float k=cos(3.14159*t),s=abs(k); if(abs(f.x)>.5*s) return vec3(.015,.018,.028); float fx=f.x/max(s,.001); fx*=1.+(1.-s)*.10*f.y; vec2 q=(c+vec2(clamp(fx,-.5,.5),f.y)+.5)/g; return (t<.5?A(q):B(q))*(.35+.65*s); }` },
+  tape: { kind: 'transition', group: 'Broken', name: 'Tape jump',
+    glsl: `vec3 effect(vec2 uv,float x){ float w=sin(3.14159*clamp(x,0.,1.)); int fr=int(floor(time*30.+.001)),L=int(uv.y*240.); float roll=smoothstep(0.,1.,x); vec2 p=uv; float y=uv.y+roll*3.; bool b=x>.5; p.y=fract(y); p.x+=(wave(uv.y*5.+time*9.,251,0)*.10+(rnd(ivec3(L,fr,252))-.5)*.07)*w*w; float seam=smoothstep(.05,0.,min(p.y,1.-p.y))*w;
+  p=mir(p); float s=.012*w; vec3 c=b?vec3(B(mir(p+vec2(s,0.))).r,B(p).g,B(mir(p-vec2(s,0.))).b):vec3(A(mir(p+vec2(s,0.))).r,A(p).g,A(mir(p-vec2(s,0.))).b); float sn=rnd(ivec3(int(uv.x*size.x/unit*150.),L,fr)),a=smoothstep(.25,.95,w); a*=a; c=mix(c,vec3(sn*sn),a*.8*step(.25,rnd(ivec3(L/9,fr,253)))); return mix(c,vec3(.04),seam*.8); }` }
 };
 
 /* The colour sliders: always there beside the filter. .5 is "leave it". */

@@ -1,10 +1,10 @@
-# Music Video Maker, test 5
+# Music Video Maker, test 6
 
 A beat-synced video editor in the browser, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). This is **the
 first five parts of step 2 in `PLAN.md`**: still a test, now with the real editor's workflow.
 
 It does: clips, a song with automatic tempo, beats and bars, cuts that snap to them, time signatures, tap to cut, splitting, undo, sliding the footage under
-a clip, ripple; six transitions, each cut with its own kind and length; a filter, colour and a stack of FX, on the whole
+a clip, ripple; sixteen transitions, each cut with its own kind and length; a filter, colour and a stack of FX, on the whole
 video or on one clip, kicking with the music; saved looks; four canvas shapes, a low-resolution preview, and a render to MP4. Up to four lanes of layers lie over the clips: videos, photos and
 texts, moved, sized and turned on the picture, with blend modes, opacity, fades and a look of their own. Projects are saved by themselves. Clips can be heard beside the song, each with a level and a mute.
 

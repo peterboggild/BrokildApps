@@ -22,7 +22,7 @@ file moves between them; the original clips must be on both.
 | 2f | The clips' own sound with level and mute; a photo as a clip in the bottom row; menus that follow what is chosen | built 24 December 2026 (test 5) |
 | 2e | Fill up to 20+ of each effect, once he has judged the first six | |
 | 3 | **Music and motion**: speed curves, automation, sound-reactive effects | |
-| 4 | **Looks**: the full Age series, saved looks | |
+| 4 | **Looks**: the full Age series, saved looks | Age series built 24 December 2026 (test 6), with 15 filters, 15 FX and 16 transitions in all; the goal is 20+ of each |
 | 5 | **Fractal clips** from Fractal Video | |
 
 The numbers from the phone decide preview size, layer count and export limits; ask for the report again.
@@ -105,7 +105,7 @@ its own: on an iPhone it is reached through Files, on a PC it is a folder.
 - Tabs: Clips, Song, Transitions, Filters, FX, Looks. Canvas and Render are buttons at the top.
 - *Filter* = how the picture looks (one at a time, plus Colour). *FX* = what happens to it (several, in order).
 - Both can sit on the whole video or on one clip; a clip's own come first, the whole video's on top.
-- Live tiles made from his own clip; favourites first; removed effects come back as they were set.
+- Live tiles made from his own clip, under group names (`group` in `js/effects.js`); favourites first; removed effects come back as they were set.
 - Everything about an effect is one entry in `js/effects.js`. Tabs, sliders, tiles, render and the browser check follow from it.
 - A transition belongs to the cut, not to the clip, so reordering clips leaves it in place.
 

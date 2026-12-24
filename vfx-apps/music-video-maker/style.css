@@ -55,6 +55,7 @@ input[type=number]{font:inherit;font-size:16px;width:92px;height:40px;background
 .tile canvas,.tile .none{display:flex;align-items:center;justify-content:center;width:76px;height:64px;object-fit:cover;border-radius:10px;background:var(--panel2);margin-bottom:3px;box-shadow:0 0 0 1px var(--line);font-size:22px}
 .tile[aria-pressed=true]{color:var(--ink)}.tile[aria-pressed=true]:not(.seg *) canvas,.tile[aria-pressed=true] .none{box-shadow:0 0 0 2px var(--cyan)}
 .tile.sel canvas,.tile.sel .none{box-shadow:0 0 0 3px var(--amber)!important}
+.grp{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);height:64px;text-align:center;font-size:10px;letter-spacing:.03em;color:var(--dim);border-right:1px solid var(--line);padding-right:3px}
 .tile .no{position:absolute;top:4px;left:4px;min-width:18px;height:18px;border-radius:9px;background:var(--cyan);color:#03211c;font-weight:700;font-size:11px;line-height:18px}
 .tile .fav{position:absolute;top:2px;right:5px;color:var(--amber);font-size:13px;text-shadow:0 0 3px #000}
 .head{display:flex;align-items:center;gap:6px;margin-bottom:4px}.head b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.head button{min-height:36px;min-width:36px;padding:0 9px;font-size:14px}
@@ -82,7 +83,7 @@ input[type=color]{width:48px;height:40px;padding:3px;border:1px solid var(--line
 @media (min-width:900px){
   main{flex-direction:row}#tools{width:400px;border-top:0;border-left:1px solid var(--line)}
   #tabs{order:-1;flex-wrap:wrap;border-top:0;border-bottom:1px solid var(--line)}#tabs button{flex:0 0 62px}#panel{flex:1;max-height:none}
-  .tiles{flex-wrap:wrap;overflow:visible;margin:0 0 10px;padding:2px 0}.tile,.tile canvas,.tile .none{width:84px}.tile canvas,.tile .none{height:70px}
+  .tiles{flex-wrap:wrap;overflow:hidden auto;max-height:max(230px,42dvh);margin:0 -10px 10px 0;padding:3px;scrollbar-width:thin}.tiles::-webkit-scrollbar{display:block;width:8px}.tiles::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}.grp{writing-mode:horizontal-tb;transform:none;height:auto;flex:0 0 100%;text-align:left;border:0;padding:2px 0 0;font-size:12px}.tile,.tile canvas,.tile .none{width:84px}.tile canvas,.tile .none{height:70px}
   #line{height:calc(170px + var(--lanes)*28px)}#panel{padding:14px 16px}
 }
 @media (max-width:389px){#transport{gap:3px!important;padding:5px 5px!important}#transport button{min-width:34px}#clock{font-size:12px}}
