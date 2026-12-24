@@ -4,7 +4,8 @@ import {
   getFirstEncodableVideoCodec, getFirstEncodableAudioCodec
 } from '../vendor/mediabunny.min.js';
 import { layersAt } from './timeline.js';
-import { pictures, fileTime, trim } from './media.js';
+import { pictures, fileTime } from './media.js';
+import { Mix } from './sound.js';
 import { stillPicture } from './layers.js';
 
 const PREFIX = 'render-';
@@ -34,9 +35,11 @@ export async function render(o) {
   const videoCodec = await getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width: w, height: h, bitrate });
   if (!videoCodec) throw new Error(`This browser cannot make a ${w} × ${h} video. Try 720p.`);
   let audioCodec = null;
-  const songFrom = p.song.start + from, songTo = song ? Math.min(song.duration, p.song.start + to) : 0;
-  if (song && songTo > songFrom) {
-    audioCodec = await getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: song.channels, sampleRate: song.sampleRate, bitrate: 256e3 });
+  const mix = new Mix({ project: p, assets, song, from, to });
+  if (mix.any) {
+    const can = (sampleRate) => getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate, bitrate: 256e3 });
+    audioCodec = await can(mix.rate);
+    if (!audioCodec) { mix.rate = 48000; audioCodec = await can(48000); }
     if (!audioCodec) throw new Error('This browser cannot write sound into a video.');
   }
 
@@ -60,23 +63,23 @@ export async function render(o) {
   comp.forgetTrails();
   const video = new CanvasSource(canvas, { codec: videoCodec, bitrate, keyFrameInterval: 2 });
   output.addVideoTrack(video, { frameRate: fps });
-  let audio = null, chunks = null, audioAt = songFrom;
+  let audio = null;
   if (audioCodec) {
     audio = new AudioBufferSource({ codec: audioCodec, bitrate: 256e3 });
     output.addAudioTrack(audio);
-    chunks = song.chunks(songFrom, songTo);
+    mix.start();
   }
   const time = { read: 0, make: 0, sound: 0 };
   const began = performance.now();
   const stop = () => { if (signal && signal.aborted) throw new DOMException('Stopped', 'AbortError'); };
 
   const feedSound = async (until) => {
-    while (chunks && audioAt < until) {
-      const { value, done } = await chunks.next();
-      if (done) { chunks = null; break; }
-      const part = trim(value, songFrom, songTo);
-      if (part) { fadeEnd(part, songTo); await audio.add(part.buffer); audioAt = part.timestamp + part.duration; }
-      else if (value.timestamp >= songTo) { await chunks.return(); chunks = null; }
+    while (audio && mix.time < until) {
+      const two = await mix.next();
+      if (!two) return;
+      const b = new AudioBuffer({ length: two[0].length, numberOfChannels: 2, sampleRate: mix.rate });
+      two.forEach((d, c) => b.copyToChannel(d, c));
+      await audio.add(b);
     }
   };
 
@@ -103,7 +106,7 @@ export async function render(o) {
       comp.draw(p, t, now);
       await video.add(f / fps, 1 / fps);
       t0 = performance.now(); time.make += t0 - t1;
-      await feedSound(songFrom + (f + 1) / fps + 0.5);
+      await feedSound(from + (f + 1) / fps + 0.5);
       t1 = performance.now(); time.sound += t1 - t0;
       if (f % 6 === 0) {
         const spent = (performance.now() - began) / 1000;
@@ -119,7 +122,7 @@ export async function render(o) {
     throw err;
   } finally {
     for (const r of readers) if (r) r.it.return().catch(() => {});
-    if (chunks) chunks.return().catch(() => {});
+    await mix.close();
     comp.forgetTrails();
     canvas.width = wasW; canvas.height = wasH;
   }
@@ -129,14 +132,4 @@ export async function render(o) {
     file: new File([raw], `music-video-${w}x${h}.mp4`, { type: 'video/mp4' }),
     stats: { frames, fps, w, h, length: frames / fps, seconds, readMs: time.read / frames, makeMs: time.make / frames, soundMs: time.sound / frames, videoCodec, audioCodec, where: out.where }
   };
-}
-
-/* 40 ms down to nothing at the very end, or the song stops with a click. */
-function fadeEnd(part, end) {
-  const { buffer, timestamp } = part, sr = buffer.sampleRate, from = end - 0.04;
-  if (timestamp + part.duration < from) return;
-  for (let c = 0; c < buffer.numberOfChannels; c += 1) {
-    const d = buffer.getChannelData(c);
-    for (let i = Math.max(0, Math.floor((from - timestamp) * sr)); i < d.length; i += 1) d[i] *= Math.min(1, Math.max(0, (end - timestamp - i / sr) / 0.04));
-  }
 }

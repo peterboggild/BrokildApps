@@ -1,3 +1,4 @@
+import { sounds, openAt, Mix } from '../js/sound.js';
 /* Checks of the parts that need no browser: node scripts/check.js */
 import fs from 'node:fs';
 import { cleanProject, topId } from '../js/project.js';
@@ -184,6 +185,24 @@ test('a project reads back as it was written, and nonsense does no harm', () => 
   for (const x of [null, 5, {}, { clips: 3, over: [null, 4], song: { bpm: 'x', meters: [{ bar: 2 }] } }, { clips: [{ asset: 'a', in: -5, len: 'q', id: 'x' }, { asset: 'gone' }, { asset: 'b', id: 1e99, len: 4 }], cuts: [NaN, 1, -4], trans: [{ type: 'constructor' }], over: [{ kind: 'text', lane: 99, start: 1, text: { font: '__proto__', colour: 'red;x' } }] }]) {
     const c = cleanProject(x, have); assert.equal(c.cuts.length, c.clips.length); assert.ok(c.cuts.every(Number.isFinite)); assert.equal(c.trans.length, Math.max(0, c.clips.length - 1)); T.layersAt(c, 0.5); assert.ok(c.over.every((o) => o.lane < T.LANES && o.text.font === 'clean'));
   }
+});
+const tone = (sr, hz, secs, first = 0) => ({ sampleRate: sr, first, duration: secs, async* chunks(from, to) { const n = 1024; for (let a = Math.floor(from * sr / n) * n; a < Math.min(to, secs) * sr; a += n) { const d = Float32Array.from({ length: n }, (_, i) => 0.4 * Math.sin(2 * Math.PI * hz * (a + i) / sr)); yield { timestamp: a / sr, duration: n / sr, buffer: { length: n, sampleRate: sr, numberOfChannels: 1, getChannelData: () => d } }; } } });
+const mixAll = async (o) => { const m = new Mix(o); m.start(); const out = []; for (let b; (b = await m.next());) out.push(...b[0]); await m.close(); return { out, rate: m.rate }; };
+const soundChecks = async () => {
+  const p = make(['a', 'b']); p.clips.forEach((c) => { c.in = 1; }); p.cuts = [2, 4]; p.trans[0] = { type: 'cut', beats: 1 }; p.song.start = 1; const assets = { a: { sound: tone(48000, 440, 9) }, b: { sound: tone(44100, 1000, 9, 0.25) } }, song = tone(44100, 100, 30), at = (sr, hz, t) => 0.4 * Math.sin(2 * Math.PI * hz * t);
+  test('only the song unless a clip is turned up', () => assert.equal(sounds(p, assets).length, 0));
+  let { out, rate } = await mixAll({ project: p, assets, song, from: 0, to: 4 });
+  test('the song goes through untouched', () => { assert.equal(rate, 44100); assert.equal(out.length, 4 * 44100); for (let i = 0; i < 3.9 * 44100; i += 97) near(out[i], at(44100, 100, 1 + i / 44100), 1e-5); near(out[out.length - 1], 0, 1e-3); });
+  Object.assign(p.clips[0], { sound: true, level: 0.5 }); p.clips[1].sound = true; p.songOff = true; ({ out } = await mixAll({ project: p, assets, song, from: 0, to: 4 }));
+  test('own sound, in step with its pictures and at another rate', () => { for (let i = 2000; i < 1.98 * 44100; i += 97) near(out[i], 0.5 * at(48000, 440, 1 + i / 44100), 2e-4); for (let i = 2.02 * 44100; i < 3.95 * 44100; i += 97) near(out[Math.floor(i)], at(44100, 1000, 1.25 + Math.floor(i) / 44100 - 2), 2e-2); });
+  p.trans[0] = { type: 'crossfade', beats: 1 }; test('sounds cross as the pictures do', () => { const [a, b] = sounds(p, assets), d = T.fadeInto(p, 1), m = 2 - d / 2; assert.ok(d > 0.3); near(b.from, 2 - d, 1e-9); near(openAt(a, m) ** 2 + openAt(b, m) ** 2, 1, 1e-6); assert.equal(openAt(a, 2.01), 0); });
+  p.trans[0].type = 'cut'; delete p.songOff; song.chunks = tone(44100, 440, 30).chunks; ({ out } = await mixAll({ project: p, assets, song, from: 0, to: 4 })); test('together never over the top', () => assert.ok(out.every((v) => Math.abs(v) <= 1)));
+};
+await soundChecks();
+test('a photo can be any length, both ways', () => {
+  const p = make(['a']); p.clips[0].in = 0; p.cuts = [3]; T.append(p, { id: 5, asset: 'p', ...T.PHOTO, move: 'in' }, 2); near(p.cuts[1], 5, 0.3); assert.ok(T.moveCut(p, 1, 90, { edge: 'end' })); near(p.cuts[1], 90, 0.3); p.trans[0].type = 'cut'; assert.ok(T.moveCut(p, 0, 4, { edge: 'start' })); assert.ok(T.moveCut(p, 0, 3, { edge: 'start' })); near(T.zoomAt(p, 1, 3), 1, 1e-6); near(T.zoomAt(p, 1, p.cuts[1]), 1.18, 1e-6);
+  p.clips[0].level = 0.3; p.songLevel = 1.5; p.songOff = true; p.clips.forEach((c, i) => { c.id = i + 1; c.look = null; }); assert.deepEqual(JSON.parse(JSON.stringify(cleanProject(JSON.parse(JSON.stringify(p)), new Set(['a', 'p'])))), JSON.parse(JSON.stringify(p)));
+  const o = T.lift(p, 1, true); assert.equal(o.kind, 'photo'); assert.equal(o.in, 0); T.lower(p, o, 3); assert.equal(p.clips[1].in, T.PHOTO.in);
 });
 test('everything the app needs is kept for use without internet', () => {
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), kept = [...sw.matchAll(/^  '([^']+)'/gm)].map((m) => m[1]);

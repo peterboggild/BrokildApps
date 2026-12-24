@@ -19,7 +19,7 @@ file moves between them; the original clips must be on both.
 | 2b | **Timeline round**: see "The timeline, as he wants it" below | built 24 December 2026 (test 3), not yet tried on his phone |
 | 2c | **Layers**: clips, photos and text over clips; move, scale, turn, opacity, blend modes. At least two lanes above the main one | built 24 December 2026 (test 3): four lanes, see `js/layers.js` |
 | 2d | **Safety**: autosave, several projects, project files (undo/redo came with 2b) | built 24 December 2026 (test 4) |
-| 2f | The clips' own sound; a photo as a clip in the bottom row | |
+| 2f | The clips' own sound with level and mute; a photo as a clip in the bottom row; menus that follow what is chosen | built 24 December 2026 (test 5) |
 | 2e | Fill up to 20+ of each effect, once he has judged the first six | |
 | 3 | **Music and motion**: speed curves, automation, sound-reactive effects | |
 | 4 | **Looks**: the full Age series, saved looks | |
@@ -70,6 +70,17 @@ decoded at once; the phone report decides if that is too many.
 An edge belongs to the clip one has chosen (his rule, 24 December 2026), and trimming never loses anything: dragging back
 brings it all back. With the chain off, the neighbour gives way or fills, and both keep their pictures where they are in the
 music; with it on, only the chosen clip changes and the rest moves along whole.
+
+### Menus that follow what is chosen
+
+His idea, 24 December 2026, after Videoleap. One row of tools at the bottom (`tools()` in `js/app.js`): it shows what can be done to
+the clip, layer, transition, gap or song one has tapped, or to the whole video when nothing is chosen. Filters, FX and looks work on
+what is chosen. On a phone the panel is closed until a tool is opened, so the picture is large; on a PC it is always there.
+
+### Sound
+
+A clip's own sound is off until it is turned on; level (up to 200%) and mute are kept apart, for clips, layers and the song. In a
+transition the sounds cross like the pictures. `js/sound.js` mixes for the finished video; the preview follows the same list.
 
 ### Clip edges
 
