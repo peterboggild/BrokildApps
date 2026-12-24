@@ -4,12 +4,14 @@
    Clips are otherwise only pointed to. Chrome and Edge on a computer can keep a link to a file (a handle, kept in
    IndexedDB); everywhere else, an iPhone above all, a page may not, and the clip has to be picked again. */
 const MARK = 'BVPROJ01'; // the first eight bytes of a project file, then the length of the description, the description, the files
+const PIECE = 4 << 20;
 let root;
 async function dir(name) { root = root || await navigator.storage.getDirectory(); return root.getDirectoryHandle(name, { create: true }); }
 async function write(where, name, blob) {
   const w = await (await (await dir(where)).getFileHandle(name, { create: true })).createWritable();
   // The new file takes the old one's place only when it is whole.
-  try { await blob.stream().pipeTo(w); } catch (err) { await w.abort().catch(() => {}); throw err; }
+  // A piece at a time: as one stream, Safari may take a whole clip into memory.
+  try { for (let at = 0; at < blob.size; at += PIECE) await w.write(await blob.slice(at, at + PIECE).arrayBuffer()); await w.close(); } catch (err) { await w.abort().catch(() => {}); throw err; }
 }
 const plain = (id) => { if (!/^[a-z0-9-]{1,64}$/i.test(id)) throw new Error('bad name in storage'); return id; };
 

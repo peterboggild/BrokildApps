@@ -1,7 +1,7 @@
 import { CURVES, curveOf, landOn, travel as footage } from './speed.js';
 import { SpeedView } from './speed-view.js';
 import { sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
-import { openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
+import { stalls, openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo } from './beat.js';
 import { Compositor } from './compositor.js';
 import { Player } from './player.js';
@@ -99,6 +99,7 @@ player.onfault = async (a, err) => {
   }
   a.asking = false; say(`${niceName(a.name)} does not play smoothly here (${err.message}). Projects, Copy report tells more.`);
 };
+player.onsilent = () => say('The phone or browser stopped the sound. Press Play again.');
 player.onlag = () => {
   const steps = [180, 270, 360, 540, 720], i = steps.indexOf(S.preview);
   if (i > 0) { S.preview = steps[i - 1]; sizePreview(); say('Preview made lighter to keep up. The render is not affected.'); if (S.tab === 'Canvas') ui(); }
@@ -612,7 +613,7 @@ async function slipping() {
 function slipLoop() {
   const h = held();
   $('ends').hidden = true;
-  player.loop = { from: h.from, to: Math.min(h.to, duration(S.project)) }; player.time = player.loop.from; player.play();
+  player.loop = { from: h.from, to: Math.min(h.to, duration(S.project)) }; player.stopAt = 0; player.time = player.loop.from; player.play();
 }
 /* The whole recording, with the part in use marked. */
 function drawWhole() {
@@ -1104,6 +1105,7 @@ function tap() {
 }
 
 function ui() {
+  if (!line.slide) player.loop = null;
   // Tiles keep their place in the row when the panel is made anew.
   const c = chosen();
   // a tool that what is chosen does not have is put away
@@ -1166,7 +1168,7 @@ async function playReport() {
   const read = async (a) => { try { await a.file.slice(-4096).arrayBuffer(); return 'readable'; } catch (e) { return a.file ? 'NOT readable: ' + e.message : 'no file'; } };
   return [`Version ${VERSION}, preview ${S.preview}p${player.fps ? `, ${player.fps} pictures a second, ${pct(player.lateShare)} late` : ''}${navigator.standalone ? ', as an app' : ''}${keeps() ? ', keeps copies' : ', points to clips'}`,
     ...(await Promise.all(used.map(async (a) => `Clip: ${a.lost ? 'MISSING, ' : ''}${a.w}x${a.h} ${a.codec}${a.hdr ? ' HDR' : ''} ${a.photo ? 'photo' : `${a.duration.toFixed(1)} s, ${((a.bytes || a.size || 0) / 1e6).toFixed(0)} MB, ${a.lost ? '' : await read(a) + ', '}played: ${player.played.get(a.id) || 'not yet'}`}`))),
-    player.faults.size ? `Trouble: ${[...new Set(player.faults.values())].join('; ')}` : 'No trouble noted', info ? `Graphics: ${gl.getParameter(info.UNMASKED_RENDERER_WEBGL)}` : '', navigator.userAgent].filter(Boolean).join('\n');
+    player.faults.size ? `Trouble: ${[...new Set(player.faults.values())].join('; ')}` : 'No trouble noted', stalls.n ? `The decoder fell silent ${stalls.n} times` : '', `Now: ${player.playing ? 'playing' : 'not playing'} at ${player.time.toFixed(1)} of ${duration(p).toFixed(1)}, ${p.clips.length} clips, ${p.over.length} layers, ${player.showing ? 'waiting for a picture, ' : ''}${S.busy ? 'busy, ' : ''}sound ${player.ctx ? player.ctx.state : 'not started'}`, info ? `Graphics: ${gl.getParameter(info.UNMASKED_RENDERER_WEBGL)}` : '', navigator.userAgent].filter(Boolean).join('\n');
 }
 /* The page may stay open for days on a phone: ask for a newer version when it is looked at again. */
 const VERSION = document.querySelector('header .tag').textContent;
