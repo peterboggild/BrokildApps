@@ -1,4 +1,4 @@
-# RITE OF PASSAGE 2 — the simple transition processor, VST3 (owner, Tidespor input log entry 525).
+# RITE OF PASSAGE 2 — the simple transition processor, VST3 (owner, Spor input log entry 525).
 #
 #   cmake -S . -B <dir> -DR2_JUCE_DIR=<JUCE checkout>
 #   cmake --build <dir> --config Release

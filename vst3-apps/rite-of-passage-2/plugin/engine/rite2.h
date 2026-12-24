@@ -1,8 +1,8 @@
 #pragma once
 
-// RITE OF PASSAGE 2 — the simple one (owner, Tidespor input log entry 525, 2026-12-10).
+// RITE OF PASSAGE 2 — the simple one (owner, Spor input log entry 525, 2026-12-10).
 //
-//   1. the host's loop is the transition (in Tidespor: select a range, press L)
+//   1. the host's loop is the transition (in Spor: select a range, press L)
 //   2. the plugin shows the same bars
 //   3. each effect is on or off, with its own range of beats inside the transition
 //   4. each effect has a START state and an END state (one set of controls, a START/END switch);

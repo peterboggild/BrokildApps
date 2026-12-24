@@ -1,7 +1,7 @@
 // RITE OF PASSAGE 2 — the engine's bench. Plain C++17, no JUCE.
 //   cmake -S test -B <dir> ; cmake --build <dir> --config Release ; <dir>/Release/rite2test
 //
-// Each check is about what the owner asked for (Tidespor input log entry 525): outside the transition nothing
+// Each check is about what the owner asked for (Spor input log entry 525): outside the transition nothing
 // is touched; the fades are where they say; an effect works only inside its own range; it travels from its START
 // state to its END state; the host's loop becomes the transition; every pass round a loop sounds the same.
 

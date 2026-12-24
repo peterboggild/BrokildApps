@@ -7,8 +7,8 @@
 // folder. Patch folder names stay written out in the processors as well,
 // because tools/check-names.js reads them there.
 //
-// "Mixalot: Mix Master" commands the buses' mix; "Mixalot: Master" is Tidespor's
-// and Tidemix's mastering chain, a different thing.
+// "Mixalot: Mix Master" commands the buses' mix; "Mixalot: Master" is Spor's
+// and Sigt's mastering chain, a different thing.
 
 #ifndef DE_FAMILY
  #define DE_FAMILY 0

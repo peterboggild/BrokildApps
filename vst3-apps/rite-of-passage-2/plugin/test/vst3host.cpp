@@ -1,5 +1,5 @@
 // RITE OF PASSAGE 2 — the INSTALLED .vst3 in a real VST3 host (the file a DAW opens), with a play head that loops
-// bars 5 to 9 in 3/4 the way Tidespor's does (loop points, time signature, last bar start). Proves the loop crosses
+// bars 5 to 9 in 3/4 the way Spor's does (loop points, time signature, last bar start). Proves the loop crosses
 // the VST3 boundary: the plugin's saved state names the transition it took.
 //
 //   rite2vst3 "<path to Rite of Passage 2.vst3>"

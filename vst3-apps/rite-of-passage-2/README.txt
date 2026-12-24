@@ -7,7 +7,7 @@ INSTALL
   and let your DAW rescan its plugins. Put it on a track or a bus.
 
 USE
-  1. Set the loop over the bars of the transition. In Tidespor: select the bars and press L.
+  1. Set the loop over the bars of the transition. In Spor: select the bars and press L.
      In another DAW: set its loop. The plugin shows the same bars (FOLLOW LOOP; switch it off to keep the
      transition where it is while you loop somewhere else).
   2. Each row is an effect. Its lamp switches it on and off. Draw its range on its row (it snaps to beats;

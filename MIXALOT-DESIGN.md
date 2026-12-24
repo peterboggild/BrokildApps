@@ -522,5 +522,5 @@ recommendation flips to **(B): grow Mixalot: Master into the mastering stage** -
   (`mixalot-drum`, `mixalot-guitar`, `mixalot-bus`, `mixalot-mix-master`), one folder per plug-in in Documents\Brokild
   patches, with no search for older ones.
 - Kept on purpose: the four plug-in codes and the state's own tags (DRUMEQ, BUSSTRIP, MIXMASTER), so a Live set with a
-  Mixalot in it still opens and Tidespor's Ableton import still reads it.
+  Mixalot in it still opens and Spor's Ableton import still reads it.
 - The sound is untouched: all 138 presets and the mastering chain give the same samples as 261223.1, bit for bit.

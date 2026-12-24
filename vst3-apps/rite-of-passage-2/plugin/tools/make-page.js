@@ -45,7 +45,7 @@ const body = `<header class="hero">
     <div class="rule"></div>
     <p class="tagline">The bars are the transition. Pick the effects, draw where they work, set where they start and where they end.</p>
     <p class="lede">
-      The simple one. Set the loop over the bars of a transition (in Tidespor: select the bars and press L) and
+      The simple one. Set the loop over the bars of a transition (in Spor: select the bars and press L) and
       the plugin shows the same bars. Each of the eighteen effects is a row: switch on the ones you want, draw
       where each one works, and give it a START and an END. Across its range it travels from the one to the other.
       Fade from dry into the effects at the beginning and back out at the end. Outside the transition the
@@ -75,7 +75,7 @@ const body = `<header class="hero">
     <p class="sub">Everything is on one screen, and nothing needs automating.</p>
     <div class="cards">
       <div class="c"><div class="n">1 · The bars</div><h4>Your loop is the transition</h4>
-        <p>In Tidespor, select the bars and press L; in another DAW, set the loop. FOLLOW LOOP keeps it in step; switch it off to keep this transition while you loop somewhere else.</p></div>
+        <p>In Spor, select the bars and press L; in another DAW, set the loop. FOLLOW LOOP keeps it in step; switch it off to keep this transition while you loop somewhere else.</p></div>
       <div class="c"><div class="n">2 · The effects</div><h4>On, and where</h4>
         <p>Each effect has a lamp and a row. Draw its range on the row (it snaps to beats, Shift for bars), drag the middle to move it, an end to resize it.</p></div>
       <div class="c"><div class="n">3 · Start and end</div><h4>One set of controls</h4>
@@ -124,7 +124,7 @@ const body = `<header class="hero">
       <tr><td>Build</td><td>${build}</td></tr>
       <tr><td>Latency</td><td>None</td></tr>
       <tr><td>The transition</td><td>The host's loop: its bars and time signature. A stepped setting (a mode, a rate) changes on a beat line.</td></tr>
-      <tr><td>Hosts</td><td>Tidespor, and any VST3 host that reports its loop (Ableton Live does)</td></tr>
+      <tr><td>Hosts</td><td>Spor, and any VST3 host that reports its loop (Ableton Live does)</td></tr>
       <tr><td>Price</td><td>Free. No account, no registration, no telemetry.</td></tr>
     </table>
     <div class="note">
@@ -141,7 +141,7 @@ const body = `<header class="hero">
     <p><b>Rite of Passage 2</b> — a native VST3 transition plugin, December 2026. Native C++ audio, JUCE 8, the
       eighteen effects of <a href="../rite-of-passage/index.html">Rite of Passage</a>. Source and issues:
       <a href="https://github.com/peterboggild/BrokildApps" target="_blank" rel="noopener">github.com/peterboggild/BrokildApps</a>.
-      Made for <a href="../../tidespor/index.html">Tidespor</a>.</p>
+      Made for <a href="../../spor/index.html">Spor</a>.</p>
     <p>This VST comes from the curved mind of Professor Brokild, and was programmed with VScode,
       ChatGPT and Claude. Use of this is on your own peril. It may generate unique, beautiful,
       scary or useless sounds for you, and it may crash your DAW project. Have fun, play unsafely,

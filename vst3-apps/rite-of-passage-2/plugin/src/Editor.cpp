@@ -76,7 +76,7 @@ Rite2Editor::Rite2Editor (Rite2Processor& p) : AudioProcessorEditor (p), proc (p
         b->setColour (juce::TextButton::textColourOnId, juce::Colours::black);
         addAndMakeVisible (*b);
     }
-    followBtn.setTooltip ("Take the host's loop as the transition whenever it changes (in Tidespor: select a range and press L). Switch off to keep this transition while you loop somewhere else.");
+    followBtn.setTooltip ("Take the host's loop as the transition whenever it changes (in Spor: select a range and press L). Switch off to keep this transition while you loop somewhere else.");
     fadeInBtn.setTooltip ("Fade from dry to wet at the beginning of the transition");
     fadeOutBtn.setTooltip ("Fade from wet back to dry at the end of the transition");
     followBtn.onClick = [this] { eng.follow = followBtn.getToggleState(); };
@@ -296,7 +296,7 @@ void Rite2Editor::paint (juce::Graphics& g)
         g.setColour (ink); g.setFont (font (16.0f, true));
         g.drawText ("No transition yet", cx, 12, cw, 24, juce::Justification::left);
         g.setColour (dim); g.setFont (font (13.0f));
-        g.drawText ("In Tidespor: select the bars and press L. In another DAW: set the loop.", cx, 38, cw, 18, juce::Justification::left);
+        g.drawText ("In Spor: select the bars and press L. In another DAW: set the loop.", cx, 38, cw, 18, juce::Justification::left);
     }
 
     // ---- the ruler: bar numbers, beat ticks, and the dry/wet across the transition
@@ -405,7 +405,7 @@ void Rite2Editor::paint (juce::Graphics& g)
     if (! have)
     {
         g.setColour (dim); g.setFont (font (14.0f));
-        g.drawText ("Select the bars in Tidespor and press L: the transition appears here.",
+        g.drawText ("Select the bars in Spor and press L: the transition appears here.",
                     juce::Rectangle<int> (a0.getX(), a0.getY(), a0.getWidth(), rowH * 3), juce::Justification::centred);
     }
 

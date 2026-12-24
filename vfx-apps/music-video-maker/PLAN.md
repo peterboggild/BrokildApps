@@ -1,6 +1,6 @@
 # Music Video Maker: the plan
 
-The owner named it on 24 December 2026, and may later rename the whole family (Tidespor and the rest): keep the name to
+The owner named it on 24 December 2026, and may later rename the whole family (Spor and the rest): keep the name to
 titles and texts, never in saved files or storage keys, and leave a redirect if the folder moves. Agreed with him on 24 December 2026.
 
 **What it is:** a browser-based editor for short to medium-long music videos (and some ordinary videos), built around
@@ -91,12 +91,12 @@ Only if he asks ("3"): templates, hand-drawn masks, people cut-out, motion track
 
 Left out: stock libraries, cloud sync, AI-generated video.
 
-### Speed curve (his request: "like automation in Tidespor")
+### Speed curve (his request: "like automation in Spor")
 
-A lane under the clip. As Tidespor's manual describes its lanes: click adds a point, drag moves it, double-click
+A lane under the clip. As Spor's manual describes its lanes: click adds a point, drag moves it, double-click
 removes it, points land on the grid, Alt is free, Shift is fine. Height is speed, from freeze to about 8x. "Land on
 beat" adjusts the curve so a chosen moment of the clip hits a chosen beat. The same lane automates every other setting.
-Tidespor's code is not in this repo; only its manual (`tidespor/manual.html`).
+Spor's code is not in this repo; only its manual (`spor/manual.html`).
 
 ### Looks (his request)
 
