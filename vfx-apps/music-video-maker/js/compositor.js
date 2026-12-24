@@ -182,7 +182,7 @@ export class Compositor {
 
   /* Draw time t of project p. f = layersAt(p, t); the pictures are already in the slots. */
   draw(p, t, f, plain) {
-    if (this.lost || !f.layers.length) return;
+    if (this.lost) return;
     this.sweep();
     const W = this.canvas.width, H = this.canvas.height, fitMode = { fill: 0, fit: 1, blur: 2 }[p.fit];
     const pulses = {}, pulseOf = (m) => (pulses[m] ??= pulseAt(p.song, t, m));
@@ -193,6 +193,7 @@ export class Compositor {
       return plain ? sheet : this.look(clip.look, sheet, t, pulseOf, 'clip' + clip.id);
     });
     let s = sheets[0];
+    if (!s) { s = this.take(W, H); const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, s.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } // a gap between clips
     if (sheets[1]) { s = this.transition(transitionAt(p, f.layers[0].clip).type, sheets[0], sheets[1], f.x, t); this.give(sheets[0]); this.give(sheets[1]); }
     for (const o of f.over) if (!o.item.clear) s = this.over(s, o, t, pulseOf, plain);
     if (!plain) s = this.look(p.look, s, t, pulseOf, 'all');

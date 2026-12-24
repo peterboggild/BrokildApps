@@ -1,4 +1,4 @@
-import { newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
+import { gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo } from './beat.js';
 import { Compositor } from './compositor.js';
@@ -58,7 +58,8 @@ try {
   player = new Player(comp, get);
   line = new TimelineView($('line'), player, get, {
     cut: () => { clock(); if (S.tab === 'Clips' && line.selected >= 0) { const m = $('panel').querySelector('.clip.on small'), p = S.project, i = line.selected; if (m) m.textContent = `${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s of ${p.clips[i].len.toFixed(1)}`; } },
-    zoom: () => acts(), away: () => { if (line.slide) { slipEnd(); ui(); } },
+    zoom: () => acts(), away: () => { slipEnd(); if (line.selected >= 0 || line.item || line.gap >= 0) { line.selected = -1; line.layer = null; line.gap = -1; ui(); } },
+    gap: (i) => { slipEnd(); line.selected = -1; line.trans = -1; line.layer = null; line.gap = i; if (S.tab !== 'Clips') S.tab = 'Clips'; ui(); say('A gap: black in the video. The bin closes it, and all after moves up.'); },
     ripple: (e) => (e.shiftKey ? (S.project.ripple === 'off' ? S.rippleKind : 'off') : S.project.ripple),
     why: (text) => { if (text) say(text); },
     slide: (v) => { slipTo(v); slipping(); }, slid: () => slipLoop(),
@@ -494,7 +495,8 @@ function doDuplicate() {
     else if (!addOver(S.project, c, at, n)) { say('All lanes are taken there'); return; }
     line.layer = nextClip++; player.seek(c.start + 0.05); changed(); ui(); return;
   } const i = line.selected; player.pause(); slipEnd(); if (!duplicate(S.project, i, nextClip)) { say('A locked cut leaves no room for a copy here'); return; } nextClip += 1; line.selected = i + 1; changed(true); ui(); }
-function doDelete() { player.pause(); slipEnd(); if (line.item) { S.project.over = S.project.over.filter((o) => o !== line.item); line.layer = null; changed(); ui(); return; } removeClip(S.project, line.selected); line.selected = -1; line.trans = -1; changed(); ui(); }
+function shutGap(i) { player.pause(); if (!closeGap(S.project, i)) { say('The gap cannot be closed: a locked cut is in the way'); return; } line.gap = -1; changed(); ui(); }
+function doDelete() { player.pause(); slipEnd(); if (line.hole >= 0) { shutGap(line.hole); return; } if (line.item) { S.project.over = S.project.over.filter((o) => o !== line.item); line.layer = null; changed(); ui(); return; } removeClip(S.project, line.selected); line.selected = -1; line.trans = -1; changed(); ui(); }
 
 // ---------- undo ----------
 /* A copy is kept after every touch, click or key that changed the edit. Switches such as snapping are not steps to undo. */
@@ -591,7 +593,7 @@ let actsWere = '';
 function acts() {
   if (!line) return;
   const p = S.project, any = p.clips.length > 0, it = line.item, on = line.selected >= 0 || !!it, film = line.selected >= 0 || (it && it.kind === 'video'), cut = line.trans, onCut = cut >= 0 && cut < p.trans.length, locked = onCut && !!p.trans[cut].lock;
-  const now = [S.tab, any, on, line.slide, cut, locked, p.ripple, p.snap, stepText(), onCut, line.layer, film].join();
+  const now = [S.tab, any, on, line.slide, cut, locked, p.ripple, p.snap, stepText(), onCut, line.layer, film, line.hole].join();
   if (now === actsWere && $('acts').children.length) return;
   actsWere = now;
   const a = (icon, label, fn, o = {}, text) => { const b = btn('', fn, { 'aria-label': label, title: label, ...o }); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]}"/></svg>`; if (text) b.append(text); return b; };
@@ -600,9 +602,9 @@ function acts() {
     a('split', 'Split at the playhead (S). While it plays: tap to cut', doSplit, { disabled: !any }),
     a('slip', 'Slip: another part of the footage, same place and length', () => { if (line.slide) { slipEnd(); ui(); } else slipStart(); }, { disabled: !film, 'aria-pressed': !!line.slide }),
     a('copy', 'Duplicate the clip', doDuplicate, { disabled: !on }),
-    a('bin', 'Delete the clip', doDelete, { disabled: !on }),
+    a('bin', line.hole >= 0 ? 'Close the gap' : 'Delete the clip', doDelete, { disabled: !on && line.hole < 0 }),
     a('lock', locked ? 'Unlock this cut' : 'Lock this cut: ripple stops here', () => { p.trans[cut].lock = !locked; say(locked ? 'Cut unlocked' : 'Cut locked: it stays here, whatever is moved before it'); line.draw(); acts(); }, { disabled: !onCut, 'aria-pressed': locked }),
-    a('chain', 'Ripple: everything after follows', () => { p.ripple = p.ripple === 'off' ? S.rippleKind : 'off'; say(p.ripple === 'off' ? 'Only the border you drag moves' : p.ripple === 'bars' ? 'Everything after follows, in whole bars' : 'Everything after follows'); acts(); if (S.tab === 'Clips') ui(); }, { 'aria-pressed': p.ripple !== 'off' }),
+    a('chain', 'Ripple: everything after follows', () => { p.ripple = p.ripple === 'off' ? S.rippleKind : 'off'; say(p.ripple === 'off' ? 'Each clip moves by itself. Deleting one leaves a gap' : p.ripple === 'bars' ? 'Everything after follows, in whole bars' : 'Everything after follows'); acts(); if (S.tab === 'Clips') ui(); }, { 'aria-pressed': p.ripple !== 'off' }),
     a('snap', 'Snap to the music', () => { if (p.snap === 'off') p.snap = S.snapWas || 'auto'; else { S.snapWas = p.snap; p.snap = 'off'; } line.draw(); acts(); if (S.tab === 'Clips') ui(); }, { 'aria-pressed': p.snap !== 'off' }, stepText()));
 }
 
@@ -732,7 +734,7 @@ function drawTiles() {
 setInterval(drawTiles, phone ? 125 : 80);
 
 // ---------- transitions ----------
-const nearestCut = () => { const p = S.project; let b = 0; p.trans.forEach((_, i) => { if (Math.abs(p.cuts[i] - player.time) < Math.abs(p.cuts[b] - player.time)) b = i; }); return b; };
+const nearestCut = () => { const p = S.project; let b = Math.max(0, p.trans.findIndex((_, i) => !gapOf(p, i + 1))); p.trans.forEach((_, i) => { if (!gapOf(p, i + 1) && Math.abs(p.cuts[i] - player.time) < Math.abs(p.cuts[b] - player.time)) b = i; }); return b; };
 /* Put the playhead in the middle of the chosen transition, so it is what one sees. */
 function showTrans() { const p = S.project, i = line.trans; line.selected = -1; line.layer = null; player.seek(p.cuts[i] - fadeInto(p, i + 1) / 2); }
 function playAround() { const p = S.project, i = line.trans, T = period(p.song); player.seek(Math.max(0, p.cuts[i] - fadeInto(p, i + 1) - T)); player.stopAt = Math.min(duration(p), p.cuts[i] + T); player.play(); }
@@ -763,7 +765,7 @@ const TABS = {
     p.clips.forEach((c, i) => {
       const a = S.assets[c.asset], on = line.selected === i;
       const th = el('canvas', { width: 128, height: 128 }); th.getContext('2d').drawImage(a.thumb, 0, 0);
-      const swap = (j) => { [p.clips[i], p.clips[j]] = [p.clips[j], p.clips[i]]; line.selected = j; changed(true); ui(); };
+      const swap = (j) => { const g = [gapOf(p, i), gapOf(p, j)]; [p.clips[i], p.clips[j]] = [p.clips[j], p.clips[i]]; setGap(p, i, g[0]); setGap(p, j, g[1]); line.selected = j; changed(true); ui(); };
       out.push(el('div', { class: 'clip' + (on ? ' on' : ''), onclick: (e) => { if (e.target.closest('button') || on) return; line.selected = i; line.layer = null; line.trans = -1; player.seek(clipStart(p, i)); ui(); } },
         th, el('div', { class: 'name' }, el('b', {}, `${i + 1}  ${a.name}`), el('small', {}, `${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s of ${a.duration.toFixed(1)} · ${a.w}×${a.h}${a.hdr ? ' HDR' : ''}${a.lost ? ' · pick it again' : ''}`)),
         btn('↑', () => swap(i - 1), { disabled: i === 0, 'aria-label': 'Earlier' }), btn('↓', () => swap(i + 1), { disabled: i === p.clips.length - 1, 'aria-label': 'Later' })));
@@ -772,6 +774,7 @@ const TABS = {
       seg('Snap to', [['auto', 'Zoom'], ['beat', 'Beat'], ['bar', 'Bar'], ['hit', 'Hit'], ['off', 'Off']], p.snap, (v) => { p.snap = v; line.draw(); acts(); }),
       seg('Beat split in', [[false, 'Halves'], [true, 'Thirds']], p.triplets, (v) => { p.triplets = v; line.draw(); acts(); }),
       seg('Ripple moves', [['bars', 'Whole bars'], ['free', 'Any step']], S.rippleKind, (v) => { S.rippleKind = v; if (p.ripple !== 'off') p.ripple = v; acts(); }),
+      note('Tap a clip to drag its beginning or its end. Hold it for a moment, then drag, to move all of it. Tap beside the clips to choose nothing: then a white handle moves the border between two clips.'),
       note('Snap to Zoom: the lines you see are the ones you snap to, so zoom in to be more precise. Whole bars keep later cuts on the same beat of the bar.'));
     return out;
   },
@@ -810,6 +813,7 @@ const TABS = {
     if (p.clips.length < 2) return [note('Add two or more clips, and the ways from one to the next are chosen here.')];
     if (line.trans < 0) line.trans = nearestCut();
     const i = line.trans, tr = p.trans[i], go = (j) => { line.trans = j; showTrans(); ui(); };
+    if (gapOf(p, i + 1)) return [el('div', { class: 'head' }, btn('‹', () => go(i - 1), { disabled: i === 0, 'aria-label': 'Previous transition' }), el('b', {}, `Clip ${i + 1} to ${i + 2}`), btn('›', () => go(i + 1), { disabled: i === p.trans.length - 1, 'aria-label': 'Next transition' })), note('There is a gap between these two, so there is no transition.'), row(btn('Close the gap', () => shutGap(i + 1)))];
     const pick = (type) => () => { tr.type = type; if (type !== 'cut' && !tr.beats) tr.beats = 1; settle(p); changed(); ui(); playAround(); };
     return [
       el('div', { class: 'head' }, btn('‹', () => go(i - 1), { disabled: i === 0, 'aria-label': 'Previous transition' }), el('b', {}, `Clip ${i + 1} to ${i + 2}`), btn('›', () => go(i + 1), { disabled: i === p.trans.length - 1, 'aria-label': 'Next transition' }),
@@ -873,6 +877,7 @@ const TABS = {
     const box = el('div', { id: 'docs' }); out.push(box); listDocs(box);
     out.push(seg('Clips', [[false, 'Point to them'], [true, 'Keep copies']], !!S.copies, (v) => { S.copies = v; if (v) for (const a of Object.values(S.assets)) if (a.ref && a.file) copyFile(a); touch(); }),
       note(phone || !window.showOpenFilePicker ? 'Pointing takes no room, but this browser may not find the clips by itself: you pick them again when you come back. Copies open at once, and take as much room as the clips.' : 'Pointing takes no room, and the clips are found again as long as they are not moved. Copies take as much room as the clips.'),
+      ...(phone && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone ? [note('As an app on your phone: Share, then Add to Home Screen. It opens full screen, also without internet. It keeps its own projects, so take one with you as a file.')] : []),
       note('“Save as a file” puts the clips, the song and the edit in one file that opens on a phone or a PC. A phone may clear what is kept here if the page is not opened for a long time, so do that with anything important.'));
     return out;
   },
@@ -1019,7 +1024,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === ' ') { e.preventDefault(); $('play').click(); }
   else if (e.target.closest('input')) return;
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const d = e.key === 'ArrowRight' ? 1 : -1; player.seek(snapTime(p.song, player.time + d * 0.002, step, 1, d)); }
-  else if ((e.key === 'Delete' || e.key === 'Backspace') && (line.selected >= 0 || line.item)) doDelete();
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && (line.selected >= 0 || line.item || line.hole >= 0)) doDelete();
   else if (e.key === 'Escape') { slipEnd(); ui(); }
   else if (e.key === 'Home') player.seek(0); else if (e.key === 'End') player.seek(duration(p));
 });
@@ -1032,3 +1037,4 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.s
 addEventListener('beforeunload', (e) => { if (['waiting', 'saving', 'failed'].includes(S.saved)) e.preventDefault(); });
 await busy(boot);
 window.__editor = { S, player, comp, line, disk, save }; // for the automatic checks
+if (location.protocol !== 'file:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // opens without internet

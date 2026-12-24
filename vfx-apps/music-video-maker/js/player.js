@@ -73,7 +73,7 @@ export class Player {
       this.wish = false;
       const { project: p, assets } = this.get(), t = Math.min(this.time, Math.max(0, duration(p) - 0.001));
       const f = layersAt(p, t), { layers } = f;
-      if (!layers.length) { this.comp.black(); continue; }
+      if (!p.clips.length) { this.comp.black(); continue; }
       try {
         for (let s = 0; s < layers.length; s += 1) {
           const a = assets[p.clips[layers[s].clip].asset];

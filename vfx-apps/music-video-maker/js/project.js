@@ -26,8 +26,9 @@ export function cleanProject(x, have) {
   let last = 0;
   arr(x.clips).forEach((c, i) => {
     if (!c || !have.has(c.asset)) return;
-    p.clips.push({ id: id(c.id), ...footage(c), look: look(c.look) });
-    last = num(arr(x.cuts)[i], last + 2, last + MIN_CLIP, 1e5); p.cuts.push(last);
+    const gap = num(c.gap, 0, 0, 1e5);
+    p.clips.push({ id: id(c.id), ...footage(c), look: look(c.look), ...(gap > 1e-6 ? { gap } : {}) });
+    last = num(arr(x.cuts)[i], last + gap + 2, last + gap + MIN_CLIP, 2e5); p.cuts.push(last);
     if (p.clips.length > 1) { const t = arr(x.trans)[i - 1] || {}, known = typeof t.type === 'string' && Object.hasOwn(EFFECTS, t.type) && EFFECTS[t.type].kind === 'transition'; p.trans.push({ type: known ? t.type : 'cut', beats: num(t.beats, 1, 0.01, 16), ...(t.lock === true ? { lock: true } : {}) }); }
   });
   for (const o of arr(x.over, 1000)) {

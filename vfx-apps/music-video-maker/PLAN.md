@@ -71,6 +71,17 @@ An edge belongs to the clip one has chosen (his rule, 24 December 2026), and tri
 brings it all back. With the chain off, the neighbour gives way or fills, and both keep their pictures where they are in the
 music; with it on, only the chosen clip changes and the rest moves along whole.
 
+### Clip edges
+
+His rule, 24 December 2026: every clip has its own beginning and end. Moving the beginning of a clip leaves a gap; it never
+stretches the clip before it. A gap is stored on the clip after it (`gap`, in seconds) and is black in the video. Hold and drag
+moves the whole clip between its neighbours. With nothing chosen, the white handle moves the border between two clips.
+
+### On the Home Screen
+
+`manifest.webmanifest` and `sw.js` let the app be added to the Home Screen: full screen, and it opens without internet. On an
+iPhone it has storage of its own, apart from Safari's. A new file in `js/` must be added to the list in `sw.js`; a check says so.
+
 ### Saving
 
 His rule, 24 December 2026: standard saving points to the video clips; only an exported project holds them. A web page on an

@@ -6,7 +6,7 @@ export const MIN_CLIP = 0.2;
 export function newProject() {
   return {
     canvas: '9:16', fit: 'fill',
-    clips: [],            // { id, asset, in, len, look }  in = seconds into the source where the clip begins, len = the source's length
+    clips: [],            // { id, asset, in, len, look, gap }  gap = seconds of nothing before it (absent = none), in = seconds into the source where the clip begins, len = the source's length
     cuts: [],             // cuts[i] = the time clip i ends (the last one ends the video)
     trans: [],            // trans[i] = { type, beats, lock }: how clip i gives way to clip i + 1; type 'cut' = at once
     /* layers over the clips: { id, kind: video|photo|text, asset, in, len, look, text, lane (0 lies lowest), start, end,
@@ -111,13 +111,16 @@ export function snapTime(song, t, mode, step = 1, dir = 0) {
   return Math.max(0, t - a <= b - t ? a : b);
 }
 
-export const clipStart = (p, i) => (i === 0 ? 0 : p.cuts[i - 1]);
+/* Every clip has a beginning and an end of its own; between two there may be nothing. */
+export const gapOf = (p, i) => (p.clips[i] && p.clips[i].gap) || 0;
+export const setGap = (p, i, g) => { if (g > 1e-6) p.clips[i].gap = g; else delete p.clips[i].gap; };
+export const clipStart = (p, i) => (i <= 0 ? 0 : p.cuts[i - 1]) + gapOf(p, i);
 export const duration = (p) => (p.cuts.length ? p.cuts[p.cuts.length - 1] : 0);
 
 /* Length of the transition into clip i. It ends exactly on the cut, so the new picture is fully
    there when the beat hits. Never longer than the clip it eats into, nor than half of what the incoming clip has. */
 export function fadeInto(p, i) {
-  if (i <= 0 || i >= p.clips.length) return 0;
+  if (i <= 0 || i >= p.clips.length || gapOf(p, i)) return 0;
   const { type, beats } = transitionAt(p, i - 1);
   if (type === 'cut') return 0;
   return Math.max(0, Math.min(beats * period(p.song), (p.cuts[i - 1] - clipStart(p, i - 1)) * 0.9, room(p, i) * 0.5));
@@ -136,6 +139,7 @@ export function layersAt(p, t) {
   const over = overAt(p, t);
   let i = 0;
   while (i < n - 1 && t >= p.cuts[i]) i += 1;
+  if (t < clipStart(p, i)) return { layers: [], x: 0, over };
   const layers = [{ clip: i, src: sourceTime(p, i, t) }];
   const d = fadeInto(p, i + 1);
   if (d > 0 && t > p.cuts[i] - d) {
@@ -200,16 +204,28 @@ export function splitOver(p, o, t, id, step) {
 /* Take main clip i up over the others. What it leaves is filled as when a clip is deleted. */
 export function lift(p, i) {
   if (p.clips.length < 2) return null;
-  const c = p.clips[i], start = clipStart(p, i), end = p.cuts[i], o = newOver({ ...c, kind: 'video', in: sourceTime(p, i, start) });
-  const was = [p.clips.slice(), p.cuts.slice(), p.trans.slice()];
+  const { gap, ...c } = p.clips[i], start = clipStart(p, i), end = p.cuts[i], o = newOver({ ...c, kind: 'video', in: sourceTime(p, i, start) });
+  const was = keepAll(p);
   removeClip(p, i);
   if (addOver(p, o, start, end - start)) return o;
-  [p.clips, p.cuts, p.trans] = was;
+  was();
   return null;
 }
-/* Put a layer in among the main clips, at the cut nearest to t; everything after moves along. */
+/* Put a layer in among the main clips: into a gap that has room for it, or else at the cut nearest to t, and then
+   everything after moves along. */
 export function lower(p, o, t) {
-  const n = o.end - o.start, was = [p.clips.slice(), p.cuts.slice(), p.trans.slice()], edges = [0, ...p.cuts];
+  const n = o.end - o.start, back = keepAll(p), hole = p.clips.findIndex((c, i) => gapOf(p, i) >= n - 1e-6 && t < clipStart(p, i) && t >= clipStart(p, i) - gapOf(p, i));
+  if (hole >= 0) {
+    const to = clipStart(p, hole), from = to - gapOf(p, hole), at = Math.max(from, Math.min(o.start, to - n));
+    setGap(p, hole, to - at - n);
+    p.clips.splice(hole, 0, { id: o.id, asset: o.asset, in: o.in, len: o.len, look: o.look });
+    setGap(p, hole, at - from); p.cuts.splice(hole, 0, at + n);
+    p.trans.splice(hole, 0, { type: 'cut', beats: 1 });
+    if (hole > 0) p.trans[hole - 1] = { ...p.trans[hole - 1], type: 'cut' };
+    p.over = p.over.filter((x) => x !== o);
+    return hole;
+  }
+  const edges = [0, ...p.cuts];
   const j = edges.reduce((b, e, k) => (Math.abs(e - t) < Math.abs(edges[b] - t) ? k : b), 0);
   const locked = j > 0 && p.trans[j - 1] && p.trans[j - 1].lock;
   p.clips.splice(j, 0, { id: o.id, asset: o.asset, in: o.in, len: o.len, look: o.look });
@@ -218,10 +234,13 @@ export function lower(p, o, t) {
   // the way into it is a hard cut, or it would need footage from before its beginning
   if (j > 0) p.trans[j - 1] = { ...p.trans[j - 1], type: 'cut', lock: locked };
   const end = j === p.clips.length - 1 ? j : shiftAfter(p, j, n);
-  for (let k = j; k <= end; k += 1) if (trouble(p, k)) { [p.clips, p.cuts, p.trans] = was; return false; }
+  for (let k = j; k <= end; k += 1) if (trouble(p, k)) { back(); return false; }
   p.over = p.over.filter((x) => x !== o);
   return j;
 }
+
+/* Gives back a way to undo what follows. */
+function keepAll(p) { const c = p.clips.map((x) => ({ ...x })), all = p.clips.slice(), cuts = p.cuts.slice(), trans = p.trans.slice(); return () => { all.forEach((x, i) => { delete x.gap; Object.assign(x, c[i]); }); p.clips = all; p.cuts = cuts; p.trans = trans; }; }
 
 const room = (p, i) => p.clips[i].len - p.clips[i].in;
 
@@ -238,87 +257,133 @@ function shiftAfter(p, i, by) {
   return Math.min(k, p.cuts.length - 1); // the last clip touched
 }
 
-/* What a drag along the border needs to start from, so that dragging back brings everything back. */
-export const edgeState = (p) => ({ cuts: p.cuts.slice(), ins: p.clips.map((c) => c.in) });
+/* What a drag of an edge needs to start from, so that dragging back brings everything back. */
+export const edgeState = (p) => ({ cuts: p.cuts.slice(), ins: p.clips.map((c) => c.in), gaps: p.clips.map((_, i) => gapOf(p, i)) });
+const putState = (p, s) => { p.cuts = s.cuts.slice(); p.clips.forEach((c, k) => { c.in = s.ins[k]; setGap(p, k, s.gaps[k]); }); };
+const differs = (p, s) => p.cuts.some((c, k) => Math.abs(c - s.cuts[k]) > 1e-9) || p.clips.some((c, k) => Math.abs(c.in - s.ins[k]) > 1e-9 || Math.abs(gapOf(p, k) - s.gaps[k]) > 1e-9);
+/* The same place in another bar, so what lay on a first beat still does. */
+function wholeBars(song, was, t) {
+  const from = barAt(song, beatAt(song, was)), at = beatAt(song, was) - from.start, n = from.n + Math.round((beatAt(song, t) - beatAt(song, was)) / from.len);
+  return beatTime(song, barStart(song, n) + at);
+}
 
-/* Move cut i towards t. Nothing is ever lost: a clip only shows more or less of its footage.
-   o: { step (grid), ripple (instead of the project's own), start (the edge is the beginning of clip i + 1, not the end of
-   clip i), base (edgeState when the drag began), why (gets the reason if it cannot go there) }
-   Roll: the border moves, and both clips keep their pictures where they are in the music.
-   Ripple: only the clip whose edge it is changes; the others move along whole. */
+/* Move an edge towards t. Nothing is ever lost: a clip only shows more or less of its footage.
+   o: { edge, step (grid), ripple (instead of the project's own), base (edgeState when the drag began), why (gets the
+   reason if it cannot go there) }
+   edge 'end'    the end of clip i, and nothing else: up to the next clip, or leaving a gap
+        'start'  the beginning of clip i + 1, likewise (i may be -1); its pictures stay where they are in the music
+        'both'   the border between two that touch (a roll)
+   With ripple on only that clip gets longer or shorter, and all after it move along whole. */
 export function moveCut(p, i, t, o = {}) {
-  const ripple = o.ripple || p.ripple, last = i === p.clips.length - 1, song = p.song, trimStart = !!o.start && !last && ripple !== 'off';
-  if (!last && p.trans[i].lock && !trimStart) { o.why = 'This cut is locked'; return false; }
-  const before = edgeState(p), base = o.base || before, was = base.cuts;
-  const put = (s) => { p.cuts = s.cuts.slice(); p.clips.forEach((c, k) => { c.in = s.ins[k]; }); };
+  const before = edgeState(p), base = o.base || before, song = p.song, ripple = o.ripple || p.ripple, last = i === p.clips.length - 1, j = i + 1;
+  putState(p, base);
+  const edge = last ? 'end' : o.edge || (gapOf(p, j) ? 'end' : 'both'), rolling = ripple === 'off', trimStart = edge === 'start' && !rolling;
+  const no = (why) => { o.why = why; putState(p, before); return false; };
+  if (!last && i >= 0 && p.trans[i].lock && !trimStart) return no('This cut is locked');
+  const start = last ? 0 : clipStart(p, j), was = edge === 'start' ? start : base.cuts[i], fade = last ? 0 : fadeInto(p, j);
   const attempt = (to) => {
-    put(base);
-    const by = to - was[i], next = p.clips[i + 1];
-    let end = i, begin = i;
-    if (last) p.cuts[i] = to;
-    else if (ripple === 'off') { p.cuts[i] = to; next.in = Math.max(0, next.in + by); end = i + 1; }
-    else if (trimStart) {
-      if (next.in + by < -1e-6) { o.why = `Clip ${i + 2} begins with its first picture`; put(before); return false; }
-      next.in = Math.max(0, next.in + by); end = shiftAfter(p, i, -by); begin = i + 1;
-    } else { p.cuts[i] = to; end = shiftAfter(p, i, by); }
+    putState(p, base);
+    const by = to - was;
+    let begin = i, end = i;
+    if (edge === 'start') {
+      begin = end = j;
+      const c = p.clips[j];
+      if (trimStart) { if (c.in + by < -1e-6) return no(`Clip ${j + 1} begins with its first picture`); c.in = Math.max(0, c.in + by); end = shiftAfter(p, i, -by); }
+      else {
+        setGap(p, j, gapOf(p, j) + by);
+        const now = fadeInto(p, j), at = c.in + fade + by; // the footage under the edge
+        if (at < -1e-6) return no(`Clip ${j + 1} begins with its first picture`);
+        c.in = Math.max(0, at - now);
+      }
+    } else {
+      p.cuts[i] = to;
+      if (!last && !rolling) end = shiftAfter(p, i, by);
+      else if (edge === 'both') { p.clips[j].in = Math.max(0, p.clips[j].in + by); end = j; }
+      else if (!last) { setGap(p, j, gapOf(p, j) - by); if (fadeInto(p, j) !== fade) { const c = p.clips[j]; c.in = Math.max(0, c.in + fade - fadeInto(p, j)); } }
+    }
     for (let k = begin; k <= end; k += 1) {
       const x = trouble(p, k);
-      if (!x) continue;
-      o.why = x === 1 ? `Clip ${k + 1} cannot be shorter` : k === i + 1 && ripple === 'off' ? `Clip ${k + 1} has no footage to fill the gap. Turn on the chain, and the rest moves along instead` : `Clip ${k + 1} has no more footage`;
-      put(before); return false;
+      if (x) return no(x === 1 ? `Clip ${k + 1} cannot be shorter` : `Clip ${k + 1} has no more footage`);
     }
     return true;
   };
-  const differs = () => p.cuts.some((c, k) => Math.abs(c - before.cuts[k]) > 1e-9) || p.clips.some((c, k) => Math.abs(c.in - before.ins[k]) > 1e-9);
-  let to;
-  if (!last && ripple === 'bars') {
-    // the same place in another bar, so what lay on a first beat still does
-    const from = barAt(song, beatAt(song, was[i])), at = beatAt(song, was[i]) - from.start;
-    const n = from.n + Math.round((beatAt(song, t) - beatAt(song, was[i])) / from.len);
-    to = beatTime(song, barStart(song, n) + at);
-  } else to = snapTime(song, t, p.snap, o.step);
-  if (Math.abs(t - was[i]) < Math.abs(t - to)) to = was[i]; // back where it was, even if that is off the grid
-  if (attempt(to)) return differs();
+  let to = !last && ripple === 'bars' ? wholeBars(song, was, t) : snapTime(song, t, p.snap, o.step), why;
+  if (Math.abs(t - was) < Math.abs(t - to)) to = was; // back where it was, even if that is off the grid
+  if (rolling && !last && edge !== 'both') {
+    // the neighbour is where it stops, exactly
+    const lo = edge === 'start' ? (i < 0 ? 0 : base.cuts[i]) : 0, hi = edge === 'end' ? start : Infinity;
+    if (to < lo || to > hi) { if (edge === 'end' || i >= 0) why = `Clip ${edge === 'end' ? j + 1 : j} is in the way. To move the border between them, tap beside the clips first`; to = Math.max(lo, Math.min(hi, to)); }
+  }
+  if (attempt(to)) { o.why = why; return differs(p, before); }
   if (!last && ripple === 'bars') return false;
   // Not that far, then: as far as it will go, a grid line at a time.
-  const back = to > was[i] ? -1 : 1, why = o.why;
+  const back = to > was ? -1 : 1; why = o.why;
   for (let n = 0; n < 400; n += 1) {
     const next = p.snap === 'off' ? to + back * 0.02 : snapTime(song, to + back * 0.002, p.snap, o.step, back);
-    if ((next - was[i]) * -back <= 1e-6 || Math.abs(next - to) < 1e-9) break;
+    if ((next - was) * -back <= 1e-6 || Math.abs(next - to) < 1e-9) break;
     to = next;
-    if (attempt(to)) { o.why = why; return differs(); }
+    if (attempt(to)) { o.why = why; return differs(p, before); }
   }
   o.why = why;
   return false;
 }
 
-/* Take clip i away. With ripple the rest closes up, if it can; otherwise the next clip fills the place. */
+/* Move the whole clip, as long as it is, between its neighbours. With ripple on all after it come along. */
+export function moveClip(p, i, t, o = {}) {
+  const before = edgeState(p), base = o.base || before, ripple = o.ripple || p.ripple, last = i === p.clips.length - 1;
+  putState(p, base);
+  const no = (why) => { o.why = why; putState(p, before); return false; };
+  if ((i > 0 && p.trans[i - 1].lock) || (!last && p.trans[i].lock)) return no('A cut beside this clip is locked');
+  const was = clipStart(p, i), lo = was - gapOf(p, i), hi = last || ripple !== 'off' ? Infinity : was + gapOf(p, i + 1);
+  if (hi - lo < 1e-6) return no('No room to move this clip. Make a clip beside it shorter first, or drag it up');
+  let to = ripple === 'bars' && !last ? wholeBars(p.song, was, t) : snapTime(p.song, t, p.snap, o.step);
+  if (Math.abs(t - was) < Math.abs(t - to)) to = was;
+  to = Math.max(lo, Math.min(hi, to));
+  const by = to - was, f0 = fadeInto(p, i), f1 = last ? 0 : fadeInto(p, i + 1), c = p.clips[i], next = p.clips[i + 1];
+  setGap(p, i, gapOf(p, i) + by); p.cuts[i] += by;
+  let end = i;
+  if (!last) { if (ripple === 'off') setGap(p, i + 1, gapOf(p, i + 1) - by); else end = shiftAfter(p, i, by); }
+  // a transition that comes or goes with the gap must not change which pictures are seen
+  c.in = Math.max(0, c.in + f0 - fadeInto(p, i)); if (next && ripple === 'off') next.in = Math.max(0, next.in + f1 - fadeInto(p, i + 1));
+  for (let k = i; k <= Math.max(end, last ? i : i + 1); k += 1) if (trouble(p, k)) return no(`Clip ${k + 1} has too little footage for the transition there. Make it a cut first`);
+  return differs(p, before);
+}
+/* Close the gap before clip i; what follows moves along. */
+export function closeGap(p, i) {
+  const g = gapOf(p, i), back = keepAll(p);
+  const shut = () => { setGap(p, i, 0); const d = fadeInto(p, i); p.clips[i].in = Math.max(0, p.clips[i].in - d); const end = shiftAfter(p, i - 1, -g); for (let k = i; k <= end; k += 1) if (trouble(p, k)) return false; return true; };
+  if (shut()) return true;
+  back();
+  if (i > 0) { const tr = p.trans[i - 1]; p.trans = p.trans.slice(); p.trans[i - 1] = { ...tr, type: 'cut' }; if (shut()) return true; }
+  back(); return false;
+}
+
+/* Take clip i away. It leaves a gap; with ripple on the rest closes up, if it can. */
 export function removeClip(p, i) {
-  const n = p.cuts[i] - clipStart(p, i), last = i === p.clips.length - 1, first = i === 0;
-  const drop = () => { p.clips.splice(i, 1); p.cuts.splice(i, 1); if (p.trans.length) p.trans.splice(first ? 0 : last ? i - 1 : i, 1); };
-  drop();
+  const own = gapOf(p, i), n = p.cuts[i] - clipStart(p, i) + own, last = i === p.clips.length - 1;
+  const fade = last ? 0 : fadeInto(p, i + 1);
+  p.clips.splice(i, 1); p.cuts.splice(i, 1);
+  if (p.trans.length) p.trans.splice(i === 0 ? 0 : last ? i - 1 : i, 1);
   if (last || !p.clips.length) return;
-  if (p.ripple !== 'off') {
-    const was = p.cuts.slice(), end = shiftAfter(p, i - 1, -n);
-    let ok = true;
-    for (let k = i; k <= end; k += 1) if (trouble(p, k)) ok = false;
-    if (ok) return;
-    p.cuts = was;
-  }
-  settle(p);
+  const c = p.clips[i], g = gapOf(p, i), leave = () => { setGap(p, i, g + n); c.in = Math.min(c.len, c.in + fade); };
+  if (p.ripple === 'off') { leave(); return; }
+  const was = p.cuts.slice(), end = shiftAfter(p, i - 1, -n);
+  for (let k = i; k <= end; k += 1) if (trouble(p, k)) { p.cuts = was; leave(); return; }
 }
 
 /* Clip i once more, right after itself. False when a locked cut leaves no room for it. */
 export function duplicate(p, i, id) {
-  const was = [p.clips.slice(), p.cuts.slice(), p.trans.slice()], n = p.cuts[i] - clipStart(p, i);
-  p.clips.splice(i + 1, 0, { ...structuredClone(p.clips[i]), id });
+  const back = keepAll(p), n = p.cuts[i] - clipStart(p, i), { gap, ...copy } = structuredClone(p.clips[i]);
+  p.clips.splice(i + 1, 0, { ...copy, id });
   p.cuts.splice(i + 1, 0, p.cuts[i] + n);
   p.trans.splice(i, 0, { type: 'cut', beats: 1 });
   // a lock on the clip's own end stays on that cut, which now ends the copy
-  const pinned = p.trans[i + 1] && p.trans[i + 1].lock, end = shiftAfter(p, i + 1, n);
+  const pinned = p.trans[i + 1] && p.trans[i + 1].lock, free = p.clips[i + 2] ? Math.min(gapOf(p, i + 2), n) : 0;
+  if (free) setGap(p, i + 2, gapOf(p, i + 2) - free); // a gap after it is used first
+  const end = n - free > 1e-6 ? shiftAfter(p, i + 1, n - free) : i + 1;
   let ok = !pinned;
   for (let k = i + 1; k <= end; k += 1) if (trouble(p, k)) ok = false;
-  if (!ok) [p.clips, p.cuts, p.trans] = was;
+  if (!ok) back();
   return ok;
 }
 
@@ -327,7 +392,7 @@ export function duplicate(p, i, id) {
 export function split(p, t, id, step) {
   const at = snapTime(p.song, t, p.snap, step), i = p.cuts.findIndex((c) => at < c);
   if (i < 0 || at < clipStart(p, i) + MIN_CLIP || at > p.cuts[i] - MIN_CLIP) return false;
-  const c = p.clips[i];
+  const { gap, ...c } = p.clips[i];
   p.clips.splice(i + 1, 0, { ...structuredClone(c), id, in: sourceTime(p, i, at) });
   p.cuts.splice(i, 0, at);
   p.trans.splice(i, 0, { type: 'cut', beats: 1 });
@@ -350,6 +415,7 @@ export function append(p, clip) {
 
 /* A cut every `beats` beats, from the first bar. Only the example material uses it. */
 export function arrange(p, beats) {
+  p.clips.forEach((_, i) => setGap(p, i, 0));
   let start = 0, k = barStart(p.song, barAt(p.song, beatAt(p.song, 0) + 1e-3).n);
   for (let i = 0; i < p.clips.length; i += 1) {
     const have = start - fadeInto(p, i) + room(p, i);
@@ -363,8 +429,9 @@ export function arrange(p, beats) {
 
 /* A new song: every cut to its nearest beat. */
 export function ontoBeats(p) {
-  let start = 0;
-  p.cuts = p.cuts.map((c) => { let t = snapTime(p.song, c, 'beat'); if (t < start + MIN_CLIP) t = snapTime(p.song, start + MIN_CLIP, 'beat', 1, 1); start = t; return t; });
+  let end = 0;
+  const from = p.clips.map((_, i) => (gapOf(p, i) ? clipStart(p, i) : null));
+  p.cuts = p.cuts.map((c, i) => { const start = from[i] === null ? end : Math.max(end, snapTime(p.song, from[i], 'beat')); setGap(p, i, start - end); let t = snapTime(p.song, c, 'beat'); if (t < start + MIN_CLIP) t = snapTime(p.song, start + MIN_CLIP, 'beat', 1, 1); end = t; return t; });
   p.over.forEach((o) => { o.start = snapTime(p.song, o.start, 'beat'); o.end = Math.max(o.start + MIN_CLIP, Math.min(snapTime(p.song, o.end, 'beat'), o.start + o.len - o.in)); });
   clearLanes(p); settle(p);
 }
@@ -379,7 +446,9 @@ function clearLanes(p) {
    material. Cuts that are fine stay exactly where they were put. */
 export function settle(p) {
   p.cuts.length = Math.min(p.cuts.length, p.clips.length);
+  const from = p.clips.map((_, i) => (gapOf(p, i) ? clipStart(p, i) : null));
   for (let i = 0; i < p.clips.length; i += 1) {
+    if (from[i]) setGap(p, i, from[i] - (i ? p.cuts[i - 1] : 0)); // one that stands by itself stays where it stands
     const start = clipStart(p, i), have = start - fadeInto(p, i) + room(p, i);
     let t = p.cuts[i] ?? start + 2;
     if (t < start + MIN_CLIP - 1e-9) t = start + Math.max(MIN_CLIP, period(p.song));
@@ -398,12 +467,14 @@ export function keepBeats(p, change) {
   change();
   const k = period(p.song) / was;
   p.cuts = p.cuts.map((c) => c * k);
+  p.clips.forEach((_, i) => setGap(p, i, gapOf(p, i) * k));
   p.over.forEach((o) => { o.start *= k; o.end = Math.min(o.end * k, o.start + o.len - o.in); });
   settle(p);
 }
 
 /* Let the transition over cut i begin at t. Free when snapping is off; no length at all makes it a hard cut. */
 export function dragFade(p, i, t, step) {
+  if (gapOf(p, i + 1)) return false;
   const tr = p.trans[i], from = p.snap === 'off' ? t : snapTime(p.song, t, p.snap, step), beats = Math.max(0, Math.min(16, (p.cuts[i] - from) / period(p.song)));
   const b = beats * period(p.song) < 0.04 ? 0 : Math.round(beats * 1e6) / 1e6;
   if (tr.type === 'cut' ? !b : Math.abs(b - tr.beats) < 1e-6) return false;
