@@ -18,7 +18,8 @@ file moves between them; the original clips must be on both.
 | 2a | **Workflow**: tabs, a transition per cut, 6 transitions, 6 filters + colour, 6 FX, looks, split, slide, ripple | built 24 December 2026 |
 | 2b | **Timeline round**: see "The timeline, as he wants it" below | built 24 December 2026 (test 3), not yet tried on his phone |
 | 2c | **Layers**: clips, photos and text over clips; move, scale, turn, opacity, blend modes. At least two lanes above the main one | built 24 December 2026 (test 3): four lanes, see `js/layers.js` |
-| 2d | **Safety** (next): autosave (undo/redo came with 2b), project files; the clips' own sound | |
+| 2d | **Safety**: autosave, several projects, project files (undo/redo came with 2b) | built 24 December 2026 (test 4) |
+| 2f | The clips' own sound; a photo as a clip in the bottom row | |
 | 2e | Fill up to 20+ of each effect, once he has judged the first six | |
 | 3 | **Music and motion**: speed curves, automation, sound-reactive effects | |
 | 4 | **Looks**: the full Age series, saved looks | |
@@ -69,6 +70,24 @@ decoded at once; the phone report decides if that is too many.
 An edge belongs to the clip one has chosen (his rule, 24 December 2026), and trimming never loses anything: dragging back
 brings it all back. With the chain off, the neighbour gives way or fills, and both keep their pictures where they are in the
 music; with it on, only the chosen clip changes and the rest moves along whole.
+
+### Clip edges
+
+His rule, 24 December 2026: every clip has its own beginning and end. Moving the beginning of a clip leaves a gap; it never
+stretches the clip before it. A gap is stored on the clip after it (`gap`, in seconds) and is black in the video. Hold and drag
+moves the whole clip between its neighbours. With nothing chosen, the white handle moves the border between two clips.
+
+### On the Home Screen
+
+`manifest.webmanifest` and `sw.js` let the app be added to the Home Screen: full screen, and it opens without internet. On an
+iPhone it has storage of its own, apart from Safari's. A new file in `js/` must be added to the list in `sw.js`; a check says so.
+
+### Saving
+
+His rule, 24 December 2026: standard saving points to the video clips; only an exported project holds them. A web page on an
+iPhone cannot keep a link to a file, so there the clips are picked again on opening (matched by name and size, or by length and
+shape), with a small still in their place until then. Copies in the browser are a choice, off by default. Dropbox needs nothing of
+its own: on an iPhone it is reached through Files, on a PC it is a folder.
 
 ### How effects are organised (his wish: 20+ of each, so each kind has its own tab)
 

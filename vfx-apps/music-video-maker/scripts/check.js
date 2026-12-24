@@ -1,4 +1,6 @@
 /* Checks of the parts that need no browser: node scripts/check.js */
+import fs from 'node:fs';
+import { cleanProject, topId } from '../js/project.js';
 import assert from 'node:assert/strict';
 import * as T from '../js/timeline.js';
 import * as E from '../js/effects.js';
@@ -121,11 +123,25 @@ test('ripple: free, in whole bars, and up to a lock', () => {
   p = make(['a', 'b', 'a']); p.cuts = [3, 6, 9]; p.trans[1].lock = true; p.ripple = 'free'; assert.ok(T.moveCut(p, 0, 4)); close(p.cuts, [4, 6, 9]); assert.ok(!T.moveCut(p, 1, 7));
   p = make(['a', 'b', 'a', 'b']); p.cuts = [3, 6, 9, 12]; p.trans[2].lock = true; p.ripple = 'free'; assert.ok(T.moveCut(p, 0, 4)); close(p.cuts, [4, 7, 9, 12]);
 });
-test('removing a clip: fill the place, or close up', () => {
-  let p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; T.removeClip(p, 1); close(p.cuts, [3, 8]); assert.equal(p.trans.length, 1);
-  p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; p.ripple = 'free'; T.removeClip(p, 1); close(p.cuts, [3, 6]);
-  p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; p.ripple = 'free'; T.removeClip(p, 0); close(p.cuts, [2, 5]);
-  p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; T.removeClip(p, 2); close(p.cuts, [3, 5]); T.removeClip(p, 0); T.removeClip(p, 0); assert.deepEqual([p.clips.length, p.cuts.length, p.trans.length], [0, 0, 0]);
+test('removing a clip: leave a gap, or close up', () => {
+  const three = () => { const p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; return p; }, at = (p) => p.clips.map((_, i) => [T.clipStart(p, i), p.cuts[i]]);
+  let p = three(); const src = T.sourceTime(p, 2, 6); T.removeClip(p, 1); assert.deepEqual(at(p), [[0, 3], [5, 8]]); near(T.sourceTime(p, 1, 6), src, 1e-9); assert.equal(p.trans.length, 1); assert.deepEqual(T.layersAt(p, 4).layers, []);
+  p = three(); p.ripple = 'free'; T.removeClip(p, 1); close(p.cuts, [3, 6]); p = three(); p.ripple = 'free'; T.removeClip(p, 0); close(p.cuts, [2, 5]);
+  p = three(); T.removeClip(p, 2); close(p.cuts, [3, 5]); T.removeClip(p, 0); T.removeClip(p, 0); assert.deepEqual([p.clips.length, p.cuts.length, p.trans.length], [0, 0, 0]);
+});
+test('each clip has its own beginning and end', () => {
+  let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const p = make(['a', 'b', 'a']); p.cuts = [3, 6, 9]; p.clips.forEach((c) => { c.in = 1; }); const start = structuredClone(p), base = T.edgeState(p), first = structuredClone(p.clips[0]), seen = T.sourceTime(p, 1, 5), at = () => p.clips.map((_, i) => [T.clipStart(p, i), p.cuts[i]].map((v) => +v.toFixed(9)));
+  assert.ok(T.moveCut(p, 0, 4, { edge: 'start', base })); assert.deepEqual(at(), [[0, 3], [4, 6], [6, 9]]); assert.deepEqual(p.clips[0], first); near(T.sourceTime(p, 1, 5), seen, 1e-9); // the owner's case: the first is left alone
+  assert.ok(T.moveCut(p, 1, 5, { edge: 'end' })); assert.deepEqual(at(), [[0, 3], [4, 5], [6, 9]]); let o = { edge: 'end' }; assert.ok(T.moveCut(p, 1, 8, o)); assert.deepEqual(at(), [[0, 3], [4, 6], [6, 9]]); assert.match(o.why, /Clip 3 is in the way/);
+  o = { edge: 'start', base }; assert.ok(T.moveCut(p, 0, 1, o)); assert.deepEqual(p, start); assert.match(o.why, /Clip 1 is in the way/);
+  assert.ok(T.moveCut(p, -1, 1, { edge: 'start' })); assert.deepEqual(at()[0], [1, 3]); assert.ok(T.moveCut(p, -1, 0, { edge: 'start' })); assert.deepEqual(p, start);
+  // move a whole clip: between its neighbours, and the last one freely
+  const oo = {}; assert.ok(!T.moveClip(p, 1, 4, oo)); assert.match(oo.why, /No room/); const b2 = T.edgeState(p); assert.ok(T.moveClip(p, 2, 8, { base: b2 })); assert.deepEqual(at()[2], [8, 11]); assert.ok(T.moveClip(p, 1, 9, {})); assert.deepEqual(at()[1], [5, 8]); assert.equal(T.closeGap(p, 1), true); assert.deepEqual(at(), [[0, 3], [3, 6], [6, 9]]);
+  for (let q = 0; q < 3000; q += 1) { // whatever is done, clips stay in order and inside their footage
+    const i = Math.floor(r() * 4) - 1, e = ['start', 'end', 'both'][q % 3]; p.ripple = ['off', 'off', 'free', 'bars'][Math.floor(r() * 4)]; if (r() < 0.2) T.moveClip(p, Math.max(0, i), r() * 12); else if (i >= 0 || e === 'start') T.moveCut(p, Math.min(i, e === 'end' ? 2 : 1), r() * 14, { edge: e === 'both' && T.gapOf(p, Math.min(i, 1) + 1) ? 'end' : e, step: 0.5 });
+    p.clips.forEach((c, k) => { const s = T.clipStart(p, k); assert.ok(T.gapOf(p, k) >= 0 && p.cuts[k] - s >= T.MIN_CLIP - 1e-6 && c.in >= 0 && T.sourceTime(p, k, p.cuts[k]) <= c.len + 1e-6, `step ${q} clip ${k} ${JSON.stringify(p.clips)} ${p.cuts}`); });
+  }
 });
 test('a new clip keeps its own length and ends on a beat', () => { const p = make(['a']); T.append(p, { id: 9, asset: 's', in: 0, len: 1.3 }); near(p.cuts[1], 4.5, 1e-9); T.append(p, { id: 8, asset: 'b', in: 0, len: 10 }); near(p.cuts[2], 14, 1e-9); });
 test('time signatures, changing along the way', () => {
@@ -146,7 +162,7 @@ test('a border after a split: whichever clip owns it, nothing is lost and draggi
   // ripple, the end of the first: the second keeps every picture and moves along
   const o = { base, ripple: 'free' }; assert.ok(T.moveCut(p, 0, 2, o)); close(p.cuts, [2, 5, 9]); assert.equal(p.clips[1].in, start.clips[1].in); assert.ok(T.moveCut(p, 0, 3, o)); assert.deepEqual(p, start);
   // ripple, the beginning of the second: the first is untouched, the second loses its first second
-  const q = { base, ripple: 'free', start: true }; assert.ok(T.moveCut(p, 0, 4, q)); close(p.cuts, [3, 5, 9]); near(p.clips[1].in, start.clips[1].in + 1, 1e-9); assert.ok(T.moveCut(p, 0, 2, q)); close(p.cuts, [3, 7, 11]); assert.ok(T.moveCut(p, 0, 3, q)); assert.deepEqual(p, start);
+  const q = { base, ripple: 'free', edge: 'start' }; assert.ok(T.moveCut(p, 0, 4, q)); close(p.cuts, [3, 5, 9]); near(p.clips[1].in, start.clips[1].in + 1, 1e-9); assert.ok(T.moveCut(p, 0, 2, q)); close(p.cuts, [3, 7, 11]); assert.ok(T.moveCut(p, 0, 3, q)); assert.deepEqual(p, start);
 });
 test('layers: laid, moved, trimmed, split, never on top of each other in a lane', () => {
   const p = make(['a', 'b', 'a']); p.cuts = [3, 6, 9]; const V = (id) => T.newOver({ id, kind: 'video', asset: 'x', in: 1, len: 8 });
@@ -157,9 +173,22 @@ test('layers: laid, moved, trimmed, split, never on top of each other in a lane'
   a.fadeIn = 2; near(T.overAt(p, 1.5)[0].alpha, 0.5, 1e-9); assert.equal(T.overAt(p, 5)[0].src, 4); assert.equal(T.overAt(p, 0.5).length, 0);
 });
 test('a clip lifted up and put back shows the same footage', () => {
-  const p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; const was = T.sourceTime(p, 1, 3), o = T.lift(p, 1); assert.deepEqual([o.start, o.end, o.in], [3, 5, was]); close(p.cuts, [3, 8]);
-  assert.equal(T.lower(p, o, 3.2), 1); close(p.cuts, [3, 5, 10]); assert.equal(p.over.length, 0); near(T.sourceTime(p, 1, 3), was, 1e-9);
+  const p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; const was = T.sourceTime(p, 1, 3), o = T.lift(p, 1); assert.deepEqual([o.start, o.end, o.in], [3, 5, was]); close(p.cuts, [3, 8]); near(T.clipStart(p, 1), 5, 1e-9);
+  assert.equal(T.lower(p, o, 3.2), 1); close(p.cuts, [3, 5, 8]); assert.equal(p.over.length, 0); near(T.sourceTime(p, 1, 3), was, 1e-9);
   const one = make(['a']); assert.equal(T.lift(one, 0), null);
+});
+test('a project reads back as it was written, and nonsense does no harm', () => {
+  const p = make(['a', 'b', 'a']); p.clips.forEach((c, i) => { c.id = i + 1; c.look = null; }); p.trans[1].lock = true; p.trans[0].type = 'whip'; T.setMeter(p.song, 3, 7, 8);
+  T.addOver(p, T.newOver({ id: 9, kind: 'text', text: { say: 'Hi', font: 'serif', colour: '#ff0000', outline: true, box: '' } }), 1, 2); T.addOver(p, T.newOver({ id: 10, kind: 'video', asset: 'b', in: 1, len: 5, blend: 'screen', turn: 30 }), 1, 2);
+  const have = new Set(['a', 'b']), back = cleanProject(JSON.parse(JSON.stringify(p)), have); assert.deepEqual(back, p); assert.equal(topId(back), 10);
+  for (const x of [null, 5, {}, { clips: 3, over: [null, 4], song: { bpm: 'x', meters: [{ bar: 2 }] } }, { clips: [{ asset: 'a', in: -5, len: 'q', id: 'x' }, { asset: 'gone' }, { asset: 'b', id: 1e99, len: 4 }], cuts: [NaN, 1, -4], trans: [{ type: 'constructor' }], over: [{ kind: 'text', lane: 99, start: 1, text: { font: '__proto__', colour: 'red;x' } }] }]) {
+    const c = cleanProject(x, have); assert.equal(c.cuts.length, c.clips.length); assert.ok(c.cuts.every(Number.isFinite)); assert.equal(c.trans.length, Math.max(0, c.clips.length - 1)); T.layersAt(c, 0.5); assert.ok(c.over.every((o) => o.lane < T.LANES && o.text.font === 'clean'));
+  }
+});
+test('everything the app needs is kept for use without internet', () => {
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), kept = [...sw.matchAll(/^  '([^']+)'/gm)].map((m) => m[1]);
+  for (const f of fs.readdirSync(new URL('../js/', import.meta.url))) assert.ok(kept.includes('js/' + f), f + ' is missing in sw.js');
+  for (const f of kept) assert.ok(fs.existsSync(new URL('../' + f, import.meta.url)), f + ' does not exist');
 });
 test('looks from a file are checked', () => {
   const l = E.cleanLook({ filter: { id: 'vhs', p: { age: 9, hiss: 0.2 }, kick: 'nonsense' }, fx: [{ id: 'glitch' }, { id: 'vhs' }, { id: 'constructor' }, null, 7], colour: 'x' });

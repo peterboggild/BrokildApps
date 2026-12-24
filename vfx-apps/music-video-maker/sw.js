@@ -1,0 +1,35 @@
+/* Keeps the app working without internet. The network comes first, so a new version arrives by itself; the kept copy is
+   used only when there is no answer. The other apps on this address have their own caches: leave them alone. */
+const CACHE = 'video-editor-files', FILES = [
+  './',
+  'style.css',
+  'manifest.webmanifest',
+  'icon.svg',
+  'icon-180.png',
+  'icon-192.png',
+  'icon-512.png',
+  'js/app.js',
+  'js/beat.js',
+  'js/compositor.js',
+  'js/effects.js',
+  'js/example.js',
+  'js/layers.js',
+  'js/media.js',
+  'js/player.js',
+  'js/project.js',
+  'js/render.js',
+  'js/storage.js',
+  'js/timeline-view.js',
+  'js/timeline.js',
+  'vendor/mediabunny.min.js'
+];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || !u.href.startsWith(self.registration.scope)) return;
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE);
+    try { const r = await fetch(e.request); if (r.ok && r.status === 200) e.waitUntil(c.put(e.request, r.clone())); return r; } catch (err) { const r = await c.match(e.request, { ignoreSearch: true }); if (r) return r; throw err; }
+  })());
+});

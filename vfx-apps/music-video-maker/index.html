@@ -7,11 +7,17 @@
 <meta name="description" content="A test of Music Video Maker, a beat-synced video editor with layers, film and tape filters and effects that runs entirely in the browser, on iPhone and PC.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#04060b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Music Video">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="bare">
 <header>
-  <strong>Music Video Maker</strong><span class="tag">test 3</span>
+  <strong>Music Video Maker</strong><button id="toProjects" aria-label="Projects"><b id="docName">Video 1</b><small id="docState">projects</small></button><span class="tag">test 4</span>
   <button id="toCanvas">Canvas</button><button id="toRender">Render</button>
 </header>
 <main>
@@ -19,12 +25,14 @@
     <div id="screen">
       <canvas id="view" width="360" height="640"></canvas>
       <div id="empty">
+        <h1>Music Video Maker</h1>
         <p>Add your clips here and a song under Song.<br>Nothing leaves your device.</p>
         <button id="add" class="main">Add clips</button>
         <button id="demo">Try with example material</button>
       </div>
       <button id="big" aria-label="Larger picture" title="Larger picture" aria-pressed="false">⤢</button>
       <div id="frame" hidden><i id="grip" title="Drag to size and turn"></i></div>
+      <div id="lost" hidden><span id="lostText"></span><button id="lostPick" class="main">Find them</button></div>
       <div id="ends" hidden><figure><canvas></canvas><figcaption>First picture</figcaption></figure><figure><canvas></canvas><figcaption>Last picture</figcaption></figure></div>
       <p id="msg" role="status" aria-live="polite"></p>
       <div id="cover" hidden>
@@ -54,6 +62,8 @@
 <input type="file" id="pickClips" accept="video/*" multiple hidden>
 <input type="file" id="pickTop" accept="video/*,image/*" hidden>
 <input type="file" id="pickSong" accept="audio/*,.mp3,.m4a,.wav,.aif,.aiff,.flac,.ogg" hidden>
+<input type="file" id="pickProject" hidden>
+<input type="file" id="pickLost" accept="video/*" multiple hidden>
 <input type="file" id="pickLook" accept=".json,application/json" hidden>
 <script type="module" src="js/app.js"></script>
 </body>
