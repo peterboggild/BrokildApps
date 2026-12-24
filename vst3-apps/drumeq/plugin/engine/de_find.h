@@ -43,6 +43,13 @@ namespace de
     };
     LevelResult measureLevels (const float* x, int n, double fs, double keyLo, double keyHi);
 
+    //  Is there anything to listen to? The capture is after the INPUT trim, so
+    //  the trim is taken off again: what counts is the recording's own peak.
+    //  Under -60 dBFS it is a preamp's noise or a moment nobody played, and
+    //  setting a drum from that puts the trim at the end of its range.
+    constexpr double kSilentDb = -60.0;
+    bool heard (const float* x, int n, double trimDb);
+
     //  THE LEVELS of a PART (Mixalot: Guitar): a guitar or a bass has no hits
     //  to find - a strum rings into the next, a chug is a wall. The capture is
     //  cut into 50 ms blocks; the blocks within 30 dB of the loudest are the

@@ -7,7 +7,7 @@
   "icon": "device",
   "cta": "Get the plugins →",
   "preview": "assets/app-previews/mixalot.jpg",
-  "note": "Windows VST3 + standalone · build 261224.1 · free download · four plug-ins · LISTEN ALL + balance · mix files · true-peak limiter · manual included.",
+  "note": "Windows VST3 + standalone · build 261224.2 · free download · four plug-ins · LISTEN ALL + balance · mix files · true-peak limiter · manual included.",
   "tags": [
     "vst3",
     "effect"
@@ -16,8 +16,8 @@
     {
       "name": "Mixalot-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Mixalot-VST3-win64.zip",
-      "bytes": 45045775,
-      "sha256": "68779f5247e865919fa886addea79a49b63331cb87fbd1eccdcd7979d2c8bce8"
+      "bytes": 45046105,
+      "sha256": "3f96470e9b6736ffcc7cb7b70818ba644dc24a6798fadc51b13abbc21dbb367d"
     }
   ]
 }

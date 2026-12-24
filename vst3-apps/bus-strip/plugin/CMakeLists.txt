@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.22)
 
 # The build id goes on the face of the plugin. Bump it AND re-run
 # cmake -S . -B <dir>, or it does not take.
-set(BS_BUILD_ID "261224.1")
+set(BS_BUILD_ID "261224.2")
 project(BusStrip VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)

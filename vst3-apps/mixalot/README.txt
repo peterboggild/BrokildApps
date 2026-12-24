@@ -1,7 +1,7 @@
 MIXALOT - a mixing suite in four plug-ins (VST3 + standalone)
 =============================================================
 
-Build 261224.1. Free.
+Build 261224.2. Free.
 
 Drum and guitar tracks, the group buses and the master, each with a plug-in
 that knows what it is on. Press LISTEN and they set themselves up from the

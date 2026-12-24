@@ -122,6 +122,13 @@ namespace de
         return r;
     }
 
+    bool heard (const float* x, int n, double trimDb)
+    {
+        double pk = 0.0;
+        for (int i = 0; i < n; ++i) pk = std::max (pk, (double) std::fabs (x[i]));
+        return 20.0 * std::log10 (std::max (1e-10, pk)) - trimDb >= kSilentDb;
+    }
+
     LevelResult measureLevels (const float* x, int n, double fs, double keyLo, double keyHi)
     {
         LevelResult r;
@@ -182,7 +189,7 @@ namespace de
 
         std::vector<double> peaks;
         std::vector<int> ownAt;
-        r.keyMinDb = 0.0;
+        r.keyMinDb = 400.0;            // (not 0: a hot take's hits stand above 0 dB here)
         for (const auto& v : ev)
         {
             if (v.key >= keyMax - 12.0) { peaks.push_back (v.pk); ownAt.push_back (v.at); r.keyMinDb = std::min (r.keyMinDb, v.key); }

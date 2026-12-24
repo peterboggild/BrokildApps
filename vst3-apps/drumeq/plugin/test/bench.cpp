@@ -569,6 +569,20 @@ static void testFind()
         CHECK (lv[pass].spillDb > -199.0 && lv[pass].keyMinDb - lv[pass].spillDb > 10.0,
                "x%.2f: hits %.1f vs spill %.1f at the gate", scale[pass], lv[pass].keyMinDb, lv[pass].spillDb);
     }
+    //  far over full scale (a trim left at +36 dB): the gate's view must follow, not stop at 0 dB
+    {
+        std::mt19937 r3 (11);
+        std::vector<float> x ((size_t) (6 * fs), 0.0f);
+        for (int k = 0; k < 6; ++k) addHit (x, (int) ((0.5 + 0.9 * k) * fs), fs, 196, { 1.0, 1.59, 2.14, 2.65 }, 0.45 + 0.08 * (k % 3), 0.12, r3, 0.8);
+        const auto a = measureLevels (x.data(), (int) x.size(), fs, sn.gkeylo, sn.gkeyhi);
+        for (auto& v : x) v *= 63.0957f;
+        const auto b = measureLevels (x.data(), (int) x.size(), fs, sn.gkeylo, sn.gkeyhi);
+        std::printf ("    36 dB hotter: the quietest hit at the gate %+.1f -> %+.1f dB\n", a.keyMinDb, b.keyMinDb);
+        CHECK (std::fabs (b.keyMinDb - a.keyMinDb - 36.0) < 0.1, "36 dB hotter moved the gate's view %.1f dB", b.keyMinDb - a.keyMinDb);
+        CHECK (heard (x.data(), (int) x.size(), 36.0), "a drum at a trim of +36 dB is heard");
+        for (auto& v : x) v *= 1e-5f;                       // the same take 64 dB down, trim still at +36: noise
+        CHECK (! heard (x.data(), (int) x.size(), 36.0), "near silence is not a drum");
+    }
     const double want = 20.0 * std::log10 (scale[1] / scale[0]);
     CHECK (std::fabs ((lv[1].peakDb - lv[0].peakDb) - want) < 0.3, "the level moved %.2f dB for %.2f", lv[1].peakDb - lv[0].peakDb, want);
     CHECK (std::fabs ((lv[1].keyMinDb - lv[0].keyMinDb) - want) < 0.3, "the gate's view moved %.2f dB for %.2f", lv[1].keyMinDb - lv[0].keyMinDb, want);

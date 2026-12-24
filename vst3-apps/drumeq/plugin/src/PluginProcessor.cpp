@@ -854,6 +854,8 @@ FindReport DrumEQProcessor::finishFind()
         }
     };
 
+    if (! de::heard (x, n, p0.in)) return rep;      // near silence: nothing is set
+
     //  ---- the pitch: drums that have one --------------------------------------------
     if (sd.findHi > 0.0f)
     {
