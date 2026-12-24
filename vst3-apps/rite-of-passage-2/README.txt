@@ -1,4 +1,4 @@
-RITE OF PASSAGE 2  -  build 261210.2
+RITE OF PASSAGE 2  -  build 261224.1
 A transition plugin (VST3, Windows, 64-bit) by Brokild. Free, as is, no support.
 
 INSTALL

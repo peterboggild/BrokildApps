@@ -54,7 +54,7 @@ target_sources(RITEOFPASSAGE2 PRIVATE
 target_include_directories(RITEOFPASSAGE2 PRIVATE ${ROP_ENGINE})
 
 # The build id: bump it for a new build AND re-run cmake -S . -B <dir>, or it will not take.
-set(R2_BUILD_ID "261210.2")
+set(R2_BUILD_ID "261224.1")
 
 target_compile_definitions(RITEOFPASSAGE2 PUBLIC
     R2_BUILD_ID="${R2_BUILD_ID}"
