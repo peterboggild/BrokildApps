@@ -203,6 +203,7 @@ export class TimelineView {
       const d = fadeInto(p, i + 1);
       if (d) { const xf = this.x(p.cuts[i] - d); g.fillStyle = i === this.trans ? 'rgba(255,180,84,.7)' : 'rgba(94,240,218,.45)'; g.beginPath(); g.moveTo(xf, this.cy + CLIP_H); g.lineTo(x1, this.cy + CLIP_H); g.lineTo(x1, this.cy); g.fill(); }
       g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.shadowColor = '#000'; g.shadowBlur = 3; g.fillText(`${i + 1}  ${niceName(a.name)}`, Math.max(x0, 0) + (i === this.selected && !this.slide ? 18 : 8), this.cy + 15);
+      if (a.lost) { g.fillStyle = 'rgba(120,20,20,.55)'; g.fillRect(x0, this.cy, x1 - x0, CLIP_H); g.fillStyle = '#ffb454'; if (x1 - x0 > 70) g.fillText('pick again', Math.max(x0, 0) + 8, this.cy + 32); }
       if (clip.speed) { // how fast it runs: as filmed lies in the middle
         const s = clipStart(p, i), T = 60 / song.bpm; g.beginPath();
         for (let x = Math.max(0, x0); x <= Math.min(w, x1); x += 2) { const v = speedAt(clip, (this.t(x) - s) / T); g.lineTo(x, this.cy + CLIP_H * (v < 1 ? 0.92 - 0.37 * v : 0.55 - 0.12 * Math.log2(v))); }
@@ -230,7 +231,8 @@ export class TimelineView {
       if (o.fadeIn) { g.beginPath(); g.moveTo(x0, y); g.lineTo(Math.min(x1, x0 + o.fadeIn * T), y); g.lineTo(x0, y + H); g.fill(); }
       if (o.fadeOut) { g.beginPath(); g.moveTo(x1, y); g.lineTo(Math.max(x0, x1 - o.fadeOut * T), y); g.lineTo(x1, y + H); g.fill(); }
       g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.shadowColor = '#000'; g.shadowBlur = 3;
-      g.fillText((o.sound ? '♪ ' : '') + (isEmpty(o.look) ? '' : '✦ ') + (o.kind === 'text' ? `“${o.text.say.replace(/\n/g, ' ')}”` : niceName(a.name)), Math.max(x0, 0) + (sel ? 16 : 7), y + 17);
+      if (a && a.lost) { g.fillStyle = 'rgba(120,20,20,.55)'; g.fillRect(x0, y, x1 - x0, H); g.fillStyle = '#ffb454'; }
+      g.fillText((a && a.lost ? 'pick again: ' : '') + (o.sound ? '♪ ' : '') + (isEmpty(o.look) ? '' : '✦ ') + (o.kind === 'text' ? `“${o.text.say.replace(/\n/g, ' ')}”` : niceName(a.name)), Math.max(x0, 0) + (sel ? 16 : 7), y + 17);
       g.restore();
       if (sel) {
         g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.beginPath(); g.roundRect(x0 + 1, y + 1, x1 - x0 - 2, H - 2, 5); g.stroke();

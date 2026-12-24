@@ -1,6 +1,6 @@
 /* Projects in the browser's private storage on this device, and as one file that holds everything.
    projects/<id>.json   the edit, its name, and which files it needs
-   media/<key>          copies of songs and photos, and of clips only when that is asked for
+   media/<key>          copies of songs and photos, and of clips where they could not be found again, or when that is asked for
    Clips are otherwise only pointed to. Chrome and Edge on a computer can keep a link to a file (a handle, kept in
    IndexedDB); everywhere else, an iPhone above all, a page may not, and the clip has to be picked again. */
 const MARK = 'BVPROJ01'; // the first eight bytes of a project file, then the length of the description, the description, the files
