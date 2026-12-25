@@ -31,10 +31,45 @@
 <meta name="apple-mobile-web-app-title" content="Snit">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1b1e24">
+<script>
+/* look: begin */
+// The settings wheel and Spor's colours, the same in every Kvantespor app. Made by GODAW/tools/schemes.mjs: change it there.
+// Look.c.bg ... the colours in use (and --c-bg ... in the page's style); Look.on(f) is told of a change; Look.open(rows) the window, with
+// the app's own settings (elements) after the colours; Look.set('light' | 'system' ...); Look.held: chosen by the program round it
+(() => {
+const S = {"studio":["Studio (dark)","dark",{"bg":"#0e1013","panel":"#15181c","panelRaised":"#1b1f24","line":"#262b32","lineStrong":"#3b424c","text":"#e8e5de","textDim":"#8b93a0","accent":"#ffa21f","playhead":"#ffffff","record":"#ff4d4d","solo":"#ffc93c","mute":"#ff8a3c","rowA":"#111418","rowB":"#13161a","part1":"#7aa2ff","part2":"#ff9d5c","part3":"#5fd4a0","part4":"#e58bd8","part5":"#e6d267","part6":"#8fd0e8","stretchLow":"#3ddc84","stretchMid":"#ffc93c","stretchHigh":"#ff4d4d","warpMarker":"#ffffff","takeLane":"#0b0d10","groupRow":"#1b1f24","gridBar":"#343a44","gridBeat":"#1e2228","onSignal":"#111111","onRecord":"#ffffff","clipText":"#0d0f12","waveform":"#0d0f12","meterLow":"#3ddc84","meterMid":"#ffc93c","warn":"#ffc93c","meterHigh":"#ff4d4d","meterBack":"#0b0d10","comment":"#ff6fb5","loop":"#ffa21f","groupDrums":"#ff6a3d","groupEdrums":"#b5e04a","groupGuitar":"#f2b634","groupBass":"#7590ff","groupVocal":"#36d0a6","groupSynth":"#c27cff","groupOther":"#f06aae"}],"light":["Light","light",{"bg":"#e9eaec","panel":"#ffffff","panelRaised":"#f3f4f6","line":"#d6d9de","lineStrong":"#aab0b9","text":"#15181b","textDim":"#5b636d","accent":"#d9730a","playhead":"#111318","record":"#d92626","solo":"#b98200","mute":"#c85a12","rowA":"#eef0f2","rowB":"#e7e9ec","part1":"#3f6fe0","part2":"#d9661c","part3":"#1f9d6b","part4":"#b54aa6","part5":"#9a8400","part6":"#2a8fb3","stretchLow":"#1f9d57","stretchMid":"#c99700","stretchHigh":"#d92626","warpMarker":"#101216","takeLane":"#e4e6ea","groupRow":"#f3f4f6","gridBar":"#b4bac6","gridBeat":"#d6dae1","onSignal":"#111111","onRecord":"#ffffff","clipText":"#101216","waveform":"#101216","meterLow":"#1f9d57","meterMid":"#c99700","warn":"#c99700","meterHigh":"#d92626","meterBack":"#e4e6ea","comment":"#c2267a","loop":"#d9730a","groupDrums":"#d9502c","groupEdrums":"#6e9a00","groupGuitar":"#c48a00","groupBass":"#4a63e0","groupVocal":"#11977a","groupSynth":"#9b45d8","groupOther":"#c2397d"}],"midnight":["Midnight (dark blue)","dark",{"bg":"#0b1020","panel":"#111a2e","panelRaised":"#17213a","line":"#25314d","lineStrong":"#3a4a6e","text":"#e4eaff","textDim":"#8b98b8","accent":"#5aa9ff","playhead":"#ffffff","record":"#ff4d4d","solo":"#ffc93c","mute":"#ff8a3c","rowA":"#0d1325","rowB":"#0f1629","part1":"#7aa2ff","part2":"#ff9d5c","part3":"#5fd4a0","part4":"#e58bd8","part5":"#e6d267","part6":"#8fd0e8","stretchLow":"#3ddc84","stretchMid":"#ffc93c","stretchHigh":"#ff4d4d","warpMarker":"#ffffff","takeLane":"#080c18","groupRow":"#17213a","gridBar":"#2c3a5a","gridBeat":"#18213a","onSignal":"#111111","onRecord":"#ffffff","clipText":"#0d0f12","waveform":"#0d0f12","meterLow":"#3ddc84","meterMid":"#ffc93c","warn":"#ffc93c","meterHigh":"#ff4d4d","meterBack":"#080c18","comment":"#ff6fb5","loop":"#5aa9ff","groupDrums":"#ff6a3d","groupEdrums":"#b5e04a","groupGuitar":"#f2b634","groupBass":"#7590ff","groupVocal":"#36d0a6","groupSynth":"#c27cff","groupOther":"#f06aae"}],"tape":["Tape (warm, light)","light",{"bg":"#ece2cf","panel":"#faf4e8","panelRaised":"#f1e7d4","line":"#d6c4a4","lineStrong":"#a8916a","text":"#2b2218","textDim":"#76654c","accent":"#c2571a","playhead":"#111318","record":"#d92626","solo":"#b98200","mute":"#c85a12","rowA":"#efe6d4","rowB":"#e9dfcb","part1":"#3f6fe0","part2":"#d9661c","part3":"#1f9d6b","part4":"#b54aa6","part5":"#9a8400","part6":"#2a8fb3","stretchLow":"#1f9d57","stretchMid":"#c99700","stretchHigh":"#d92626","warpMarker":"#101216","takeLane":"#e3d6bd","groupRow":"#f1e7d4","gridBar":"#c2ad88","gridBeat":"#ddd0b6","onSignal":"#111111","onRecord":"#ffffff","clipText":"#101216","waveform":"#101216","meterLow":"#1f9d57","meterMid":"#c99700","warn":"#c99700","meterHigh":"#d92626","meterBack":"#e3d6bd","comment":"#c2267a","loop":"#c2571a","groupDrums":"#d9502c","groupEdrums":"#6e9a00","groupGuitar":"#c48a00","groupBass":"#4a63e0","groupVocal":"#11977a","groupSynth":"#9b45d8","groupOther":"#c2397d"}],"nordic":["Nordic (cool, light)","light",{"bg":"#e6edf2","panel":"#f7fafc","panelRaised":"#edf2f6","line":"#c7d3dd","lineStrong":"#93a6b6","text":"#16232e","textDim":"#56697a","accent":"#1f7a8c","playhead":"#111318","record":"#d92626","solo":"#b98200","mute":"#c85a12","rowA":"#e9eff4","rowB":"#e2e9ef","part1":"#3f6fe0","part2":"#d9661c","part3":"#1f9d6b","part4":"#b54aa6","part5":"#9a8400","part6":"#2a8fb3","stretchLow":"#1f9d57","stretchMid":"#c99700","stretchHigh":"#d92626","warpMarker":"#101216","takeLane":"#dbe4eb","groupRow":"#edf2f6","gridBar":"#a9b9c6","gridBeat":"#d2dce4","onSignal":"#111111","onRecord":"#ffffff","clipText":"#101216","waveform":"#101216","meterLow":"#1f9d57","meterMid":"#c99700","warn":"#c99700","meterHigh":"#d92626","meterBack":"#dbe4eb","comment":"#c2267a","loop":"#1f7a8c","groupDrums":"#d9502c","groupEdrums":"#6e9a00","groupGuitar":"#c48a00","groupBass":"#4a63e0","groupVocal":"#11977a","groupSynth":"#9b45d8","groupOther":"#c2397d"}],"contrast":["High contrast (black)","dark",{"bg":"#000000","panel":"#000000","panelRaised":"#121212","line":"#8f8f8f","lineStrong":"#d6d6d6","text":"#ffffff","textDim":"#d6d6d6","accent":"#ffd400","playhead":"#ffffff","record":"#ff4d4d","solo":"#ffc93c","mute":"#ff8a3c","rowA":"#000000","rowB":"#0a0a0a","part1":"#7aa2ff","part2":"#ff9d5c","part3":"#5fd4a0","part4":"#e58bd8","part5":"#e6d267","part6":"#8fd0e8","stretchLow":"#3ddc84","stretchMid":"#ffc93c","stretchHigh":"#ff4d4d","warpMarker":"#ffffff","takeLane":"#000000","groupRow":"#121212","gridBar":"#8f8f8f","gridBeat":"#3a3a3a","onSignal":"#111111","onRecord":"#ffffff","clipText":"#0d0f12","waveform":"#0d0f12","meterLow":"#3ddc84","meterMid":"#ffc93c","warn":"#ffc93c","meterHigh":"#ff4d4d","meterBack":"#000000","comment":"#ff6fb5","loop":"#ffd400","groupDrums":"#ff7a52","groupEdrums":"#c8f05a","groupGuitar":"#ffc62e","groupBass":"#8fa6ff","groupVocal":"#3fe0b6","groupSynth":"#d38cff","groupOther":"#ff80c4"}]};
+const KEY = 'kvantespor.look', follow = matchMedia('(prefers-color-scheme: light)'), told = []; let choice = 'studio', d = null;
+const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+const now = () => choice === 'system' ? (follow.matches ? 'light' : 'studio') : choice;
+const show = (own) => { const [, base, c] = own ?? S[now()], st = document.documentElement.style; L.c = c; L.base = base; L.id = own ? 'worn' : now(); for (const k in c) st.setProperty('--c-' + k, c[k]); st.colorScheme = base; document.querySelector('meta[name=theme-color]')?.setAttribute('content', c.panel); for (const f of told) f(); };
+const L = window.Look = { c: {}, on: f => told.push(f), held: false,
+  set(id, keep = true) { choice = id === 'system' || S[id] ? id : 'studio'; if (keep) try { localStorage.setItem(KEY, choice); } catch { /* until the page closes */ } show(); },
+  /** the colours of the program this page is shown inside (Spor's, with the owner's own changes to them): no choice here then */
+  wear(c, base) { L.held = true; show(['', base, c]); },
+  /** a colour let through: Look.a('accent', 0.2) */
+  a(k, a) { const h = L.c[k]; return 'rgba(' + [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) + ',' + a + ')'; },
+  close() { d?.close(); d?.remove(); d = null; },
+  open(...rows) {
+    L.close(); const el = (t, o, ...k) => { const e = Object.assign(document.createElement(t), o); e.append(...k); return e; };
+    const row = (id, label, a, b) => el('label', {}, el('input', { type: 'radio', name: 'look', checked: choice === id, onchange: () => L.set(id) }), el('i', { style: 'background:linear-gradient(135deg,' + a + ' 50%,' + b + ' 50%)' }), label);
+    d = el('dialog', { className: 'lookwin', onclick: e => { if (e.target === d) L.close(); }, oncancel: e => { e.preventDefault(); L.close(); }, onkeydown: e => e.stopPropagation() },
+      el('header', {}, el('h2', {}, 'Settings'), el('button', { type: 'button', ariaLabel: 'Close', onclick: L.close }, '×')),
+      ...(L.held ? [] : [el('h3', {}, 'Colours'), el('div', { role: 'radiogroup', ariaLabel: 'Colours' }, ...Object.entries(S).map(([id, [label, , c]]) => row(id, label, c.bg, c.accent)), row('system', 'Follow the computer or phone (Studio or Light)', S.studio[2].bg, S.light[2].bg))]), ...rows);
+    d.setAttribute('aria-label', 'Settings'); document.body.append(d); d.showModal();
+  },
+  /** the wheel itself, to be put at the top right */
+  cog: (...rows) => Object.assign(document.createElement('button'), { type: 'button', className: 'lookcog', title: 'Settings', ariaLabel: 'Settings', textContent: '⚙\uFE0E', onclick: () => L.open(...rows) }) };
+const css = document.createElement('style'); css.textContent = '.lookwin{border:1px solid var(--c-lineStrong);border-radius:12px;padding:0 18px 18px;width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;overflow:auto;background:var(--c-panel);color:var(--c-text);font:15px/1.35 "Segoe UI",system-ui,sans-serif;text-align:left}.lookwin::backdrop{background:rgb(0 0 0/.55)}.lookwin header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:inherit;padding:12px 0 4px}.lookwin h2{margin:0;font-size:18px}.lookwin h3{margin:12px 0 6px;font-size:13px;color:var(--c-textDim);font-weight:600}.lookwin header button{border:0;background:none;color:inherit;font-size:24px;line-height:1;width:40px;height:40px;margin-right:-10px;cursor:pointer}.lookwin label{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}.lookwin label i{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--c-lineStrong)}.lookwin input{accent-color:var(--c-accent);width:18px;height:18px;margin:0;flex:none}';
+document.head.append(css); follow.addEventListener('change', () => { if (choice === 'system' && !L.held) show(); });
+addEventListener('storage', e => { if (e.key === KEY && !L.held) L.set(e.newValue ?? 'studio', false); });
+L.set(read() ?? 'studio', false);
+})();
+/* look: end */
+</script>
 <style>
 :root{
-  --bg:#121418; --panel:#1b1e24; --panel2:#242830; --line:#2f343e; --text:#d9dde4; --dim:#878e9c;
-  --wave:#62b4ff; --sel:rgba(255,196,70,.16); --selEdge:#ffc446; --cursor:#ffffff; --play:#4ade80; --clip:#ff5a5a;
+  --bg:var(--c-bg); --panel:var(--c-panel); --panel2:var(--c-panelRaised); --line:var(--c-line); --text:var(--c-text); --dim:var(--c-textDim);
+  --wave:var(--c-part1); --selEdge:var(--c-accent);
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.3 "Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
@@ -45,10 +80,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/
 .grp:last-of-type{border-right:0;margin-left:auto}
 #docName{margin-left:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:48vw}
 button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer;white-space:nowrap}
-button:hover:not(:disabled){border-color:#4d5566;background:#2c313b}
+button:hover:not(:disabled){border-color:var(--c-lineStrong);background:color-mix(in srgb,var(--panel2) 88%,var(--text))}
 button:disabled{opacity:.35;cursor:default}
-button.on{background:#2b4a30;border-color:#3f7a49}
-input[type=number],select{background:#0e1013;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:3px 4px;font:inherit}
+button.on{background:color-mix(in srgb,var(--panel2) 70%,var(--c-meterLow));border-color:var(--c-meterLow)}
+input[type=number],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:3px 4px;font:inherit}
 input[type=number]{width:54px}
 #sCh{width:96px}
 .lbl{color:var(--dim);margin:0 2px 0 4px}
@@ -60,7 +95,7 @@ label.chk{color:var(--dim);display:flex;gap:3px;align-items:center;margin-left:4
 #an{display:none;flex-direction:column;flex:none;background:var(--panel);min-height:0}
 #an.on{display:flex}
 #anSplit{height:5px;flex:none;background:var(--line);cursor:ns-resize}
-#anSplit:hover{background:#4d5566}
+#anSplit:hover{background:var(--c-lineStrong)}
 #anBar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:3px 8px;border-bottom:1px solid var(--line)}
 #anBar .lbl{margin-left:8px}
 #anBar select{padding:2px 3px}
@@ -80,7 +115,7 @@ label.chk{color:var(--dim);display:flex;gap:3px;align-items:center;margin-left:4
 body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;font-size:17px;z-index:20}
 #busy.on{display:flex}
-#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#2a2f38;border:1px solid var(--line);padding:8px 14px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:15}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:8px 14px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:15}
 #toast.on{opacity:1}
 #help{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:30}
 #help.on{display:flex}
@@ -89,6 +124,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
 #help table{border-collapse:collapse;break-inside:avoid;margin-bottom:10px}
 #help td{padding:2px 10px 2px 0}
 #help td:first-child{color:var(--selEdge);white-space:nowrap;font-family:Consolas,monospace}
+.lookcog{margin-left:6px}
 </style>
 </head>
 <body>
@@ -156,6 +192,7 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
       <button id="bZSel" title="Zoom to selection (Z)">Zoom sel</button>
       <button id="bAn" title="Analyser below the waveform: spectrogram or spectrum (A; F switches)">Analyser</button>
       <button id="bHelp" title="Keyboard shortcuts (?)">?</button>
+      <span id="cog"></span>
       <a id="back" href="../spor/" style="color:var(--dim);margin-left:8px;text-decoration:none" hidden>← Kvantespor</a>
     </div>
     <span id="docName"></span>
@@ -588,25 +625,25 @@ function frame(){
 }
 const TICKS=[1e-4,2e-4,5e-4,1e-3,2e-3,5e-3,.01,.02,.05,.1,.2,.5,1,2,5,10,15,30,60,120,300,600,900,1800,3600,7200];
 function draw(){
-  g.fillStyle='#121418'; g.fillRect(0,0,W,H);
+  g.fillStyle=Look.c.bg; g.fillRect(0,0,W,H);
   $('drop').classList.toggle('hidden',!!S.ch);
-  if(!S.ch){ og.fillStyle='#1b1e24'; og.fillRect(0,0,OW,OH); drawAn(null); return; }
+  if(!S.ch){ og.fillStyle=Look.c.panel; og.fillRect(0,0,OW,OH); drawAn(null); return; }
   const n=len(), nch=S.ch.length, rh=RH(), laneH=(H-rh)/nch;
   bandBusy=!!BAND&&bandWork(S.vStart,S.vStart+W*S.spp);
   // selection background
   if(S.sel){
     const xa=Math.max(-1,sToX(S.sel.a)), xb=Math.min(W+1,sToX(S.sel.b));
-    if(xb>xa){ g.fillStyle='rgba(255,196,70,.13)'; g.fillRect(xa,rh,Math.max(1,xb-xa),H-rh); }
+    if(xb>xa){ g.fillStyle=Look.a('accent',.15); g.fillRect(xa,rh,Math.max(1,xb-xa),H-rh); }
   }
   for(let c=0;c<nch;c++){
     const y0=rh+c*laneH, yc=y0+laneH/2, hh=laneH/2-3*DPR, x=S.ch[c];
-    g.fillStyle='#262a32';
+    g.fillStyle=Look.c.line;
     g.fillRect(0,Math.round(yc),W,1);
     g.fillRect(0,Math.round(yc-hh*0.5012),W,1); g.fillRect(0,Math.round(yc+hh*0.5012),W,1); // -6 dB
-    if(c>0){ g.fillStyle='#2f343e'; g.fillRect(0,Math.round(y0),W,DPR); }
+    if(c>0){ g.fillStyle=Look.c.lineStrong; g.fillRect(0,Math.round(y0),W,DPR); }
     const clips=[];
     if(S.spp>=1){
-      g.fillStyle='#62b4ff';
+      g.fillStyle=Look.c.part1;
       for(let px=0;px<W;px++){
         const s0=Math.floor(S.vStart+px*S.spp); if(s0>=n) break;
         const s1=Math.min(n,Math.max(s0+1,Math.floor(S.vStart+(px+1)*S.spp)));
@@ -616,35 +653,35 @@ function draw(){
         if(hi>=0.9999||lo<=-0.9999) clips.push(px);
       }
     } else {
-      g.strokeStyle='#62b4ff'; g.lineWidth=Math.max(1,DPR); g.beginPath();
+      g.strokeStyle=Look.c.part1; g.lineWidth=Math.max(1,DPR); g.beginPath();
       const i0=Math.max(0,Math.floor(S.vStart)), i1=Math.min(n-1,Math.ceil(S.vStart+W*S.spp)+1);
       for(let i=i0;i<=i1;i++){ const X=(i-S.vStart)/S.spp, Y=yc-clamp(x[i],-1.05,1.05)*hh; i===i0?g.moveTo(X,Y):g.lineTo(X,Y); }
       g.stroke();
-      if(1/S.spp>=6){ g.fillStyle='#62b4ff'; const r=2*DPR;
+      if(1/S.spp>=6){ g.fillStyle=Look.c.part1; const r=2*DPR;
         for(let i=i0;i<=i1;i++){ const X=(i-S.vStart)/S.spp, Y=yc-clamp(x[i],-1.05,1.05)*hh; g.fillRect(X-r,Y-r,2*r,2*r); } }
       for(let i=i0;i<=i1;i++) if(Math.abs(x[i])>=0.9999) clips.push(Math.round((i-S.vStart)/S.spp));
     }
     if(BAND) drawBandLane(c,yc,hh,n);
-    if(clips.length){ g.fillStyle='#ff5a5a'; for(const px of clips){ g.fillRect(px,y0+DPR,1,3*DPR); g.fillRect(px,y0+laneH-4*DPR,1,3*DPR); } }
+    if(clips.length){ g.fillStyle=Look.c.record; for(const px of clips){ g.fillRect(px,y0+DPR,1,3*DPR); g.fillRect(px,y0+laneH-4*DPR,1,3*DPR); } }
   }
   // selection edges
-  if(S.sel){ g.fillStyle='#ffc446'; for(const s of [S.sel.a,S.sel.b]){ const X=Math.round(sToX(s)); if(X>=-1&&X<=W) g.fillRect(X,rh,Math.max(1,DPR),H-rh); } }
+  if(S.sel){ g.fillStyle=Look.c.accent; for(const s of [S.sel.a,S.sel.b]){ const X=Math.round(sToX(s)); if(X>=-1&&X<=W) g.fillRect(X,rh,Math.max(1,DPR),H-rh); } }
   // ruler
-  g.fillStyle='#1b1e24'; g.fillRect(0,0,W,rh); g.fillStyle='#2f343e'; g.fillRect(0,rh-1,W,1);
+  g.fillStyle=Look.c.panel; g.fillRect(0,0,W,rh); g.fillStyle=Look.c.lineStrong; g.fillRect(0,rh-1,W,1);
   const minDt=95*DPR*S.spp/S.sr, dt=TICKS.find(d=>d>=minDt)||7200;
   const dec=dt>=1?0:dt>=0.1?1:dt>=0.01?2:dt>=0.001?3:4;
   const t0=S.vStart/S.sr, t1=(S.vStart+W*S.spp)/S.sr;
   g.font=`${11*DPR}px Segoe UI, sans-serif`; g.textBaseline='middle';
   for(let k=Math.floor(t0/dt*5);k*dt/5<=t1;k++){
     const X=Math.round((k*dt/5*S.sr-S.vStart)/S.spp);
-    if(k%5===0){ g.fillStyle='#5a6170'; g.fillRect(X,rh-8*DPR,1,8*DPR); g.fillStyle='#9aa1ae'; g.fillText(fmtTime(k*dt/5,dec),X+3*DPR,rh*0.42); }
-    else { g.fillStyle='#3a404c'; g.fillRect(X,rh-4*DPR,1,4*DPR); }
+    if(k%5===0){ g.fillStyle=Look.c.lineStrong; g.fillRect(X,rh-8*DPR,1,8*DPR); g.fillStyle=Look.c.textDim; g.fillText(fmtTime(k*dt/5,dec),X+3*DPR,rh*0.42); }
+    else { g.fillStyle=Look.c.line; g.fillRect(X,rh-4*DPR,1,4*DPR); }
   }
   // cursor
-  if(!S.sel){ const X=Math.round(sToX(S.cursor)); g.fillStyle='#ffffff'; g.fillRect(X,0,Math.max(1,DPR),H); }
+  if(!S.sel){ const X=Math.round(sToX(S.cursor)); g.fillStyle=Look.c.playhead; g.fillRect(X,0,Math.max(1,DPR),H); }
   // playhead
   const pp=playPos();
-  if(pp!=null){ const X=Math.round(sToX(pp)); g.fillStyle='#4ade80'; g.fillRect(X,0,Math.max(2,1.5*DPR),H); }
+  if(pp!=null){ const X=Math.round(sToX(pp)); g.fillStyle=Look.c.meterLow; g.fillRect(X,0,Math.max(2,1.5*DPR),H); }
   drawOverview(pp);
   drawAn(pp);
 }
@@ -652,8 +689,8 @@ function drawOverview(pp){
   const n=len();
   if(!ovImg){
     ovImg=document.createElement('canvas'); ovImg.width=OW; ovImg.height=OH;
-    const o=ovImg.getContext('2d'); o.fillStyle='#1b1e24'; o.fillRect(0,0,OW,OH);
-    o.fillStyle='#3d6f9e'; const yc=OH/2, hh=OH/2-2*DPR, spp=n/OW;
+    const o=ovImg.getContext('2d'); o.fillStyle=Look.c.panel; o.fillRect(0,0,OW,OH);
+    o.fillStyle=Look.a('part1',.65); const yc=OH/2, hh=OH/2-2*DPR, spp=n/OW;
     for(let px=0;px<OW;px++){
       const s0=Math.floor(px*spp), s1=Math.min(n,Math.max(s0+1,Math.floor((px+1)*spp))); if(s0>=n) break;
       let lo=Infinity,hi=-Infinity; for(let c=0;c<S.ch.length;c++){ const [a,b]=minMax(c,s0,s1); if(a<lo) lo=a; if(b>hi) hi=b; }
@@ -662,12 +699,12 @@ function drawOverview(pp){
   }
   og.drawImage(ovImg,0,0);
   const k=OW/Math.max(1,n);
-  if(S.sel){ og.fillStyle='rgba(255,196,70,.25)'; og.fillRect(S.sel.a*k,0,Math.max(1,(S.sel.b-S.sel.a)*k),OH); }
+  if(S.sel){ og.fillStyle=Look.a('accent',.3); og.fillRect(S.sel.a*k,0,Math.max(1,(S.sel.b-S.sel.a)*k),OH); }
   const vx=S.vStart*k, vw=Math.max(3,W*S.spp*k);
-  og.fillStyle='rgba(255,255,255,.07)'; og.fillRect(vx,0,vw,OH);
-  og.strokeStyle='rgba(255,255,255,.55)'; og.lineWidth=DPR; og.strokeRect(vx+DPR/2,DPR/2,vw-DPR,OH-DPR);
-  if(pp!=null){ og.fillStyle='#4ade80'; og.fillRect(pp*k,0,DPR,OH); }
-  else { og.fillStyle='#fff'; og.fillRect(S.cursor*k,0,DPR,OH); }
+  og.fillStyle=Look.a('text',.08); og.fillRect(vx,0,vw,OH);
+  og.strokeStyle=Look.a('text',.6); og.lineWidth=DPR; og.strokeRect(vx+DPR/2,DPR/2,vw-DPR,OH-DPR);
+  if(pp!=null){ og.fillStyle=Look.c.meterLow; og.fillRect(pp*k,0,DPR,OH); }
+  else { og.fillStyle=Look.c.playhead; og.fillRect(S.cursor*k,0,DPR,OH); }
 }
 function status(){
   docTitle(); $('anBand').hidden=!BAND;
@@ -684,8 +721,8 @@ function status(){
     parts.push(`<span>Cursor <b>${fmtTime(S.cursor/sr)}</b></span>`);
     parts.push(`<span>Peak <b>${dB(rangePeak(0,n))} dBFS</b></span>`);
   }
-  if(BAND) parts.push(`<span style="color:#ff6b6b">Band <b>${bandTxt(BAND)}</b>${bandBusy?' · filtering…':''}</span>`);
-  const pp=playPos(); if(pp!=null) parts.push(`<span style="color:#4ade80">▶ ${fmtTime(pp/sr)}</span>`);
+  if(BAND) parts.push(`<span style="color:var(--c-record)">Band <b>${bandTxt(BAND)}</b>${bandBusy?' · filtering…':''}</span>`);
+  const pp=playPos(); if(pp!=null) parts.push(`<span style="color:var(--c-meterLow)">▶ ${fmtTime(pp/sr)}</span>`);
   st.innerHTML=parts.join('');
 }
 // The window title names the open file and its format; after a save, the format it was saved in.
@@ -766,7 +803,7 @@ const fLabel=f=>f>=1000?`${+(f/1000).toFixed(1)}k`:String(Math.round(f));
 const fmtHz=f=>f>=10000?(f/1000).toFixed(1)+' kHz':f>=1000?(f/1000).toFixed(2)+' kHz':f>=100?f.toFixed(1)+' Hz':f.toFixed(2)+' Hz';
 function noteTxt(f){ if(!(f>=16)) return ''; const q=noteOf(f), c=Math.round(q.cents); return `${q.name}${q.octave} ${c>0?'+':c<0?'−':'±'}${Math.abs(c)}¢`; }
 function anText(x,y,s,col,align='left'){
-  ag.textAlign=align; ag.fillStyle='rgba(0,0,0,.7)'; ag.fillText(s,x+DPR,y+DPR); ag.fillStyle=col; ag.fillText(s,x,y);
+  ag.textAlign=align; ag.fillStyle=AN.mode==='sg'?'rgba(0,0,0,.7)':Look.a('bg',.7); ag.fillText(s,x+DPR,y+DPR); ag.fillStyle=col; ag.fillText(s,x,y);
 }
 new ResizeObserver(()=>{
   const r=$('anWrap'); DPR=window.devicePixelRatio||1; AW=Math.round(r.clientWidth*DPR); AH=Math.round(r.clientHeight*DPR);
@@ -814,8 +851,8 @@ function drawSg(pp){
   ag.drawImage(SG.canvas,0,0);
   // selection, cursor, playhead (the same x as the waveform above)
   const X=s=>(s-S.vStart)/spp;
-  if(S.sel){ const xa=X(S.sel.a), xb=X(S.sel.b); ag.fillStyle='rgba(255,196,70,.16)'; ag.fillRect(xa,0,Math.max(1,xb-xa),AH);
-    ag.fillStyle='#ffc446'; for(const v of [xa,xb]) ag.fillRect(Math.round(v),0,Math.max(1,DPR),AH); }
+  if(S.sel){ const xa=X(S.sel.a), xb=X(S.sel.b); ag.fillStyle=Look.a('accent',.2); ag.fillRect(xa,0,Math.max(1,xb-xa),AH);
+    ag.fillStyle=Look.c.accent; for(const v of [xa,xb]) ag.fillRect(Math.round(v),0,Math.max(1,DPR),AH); }
   else { ag.fillStyle='rgba(255,255,255,.8)'; ag.fillRect(Math.round(X(S.cursor)),0,Math.max(1,DPR),AH); }
   if(pp!=null){ ag.fillStyle='#4ade80'; ag.fillRect(Math.round(X(pp)),0,Math.max(2,1.5*DPR),AH); }
   bandOverlaySg(sr);
@@ -874,10 +911,10 @@ function liveSpec(pos,N){
 function drawSp(){
   const n=len(), sr=S.sr, N=AN.fftSp;
   const sel=!!S.sel, a=sel?S.sel.a:clamp(Math.floor(S.vStart),0,n), b=sel?S.sel.b:clamp(Math.ceil(S.vStart+W*S.spp),0,n);
-  ag.fillStyle='#121418'; ag.fillRect(0,0,AW,AH);
+  ag.fillStyle=Look.c.bg; ag.fillRect(0,0,AW,AH);
   ag.font=`${10*DPR}px Segoe UI, sans-serif`; ag.textBaseline='middle';
   const pp=playPos();
-  if(pp==null&&b-a<32){ anBusy=false; anText(AW/2,AH/2,'Select a longer region','#878e9c','center'); $('anInfo').textContent=''; return; }
+  if(pp==null&&b-a<32){ anBusy=false; anText(AW/2,AH/2,'Select a longer region',Look.c.textDim,'center'); $('anInfo').textContent=''; return; }
   let R, info='';
   if(pp!=null){ R=liveSpec(pp,N); anBusy=false; info=`Playing · live at ${fmtTime(pp/sr)} · FFT ${N} · ${(sr/N).toFixed(1)} Hz/bin · ${(N/sr*1000).toFixed(0)} ms (stop for the average)`; }
   else {
@@ -899,14 +936,14 @@ function drawSp(){
   const mean=col(R.mean), mx=(R.live||R.frames>1)?col(R.max):null;
   // grid
   const step=AN.range>100?20:10;
-  for(let d=Math.ceil(bot/step)*step;d<=top;d+=step){ const y=Math.round(Y(d)); ag.fillStyle='#262a32'; ag.fillRect(0,y,AW,1); if(y>pt+6*DPR) anText(4*DPR,y-6*DPR,`${d} dB`,'#878e9c'); }
+  for(let d=Math.ceil(bot/step)*step;d<=top;d+=step){ const y=Math.round(Y(d)); ag.fillStyle=Look.c.line; ag.fillRect(0,y,AW,1); if(y>pt+6*DPR) anText(4*DPR,y-6*DPR,`${d} dB`,Look.c.textDim); }
   bandOverlaySp(sr,pt,ph);
-  for(const f of anTicks(sr,AW)){ const x=Math.round(anT(f,sr)*AW); if(x<12*DPR||x>AW-12*DPR) continue; ag.fillStyle='#262a32'; ag.fillRect(x,pt,1,ph); ag.fillStyle='#5a6170'; ag.fillRect(x,pt+ph,1,4*DPR); anText(x,pt+ph+11*DPR,fLabel(f),'#9aa1ae','center'); }
+  for(const f of anTicks(sr,AW)){ const x=Math.round(anT(f,sr)*AW); if(x<12*DPR||x>AW-12*DPR) continue; ag.fillStyle=Look.c.line; ag.fillRect(x,pt,1,ph); ag.fillStyle=Look.c.lineStrong; ag.fillRect(x,pt+ph,1,4*DPR); anText(x,pt+ph+11*DPR,fLabel(f),Look.c.textDim,'center'); }
   // the peak-hold (max over the frames), then the average with a fill under it
-  if(mx){ ag.beginPath(); for(let x=0;x<AW;x++){ const y=Y(mx[x]); x?ag.lineTo(x,y):ag.moveTo(x,y); } ag.strokeStyle='rgba(255,90,200,.5)'; ag.lineWidth=DPR; ag.stroke(); }
+  if(mx){ ag.beginPath(); for(let x=0;x<AW;x++){ const y=Y(mx[x]); x?ag.lineTo(x,y):ag.moveTo(x,y); } ag.strokeStyle=Look.a('comment',.55); ag.lineWidth=DPR; ag.stroke(); }
   ag.beginPath(); ag.moveTo(0,pt+ph); for(let x=0;x<AW;x++) ag.lineTo(x,Y(mean[x])); ag.lineTo(AW,pt+ph); ag.closePath();
-  const gr=ag.createLinearGradient(0,pt,0,pt+ph); gr.addColorStop(0,'rgba(98,180,255,.35)'); gr.addColorStop(1,'rgba(98,180,255,.03)'); ag.fillStyle=gr; ag.fill();
-  ag.beginPath(); for(let x=0;x<AW;x++){ const y=Y(mean[x]); x?ag.lineTo(x,y):ag.moveTo(x,y); } ag.strokeStyle='#62b4ff'; ag.lineWidth=1.4*DPR; ag.stroke();
+  const gr=ag.createLinearGradient(0,pt,0,pt+ph); gr.addColorStop(0,Look.a('part1',.35)); gr.addColorStop(1,Look.a('part1',.03)); ag.fillStyle=gr; ag.fill();
+  ag.beginPath(); for(let x=0;x<AW;x++){ const y=Y(mean[x]); x?ag.lineTo(x,y):ag.moveTo(x,y); } ag.strokeStyle=Look.c.part1; ag.lineWidth=1.4*DPR; ag.stroke();
   bandOverlaySp(sr,pt,ph,true);
   // the strongest peak (20 Hz and up), refined between bins
   const m=R.mean, df=sr/N; let kp=Math.max(1,Math.ceil(20/df)), best=-1e9;
@@ -915,22 +952,22 @@ function drawSp(){
   if(kp>0&&kp<m.length-1){ const u=m[kp-1], v=m[kp], w2=m[kp+1], dd=u-2*v+w2; if(dd<0){ const p=clamp(0.5*(u-w2)/dd,-0.5,0.5); fp=(kp+p)*df; dp=v-0.25*(u-w2)*p; } }
   ag.font=`600 ${12*DPR}px Consolas, monospace`;
   if(dp>bot+6){
-    const px=anT(fp,sr)*AW, py=Y(dp); ag.fillStyle='#fff'; ag.beginPath(); ag.moveTo(px,py-4*DPR); ag.lineTo(px-5*DPR,py-12*DPR); ag.lineTo(px+5*DPR,py-12*DPR); ag.fill();
-    anText(6*DPR,11*DPR,`▲ ${fmtHz(fp)}  ${noteTxt(fp)}  ${dp.toFixed(1)} dB`,'#fff');
+    const px=anT(fp,sr)*AW, py=Y(dp); ag.fillStyle=Look.c.text; ag.beginPath(); ag.moveTo(px,py-4*DPR); ag.lineTo(px-5*DPR,py-12*DPR); ag.lineTo(px+5*DPR,py-12*DPR); ag.fill();
+    anText(6*DPR,11*DPR,`▲ ${fmtHz(fp)}  ${noteTxt(fp)}  ${dp.toFixed(1)} dB`,Look.c.text);
   }
-  if(mx){ ag.font=`${10*DPR}px Segoe UI, sans-serif`; anText(AW-6*DPR,11*DPR,'— peak hold','rgba(255,120,210,.9)','right'); anText(AW-6*DPR-ag.measureText('— peak hold   ').width,11*DPR,R.live?'— now':'— average','#62b4ff','right'); }
+  if(mx){ ag.font=`${10*DPR}px Segoe UI, sans-serif`; anText(AW-6*DPR,11*DPR,'— peak hold',Look.c.comment,'right'); anText(AW-6*DPR-ag.measureText('— peak hold   ').width,11*DPR,R.live?'— now':'— average',Look.c.part1,'right'); }
   if(anHover){
     const hx=clamp(Math.round(anHover.x),0,AW-1), f=anF((hx+0.5)/AW,sr);
-    ag.fillStyle='rgba(255,255,255,.35)'; ag.fillRect(hx,pt,1,ph);
+    ag.fillStyle=Look.a('text',.35); ag.fillRect(hx,pt,1,ph);
     const s=`${fmtHz(f)}  ${noteTxt(f)}  ${mean[hx].toFixed(1)} dB`; ag.font=`600 ${11*DPR}px Consolas, monospace`; const tw=ag.measureText(s).width;
-    anText(clamp(hx+8*DPR,4*DPR,AW-tw-6*DPR),clamp(Y(mean[hx])-14*DPR,pt+8*DPR,pt+ph-8*DPR),s,'#fff');
+    anText(clamp(hx+8*DPR,4*DPR,AW-tw-6*DPR),clamp(Y(mean[hx])-14*DPR,pt+8*DPR,pt+ph-8*DPR),s,Look.c.text);
   }
   $('anInfo').textContent=info;
 }
 function drawAn(pp){
   anBusy=false;
   if(!AN.open||AW<2||AH<2) return;
-  if(!S.ch){ ag.fillStyle='#121418'; ag.fillRect(0,0,AW,AH); $('anInfo').textContent=''; return; }
+  if(!S.ch){ ag.fillStyle=Look.c.bg; ag.fillRect(0,0,AW,AH); $('anInfo').textContent=''; return; }
   ag.font=`${10*DPR}px Segoe UI, sans-serif`; ag.textBaseline='middle';
   if(AN.mode==='sg') drawSg(pp); else drawSp();
 }
@@ -1001,7 +1038,7 @@ function bandWork(s0,s1){
 }
 function bandReady(s0,s1){ const C=BF.C; for(let j=Math.floor(s0/C),e=Math.floor((s1-1)/C);j<=e;j++) if(!BF.done[j]) return false; return true; }
 function drawBandLane(c,yc,hh,n){
-  const y=BF.out[c], p=BF.pk[c]; g.fillStyle=g.strokeStyle='#ff4a4a';
+  const y=BF.out[c], p=BF.pk[c]; g.fillStyle=g.strokeStyle=Look.c.record;
   if(S.spp>=1){
     for(let px=0;px<W;px++){
       const s0=Math.floor(S.vStart+px*S.spp); if(s0>=n) break;
@@ -1030,10 +1067,10 @@ function bandOverlaySg(sr){
 }
 function bandOverlaySp(sr,pt,ph,lines){
   const B=bandDraft||BAND; if(!B) return; const xl=B.lo<=0?0:anT(B.lo,sr)*AW, xh=B.hi>=sr/2?AW:anT(B.hi,sr)*AW;
-  if(!lines){ ag.fillStyle='rgba(0,0,0,.55)'; ag.fillRect(0,pt,Math.max(0,xl),ph); ag.fillRect(xh,pt,Math.max(0,AW-xh),ph); return; }
-  ag.fillStyle='#ff4a4a'; const lw=Math.max(2,Math.round(1.5*DPR)); if(B.lo>0) ag.fillRect(Math.round(xl)-(lw>>1),pt,lw,ph); if(B.hi<sr/2) ag.fillRect(Math.round(xh)-(lw>>1),pt,lw,ph);
+  if(!lines){ ag.fillStyle=Look.a('bg',.65); ag.fillRect(0,pt,Math.max(0,xl),ph); ag.fillRect(xh,pt,Math.max(0,AW-xh),ph); return; }
+  ag.fillStyle=Look.c.record; const lw=Math.max(2,Math.round(1.5*DPR)); if(B.lo>0) ag.fillRect(Math.round(xl)-(lw>>1),pt,lw,ph); if(B.hi<sr/2) ag.fillRect(Math.round(xh)-(lw>>1),pt,lw,ph);
   ag.font=`600 ${11*DPR}px Consolas, monospace`; const t=(bandDraft?'':'band ')+bandTxt(B), tw=ag.measureText(t).width;
-  anText(clamp(xl+6*DPR,4*DPR,AW-tw-6*DPR),pt+10*DPR,t,'#ff8a8a'); ag.font=`${10*DPR}px Segoe UI, sans-serif`;
+  anText(clamp(xl+6*DPR,4*DPR,AW-tw-6*DPR),pt+10*DPR,t,Look.c.record); ag.font=`${10*DPR}px Segoe UI, sans-serif`;
 }
 // the band-pass for playback, at the audio device's rate
 function bandIR(){
@@ -1474,6 +1511,7 @@ $('bDemo').addEventListener('click',demo);
 $('anBand').addEventListener('click',()=>bandClear());
 const installed=matchMedia('(display-mode: standalone)').matches;
 if(location.protocol!=='file:'&&!installed) $('back').hidden=false;
+$('cog').append(Look.cog()); Look.on(()=>{ ovImg=null; update(); });
 // Installed app: offline cache, and files double-clicked in Explorer arrive through launchQueue.
 if(location.protocol!=='file:'&&'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 if('launchQueue' in window) launchQueue.setConsumer(async p=>{
