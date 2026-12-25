@@ -97,7 +97,7 @@ export async function render(o) {
       if (!comp.lost) { for (const s of comp.slots) s.key = null; for (const g of held) if (g) show(g); for (const { item } of now.over) lay(item); }
     }
   };
-  const lay = (item) => { const still = stillPicture(item, assets); if (still) comp.upload(2 + item.lane, still.canvas, 'render ' + still.key, { item: item.id, alpha: true, k: still.k }); return !!still; };
+  const lay = (item) => { if (item.kind === 'fx') return true; const still = stillPicture(item, assets); if (still) comp.upload(2 + item.lane, still.canvas, 'render ' + still.key, { item: item.id, alpha: true, k: still.k }); return !!still; };
   const time = { read: 0, make: 0, sound: 0, send: 0, draw: 0, encode: 0 };
   const began = performance.now();
   const stop = () => { if (signal && signal.aborted) throw new DOMException('Stopped', 'AbortError'); };

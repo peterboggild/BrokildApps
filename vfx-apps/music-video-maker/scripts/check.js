@@ -180,6 +180,15 @@ test('layers: laid, moved, trimmed, split, never on top of each other in a lane'
   assert.ok(T.splitOver(p, a, 3, 52)); const c = p.over.find((o) => o.id === 52); assert.deepEqual([a.end, c.start, c.end, c.in], [3, 3, 6, 2]);
   a.fadeIn = 2; near(T.overAt(p, 1.5)[0].alpha, 0.5, 1e-9); assert.equal(T.overAt(p, 5)[0].src, 4); assert.equal(T.overAt(p, 0.5).length, 0);
 });
+test('an effect on a lane: over what is there, trimmed, split, faded, saved, and never a clip', () => {
+  const p = make(['a', 'b', 'a']); p.cuts = [3, 6, 9]; const look = E.cleanLook({ filter: { id: 'vhs' } }), X = (id) => T.newOver({ id, kind: 'fx', look: structuredClone(look) });
+  assert.ok(T.addOver(p, T.newOver({ id: 60, kind: 'text', text: { say: 'Hi' } }), 1, 4)); const x = X(61); assert.ok(T.addOver(p, x, 2, 4)); assert.deepEqual([x.lane, x.start, x.end], [1, 2, 6]);
+  const y = X(62); assert.ok(T.addOver(p, y, 6, 2)); assert.equal(y.lane, 0); assert.ok(T.moveOver(p, x, 3, 2)); assert.deepEqual([x.lane, x.start, x.end], [2, 3, 7]);
+  assert.ok(T.trimOver(p, x, 1, 9)); assert.ok(T.trimOver(p, x, -1, 0)); assert.deepEqual([x.start, x.end], [0, 9]); // no footage to run out of
+  x.fadeIn = 2; x.fadeOut = 2; near(T.overAt(p, 0.5).find((o) => o.item === x).alpha, 0.5, 1e-9); near(T.overAt(p, 8.75).find((o) => o.item === x).alpha, 0.25, 1e-9);
+  assert.ok(T.splitOver(p, x, 4, 63)); const z = p.over.find((o) => o.id === 63); assert.deepEqual([x.end, x.fadeOut, z.start, z.fadeIn, z.look.filter.id], [4, 0, 4, 0, 'vhs']); z.look.filter = null; assert.equal(x.look.filter.id, 'vhs');
+  assert.equal(T.lower(p, x, 2), false); assert.equal(p.clips.length, 3);
+});
 test('a clip lifted up and put back shows the same footage', () => {
   const p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; const was = T.sourceTime(p, 1, 3), o = T.lift(p, 1); assert.deepEqual([o.start, o.end, o.in], [3, 5, was]); close(p.cuts, [3, 8]); near(T.clipStart(p, 1), 5, 1e-9);
   assert.equal(T.lower(p, o, 3.2), 1); close(p.cuts, [3, 5, 8]); assert.equal(p.over.length, 0); near(T.sourceTime(p, 1, 3), was, 1e-9);
@@ -188,6 +197,7 @@ test('a clip lifted up and put back shows the same footage', () => {
 test('a project reads back as it was written, and nonsense does no harm', () => {
   const p = make(['a', 'b', 'a']); p.clips.forEach((c, i) => { c.id = i + 1; c.look = null; }); p.trans[1].lock = true; p.trans[0].type = 'whip'; T.setMeter(p.song, 3, 7, 8);
   T.addOver(p, T.newOver({ id: 9, kind: 'text', text: { say: 'Hi', font: 'serif', colour: '#ff0000', outline: true, box: '' } }), 1, 2); T.addOver(p, T.newOver({ id: 10, kind: 'video', asset: 'b', in: 1, len: 5, blend: 'screen', turn: 30 }), 1, 2);
+  T.addOver(p, T.newOver({ id: 8, kind: 'fx', look: E.cleanLook({ filter: { id: 'vhs' } }), fadeIn: 2 }), 1, 2);
   const have = new Set(['a', 'b']), back = cleanProject(JSON.parse(JSON.stringify(p)), have); assert.deepEqual(back, p); assert.equal(topId(back), 10);
   for (const x of [null, 5, {}, { clips: 3, over: [null, 4], song: { bpm: 'x', meters: [{ bar: 2 }] } }, { clips: [{ asset: 'a', in: -5, len: 'q', id: 'x' }, { asset: 'gone' }, { asset: 'b', id: 1e99, len: 4 }], cuts: [NaN, 1, -4], trans: [{ type: 'constructor' }], over: [{ kind: 'text', lane: 99, start: 1, text: { font: '__proto__', colour: 'red;x' } }] }]) {
     const c = cleanProject(x, have); assert.equal(c.cuts.length, c.clips.length); assert.ok(c.cuts.every(Number.isFinite)); assert.equal(c.trans.length, Math.max(0, c.clips.length - 1)); T.layersAt(c, 0.5); assert.ok(c.over.every((o) => o.lane < T.LANES && o.text.font === 'clean'));

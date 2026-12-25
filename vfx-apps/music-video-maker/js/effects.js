@@ -385,6 +385,8 @@ export const defOf = (id) => (id === 'colour' ? COLOUR : EFFECTS[id]);
 export const defaults = (id) => Object.fromEntries(Object.entries(defOf(id).params || {}).map(([k, v]) => [k, v[1]]));
 export const make = (id) => ({ id, strength: 1, kick: defOf(id).kick || 'off', p: defaults(id) });
 export const emptyLook = () => ({ colour: null, filter: null, fx: [], amount: 1 });
+/* What it does, in a few words. */
+export const nameOf = (l) => chain(l).map((e) => defOf(e.id).name).join(' + ');
 export const isEmpty = (l) => !l || (!l.colour && !l.filter && !l.fx.length);
 /* What is applied, in order: colour, then the filter, then the FX as they are stacked. */
 export const chain = (l) => (l ? [l.colour, l.filter, ...l.fx].filter((e) => e && defOf(e.id) && e.strength > 0) : []);

@@ -38,12 +38,12 @@ export function cleanProject(x, have) {
     if (p.clips.length > 1) { const t = arr(x.trans)[i - 1] || {}, known = typeof t.type === 'string' && Object.hasOwn(EFFECTS, t.type) && EFFECTS[t.type].kind === 'transition'; p.trans.push({ type: known ? t.type : 'cut', beats: num(t.beats, 1, 0.01, 16), ...(t.lock === true ? { lock: true } : {}) }); }
   });
   for (const o of arr(x.over, 1000)) {
-    if (!o || !['video', 'photo', 'text'].includes(o.kind) || (o.kind !== 'text' && !have.has(o.asset))) continue;
+    if (!o || !['video', 'photo', 'text', 'fx'].includes(o.kind) || (!['text', 'fx'].includes(o.kind) && !have.has(o.asset))) continue;
     const start = num(o.start, 0, 0, 1e5), t = o.text && typeof o.text === 'object' ? o.text : {}, still = o.kind !== 'video';
     const n = newOver({
-      id: id(o.id), kind: o.kind, ...(still ? { asset: o.kind === 'text' ? null : o.asset } : footage(o)), look: look(o.look), ...(still ? {} : volume(o)), lane: num(o.lane, 0, 0, LANES - 1) | 0, start, end: num(o.end, start + 1, start + MIN_CLIP / 2, 1e5),
+      id: id(o.id), kind: o.kind, ...(still ? { asset: ['text', 'fx'].includes(o.kind) ? null : o.asset } : footage(o)), look: look(o.look), ...(still ? {} : volume(o)), lane: num(o.lane, 0, 0, LANES - 1) | 0, start, end: num(o.end, start + 1, start + MIN_CLIP / 2, 1e5),
       x: num(o.x, 0, -2, 2), y: num(o.y, 0, -2, 2), scale: num(o.scale, 1, 0.05, 8), turn: num(o.turn, 0, -360, 360), opacity: num(o.opacity, 1, 0, 1),
-      blend: one(o.blend, BLENDS.map(([b]) => b), 'normal'), fadeIn: num(o.fadeIn, 0, 0, 64), fadeOut: num(o.fadeOut, 0, 0, 64), clear: o.clear === true
+      blend: one(o.blend, BLENDS.map(([b]) => b), 'normal'), fadeIn: num(o.fadeIn, 0, 0, 64), fadeOut: num(o.fadeOut, 0, 0, 64), clear: o.clear === true && o.kind !== 'fx'
     });
     if (o.kind === 'text') n.text = { say: text(t.say, '', 300), font: Object.hasOwn(FONTS, t.font) ? t.font : 'clean', colour: colour(t.colour, '#ffffff'), outline: t.outline === true, box: colour(t.box, '') };
     if (!p.over.some((q) => q.lane === n.lane && q.start < n.end - 1e-6 && q.end > n.start + 1e-6)) p.over.push(n);

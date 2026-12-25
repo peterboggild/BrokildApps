@@ -122,8 +122,9 @@ export class Player {
 
   paint(f, t) { this.comp.draw(this.get().project, t, f, this.bypass); }
 
-  /* A photo or a text needs no decoder. */
+  /* A photo or a text needs no decoder, and an effect no picture of its own. */
   lay(item) {
+    if (item.kind === 'fx') return true;
     const s = stillPicture(item, this.get().assets);
     if (s) this.comp.upload(2 + item.lane, s.canvas, s.key, { item: item.id, alpha: true, k: s.k });
     return !!s;

@@ -2,7 +2,7 @@
 import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, fadeInto, duration, gapOf, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, LANES } from './timeline.js';
 import { speedAt } from './speed.js';
 import { RATE } from './beat.js';
-import { isEmpty } from './effects.js';
+import { isEmpty, nameOf } from './effects.js';
 
 const RULER = 20, CLIP_H = 54, LANE = 28, GRAB = 24, HOLD = 320;
 
@@ -136,7 +136,7 @@ export class TimelineView {
     if (d.item && !d.slide) {
       const p = this.get().project, o = d.item, t = this.t(x) - d.grab;
       if (this.layer !== o.id) this.on.layer(o.id, true);
-      d.down = !d.side && o.kind !== 'text' && y > this.cy + 8 && y < this.sy + 30 ? Math.max(0, this.t(x)) : null;
+      d.down = !d.side && o.asset && y > this.cy + 8 && y < this.sy + 30 ? Math.max(0, this.t(x)) : null;
       if (d.down === null && (d.side ? trimOver(p, o, d.side, t, this.step) : moveOver(p, o, t, y < this.cy ? this.lanes - 1 - Math.floor((y - 24) / this.lh) : o.lane, this.step))) { this.on.moved(); this.player.show(); }
       this.draw(); return;
     }
@@ -239,14 +239,14 @@ export class TimelineView {
       if (x1 < 0 || x0 > w) continue;
       g.save(); g.globalAlpha = o.start >= end || (this.drag && this.drag.item === o && this.drag.down != null) ? 0.35 : 1;
       g.beginPath(); g.roundRect(x0 + 0.5, y, x1 - x0 - 1, H, 5); g.clip();
-      g.fillStyle = o.kind === 'text' ? '#5b3d8f' : '#1b2a40'; g.fillRect(x0, y, x1 - x0, H);
+      g.fillStyle = o.kind === 'text' ? '#5b3d8f' : o.kind === 'fx' ? '#1d4f7a' : '#1b2a40'; g.fillRect(x0, y, x1 - x0, H);
       if (a) { for (let x = x0 + Math.max(0, Math.floor(-x0 / H)) * H; x < Math.min(x1, w); x += H) g.drawImage(a.thumb, x, y, H, H); g.fillStyle = 'rgba(4,6,11,.4)'; g.fillRect(x0, y, x1 - x0, H); }
       const T = this.zoom * 60 / song.bpm; g.fillStyle = 'rgba(94,240,218,.5)';
       if (o.fadeIn) { g.beginPath(); g.moveTo(x0, y); g.lineTo(Math.min(x1, x0 + o.fadeIn * T), y); g.lineTo(x0, y + H); g.fill(); }
       if (o.fadeOut) { g.beginPath(); g.moveTo(x1, y); g.lineTo(Math.max(x0, x1 - o.fadeOut * T), y); g.lineTo(x1, y + H); g.fill(); }
       g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.shadowColor = '#000'; g.shadowBlur = 3;
       if (a && a.lost) { g.fillStyle = 'rgba(120,20,20,.55)'; g.fillRect(x0, y, x1 - x0, H); g.fillStyle = '#ffb454'; }
-      g.fillText((a && a.lost ? 'pick again: ' : '') + (o.sound ? '♪ ' : '') + (isEmpty(o.look) ? '' : '✦ ') + (o.kind === 'text' ? `“${o.text.say.replace(/\n/g, ' ')}”` : niceName(a.name)), Math.max(x0, 0) + (sel ? 16 : 7), y + H / 2 + 4.5);
+      g.fillText((a && a.lost ? 'pick again: ' : '') + (o.sound ? '♪ ' : '') + (isEmpty(o.look) && o.kind !== 'fx' ? '' : '✦ ') + (o.kind === 'fx' ? nameOf(o.look) || 'Effect: choose one' : o.kind === 'text' ? `“${o.text.say.replace(/\n/g, ' ')}”` : niceName(a.name)), Math.max(x0, 0) + (sel ? 16 : 7), y + H / 2 + 4.5);
       g.restore();
       if (sel) {
         g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.beginPath(); g.roundRect(x0 + 1, y + 1, x1 - x0 - 2, H - 2, 5); g.stroke();
@@ -293,7 +293,7 @@ export class TimelineView {
       g.fillStyle = '#ffb454'; g.fillRect(x - 1, this.cy, 2, this.ch); g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.strokeStyle = '#0b0f18'; g.lineWidth = 2; g.stroke();
     }
     if (!p.clips.length) { g.fillStyle = '#5c6c83'; g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText('No clips yet', this.x(0) + 8, this.cy + 32); }
-    if (this.tall && !p.over.length && p.clips.length) { g.fillStyle = '#5c6c83'; g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText('Lanes on top: drag a clip up here, or add a photo, a text or a clip on top', Math.max(8, this.x(0) + 8), this.laneY(0) + this.lh / 2 + 3); }
+    if (this.tall && !p.over.length && p.clips.length) { g.fillStyle = '#5c6c83'; g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText('Lanes on top: drag a clip up here, or add a photo, a text, a clip or an effect on top', Math.max(8, this.x(0) + 8), this.laneY(0) + this.lh / 2 + 3); }
 
     g.fillStyle = 'rgba(4,6,11,.6)'; if (this.x(0) > 0) g.fillRect(0, 0, this.x(0), h); if (this.x(end) < w) g.fillRect(this.x(end) + 6, this.sy - 2, w, h);
     // where in the music the edge under the finger is
