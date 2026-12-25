@@ -38,8 +38,8 @@ void GL::open() {
     if (!d || !init(d, nullptr, nullptr)) { why = "it did not start"; continue; }
     const int want[] = { 0x3033, 0x0001, 0x3040, 0x0040, 0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3038 }; void* cfg = nullptr; int n = 0; // pbuffer, ES3, 8 bits each
     ((Choose)find(lib, "eglChooseConfig"))(d, want, &cfg, 1, &n); if (n < 1) { why = "no way of drawing"; continue; }
-    const int es3[] = { 0x3098, 3, 0x3038 }, small[] = { 0x3057, 4, 0x3056, 4, 0x3038 };
-    void* c = ((Ctx)find(lib, "eglCreateContext"))(d, cfg, nullptr, es3); void* s = ((Pbuf)find(lib, "eglCreatePbufferSurface"))(d, cfg, small);
+    const int es3[] = { 0x3098, 3, 0x3038 }, tiny[] = { 0x3057, 4, 0x3056, 4, 0x3038 };
+    void* c = ((Ctx)find(lib, "eglCreateContext"))(d, cfg, nullptr, es3); void* s = ((Pbuf)find(lib, "eglCreatePbufferSurface"))(d, cfg, tiny);
     if (!c || !((Cur)find(lib, "eglMakeCurrent"))(d, s, s, c)) { why = "no OpenGL ES 3"; continue; }
     dpy = d; ctx = c; surf = s; break;
   }
