@@ -1,6 +1,6 @@
 # Syn: handover
 
-Written 25 December 2026, at 0.24, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
+Written 25 December 2026, at 0.25, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
 wants, and why) and `README.md` (what it does). Where they differ, this file is newer.
 
 ## Where things stand
@@ -62,6 +62,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.22 | 185 | the render can be made by the PC itself with Syn Render, a C++ program for Windows; the choice is grey where it does not answer |
 | 0.23 | 186 | the ? button: a tour done with one's own hands, "What is this?", and a word on whatever the mouse rests on |
 | 0.24 | 187 | the tools no longer end below the edge of the screen in the Home Screen app; Copy report has the measures of the screen |
+| 0.25 | 188 | the row of tools is lifted clear of the iPhone's white bar at the bottom |
 
 ## Speed, and the render that failed
 
