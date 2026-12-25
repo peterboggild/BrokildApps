@@ -1,5 +1,5 @@
-// Øv, the second page: a song by its groups. Each has a fader, mute and solo; over the waveforms a ruler with the song's parts
-// and bars, where a stretch to repeat is marked (it snaps to the bars; Alt: free). Moving and zooming as in Spor and Snit.
+// Øv, the second page: a song by its groups. Each has a fader, mute and solo, and its waveform when its name is tapped; over them
+// the whole mix's waveform and a ruler with the song's parts and bars, where a stretch to repeat is marked (it snaps to the bars; Alt: free). Moving and zooming as in Spor and Snit.
 import { sound } from './store.js'; import { h, mmss, secs, say, menu } from './ui.js';
 const KIND = { drums: 'Drums', edrums: 'Edrums', guitar: 'Guitar', bass: 'Bass', vocal: 'Vocal', synth: 'Synth' };
 const UNITY = 80, gainOf = v => (v / UNITY) ** 2;              // the fader: 80 is as in the finished mix, 100 is +3.9 dB
@@ -24,14 +24,16 @@ export async function drawPlay() {
   for (const g of x.groups) mix[g.id] ??= { v: UNITY, m: false, s: false };
   const V = { a: 0, b: x.frames, hold: 0, last: null };       // the view, in samples; when it was moved by hand; the last loop, to be switched on again
   const me = () => x.groups.findIndex(g => g.id === prefs.me), peaks = x.groups.map(g => un64(g.peaks)), colour = g => 'group' + (KIND[g.kind] ?? 'Other');
+  const sum = Uint8Array.from(peaks[0] ?? [], (_, i) => Math.min(255, Math.hypot(...peaks.map(p => p[i] ?? 0))));       // the finished mix, near enough to find one's way by
 
   // ---- the page
-  const loopBox = h('div', { class: 'loop', hidden: true }), line = h('div', { class: 'line' }), ruler = h('canvas', { class: 'ruler', 'aria-label': 'The time: tap to go there, drag to mark a loop' }), big = h('div', { class: 'count', hidden: true, 'aria-hidden': 'true' });
+  const loopBox = h('div', { class: 'loop', hidden: true }), line = h('div', { class: 'line' }), ruler = h('canvas', { class: 'ruler', 'aria-label': 'The time: tap to go there, drag to mark a loop' }), all = h('canvas', { class: 'wave', 'aria-label': 'The whole mix: tap to go there' }), big = h('div', { class: 'count', hidden: true, 'aria-hidden': 'true' });
   const lanes = x.groups.map(g => {
     const st = mix[g.id], set = v => { st.v = Math.abs(v - UNITY) < 2.5 ? UNITY : v; levels(); };
     const fader = h('input', { type: 'range', min: '0', max: '100', step: '1', value: String(st.v), 'aria-label': g.name + ' level', title: 'Double-click: as mixed', oninput: e => set(+e.target.value), onchange: e => { e.target.value = st.v; keepMixes(); }, ondblclick: e => { set(UNITY); e.target.value = UNITY; keepMixes(); } });
-    const m = h('button', { class: 'ms m', 'aria-label': 'Mute ' + g.name, onclick: () => { st.m = !st.m; levels(); keepMixes(); } }, 'M'), s = h('button', { class: 'ms s', 'aria-label': 'Solo ' + g.name, onclick: () => { st.s = !st.s; levels(); keepMixes(); } }, 'S'), wave = h('canvas', { class: 'wave' });
-    return { g, st, fader, m, s, wave, el: h('div', { class: 'lane', style: `--g:var(--c-${colour(g)})` }, h('div', { class: 'lh' }, h('span', { class: 'name' }, g.name), fader, m, s), wave) };
+    const m = h('button', { class: 'ms m', 'aria-label': 'Mute ' + g.name, onclick: () => { st.m = !st.m; levels(); keepMixes(); } }, 'M'), s = h('button', { class: 'ms s', 'aria-label': 'Solo ' + g.name, onclick: () => { st.s = !st.s; levels(); keepMixes(); } }, 'S'), wave = h('canvas', { class: 'wave', hidden: true });
+    const name = h('button', { class: 'name', 'aria-expanded': 'false', title: 'Show or hide its waveform', onclick: () => { wave.hidden = !wave.hidden; name.setAttribute('aria-expanded', String(!wave.hidden)); waves(); } }, g.name);
+    return { g, st, fader, m, s, wave, el: h('div', { class: 'lane', style: `--g:var(--c-${colour(g)})` }, h('div', { class: 'lh' }, name, fader, m, s), wave) };
   });
   const btn = (cls, label, icon, text, act) => h('button', { class: cls, 'aria-label': label, title: label, onclick: act }, h('i', { 'aria-hidden': 'true' }, icon), text != null && h('span', {}, text));
   const bPlay = btn('play', 'Play (Space)', '▶\uFE0E', null, () => toggle()), bStart = btn('t', 'To the start (Home)', '⏮\uFE0E', 'Start', () => toStart());
@@ -41,7 +43,7 @@ export async function drawPlay() {
   const time = h('b', {}, '0:00'), bar = h('span', {}, '1.1'), zoom = h('div', { class: 'zoom' }, btn('', 'Zoom out (−)', '−', null, () => zoomBy(2)), btn('', 'The whole song (Z)', 'All', null, () => view(0, x.frames)), btn('', 'Zoom in (+)', '+', null, () => zoomBy(0.5)));
   const after = h('div', { class: 'after', role: 'group', 'aria-label': 'What now', hidden: true });
   const prev = step(-1), next = step(1), inSet = playing.from !== '#/', go = i => { if (i < 0) return; const on = engine.playing; playing.at = i; drawPlay().then(() => on && engine.play(0)); };
-  const tl = h('div', { class: 'tl' }, h('div', { class: 'rrow' }, h('div', { class: 'lh clock' }, time, bar, zoom), ruler), lanes.map(l => l.el), h('div', { class: 'over' }, loopBox, line));
+  const tl = h('div', { class: 'tl' }, h('div', { class: 'rrow' }, h('div', { class: 'lh clock' }, time, bar, zoom), h('div', { class: 'rcol' }, ruler, all)), lanes.map(l => l.el), h('div', { class: 'over' }, loopBox, line));
   root.replaceChildren(h('header', { class: 'top' }, h('a', { class: 'round', href: playing.from, 'aria-label': inSet ? 'Back to ' + playing.setName() : 'Back' }, '‹'), h('h1', {}, x.name), h('span', { class: 'grow' }),
       inSet && [h('button', { class: 'round', 'aria-label': 'The song before (Page Up)', disabled: prev < 0, onclick: () => go(prev) }, '⏮\uFE0E'), h('span', { class: 'dim num' }, `${playing.at + 1} of ${playing.list.length}`), h('button', { class: 'round', 'aria-label': 'The next song (Page Down)', disabled: next < 0, onclick: () => go(next) }, '⏭\uFE0E')], playing.gear()),
     h('main', { class: 'playpage' }, tl, h('div', { class: 'chips' }, bWithout, bAll)), after, big, h('nav', { class: 'bar', 'aria-label': 'Playing' }, bStart, bLoop, bPlay, bMetro, bCount));
@@ -63,8 +65,8 @@ export async function drawPlay() {
   const css = n => getComputedStyle(document.documentElement).getPropertyValue('--c-' + n).trim(), frac = f => (f - V.a) / (V.b - V.a);
   const fit = c => { const r = c.getBoundingClientRect(), d = devicePixelRatio || 1, w = Math.max(1, Math.round(r.width * d)), t = Math.max(1, Math.round(r.height * d)); if (c.width !== w || c.height !== t) { c.width = w; c.height = t; } return [c.getContext('2d'), w, t, d]; };
   function waves() {
-    lanes.forEach((l, k) => {
-      const [g, w, t] = fit(l.wave), p = peaks[k], f = (V.b - V.a) / w; g.clearRect(0, 0, w, t); g.fillStyle = css(colour(l.g));
+    [[all, sum, 'textDim'], ...lanes.map((l, k) => [l.wave, peaks[k], colour(l.g)])].forEach(([c, p, ink]) => {
+      if (c.hidden) return; const [g, w, t] = fit(c), f = (V.b - V.a) / w; g.clearRect(0, 0, w, t); g.fillStyle = css(ink);
       for (let i = 0; i < w; i++) { let v = 0; const a = Math.floor((V.a + i * f) / x.peak), b = Math.max(a + 1, Math.ceil((V.a + (i + 1) * f) / x.peak)); for (let j = a; j < b; j++) if (p[j] > v) v = p[j]; const y = Math.max(0.5, (v / 255) ** 1.4 * t * 0.5); g.fillRect(i, t / 2 - y, 1, 2 * y); }
     });
     const [g, w, t, d] = fit(ruler), X = f => frac(f) * w, m = engine.song === x ? engine.map : null; g.clearRect(0, 0, w, t); if (!m) return;

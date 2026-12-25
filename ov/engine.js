@@ -21,10 +21,11 @@ export class Engine {
     // the sound card at the song's own rate, so that nothing is converted at the seams
     if (!this.ctx || Math.abs(this.ctx.sampleRate - song.rate) > 0.5) { const old = this.ctx; const C = window.AudioContext || window.webkitAudioContext; try { this.ctx = new C({ sampleRate: song.rate, latencyHint: 'playback' }); } catch { this.ctx = new C({ latencyHint: 'playback' }); } old?.close().catch(() => {}); this.clicks = null; }
     this.out?.disconnect(); this.after?.disconnect(); this.lid?.disconnect(); const c = this.ctx;
-    // all groups on is the finished mix, just under full scale; turned up they could go over: held here
+    // all groups on is the finished mix, its peaks at -1 dB (Spor sees to that) and nothing here touches it; turned up they could
+    // go over: held here, let go slowly so that it does not growl, and kept under full scale (the first moment of a hit slips by)
     this.out = c.createGain(); this.out.gain.value = 0.937;      // (what the compressor adds of its own accord)
-     this.lid = c.createDynamicsCompressor(); Object.entries({ threshold: -1, knee: 0, ratio: 20, attack: 0.001, release: 0.08 }).forEach(([k, v]) => { this.lid[k].value = v; });
-    this.lid.connect(c.destination); this.out.connect(this.lid);
+     this.lid = c.createDynamicsCompressor(); Object.entries({ threshold: -1, knee: 0, ratio: 20, attack: 0.002, release: 0.25 }).forEach(([k, v]) => { this.lid[k].value = v; });
+    const under = c.createGain(); under.gain.value = 0.95; this.lid.connect(under); under.connect(c.destination); this.out.connect(this.lid);
     this.gains = song.groups.map(() => { const g = c.createGain(); g.connect(this.out); return g; });
     // (the browser's compressor looks 6 ms ahead, so the song comes 6 ms late through it: the clicks wait as long)
     this.after = c.createDelay(0.1); this.after.delayTime.value = LID; this.after.connect(c.destination); this.metro = c.createGain(); this.metro.connect(this.after); this.counter = c.createGain(); this.counter.connect(this.after); this.setClick({});
