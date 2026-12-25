@@ -25,7 +25,7 @@ async function settings() {
   const tick = (label, key, after = () => {}) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: prefs[key], onchange: e => { prefs[key] = e.target.checked; keepPrefs(); after(); } }), h('span', {}, label));
   const parts = new Map(); for (const s of [...songs.values(), ...far]) for (const g of s.groups ?? []) parts.set(g.id, g.name);
   const room = await navigator.storage?.estimate?.().catch(() => null), used = [...songs.values()].reduce((a, s) => a + store.bytes(s), 0);
-  const look = (id, label) => h('label', {}, h('input', { type: 'radio', name: 'scheme', checked: prefs.scheme === id, onchange: () => { prefs.scheme = id; use(id); keepPrefs(); } }),
+  const look = (id, label) => h('label', {}, h('input', { type: 'radio', name: 'scheme', checked: prefs.scheme === id, onchange: () => { prefs.scheme = id; use(id); keepPrefs(); try { localStorage.setItem('kvantespor.look', id); } catch { /* here only */ } } }),
     h('i', { style: `background:linear-gradient(135deg,${id === 'system' ? '#0e1013 50%,#f4f2ee 50%' : `${schemes[id].color.bg} 50%,${schemes[id].color.accent} 50%`})` }), label);
   const d = sheet('Settings', [
     h('h3', {}, 'Colours'), h('div', { class: 'schemes', role: 'radiogroup', 'aria-label': 'Colours' }, Object.entries(schemes).map(([id, s]) => look(id, s.label)), look('system', SYSTEM)),
@@ -150,7 +150,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 
 use('studio');
 try {
-  Object.assign(prefs, await store.get('kept', 'prefs')); use(prefs.scheme, () => playing.page?.colours());
+  Object.assign(prefs, await store.get('kept', 'prefs')); prefs.scheme = localStorage.getItem('kvantespor.look') ?? prefs.scheme;       // (one choice for Snit, Plade and Øv, which share an address)
+  use(prefs.scheme, () => playing.page?.colours());
   songs = new Map((await store.all('songs')).map(s => [s.id, s])); sets = (await store.get('kept', 'sets')) ?? []; mixes = (await store.get('kept', 'mixes')) ?? {}; far = (await store.get('kept', 'far')) ?? [];
   if (!cloud.signedIn()) far = [];
 } catch (e) { say('Nothing can be kept in this browser (a private window?): ' + e.message); }
