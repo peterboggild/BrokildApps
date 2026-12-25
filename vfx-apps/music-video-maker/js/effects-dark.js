@@ -58,11 +58,11 @@ vec3 effect(vec2 uv){ int fr=int(floor(time*24.+.001)); vec2 q=uv*size/unit; vec
   vec3 f=mix(fire_(y),c*vec3(1.1,.62,.42)*(.35+y),real); vec3 g=lit_(p,.42); f=1.-(1.-clamp(f,0.,1.))*(1.-clamp(vec3(.95,.26,.05)*grey(g)*shine*(.8+pulse*1.2),0.,.95)); f+=grains(uv,fr)*.045*(1.-y); return min(f,1.)*(1.-.55*pow(corner(uv),2.)); }` },
 
   wasteland: { kind: 'filter', group: 'Dark', name: 'Wasteland', kick: 'off', mips: true,
-    params: { dust: ['Dust in the air', 0.55], sun: ['Burnt', 0.5], wind: ['Wind', 0.4], grit: ['Grit', 0.4] },
+    go: { go: (p) => 0.05 + 0.5 * p.wind, go2: (p) => 2 + 14 * p.wind }, params: { dust: ['Dust in the air', 0.55], sun: ['Burnt', 0.5], wind: ['Wind', 0.4], grit: ['Grit', 0.4] },
     glsl: film + FOG + SOFT + `vec3 effect(vec2 uv){ int fr=int(floor(time*24.+.001)); vec2 q=uv*size/unit; vec2 p=uv+vec2(0.,fog(vec2(q.x*9.,q.y*6.-time*1.1),351)-.5)*.006*sun*unit/size*smoothstep(.8,.2,uv.y); vec3 c=soft(p,.001); float y=grey(c); c=mix(vec3(y),c,.50); c=curve(c,.35+.3*sun); c*=mix(vec3(1.),vec3(1.14,.93,.66),.5+.5*sun);
-  c+=vec3(.030,.014,-.004)*(1.-smoothstep(0.,.5,y)); vec2 w=q-vec2(time*mix(.05,.55,wind),time*.02); float n=fog(w*vec2(1.1,1.9)+.6*fog(w*1.7,356),361); vec3 far=grey(blur_(uv,.08))*vec3(.62,.46,.27)+vec3(.42,.29,.155); // dust takes the light that is there
+  c+=vec3(.030,.014,-.004)*(1.-smoothstep(0.,.5,y)); vec2 w=q-vec2(go,time*.02); float n=fog(w*vec2(1.1,1.9)+.6*fog(w*1.7,356),361); vec3 far=grey(blur_(uv,.08))*vec3(.62,.46,.27)+vec3(.42,.29,.155); // dust takes the light that is there
   float thick=dust*(.16+.95*smoothstep(.30,.78,n))*(.55+.45*smoothstep(1.,.1,uv.y))+dust*.30*smoothstep(.45,.95,y); c=mix(c,far,clamp(thick,0.,.86));
-  float blow=cloud(vec2(q.x*9.-time*mix(2.,16.,wind),q.y*150.),366)*cloud(vec2(q.x*2.-time*3.,q.y*7.),367); c+=vec3(.9,.7,.42)*smoothstep(.55,.85,blow)*wind*dust*.30; c+=grains(uv,fr)*grit*.15*(1.1-y); c=mix(c,vec3(.07,.05,.03),specks(uv,fr/3,grit*.4,13.)*.6);
+  float blow=cloud(vec2(q.x*9.-go2,q.y*150.),366)*cloud(vec2(q.x*2.-time*3.,q.y*7.),367); c+=vec3(.9,.7,.42)*smoothstep(.55,.85,blow)*wind*dust*.30; c+=grains(uv,fr)*grit*.15*(1.1-y); c=mix(c,vec3(.07,.05,.03),specks(uv,fr/3,grit*.4,13.)*.6);
   return c*(1.+pulse*.2)*(1.-.45*pow(corner(uv),2.2)); }` },
 
   fallout: { kind: 'filter', group: 'Dark', name: 'Fallout', kick: 'off', mips: true,
@@ -106,21 +106,21 @@ vec3 effect(vec2 uv){ int fr=int(floor(time*24.+.001)); vec2 q=uv*size/unit; vec
 
   // ---------------------------------------------------------------- FX
   smoke: { kind: 'fx', group: 'Dark', name: 'Smoke', kick: 'off', mips: true,
-    params: { amount: ['Amount', 0.5], pale: ['Black to pale', 0.45], rise: ['From below', 0.6], flow: ['Drift', 0.4] },
+    go: { go: (p) => 0.25 + 2.15 * p.flow }, params: { amount: ['Amount', 0.5], pale: ['Black to pale', 0.45], rise: ['From below', 0.6], flow: ['Drift', 0.4] },
     glsl: FOG + SOFT + `float smoke_(vec2 p,float t){ vec2 w=vec2(fog(p*1.25+vec2(t*.10,-t*.05),441),fog(p*1.25+vec2(-t*.06,-t*.09)+7.7,446)); return fog(p*1.6+(w-.5)*2.1-vec2(t*.05,t*.22),451); }
-vec3 effect(vec2 uv){ vec2 p=uv*size/unit; float t=time*mix(.25,2.4,flow)+20.,n=smoke_(p,t),up=smoke_(p+vec2(.03,.05),t); float bank=mix(.10,.34*(1.-uv.y)*1.9-.20,rise),d=smoothstep(.36,.74,n+bank+pulse*.12)*amount*2.6; d=1.-exp(-d*1.5);
+vec3 effect(vec2 uv){ vec2 p=uv*size/unit; float t=go+20.,n=smoke_(p,t),up=smoke_(p+vec2(.03,.05),t); float bank=mix(.10,.34*(1.-uv.y)*1.9-.20,rise),d=smoothstep(.36,.74,n+bank+pulse*.12)*amount*2.6; d=1.-exp(-d*1.5);
   float form=clamp(.5+(n-up)*3.2,0.,1.); vec3 l=blur_(uv,.10); vec3 c=mix(vec3(.018,.018,.021),(l*.45+grey(l)*.45+.17)*vec3(.94,.97,1.),pale)*(.45+.95*form); return mix(S(uv),c,clamp(d,0.,.95)); }` },
 
   ashfall: { kind: 'fx', group: 'Dark', name: 'Falling ash', kick: 'off', mips: true,
-    params: { amount: ['Amount', 0.5], size_: ['Size', 0.45], wind: ['Wind', 0.35], haze: ['Grey air', 0.3] },
+    go: { go: (p) => 1.5 - 0.78 * p.size_, go2: (p) => p.wind * (1.5 - 0.78 * p.size_) }, params: { amount: ['Amount', 0.5], size_: ['Size', 0.45], wind: ['Wind', 0.35], haze: ['Grey air', 0.3] },
     glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 q=uv*size/unit; vec3 c=S(uv),l=blur_(uv,.12); float y=grey(c); c=mix(c,vec3(grey(l))*.55+vec3(.17,.172,.178),haze*(.35+.5*fog(q*1.4+vec2(time*.05,0.),461)));
-  for(int k=0;k<5;k++){ float z=float(k)/4.,s=mix(22.,3.6,z*z)*mix(1.5,.72,size_),fall=mix(.055,.24,z)*s; vec2 p=q*s+vec2(-time*wind*.35*s*mix(.35,1.,z)+wave(q.y*1.5+time*.35,k,466)*.45,time*fall+pulse*.05); p.x+=float(k)*13.7; ivec2 i=ivec2(floor(p)); vec2 f=fract(p); if(rnd(ivec3(i,470+k))>amount*mix(.62,.30,z)) continue;
+  for(int k=0;k<5;k++){ float z=float(k)/4.,n=mix(22.,3.6,z*z),s=n*mix(1.5,.72,size_); vec2 p=q*s+vec2(-go2*.35*n*mix(.35,1.,z)+wave(q.y*1.5+time*.35,k,466)*.45,go*mix(.055,.24,z)*n+pulse*.05); p.x+=float(k)*13.7; ivec2 i=ivec2(floor(p)); vec2 f=fract(p); if(rnd(ivec3(i,470+k))>amount*mix(.62,.30,z)) continue;
     float a=rnd(ivec3(i,476+k))*6.28318+time*(rnd(ivec3(i,481+k))-.5)*2.4; vec2 d=f-.5-(vec2(rnd(ivec3(i,486+k)),rnd(ivec3(i,491+k)))-.5)*.36; d=mat2(cos(a),sin(a),-sin(a),cos(a))*d; d.y*=1.1+.9*abs(sin(time*1.3+a)); float r=.075+.17*pow(rnd(ivec3(i,496+k)),2.),blur=mix(.35,1.5,abs(z-.45)*1.8); float e=length(d)+.07*(cloud(d*17.+vec2(i)*3.,k)-.5); // ragged
     float m=smoothstep(r*(1.+blur*.6),r*(1.-blur*.5),e); vec3 fl=vec3(.33,.33,.335)*(.7+.6*rnd(ivec3(i,501+k)))+l*.40; c=mix(c,fl,m*mix(.75,.34,z)); } return c; }` },
 
   embers: { kind: 'fx', group: 'Dark', name: 'Embers', kick: 'beat', mips: true,
-    params: { amount: ['Amount', 0.6], speed: ['Speed', 0.45], glow_: ['Glow on the picture', 0.4], wind: ['Wind', 0.4] },
-    glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 q=uv*size/unit; vec3 c=S(uv),add=vec3(0.); float push_=.75+.9*pulse; for(int k=0;k<5;k++){ float z=float(k)/4.,s=mix(17.,4.5,z),v=mix(.12,.9,speed)*mix(.45,1.1,z); vec2 p=q; p.x+=(fog(vec2(q.y*1.7-time*v*.8,float(k)*3.1+time*.12),511)-.5)*.42-time*wind*.22*mix(.5,1.,z); p.y-=time*v; p=p*s+float(k)*19.3; ivec2 i=ivec2(floor(p)); vec2 f=fract(p); float h=rnd(ivec3(i,516+k)); if(h>amount*.34) continue;
+    go: { go: (p) => 0.12 + 0.78 * p.speed, go2: (p) => p.wind }, params: { amount: ['Amount', 0.6], speed: ['Speed', 0.45], glow_: ['Glow on the picture', 0.4], wind: ['Wind', 0.4] },
+    glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 q=uv*size/unit; vec3 c=S(uv),add=vec3(0.); float push_=.75+.9*pulse; for(int k=0;k<5;k++){ float z=float(k)/4.,s=mix(17.,4.5,z),v=go*mix(.45,1.1,z); vec2 p=q; p.x+=(fog(vec2(q.y*1.7-v*.8,float(k)*3.1+time*.12),511)-.5)*.42-go2*.22*mix(.5,1.,z); p.y-=v; p=p*s+float(k)*19.3; ivec2 i=ivec2(floor(p)); vec2 f=fract(p); float h=rnd(ivec3(i,516+k)); if(h>amount*.34) continue;
     vec2 d=f-.5-(vec2(rnd(ivec3(i,521+k)),rnd(ivec3(i,526+k)))-.5)*.5; float a=(rnd(ivec3(i,531+k))-.5)*1.3+wind*.7; d=mat2(cos(a),sin(a),-sin(a),cos(a))*d; float r=.012+.040*pow(rnd(ivec3(i,536+k)),3.); d.y*=mix(.55,.24,speed); float e=length(d); float life=.35+.65*smoothstep(-.4,.7,wave(time*3.1+h*90.,i.x,i.y)); life*=smoothstep(1.15,.35,uv.y+.25*rnd(ivec3(i,541+k)));
     float core=smoothstep(r,r*.25,e),aura=exp(-e*e/(r*r*9.))*.30; add+=(vec3(1.,.62,.26)*core*1.25+vec3(1.,.22,.035)*aura)*life*mix(.75,1.,z); }
   float fire=smoothstep(.95,-.15,uv.y)*(.75+.25*wave(time*5.,546,0)); c=mix(c,c*vec3(1.04,.80,.66),glow_*.35); c+=vec3(.55,.13,.02)*fire*fire*glow_*(.28+.55*pulse)*(.35+grey(c)*1.6); return 1.-(1.-clamp(c,0.,1.))*(1.-clamp(add*push_,0.,1.)); }` },
@@ -141,13 +141,13 @@ vec3 effect(vec2 uv){ vec2 p=uv*size/unit; float t=time*mix(.25,2.4,flow)+20.,n=
     glsl: `uniform sampler2D tex; uniform vec2 tape; vec3 effect(vec2 uv){ vec2 d=vec2(1.3/tape.x,0.); vec3 s=(texture(tex,uv).rgb*2.+texture(tex,uv+d).rgb+texture(tex,uv-d).rgb)*.25; s*=2.2*mix(vec3(.30,.60,1.20),vec3(1.25,.70,.28),tint)*amount*(.45+1.1*drive); s*=min(1.,.9/max(max(s.r,max(s.g,s.b)),.01)); return 1.-(1.-clamp(S(uv),0.,1.))*(1.-s); }` },
 
   searchlight: { kind: 'fx', group: 'Dark', name: 'Searchlight', kick: 'off', mips: true,
-    params: { night: ['Darkness', 0.6], width: ['Width', 0.4], sweep: ['Sweep', 0.5], air: ['Dust in the beam', 0.5] },
-    glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 s=size/unit,p=uv*s,at=vec2(s.x*(.5+.18*wave(time*.13,571,0)),s.y+.28); float a=wave(time*mix(.05,.55,sweep),572,0)*.62+wave(time*mix(.08,.9,sweep),573,0)*.16; vec2 d=p-at; float r=length(d),th=atan(d.x,-d.y)-a,w=mix(.07,.34,width); float beam=exp(-pow(abs(th)/w,2.6)),core=exp(-pow(abs(th)/(w*.45),2.));
+    go: { go: (p) => 0.05 + 0.5 * p.sweep, go2: (p) => 0.08 + 0.82 * p.sweep }, params: { night: ['Darkness', 0.6], width: ['Width', 0.4], sweep: ['Sweep', 0.5], air: ['Dust in the beam', 0.5] },
+    glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 s=size/unit,p=uv*s,at=vec2(s.x*(.5+.18*wave(time*.13,571,0)),s.y+.28); float a=wave(go,572,0)*.62+wave(go2,573,0)*.16; vec2 d=p-at; float r=length(d),th=atan(d.x,-d.y)-a,w=mix(.07,.34,width); float beam=exp(-pow(abs(th)/w,2.6)),core=exp(-pow(abs(th)/(w*.45),2.));
   float n=fog(p*2.1+vec2(time*.10,-time*.06),576),fine=fog(p*7.+vec2(time*.2,0.),581); vec3 c=S(uv); float y=grey(c); vec3 dim=mix(vec3(y),c,.55)*vec3(.72,.86,1.)*mix(1.,.07,night); vec3 lit=1.-exp(-c*(1.15+.45*core+pulse*.5)*1.15); c=mix(dim,lit,mix(beam,1.,(1.-night)*.35)); float fall=exp(-r*1.1); return c+vec3(.62,.74,.80)*(beam*.55+core*.45)*(.10+1.1*n*(.4+fine))*air*fall*.62*(1.+pulse*.6); }` },
 
   scanline: { kind: 'fx', group: 'Dark', name: 'Scanner', kick: 'bar',
-    params: { amount: ['Amount', 0.6], speed: ['Speed', 0.4], tail: ['Afterglow', 0.45], tint: ['Ice to blood', 0.15] },
-    glsl: `vec3 effect(vec2 uv){ float at=1.15-fract(time*mix(.08,.7,speed))*1.3,d=uv.y-at,t=mix(.10,.80,tail); vec3 k=mix(vec3(.45,.92,1.),vec3(1.,.20,.12),tint); vec2 b=vec2(.0022)*unit/size; vec3 c=S(uv); float e=abs(grey(S(uv+vec2(b.x,0.)))-grey(S(uv-vec2(b.x,0.))))+abs(grey(S(uv+vec2(0.,b.y)))-grey(S(uv-vec2(0.,b.y))));
+    go: { go: (p) => 0.08 + 0.62 * p.speed }, params: { amount: ['Amount', 0.6], speed: ['Speed', 0.4], tail: ['Afterglow', 0.45], tint: ['Ice to blood', 0.15] },
+    glsl: `vec3 effect(vec2 uv){ float at=1.15-fract(go)*1.3,d=uv.y-at,t=mix(.10,.80,tail); vec3 k=mix(vec3(.45,.92,1.),vec3(1.,.20,.12),tint); vec2 b=vec2(.0022)*unit/size; vec3 c=S(uv); float e=abs(grey(S(uv+vec2(b.x,0.)))-grey(S(uv-vec2(b.x,0.))))+abs(grey(S(uv+vec2(0.,b.y)))-grey(S(uv-vec2(0.,b.y))));
   float after=d>0.?exp(-d/t*2.6):0.,px=unit/size.y,line=exp(-pow(d/px/.0028,2.)),halo=exp(-abs(d)/px*26.); float grid=.55+.45*step(.5,fract(uv.y*size.y/unit*170.)); c=mix(c,vec3(grey(c))*.45,amount*after*.75); c+=k*after*amount*(smoothstep(.04,.32,e)*1.3+grey(c)*.34)*grid*(.8+drive*.6); return c+k*(line*.95+halo*.30)*amount*(.65+.6*pulse); }` },
 
   interference: { kind: 'fx', group: 'Dark', name: 'Interference', kick: 'hit',
@@ -162,13 +162,13 @@ vec3 effect(vec2 uv){ vec2 p=uv*size/unit; float t=time*mix(.25,2.4,flow)+20.,n=
   vec3 l=(texture(prev,p).rgb*2.+texture(prev,p+b).rgb+texture(prev,p-b).rgb+texture(prev,p+vec2(b.x,-b.y)).rgb+texture(prev,p+vec2(-b.x,b.y)).rgb)/6.; float keep=pow(mix(.60,.965,keepOn),k); return min(c,mix(c,l,keep)+.0015)*.86+mix(c,l,keep*.5)*.14; }` },
 
   tremor: { kind: 'fx', group: 'Dark', name: 'Tremor', kick: 'hit',
-    params: { amount: ['Amount', 0.45], speed: ['Speed', 0.5], roll: ['Roll', 0.4], blur: ['Blur', 0.5] },
+    go: { go: (p) => 7 + 19 * p.speed }, params: { amount: ['Amount', 0.45], speed: ['Speed', 0.5], roll: ['Roll', 0.4], blur: ['Blur', 0.5] },
     hint: 'The weight of the drum, as if the camera stood on the floor.',
-    glsl: `vec3 effect(vec2 uv){ float a=amount*drive,t=time*mix(7.,26.,speed); vec2 v=vec2(wave(t,611,0)*.7,wave(t*1.13,612,0))*.040*a,w=vec2(wave(t+.55,611,0)*.7,wave(t*1.13+.55,612,0))*.040*a-v; float an=wave(t*.7,613,0)*.045*roll*a,z=1.-.075*a; vec2 q=(uv-.5)*size/unit; q=mat2(cos(an),sin(an),-sin(an),cos(an))*q*z; vec3 c=vec3(0.); float j=rnd(ivec3(ivec2(uv*size),9)); for(int i=0;i<9;i++){ float s=((float(i)+j)/9.-.5)*2.*blur; c+=S(mir((q+v+w*s)*unit/size+.5)); } return c/9.; }` },
+    glsl: `vec3 effect(vec2 uv){ float a=amount*drive,t=go; vec2 v=vec2(wave(t,611,0)*.7,wave(t*1.13,612,0))*.040*a,w=vec2(wave(t+.55,611,0)*.7,wave(t*1.13+.55,612,0))*.040*a-v; float an=wave(t*.7,613,0)*.045*roll*a,z=1.-.075*a; vec2 q=(uv-.5)*size/unit; q=mat2(cos(an),sin(an),-sin(an),cos(an))*q*z; vec3 c=vec3(0.); float j=rnd(ivec3(ivec2(uv*size),9)); for(int i=0;i<9;i++){ float s=((float(i)+j)/9.-.5)*2.*blur; c+=S(mir((q+v+w*s)*unit/size+.5)); } return c/9.; }` },
 
   dread: { kind: 'fx', group: 'Dark', name: 'Closing dark', kick: 'bar', mips: true,
-    params: { amount: ['Amount', 0.55], alive: ['Creeping', 0.5], drain: ['Drain colour', 0.5], lose: ['Lose focus', 0.4] },
-    glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 s=size/unit,q=uv*s,k=(uv-.5)*s/mix(vec2(1.),s,.75); float n=fog(q*1.9+vec2(time*.07,-time*.11)*alive*2.,621),f=fog(q*6.+n*2.-vec2(0.,time*.15*alive),626); float r=length(k)*1.65+(n-.5)*(.25+.75*alive)+(f-.5)*.22*alive-.05*sin(time*.9)*alive; float in_=r-mix(1.25,.62,amount)-.16*(1.-drive)*amount+.10*drive; float d=smoothstep(-.42,.34,in_);
+    go: { go: (p) => p.alive }, params: { amount: ['Amount', 0.55], alive: ['Creeping', 0.5], drain: ['Drain colour', 0.5], lose: ['Lose focus', 0.4] },
+    glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 s=size/unit,q=uv*s,k=(uv-.5)*s/mix(vec2(1.),s,.75); float n=fog(q*1.9+vec2(.07,-.11)*go*2.,621),f=fog(q*6.+n*2.-vec2(0.,go*.15),626); float r=length(k)*1.65+(n-.5)*(.25+.75*alive)+(f-.5)*.22*alive-.05*sin(time*.9)*alive; float in_=r-mix(1.25,.62,amount)-.16*(1.-drive)*amount+.10*drive; float d=smoothstep(-.42,.34,in_);
   vec3 c=mix(S(uv),blur_(uv,.004+.02*d),smoothstep(.05,.5,d)*lose); c=mix(c,vec3(grey(c)),d*drain); return c*pow(1.-d,1.6)+vec3(.007,.007,.009)*d; }` },
 
   cracked: { kind: 'fx', group: 'Dark', name: 'Cracked glass', kick: 'hit',

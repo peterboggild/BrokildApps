@@ -1,4 +1,4 @@
-/* The lane where one setting of a fractal is seen over the length of the clip: its line, its key markers and what it follows in the music.
+/* The lane where one setting of a fractal or an effect is seen over the length of the clip: its line, its key markers and what it follows in the music.
    Drag a marker = another moment (on the grid; Alt is free) and another value. Tap elsewhere = move the playhead there.
    Two taps = a new marker, or take one away. */
 import { period, beatAt, barAt, snapTime, gridStep } from './timeline.js';

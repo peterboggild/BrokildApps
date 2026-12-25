@@ -23,6 +23,7 @@ const CACHE = 'video-editor-files', FILES = [
   'js/sound.js',
   'js/speed.js',
   'js/speed-view.js',
+  'js/touch.js',
   'js/render.js',
   'js/storage.js',
   'js/timeline-view.js',

@@ -1,6 +1,6 @@
 # Syn: handover
 
-Written 25 December 2026, at 0.19, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
+Written 25 December 2026, at 0.20, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
 wants, and why) and `README.md` (what it does). Where they differ, this file is newer.
 
 ## Where things stand
@@ -10,7 +10,7 @@ wants, and why) and `README.md` (what it does). Where they differ, this file is 
 - Live at `https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/`, with `https://peterboggild.github.io/BrokildApps/syn/`
   sending people on to it. Its card is on `spor/index.html`. **The folder kept its old name on purpose**: his iPhone has the app on the Home
   Screen from that address, and an installed app sent to another address shows a browser bar.
-- Test 17 is live and he has not yet said how it runs. Play and the 1080p render work on his iPhone since test 11.
+- He has not yet said how the versions since test 17 (fractals, key markers) run. Play and the 1080p render work on his iPhone since test 11.
 - Nothing is half done. Next is his choice, see "What comes after".
 
 ## Going on with it on the PC
@@ -57,6 +57,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 17 | 180 | fractal clips: a clip or a see-through layer drawn from the time in the song, moving with the beat |
 | 0.18 | 181 | the name Syn, its logo, its card beside Spor, Sigt and Snit; no longer a test |
 | 0.19 | 181 | every setting of a fractal can have key markers, and follow bar, beat, hit, level, bass, mids or highs |
+| 0.20 | 182 | the same for every setting of filters, effects and colour, their strength, and the strength of a look; "Kick with" can be level, bass, mids or highs. The page no longer zooms or slides under the fingers |
 
 ## Speed, and the render that failed
 
@@ -105,11 +106,13 @@ speed curves feel, and any report text.
 His order: speed curves (done), then his choice among the rest. Ask him.
 
 - What he thinks of the PC view (test 16), and whether the automatic preview size and a 4K render work on his graphics chip: only tried in software here.
+- On 25 December he said the page often slid sideways and zoomed suddenly without a way back. `js/touch.js` (0.20) is the answer, tested with imitated fingers
+  only: ask him whether it helped. A swipe from the edge that begins on a slider or a row of pictures in a Safari tab can still go a page back; the Home Screen app has no page to go back to.
 - He wants short answers, and perhaps a tooltip or tutorial mode in the app instead of explanations.
 - He found the finished video a little softer than the original, "not bad though". Offered, not asked for yet: a High quality choice
   (about twice the data) and 4K. `bitrate` in `js/render.js` is 0.2 bit per pixel now.
 - What he thinks of the Dark suite. Judge new effects on photographs, never on test patterns, and compare how heavy they are with Glow.
-- Key markers and sound sources (0.19) are for fractals only. The same for filters, FX, colour and the place of a clip would be the natural next step:
+- Key markers and sound sources are on fractals (0.19) and on filters, effects, colour and looks (0.20). Not on the place of a clip in the frame, nor its level:
   `valueAt` and `followed` do not care what the setting is. Running backwards is not made either.
 - Fractal clips (test 17): how smooth they are on his iPhone, and how long a render takes. Drawn in software, most shapes cost about what Glow does; Skyline, Terrain and the Nature shapes two to five times that. `EFFORT` in `js/fractal.js` and `ease` in `js/compositor.js` set how hard they work. If a phone struggles: a Freeze button.
 - A real iPhone app was mentioned to him as the only way to find clips in Photos by itself (needs a Mac with Xcode and a developer
@@ -143,7 +146,8 @@ Plain ES modules, WebGL2 for the effects, WebCodecs through Mediabunny (in `vend
 | `js/render.js`, `js/sound.js` | the finished MP4; mixing |
 | `js/compositor.js`, `js/effects.js`, `js/layers.js` | drawing; every effect is one entry in `effects.js`; photos and text |
 | `js/fractal.js`, `vendor/fractal/`, `fractals.jpg` | fractals: settings, shader; copies of four files of Fractal Video; small pictures of the shapes |
-| `js/key-view.js` | the lane with the key markers of one fractal setting |
+| `js/key-view.js` | the lane with the key markers of one setting, of a fractal or an effect |
+| `js/touch.js` | keeps the page still on a phone: no page zoom, no sliding sideways, no swipe back from the timeline or picture |
 | `js/storage.js`, `js/project.js` | saving in the browser and as a file; cleaning what is read back |
 | `js/app.js`, `js/timeline-view.js` | the screen: menus, panels, projects, undo; the timeline and its gestures |
 
@@ -154,6 +158,10 @@ What must stay true:
   material (`newShelf`), which is never counted among the clips' files.
 - A fractal's markers are in its own seconds (as footage, from 500000), so cutting, trimming and moving leave them in place. A setting that is a speed
   (`pace`, `flow`) is added up over time (`gone` in `js/fractal.js`), or the picture would leap.
+- An effect's markers are in seconds from the beginning of what it is on, plus that clip's or layer's `mark`, which `shiftCurve` moves when the beginning
+  is trimmed or cut; so they stay where they are in the music, also when the footage is slid. The whole video's look uses the video's seconds.
+- An effect never multiplies `time` by one of its settings in the shader: it says its pace in `go: { go: (p) => ... }` and uses `go`, which is added up.
+- A saved look, and an effect taken off and put on again, loses its markers and keeps what it follows (`still`).
 - A curve's points are in beats from the clip's beginning, and are replaced, never changed in place.
 - **Play never waits without an end** for anything: not a picture, a decoder or the sound.
 - A slow decoder is not restarted unless decoding can begin further ahead; restarting made pictures stand still for seconds.

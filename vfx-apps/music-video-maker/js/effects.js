@@ -17,6 +17,7 @@
    history also gets the last finished picture, as last(uv), with dt  hint     shown under the sliders */
 
 import { dark, darkLooks } from './effects-dark.js';
+import { SOURCES, valueAt, baseOf, setBase, keyed, cleanMoves } from './fractal.js';
 
 export const HEAD = `#version 300 es
 precision highp float; precision highp int; in vec2 uv; out vec4 o;
@@ -246,9 +247,9 @@ vec3 effect(vec2 uv){ int fr=int(floor(time*8.+.001)); vec2 mv=vec2(.0045,.003)*
   c*=mix(vec3(1.),i2,dot_(uv+mv,1.31,k2)*wear); c*=mix(vec3(1.),i1,dot_(uv,.26,k1)*wear); return c; }` },
 
   neon: { kind: 'filter', group: 'Strange', name: 'Neon lines', kick: 'beat',
-    params: { lines: ['Lines', 0.6], shine: ['Glow', 0.5], colour: ['Colour', 0.5], picture: ['Picture behind', 0.15], flow: ['Colour flow', 0.4] },
+    go: { go: (p) => p.flow }, params: { lines: ['Lines', 0.6], shine: ['Glow', 0.5], colour: ['Colour', 0.5], picture: ['Picture behind', 0.15], flow: ['Colour flow', 0.4] },
     glsl: `float edge_(vec2 p,float r){ vec2 d=r*unit/size; float a=grey(S(p+vec2(-d.x,d.y))),b=grey(S(p+vec2(0.,d.y))),c=grey(S(p+d)),e=grey(S(p-vec2(d.x,0.))),f=grey(S(p+vec2(d.x,0.))),g=grey(S(p-d)),h=grey(S(p-vec2(0.,d.y))),i=grey(S(p+vec2(d.x,-d.y))); return length(vec2(c+2.*f+i-a-2.*e-g,a+2.*b+c-g-2.*h-i)); }
-vec3 effect(vec2 uv){ float t=mix(1.1,.16,lines),e=smoothstep(t*.5,t*1.3,edge_(uv,.0032)),w=edge_(uv,.010)*.5+edge_(uv,.022)*.35; vec2 q=uv*size/unit; float h=colour+.22*sin(q.x*2.1+time*flow*2.)+.20*cos(q.y*1.7-time*flow*1.4);
+vec3 effect(vec2 uv){ float t=mix(1.1,.16,lines),e=smoothstep(t*.5,t*1.3,edge_(uv,.0032)),w=edge_(uv,.010)*.5+edge_(uv,.022)*.35; vec2 q=uv*size/unit; float h=colour+.22*sin(q.x*2.1+go*2.)+.20*cos(q.y*1.7-go*1.4);
   vec3 k=.5+.5*cos(6.28318*(h+vec3(0.,.33,.67))); k=mix(k,vec3(1.),.08); float p_=.75+.9*pulse; return S(uv)*picture*(1.-.4*e)+k*e*1.25*p_+vec3(1.)*pow(e,4.)*.35+k*min(w,1.2)*shine*.75*p_; }` },
 
   // ---------------------------------------------------------------- fx
@@ -268,8 +269,8 @@ vec3 effect(vec2 uv){ float t=mix(1.1,.16,lines),e=smoothstep(t*.5,t*1.3,edge_(u
   vec3 c=vec3(0.),w=vec3(0.); for(int i=0;i<7;i++){ float t=float(i)/6.; vec3 k=vec3(max(0.,1.-t*2.),1.-abs(t*2.-1.),max(0.,t*2.-1.)); c+=S(clamp(uv+d*(t*2.-1.),0.,1.))*k; w+=k; } return c/w; }` },
 
   kaleido: { kind: 'fx', group: 'Bend', name: 'Kaleidoscope', kick: 'off',
-    params: { segments: ['Segments', 0.4], spin: ['Spin', 0.3], zoom: ['Zoom', 0.3], drift: ['Drift', 0.4] },
-    glsl: `vec3 effect(vec2 uv){ vec2 p=(uv-.5)*size/unit; float n=floor(3.+segments*9.),r=length(p)*(1.6-zoom*1.2)*(1.-.28*pulse),a=atan(p.y,p.x)+spin*time*.8+.5236;
+    go: { go: (p) => p.spin }, params: { segments: ['Segments', 0.4], spin: ['Spin', 0.3], zoom: ['Zoom', 0.3], drift: ['Drift', 0.4] },
+    glsl: `vec3 effect(vec2 uv){ vec2 p=(uv-.5)*size/unit; float n=floor(3.+segments*9.),r=length(p)*(1.6-zoom*1.2)*(1.-.28*pulse),a=atan(p.y,p.x)+go*.8+.5236;
   float s=6.28318/n; a=mod(a,s); a=min(a,s-a); vec2 q=vec2(cos(a),sin(a))*r; q+=vec2(sin(time*.31),cos(time*.23))*.35*drift+.5; return S(mir(q)); }` },
 
   punch: { kind: 'fx', group: 'Motion', name: 'Zoom punch', kick: 'beat',
@@ -289,8 +290,8 @@ vec3 effect(vec2 uv){ float t=mix(1.1,.16,lines),e=smoothstep(t*.5,t*1.3,edge_(u
   l=mix(l,l.brg,turn*.12*k); float keep=pow(mix(.55,.965,keepOn),k); return mix(mix(c,l,keep*.93),max(c,l*keep-.002*k),light); }` },
 
   strobe: { kind: 'fx', group: 'Light', name: 'Strobe', kick: 'beat', hint: 'Fast flashes can be dangerous for people with photosensitive epilepsy.',
-    params: { amount: ['Amount', 0.7], white: ['Black to white', 1], flick: ['Flicker', 0], speed: ['Flicker speed', 0.4] },
-    glsl: `vec3 effect(vec2 uv){ float a=amount*drive*mix(1.,step(.5,fract(time*mix(2.,12.,speed))),flick); vec3 c=S(uv); return mix(c,mix(c*c*.15,vec3(1.)-(1.-c)*.25,white),a); }` },
+    go: { go: (p) => 2 + 10 * p.speed }, params: { amount: ['Amount', 0.7], white: ['Black to white', 1], flick: ['Flicker', 0], speed: ['Flicker speed', 0.4] },
+    glsl: `vec3 effect(vec2 uv){ float a=amount*drive*mix(1.,step(.5,fract(go)),flick); vec3 c=S(uv); return mix(c,mix(c*c*.15,vec3(1.)-(1.-c)*.25,white),a); }` },
 
   negative: { kind: 'fx', group: 'Light', name: 'Negative', kick: 'beat',
     params: { amount: ['Amount', 0.9], hue: ['Colour turn', 0], solar: ['Half and half', 0] },
@@ -301,8 +302,8 @@ vec3 effect(vec2 uv){ float t=mix(1.1,.16,lines),e=smoothstep(t*.5,t*1.3,edge_(u
     glsl: `vec3 effect(vec2 uv){ vec2 p=(uv-.5)*size/unit; float a=angle*3.14159; mat2 m=mat2(cos(a),-sin(a),sin(a),cos(a)); vec2 q=m*p; float s=(place-.5)*.9+sin(time*.7)*.12*sway+pulse*.16; q.x=abs(q.x)+s; if(four>.5) q.y=abs(q.y)+s*.6; q=transpose(m)*q; return S(mir(q*unit/size+.5)); }` },
 
   waves: { kind: 'fx', group: 'Bend', name: 'Ripples', kick: 'beat',
-    params: { amount: ['Amount', 0.5], length_: ['Wave length', 0.4], speed: ['Speed', 0.5], shine: ['Shine', 0.3] },
-    glsl: `vec3 effect(vec2 uv){ vec2 p=(uv-.5)*size/unit; float r=length(p),k=mix(70.,14.,length_),w=r*k-time*mix(4.,26.,speed),a=amount*drive*.05*exp(-r*.8); vec2 d=r>1e-4?p/r:vec2(0.); vec2 q=uv+d*sin(w)*a*unit/size; float l=cos(w)*drive*amount; return S(mir(q))*(1.+l*shine*.6)+max(l,0.)*shine*.06; }` },
+    go: { go: (p) => 4 + 22 * p.speed }, params: { amount: ['Amount', 0.5], length_: ['Wave length', 0.4], speed: ['Speed', 0.5], shine: ['Shine', 0.3] },
+    glsl: `vec3 effect(vec2 uv){ vec2 p=(uv-.5)*size/unit; float r=length(p),k=mix(70.,14.,length_),w=r*k-go,a=amount*drive*.05*exp(-r*.8); vec2 d=r>1e-4?p/r:vec2(0.); vec2 q=uv+d*sin(w)*a*unit/size; float l=cos(w)*drive*amount; return S(mir(q))*(1.+l*shine*.6)+max(l,0.)*shine*.06; }` },
 
   pixels: { kind: 'fx', group: 'Broken', name: 'Pixels', kick: 'beat',
     params: { coarse: ['Coarseness', 0.6], levels: ['Few colours', 0.3], gap: ['Gaps', 0.2] },
@@ -320,8 +321,8 @@ vec3 effect(vec2 uv){ float t=mix(1.1,.16,lines),e=smoothstep(t*.5,t*1.3,edge_(u
   for(int i=0;i<20;i++){ vec3 v=textureLod(src,p,lod).rgb; float m=max(v.r,max(v.g,v.b)); r+=v*smoothstep(from*.75,from*.75+.25,m)*w; sum+=w; w*=.93; p-=d; } r=r/sum*mix(vec3(.75,.95,1.3),vec3(1.3,.98,.68),tint)*amount*3.*(.25+.75*drive); return 1.-(1.-clamp(S(uv),0.,1.))*(1.-clamp(r,0.,1.)); }` },
 
   tunnel: { kind: 'fx', group: 'Bend', name: 'Tunnel', kick: 'off',
-    params: { depth: ['Picture size', 0.55], flow: ['Travel', 0.4], turn: ['Twist', 0.3], shade_: ['Darker inside', 0.3] },
-    glsl: `vec3 effect(vec2 uv){ float s=mix(.35,.86,depth),k=fract(time*flow*.9),a=(turn-.0)*.6; vec2 r=size/unit; vec2 p=(uv-.5)*r*(1.-.15*pulse); float g=pow(s,k); float b=a*k; p=mat2(cos(b),sin(b),-sin(b),cos(b))*p*g; float dim=-k;
+    go: { go: (p) => p.flow }, params: { depth: ['Picture size', 0.55], flow: ['Travel', 0.4], turn: ['Twist', 0.3], shade_: ['Darker inside', 0.3] },
+    glsl: `vec3 effect(vec2 uv){ float s=mix(.35,.86,depth),k=fract(go*.9),a=(turn-.0)*.6; vec2 r=size/unit; vec2 p=(uv-.5)*r*(1.-.15*pulse); float g=pow(s,k); float b=a*k; p=mat2(cos(b),sin(b),-sin(b),cos(b))*p*g; float dim=-k;
   mat2 m=mat2(cos(a),sin(a),-sin(a),cos(a)); for(int i=0;i<16;i++){ vec2 q=m*p/s; if(any(greaterThan(abs(q),r*.5))) break; p=q; dim+=1.; } return S(mir(p/r+.5))*pow(1.-.45*shade_,max(dim,0.)); }` },
 
   bubble: { kind: 'fx', group: 'Bend', name: 'Bubble', kick: 'beat',
@@ -388,8 +389,46 @@ export const emptyLook = () => ({ colour: null, filter: null, fx: [], amount: 1 
 /* What it does, in a few words. */
 export const nameOf = (l) => chain(l).map((e) => defOf(e.id).name).join(' + ');
 export const isEmpty = (l) => !l || (!l.colour && !l.filter && !l.fx.length);
+/* All that a look is made of. */
+export const parts = (l) => (l ? [l.colour, l.filter, ...l.fx].filter((e) => e && defOf(e.id)) : []);
 /* What is applied, in order: colour, then the filter, then the FX as they are stacked. */
-export const chain = (l) => (l ? [l.colour, l.filter, ...l.fx].filter((e) => e && defOf(e.id) && e.strength > 0) : []);
+export const chain = (l) => parts(l).filter((e) => e.strength > 0 || (e.keys && e.keys.strength) || (e.mod && e.mod.strength));
+
+/* ---------- settings that change over time or with the music: the same markers and the same following as a fractal's (js/fractal.js).
+   They lie in the seconds of what the look belongs to: from the beginning of a clip or layer, plus its `mark`, which cutting and trimming
+   move along (js/speed.js) so that a marker stays where it is in the music. The whole video's look uses the video's own seconds. */
+export const ownSecond = (item, start, t) => t - start + (item.mark || 0);
+export const moving = (l) => !!l && [l, ...parts(l)].some((e) => e.keys);
+/* A look or an effect without its markers, as it is at second s: for another place, where they would mean nothing. What it follows it keeps. */
+export function still(x, s = 0) {
+  const o = structuredClone(x);
+  for (const e of o.p ? [o] : [o, ...parts(o)]) { for (const [id, k] of Object.entries(e.keys || {})) setBase(e, id, keyed(k, s)); delete e.keys; }
+  return o;
+}
+/* How far something has come that runs at a pace which is set: def.go = { name: (p) => pace }. The shader gets it instead of time * pace, which
+   would leap each time the pace changes; so what a moving pace adds is summed up step by step. */
+const sums = new Map(), STEP = 0.04, used = new Map();
+const usedBy = (pace) => { if (!used.has(pace)) { const ids = new Set(); pace(new Proxy({}, { get: (_, id) => { ids.add(id); return 0; } })); used.set(pace, [...ids]); } return used.get(pace); };
+export function gone(e, t, s, hear) {
+  const go = defOf(e.id).go, out = {};
+  for (const name in go) {
+    const pace = go[name]; out[name] = pace(e.p) * t;
+    const ids = usedBy(pace); if (s === undefined || !ids.some((id) => (e.keys && e.keys[id]) || (e.mod && e.mod[id]))) continue;
+    const off = t - s, key = JSON.stringify([e.id, name, ids.map((id) => [e.p[id], e.keys && e.keys[id], e.mod && e.mod[id]]), off.toFixed(4), hear.id, s < 0]), way = s < 0 ? -1 : 1;
+    let a = sums.get(key); if (!a) { if (sums.size > 40) sums.delete(sums.keys().next().value); sums.set(key, a = [0]); }
+    const n = Math.abs(s) / STEP, i = Math.floor(n), base = pace(e.p);
+    while (a.length < i + 2) { const q = way * (a.length - 0.5) * STEP; a.push(a[a.length - 1] + way * STEP * (pace(settle(e, q, q + off, hear).p) - base)); }
+    out[name] += a[i] + (a[i + 1] - a[i]) * (n - i);
+  }
+  return out;
+}
+/* As it is at its own second s and second t of the video. */
+export function settle(e, s, t, hear) {
+  if (!e.keys && !e.mod) return e;
+  const g = { ...e, ...(e.p ? { p: { ...e.p } } : {}) };
+  for (const id of new Set([...Object.keys(e.keys || {}), ...Object.keys(e.mod || {})])) setBase(g, id, valueAt(e, id, s, t, hear));
+  return g;
+}
 
 /* Looks that come with the app. */
 const look = (filter, fx, colour) => {
@@ -413,8 +452,9 @@ export function cleanLook(x) {
     const m = make(e.id);
     for (const k of Object.keys(m.p)) m.p[k] = num(e.p && e.p[k], m.p[k]);
     m.strength = num(e.strength, 1);
-    if (d.kick && ['off', 'bar', 'beat', 'hit'].includes(e.kick)) m.kick = e.kick;
-    return m;
+    if (d.kick && ['off', ...SOURCES].includes(e.kick)) m.kick = e.kick;
+    return cleanMoves(m, e, -1e6);
   };
-  return { colour: one(x.colour, 'colour'), filter: one(x.filter, 'filter'), fx: (Array.isArray(x.fx) ? x.fx : []).map((e) => one(e, 'fx')).filter(Boolean).slice(0, 12), amount: num(x.amount, 1) };
+  const l = { colour: one(x.colour, 'colour'), filter: one(x.filter, 'filter'), fx: (Array.isArray(x.fx) ? x.fx : []).map((e) => one(e, 'fx')).filter(Boolean).slice(0, 12), amount: num(x.amount, 1) };
+  return cleanMoves(l, x, -1e6);
 }

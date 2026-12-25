@@ -1,6 +1,7 @@
 import { CURVES, curveOf, landOn, travel as footage } from './speed.js';
 import { SpeedView } from './speed-view.js';
 import { KeyView } from './key-view.js';
+import { standStill } from './touch.js';
 import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { stalls, openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo, followed, RATE } from './beat.js';
@@ -9,7 +10,7 @@ import { pace as rate, power, Player } from './player.js';
 import { TimelineView } from './timeline-view.js';
 import { openPhoto, sizeOf, stillPicture, BLENDS, FONTS } from './layers.js';
 import { render, bitsFor } from './render.js';
-import { list, defOf, make, defaults, emptyLook, isEmpty, chain, nameOf, STARTERS, cleanLook } from './effects.js';
+import { list, defOf, make, defaults, emptyLook, isEmpty, chain, nameOf, STARTERS, cleanLook, parts, still } from './effects.js';
 import { exampleClip, exampleSong, wavFile } from './example.js';
 import { FRACTAL, newShelf, matter, newFractal, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, surprise, scenesIn, SOUNDS, rangeOf, baseOf, setBase, setKeys, setMod, keyed, valueAt, loose } from './fractal.js';
 import { cleanProject, usedBy, topId } from './project.js';
@@ -64,7 +65,7 @@ try {
   player = new Player(comp, get);
   line = new TimelineView($('line'), player, get, {
     cut: () => clock(),
-    zoom: () => acts(), away: () => { slipEnd(); if (line.selected >= 0 || line.item || line.gap >= 0) { line.selected = -1; line.layer = null; line.gap = -1; line.song = false; ui(); } else if (line.song || S.tab) { line.song = false; S.tab = null; ui(); } },
+    zoom: () => { const k = line.zoom / 60; $('zoom1').hidden = line.tall || Math.abs(k - 1) < 0.05; $('zoom1').textContent = Math.round(k * 100) + '%'; acts(); }, away: () => { slipEnd(); if (line.selected >= 0 || line.item || line.gap >= 0) { line.selected = -1; line.layer = null; line.gap = -1; line.song = false; ui(); } else if (line.song || S.tab) { line.song = false; S.tab = null; ui(); } },
     song: () => { slipEnd(); pick('song'); ui(); },
     gap: (i) => { slipEnd(); pick('gap', i); ui(); },
     ripple: (e) => (e.shiftKey ? (S.project.ripple === 'off' ? S.rippleKind : 'off') : S.project.ripple),
@@ -162,7 +163,7 @@ async function hearParts() {
   player.pause(); S.hearing = true;
   try { const got = await listen(song); if (S.feats === f) { f.bands = got.bands; f.moves = null; comp.heardId += 1; savedWords = ''; say(''); touch(); player.show(); ui(); } } catch (err) { say(`The song could not be listened to: ${err.message}`); } finally { S.hearing = false; }
 }
-const usesParts = () => fractalsIn(S.project).some(({ fractal: f }) => [f.kick, ...Object.values(f.mod || {}).map((m) => m.src)].some((x) => ['bass', 'mid', 'high'].includes(x)));
+const PARTS = ['bass', 'mid', 'high'], usesParts = () => { const p = S.project, own = [...p.clips, ...p.over]; return [...own.map((c) => c.fractal), ...[p, ...own].flatMap((c) => [c.look, ...parts(c.look)])].some((f) => f && [f.kick, ...Object.values(f.mod || {}).map((m) => m.src)].some((x) => PARTS.includes(x))); };
 comp.onbad = () => say('This device cannot draw that shape. Choose another one.');
 const fractalsIn = (p) => [...p.clips, ...p.over].filter((c) => c.fractal);
 /* After anything that changes the edit. */
@@ -569,23 +570,26 @@ function target() {
   const c = p.clips[clipNow()];
   return (c.look = c.look || emptyLook());
 }
+/* Become another look or effect altogether, with nothing left of how the old one moved. */
+const wear = (l, x) => { delete l.keys; delete l.mod; return Object.assign(l, x); };
+const secondOf = (f) => { const { a, b, off } = where(f); return Math.max(a, Math.min(b, player.time)) + off; };
 function done() { player.show(); ui(); }
 /* Removed and added again, an effect comes back as it was set. */
 const memory = new Map();
-const remember = (e) => memory.set(e.id, structuredClone(e));
+const remember = (e, of) => memory.set(e.id, still(e, secondOf(of)));
 const recall = (id) => structuredClone(memory.get(id)) || make(id);
 function favourite(id) {
   const on = store.favs.includes(id);
   return btn(on ? '★' : '☆', () => { store.favs = on ? store.favs.filter((x) => x !== id) : [...store.favs, id]; store.keep(); ui(); }, { 'aria-label': on ? 'Remove from favourites' : 'Make it a favourite', title: 'Favourites come first' });
 }
 function sliders(e, remove, more = []) {
-  const d = defOf(e.id), set = (k) => (v) => { e.p[k] = v; player.show(); };
+  const d = defOf(e.id);
   return [
-    el('div', { class: 'head' }, el('b', {}, d.name), ...more, d.kind === 'colour' ? null : favourite(e.id), btn('Reset', () => { Object.assign(e, make(e.id)); done(); }), btn('Remove', remove)),
+    el('div', { class: 'head' }, el('b', {}, d.name), ...more, d.kind === 'colour' ? null : favourite(e.id), btn('Reset', () => { wear(e, make(e.id)); done(); }), btn('Remove', remove)),
     ...(d.hint ? [note(d.hint)] : []),
-    ...(d.kick ? [seg('Kick with', [['off', 'Nothing'], ['bar', 'Bar'], ['beat', 'Beat'], ['hit', 'Hit']], e.kick, (v) => { e.kick = v; player.show(); })] : []),
-    ...Object.entries(d.params).map(([k, [label]]) => (d.kind === 'colour' && k !== 'vig' ? slide(label, e.p[k], 1, (v) => (v === 0.5 ? '0' : (v > 0.5 ? '+' : '−') + Math.round(Math.abs(v - 0.5) * 200)), set(k)) : slide(label, e.p[k], 1, pct, set(k)))),
-    slide('Strength', e.strength, 1, pct, (v) => { e.strength = v; player.show(); })
+    ...(d.kick ? [seg('Kick with', FOLLOWS().map(([v, n]) => [v, v === 'off' ? 'Nothing' : n]), e.kick, (v) => { e.kick = v; if (PARTS.includes(v)) hearParts(); player.show(); })] : []),
+    ...Object.entries(d.params).map(([k, [label]]) => knob(e, k, label, d.kind === 'colour' && k !== 'vig' ? half : pct, 0, 1)),
+    knob(e, 'strength', 'Strength', pct, 0, 1)
   ];
 }
 
@@ -712,7 +716,7 @@ const ICON = {
 };
 const stepText = () => { const s = line.step, k = S.project.triplets && s && s < 1 ? { 3: '⅓', 6: '⅙', 12: '1/12' }[Math.round(1 / s)] : { 0: 'bar', 1: '1', 0.5: '½', 0.25: '¼', 0.125: '⅛' }[s]; return { auto: k, beat: '1', bar: 'bar', hit: 'hit', off: 'off' }[S.project.snap]; };
 const WIDE = matchMedia('(min-width:900px)'), BIG = matchMedia('(min-width:1100px) and (min-height:600px)');
-const grown = () => { line.tall = BIG.matches; line.draw(); };
+const grown = () => { line.tall = BIG.matches; if (line.tall) $('zoom1').hidden = true; line.draw(); };
 BIG.addEventListener('change', () => { if (S.ready) { grown(); ui(); } });
 WIDE.addEventListener('change', () => { if (S.ready) ui(); });
 /* What is chosen decides which tools there are. Only one thing is chosen at a time. */
@@ -917,13 +921,13 @@ $('screen').addEventListener('pointermove', (e) => {
   if (poke && Math.hypot(e.clientX - poke.x, e.clientY - poke.y) > 10) poke = null;
   if (gaze) {
     const [a, b] = [...hands.values()], { was, a: a0, b: b0 } = gaze;
-    if (b && b0) { gaze.moved = true; lookAt(was.k * (Math.hypot(b.x - a.x, b.y - a.y) || 1) / (Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1), was, [(a0.x + b0.x) / 2, (a0.y + b0.y) / 2], [(a.x + b.x) / 2, (a.y + b.y) / 2]); }
+    if (b && b0) { gaze.moved = true; const wide = (p, q) => Math.max(60, Math.hypot(q.x - p.x, q.y - p.y)); lookAt(was.k * wide(a, b) / wide(a0, b0), was, [(a0.x + b0.x) / 2, (a0.y + b0.y) / 2], [(a.x + b.x) / 2, (a.y + b.y) / 2]); }
     else if (look.k > 1 && (gaze.moved || !poke)) { gaze.moved = true; lookAt(was.k, was, [a0.x, a0.y], [a.x, a.y]); }
     return;
   }
   if (!hold) return;
   const v = $('view').getBoundingClientRect(), [a, b] = [...hands.values()], { q } = hold, to = { x: hold.x, y: hold.y, scale: hold.scale, turn: hold.turn };
-  const from = (p, q_) => [Math.hypot(q_.x - p.x, q_.y - p.y) || 1, Math.atan2(q_.y - p.y, q_.x - p.x) * 180 / Math.PI];
+  const from = (p, q_) => [Math.max(60, Math.hypot(q_.x - p.x, q_.y - p.y)), Math.atan2(q_.y - p.y, q_.x - p.x) * 180 / Math.PI];
   const near = (n, d) => near0(Math.max(-1.5, Math.min(1.5, n)), d / Math.max(1, look.k)), size = (n) => { const k = sized(n); return q.kind === 'clip' && Math.abs(k - 1) < 0.025 ? 1 : k; };
   // a finger resting on the picture is no wish to move the clip
   if (!b && !hold.grip && !hold.loose && !hold.moved) { if (Math.hypot(a.x - hold.a.x, a.y - hold.a.y) < 12) return; hold.a = { ...a }; }
@@ -943,6 +947,8 @@ for (const n of ['pointerup', 'pointercancel']) $('screen').addEventListener(n, 
   if (hands.size) poke = null; else if (poke) { const t = poke; poke = null; if (n === 'pointerup' && performance.now() - t.at < 400) tapped(t); }
 });
 $('whole1').onclick = lookWhole;
+standStill();
+$('zoom1').onclick = () => line.setZoom(60);
 $('screen').addEventListener('wheel', (e) => {
   if (S.busy || line.slide || !S.project.clips.length || e.target.closest('#lost')) return;
   e.preventDefault(); const q = !e.ctrlKey && !$('frame').hidden && body();
@@ -1038,15 +1044,19 @@ const curF = () => (line.item || S.project.clips[line.selected]).fractal;
 const half = (v) => (v === 0.5 ? '0' : (v > 0.5 ? '+' : '−') + Math.round(Math.abs(v - 0.5) * 200)), degrees = (v) => Math.round(v) + '°';
 /* A slider for one setting f[k] from lo to hi. */
 const dial = (f, k, name, show = pct, lo = 0, hi = 1) => (k === 'last' ? slide(name, f[k] - lo, hi - lo, (v) => show(v + lo), (v) => { f[k] = v + lo; player.show(); }) : knob(f, k, name, show, lo, hi));
-/* Where the chosen fractal lies in the video, and how far its own seconds are from the video's. */
-function where() { const p = S.project, o = line.item, i = line.selected; return o ? { a: o.start, b: o.end, off: o.in - o.start } : { a: clipStart(p, i), b: p.cuts[i], off: sourceTime(p, i, clipStart(p, i)) - clipStart(p, i) }; }
+/* Where the thing with this fractal, effect or look lies in the video, and how far its own seconds are from the video's. */
+function where(f) {
+  const p = S.project, o = line.item, i = line.selected;
+  if (!f.shape) { const c = o || p.clips[i], a = o ? o.start : c ? clipStart(p, i) : 0; return { a, b: o ? o.end : c ? p.cuts[i] : duration(p), off: c ? (c.mark || 0) - a : 0 }; }
+  return o ? { a: o.start, b: o.end, off: o.in - o.start } : { a: clipStart(p, i), b: p.cuts[i], off: sourceTime(p, i, clipStart(p, i)) - clipStart(p, i) };
+}
 const FRAME = 0.02, onKey = (k, s) => (k ? k.at.findIndex((q) => Math.abs(q[0] - s) < FRAME) : -1);
 let keyLane = null, keyTap = null;
 /* The panel may stand a moment longer than what it is about: is this still what is chosen? */
-const chosenIs = (f) => { const c = line.item || S.project.clips[line.selected]; return !!c && c.fractal === f; };
+const chosenIs = (f) => { const c = line.item || S.project.clips[line.selected]; if (f.shape) return !!c && c.fractal === f; const l = c ? c.look : S.project.look; return l === f || parts(l).includes(f); };
 /* A slider for a setting that can also change over time and with the music: the mark beside it opens how. */
 function knob(f, id, name, show, lo, hi) {
-  const keys = () => f.keys && f.keys[id], here = () => { const { a, b, off } = where(); return Math.max(a, Math.min(b, player.time)) + off; }, now = () => (keys() ? keyed(keys(), here()) : baseOf(f, id));
+  const keys = () => f.keys && f.keys[id], here = () => secondOf(f), now = () => (keys() ? keyed(keys(), here()) : baseOf(f, id));
   const steady = (v) => (show === half && Math.abs(v - 0.5) < 0.012 ? 0.5 : v);
   const s = slide(name, now() - lo, hi - lo, (v) => show(v + lo), (v) => {
     v = steady(v + lo); const k = keys();
@@ -1060,29 +1070,32 @@ function knob(f, id, name, show, lo, hi) {
   return el('div', { class: 'knob' }, s, mark, open ? el('div', { class: 'over' }, ...overTime(f, id, lo, hi, here, now)) : null);
 }
 function overTime(f, id, lo, hi, here, now) {
-  const k = f.keys && f.keys[id], m = f.mod && f.mod[id], i = onKey(k, here()), { a, b, off } = where(), cv = el('canvas', { class: 'keylane', 'aria-label': 'Its value over the clip: drag a marker, tap twice for a new one' });
+  const k = f.keys && f.keys[id], m = f.mod && f.mod[id], i = onKey(k, here()), { a, b, off } = where(f), cv = el('canvas', { class: 'keylane', 'aria-label': 'Its value over the clip: drag a marker, tap twice for a new one' });
   const step = (d) => { const s = here(), q = k.at.map((x) => x[0]).filter((x) => x - off >= a - 1e-6 && x - off <= b + 1e-6 && (d > 0 ? x > s + FRAME : x < s - FRAME)); if (q.length) { player.pause(); player.seek((d > 0 ? Math.min(...q) : Math.max(...q)) - off); ui(); } };
   keyLane = new KeyView(cv, {
-    get: () => { const w = where(), hear = comp.hearing(S.project), q = f.mod && f.mod[id]; return { ...w, lo, hi, keys: f.keys && f.keys[id] ? f.keys[id].at : [], value: (t) => Math.max(lo, Math.min(hi, valueAt(f, id, t + w.off, t, hear))), sound: q ? (t) => hear(q.src, q.slow, t) : null, project: S.project, time: player.time }; },
+    get: () => { const w = where(f), hear = comp.hearing(S.project), q = f.mod && f.mod[id]; return { ...w, lo, hi, keys: f.keys && f.keys[id] ? f.keys[id].at : [], value: (t) => Math.max(lo, Math.min(hi, valueAt(f, id, t + w.off, t, hear))), sound: q ? (t) => hear(q.src, q.slow, t) : null, project: S.project, time: player.time }; },
     begin: () => player.pause(), set: (q) => { setKeys(f, id, q); line.draw(); }, show: (t) => { player.time = Math.min(t, duration(S.project) - 0.001); player.show(); }, end: (all) => { keyTap = { id, tap: keyLane && keyLane.tap }; if (all) changed(); ui(); } // the lane is made anew: a second tap must know the first
   }); if (keyTap && keyTap.id === id) keyLane.tap = keyTap.tap;
   const drawn = () => { if (keyLane && chosenIs(f)) keyLane.draw(); }; requestAnimationFrame(drawn); live.push(drawn);
   const from = (list) => list.filter(([v]) => S.song || !SOUNDS.includes(v)).map(([v, n]) => [v, n]);
-  const put = (src) => { setMod(f, id, src === 'off' ? null : { by: 0.3, slow: false, ...m, src }); player.show(); if (['bass', 'mid', 'high'].includes(src)) hearParts(); done(); };
+  const put = (src) => {
+    const by = ['strength', 'amount'].includes(id) && !(f.p && id in f.p) ? 0.7 : 0.3;
+    if (!m && !k && src !== 'off' && now() + by * (hi - lo) > hi) setBase(f, id, hi - by * (hi - lo)); // at the top there is no room to rise with the music: it starts lower
+    setMod(f, id, src === 'off' ? null : { by, slow: false, ...m, src }); player.show(); if (PARTS.includes(src)) hearParts(); done(); };
   return [cv,
     row(btn('‹', () => step(-1), { 'aria-label': 'Marker before', disabled: !k }), btn(i >= 0 ? 'Remove marker' : 'Marker here', () => {
-      const t = player.time; if (t < a - 1e-6 || t > b + 1e-6) { say('Put the playhead on this fractal first'); return; }
+      const t = player.time; if (t < a - 1e-6 || t > b + 1e-6) { say('Put the playhead on what you have chosen first'); return; }
       player.pause(); setKeys(f, id, i >= 0 ? k.at.filter((_, n) => n !== i) : [...(k ? k.at : []), [here(), now()]]); done(); if (!k) say('Move the playhead, then the slider: that makes the next marker');
     }, { class: 'grow' + (i >= 0 ? '' : ' main') }), btn('›', () => step(1), { 'aria-label': 'Marker after', disabled: !k })),
     k && k.at.length > 1 ? seg('Between', [['smooth', 'Smooth'], ['straight', 'Even'], ['jump', 'Jump']], k.how, (v) => { setKeys(f, id, k.at, v); player.show(); }) : null,
     seg('Follows', from(FOLLOWS()), m ? m.src : 'off', put),
     m ? slide('How far', m.by + 1, 2, (v) => (v > 1 ? '+' : v < 1 ? '−' : '') + Math.abs(Math.round((v - 1) * 100)) + '%', (v) => { m.by = Math.abs(v - 1) < 0.02 ? 0 : v - 1; player.show(); }) : null,
     m ? seg('Reacts', [[false, 'Quick'], [true, 'Slowly']], m.slow, (v) => { m.slow = v; player.show(); }) : null,
-    m || k ? loopRow() : null].filter(Boolean);
+    m || k ? loopRow(f) : null].filter(Boolean);
 }
 /* Heard and seen over and over while it is set: all of a short clip, or two bars from the playhead. */
-function loopRow() {
-  const { a, b } = where(), on = !!(player.loop && player.loop.tune);
+function loopRow(f) {
+  const { a, b } = where(f), on = !!(player.loop && player.loop.tune);
   return row(btn(on ? 'Stop the loop' : 'Play in a loop while you set it', () => { if (on) { player.pause(); player.loop = null; ui(); return; } player.pause(); const from = b - a <= twoBars(a) * 2 + 0.01 || player.time < a || player.time >= b - 0.2 ? a : snapTime(S.project.song, player.time, 'bar', 1, -1); player.loop = { from: Math.max(a, from), to: Math.min(b, Math.max(a, from) + twoBars(from)), tune: true }; player.time = player.loop.from; player.play(); ui(); }, { 'aria-pressed': on, class: on ? '' : 'main' }));
 }
 const memo = new Map(); // the small pictures of the colours, by shape
@@ -1131,9 +1144,9 @@ const FRACTALS = {
   Beat() {
     const f = curF();
     const feel = FEELS.find(([, x]) => Object.entries(x).every(([k, v]) => Math.abs(f[k] - v) < 1e-6));
-    if (f.kick === 'off') return [seg('Follows', FOLLOWS(), f.kick, (v) => { f.kick = v; if (['bass', 'mid', 'high'].includes(v)) hearParts(); done(); }), note('It moves by itself only: see Camera and Form.')];
-    return [seg('Follows', FOLLOWS(), f.kick, (v) => { f.kick = v; if (['bass', 'mid', 'high'].includes(v)) hearParts(); done(); }),
-      loopRow(), seg('Feel', FEELS.map(([n]) => [n, n]), feel ? feel[0] : '', (v) => { Object.assign(f, FEELS.find(([n]) => n === v)[1]); done(); }),
+    if (f.kick === 'off') return [seg('Follows', FOLLOWS(), f.kick, (v) => { f.kick = v; if (PARTS.includes(v)) hearParts(); done(); }), note('It moves by itself only: see Camera and Form.')];
+    return [seg('Follows', FOLLOWS(), f.kick, (v) => { f.kick = v; if (PARTS.includes(v)) hearParts(); done(); }),
+      loopRow(f), seg('Feel', FEELS.map(([n]) => [n, n]), feel ? feel[0] : '', (v) => { Object.assign(f, FEELS.find(([n]) => n === v)[1]); done(); }),
       SOUNDS.includes(f.kick) ? null : dial(f, 'last', 'Each kick lasts', (v) => (v < 0.34 ? 'short' : v > 0.66 ? 'long' : 'medium')), dial(f, 'zoom', 'Jumps closer'), dial(f, 'flash', 'Lights up'), dial(f, 'bend', 'Shape gives'), dial(f, 'shift', 'Colours jump')];
   }
 };
@@ -1287,7 +1300,7 @@ const TABS = {
       ...grouped('filter', (id) => tile(id, { on: !!l.filter && l.filter.id === id, sel: S.open === 'filter' && l.filter.id === id, pick: () => { if (!l.filter || l.filter.id !== id) l.filter = recall(id); S.open = 'filter'; done(); }, job: () => ({ a: thumbNow(), effect: l.filter && l.filter.id === id ? l.filter : make(id) }) }))
     ];
     out.push(el('div', { class: 'tiles' }, ...t));
-    if (S.open) out.push(...sliders(l[S.open], () => { remember(l[S.open]); l[S.open] = null; S.open = null; done(); }));
+    if (S.open) out.push(...sliders(l[S.open], () => { remember(l[S.open], l); l[S.open] = null; S.open = null; done(); }));
     else out.push(note('Tap a picture to use it. Colour works together with a filter.'));
     return out.concat(partOnly());
   },
@@ -1304,18 +1317,18 @@ const TABS = {
     if (!e) { out.push(note('Tap one to add it. Several can work at once, in the order you add them.')); return out.concat(partOnly()); }
     const swap = (d) => () => { [l.fx[S.fx], l.fx[S.fx + d]] = [l.fx[S.fx + d], l.fx[S.fx]]; S.fx += d; done(); };
     const more = l.fx.length > 1 ? [btn('◀', swap(-1), { disabled: S.fx === 0, 'aria-label': 'Earlier in the stack' }), btn('▶', swap(1), { disabled: S.fx === l.fx.length - 1, 'aria-label': 'Later in the stack' })] : [];
-    out.push(...sliders(e, () => { remember(e); l.fx.splice(S.fx, 1); done(); }, more));
+    out.push(...sliders(e, () => { remember(e, l); l.fx.splice(S.fx, 1); done(); }, more));
     return out.concat(partOnly());
   },
   Looks() {
     const l = target(), out = [];
     if (!l) return [note('Add clips first, and then this is where they are given a look.')];
-    const saved = store.looks, use = (x) => () => { Object.assign(l, cleanLook(structuredClone(x))); S.fx = 0; S.open = null; done(); };
+    const saved = store.looks, use = (x) => () => { wear(l, cleanLook(structuredClone(x))); S.fx = 0; S.open = null; done(); };
     const says = (x) => chain(x).map((e) => defOf(e.id).name).join(' + ') || 'empty';
     const name = el('input', { type: 'text', class: 'grow', placeholder: 'Name', maxLength: 40, 'aria-label': 'Name of the look' });
-    out.push(slide('Look strength', l.amount, 1, pct, (v) => { l.amount = v; player.show(); }));
+    out.push(knob(l, 'amount', 'Look strength', pct, 0, 1));
     out.push(isEmpty(l) ? note('A look is a set of colour, filter and FX. Make one in the other tabs and save it here, or start from one of these.') : note('Now: ' + says(l)));
-    if (!isEmpty(l)) out.push(row(name, btn('Save look', () => { const n = name.value.trim() || `Look ${saved.length + 1}`; const k = saved.findIndex((x) => x[0] === n); const it = [n, structuredClone(l)]; if (k >= 0) saved[k] = it; else saved.push(it); say(store.keep() ? `Saved "${n}"` : 'Saved until you close the page: this browser would not store it'); ui(); }, { class: 'main' }), btn('Clear', () => { Object.assign(l, emptyLook()); done(); })));
+    if (!isEmpty(l)) out.push(row(name, btn('Save look', () => { const n = name.value.trim() || `Look ${saved.length + 1}`; const k = saved.findIndex((x) => x[0] === n); const it = [n, still(l, secondOf(l))]; if (k >= 0) saved[k] = it; else saved.push(it); say(store.keep() ? `Saved "${n}"` : 'Saved until you close the page: this browser would not store it'); ui(); }, { class: 'main' }), btn('Clear', () => { wear(l, emptyLook()); done(); })));
     for (const [n, x] of saved) out.push(el('div', { class: 'clip' }, el('div', { class: 'name' }, el('b', {}, n), el('small', {}, says(x))), btn('Use', use(x)), btn('✕', (ev) => { const b = ev.currentTarget; if (b.textContent === '✕') { b.textContent = 'Delete?'; setTimeout(() => { b.textContent = '✕'; }, 3000); return; } saved.splice(saved.findIndex((y) => y[0] === n), 1); store.keep(); ui(); }, { 'aria-label': 'Delete ' + n })));
     for (const [n, x] of STARTERS) out.push(el('div', { class: 'clip' }, el('div', { class: 'name' }, el('b', {}, n), el('small', {}, says(x))), btn('Use', use(x))));
     out.push(row(btn('Open looks from a file', () => $('pickLook').click()), saved.length ? btn('Save my looks as a file', saveLooks) : null));
@@ -1389,7 +1402,7 @@ function tap() {
 }
 
 function ui() {
-  if (!line.slide && !(player.loop && player.loop.tune && ['Form', 'Colours', 'Camera', 'Beat'].includes(S.tab))) player.loop = null;
+  if (!line.slide && !(player.loop && player.loop.tune && ['Form', 'Colours', 'Camera', 'Beat', 'Filters', 'FX', 'Looks'].includes(S.tab))) player.loop = null;
   live.length = 0; keyLane = null;
   // Tiles keep their place in the row when the panel is made anew.
   const c = chosen();

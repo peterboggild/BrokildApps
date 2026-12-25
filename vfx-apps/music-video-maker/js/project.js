@@ -26,6 +26,7 @@ export function cleanProject(x, have) {
   if (meters.length && meters[0].bar === 0) p.song.meters = meters;
   const curve = (s) => { const q = arr(s && s.points, 1000).filter((x) => x && typeof x === 'object').map((x) => ({ b: num(x.b, 0, -1e5, 1e5), v: num(x.v, 1, 0, FASTEST) })).sort((a, b) => a.b - b.b); return q.length ? { speed: { points: q, smooth: s.smooth !== false } } : {}; };
   const footage = (c) => { const len = num(c.len, 0.5, 0.05, 1e6); return { asset: c.asset, in: num(c.in, 0, 0, Math.max(0, len - 0.05)), len, ...curve(c.speed) }; };
+  const mark = (c) => { const v = num(c.mark, 0, -1e6, 1e6); return v ? { mark: v } : {}; };
   const volume = (c) => { const v = num(c.level, 1, 0, LOUDEST); return { ...(c.sound === true ? { sound: true } : {}), ...(v !== 1 ? { level: v } : {}) }; };
   if (num(x.songLevel, 1, 0, LOUDEST) !== 1) p.songLevel = num(x.songLevel, 1, 0, LOUDEST);
   if (x.songOff === true) p.songOff = true;
@@ -34,7 +35,7 @@ export function cleanProject(x, have) {
     const own = !!c && c.asset === FRACTAL;
     if (!c || (!own && !have.has(c.asset))) return;
     const gap = num(c.gap, 0, 0, 1e5);
-    p.clips.push({ id: id(c.id), ...footage(c), ...(own ? { fractal: cleanFractal(c.fractal) } : {}), look: look(c.look), ...(gap > 1e-6 ? { gap } : {}), ...volume(c), ...(['in', 'out'].includes(c.move) ? { move: c.move } : {}) });
+    p.clips.push({ id: id(c.id), ...footage(c), ...(own ? { fractal: cleanFractal(c.fractal) } : {}), look: look(c.look), ...mark(c), ...(gap > 1e-6 ? { gap } : {}), ...volume(c), ...(['in', 'out'].includes(c.move) ? { move: c.move } : {}) });
     if (c.place && typeof c.place === 'object') setPlace(p.clips[p.clips.length - 1], { x: num(c.place.x, 0, -2, 2), y: num(c.place.y, 0, -2, 2), scale: num(c.place.scale, 1, 0.05, 8), turn: num(c.place.turn, 0, -360, 360) });
     last = num(arr(x.cuts)[i], last + gap + 2, last + gap + MIN_CLIP, 2e5); p.cuts.push(last);
     if (p.clips.length > 1) { const t = arr(x.trans)[i - 1] || {}, known = typeof t.type === 'string' && Object.hasOwn(EFFECTS, t.type) && EFFECTS[t.type].kind === 'transition'; p.trans.push({ type: known ? t.type : 'cut', beats: num(t.beats, 1, 0.01, 16), ...(t.lock === true ? { lock: true } : {}) }); }
@@ -43,7 +44,7 @@ export function cleanProject(x, have) {
     if (!o || !['video', 'photo', 'fractal', 'text', 'fx'].includes(o.kind) || (!['text', 'fx', FRACTAL].includes(o.kind) && !have.has(o.asset))) continue;
     const start = num(o.start, 0, 0, 1e5), t = o.text && typeof o.text === 'object' ? o.text : {}, still = o.kind !== 'video';
     const n = newOver({
-      id: id(o.id), kind: o.kind, ...(still ? { asset: ['text', 'fx'].includes(o.kind) ? null : o.kind === FRACTAL ? FRACTAL : o.asset } : footage(o)), look: look(o.look), ...(still ? {} : volume(o)), lane: num(o.lane, 0, 0, LANES - 1) | 0, start, end: num(o.end, start + 1, start + MIN_CLIP / 2, 1e5),
+      id: id(o.id), kind: o.kind, ...(still ? { asset: ['text', 'fx'].includes(o.kind) ? null : o.kind === FRACTAL ? FRACTAL : o.asset } : footage(o)), look: look(o.look), ...mark(o), ...(still ? {} : volume(o)), lane: num(o.lane, 0, 0, LANES - 1) | 0, start, end: num(o.end, start + 1, start + MIN_CLIP / 2, 1e5),
       x: num(o.x, 0, -2, 2), y: num(o.y, 0, -2, 2), scale: num(o.scale, 1, 0.05, 8), turn: num(o.turn, 0, -360, 360), opacity: num(o.opacity, 1, 0, 1),
       blend: one(o.blend, BLENDS.map(([b]) => b), 'normal'), fadeIn: num(o.fadeIn, 0, 0, 64), fadeOut: num(o.fadeOut, 0, 0, 64), clear: o.clear === true && o.kind !== 'fx'
     });
