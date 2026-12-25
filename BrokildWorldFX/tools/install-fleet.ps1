@@ -100,6 +100,8 @@ $plugins = @(
      build = "C:\Users\peter\b\_build\BusStrip\plugin" }
   @{ dir = "MixalotMixMaster"; name = "Mixalot Mix Master"; group = "Brokild collection";
      build = "C:\Users\peter\b\_build\MixMaster\plugin" }
+  @{ dir = "Klem";             name = "Klem";               group = "Brokild collection";
+     build = "C:\Users\peter\b\_build\Klem\plugin" }
   @{ dir = "MixalotLoud";      name = "Mixalot Loud";       group = "Brokild collection";
      build = "C:\Users\peter\b\_build\MixalotLoud\plugin" }
   # Clone Wars is deliberately absent: its binary comes from a CI-built zip,
