@@ -56,7 +56,7 @@ export function baseSize(kind, w, h, k, W, H) {
   return [w * s, h * s];
 }
 export function sizeOf(item, assets, W, H) {
-  if (item.kind === 'fx') return [W, H];
+  if (item.kind === 'fx' || item.fractal) return [W, H];
   const p = stillPicture(item, assets), a = assets[item.asset];
   return p ? baseSize(item.kind, p.canvas.width, p.canvas.height, p.k, W, H) : baseSize('video', a.w, a.h, 1, W, H);
 }

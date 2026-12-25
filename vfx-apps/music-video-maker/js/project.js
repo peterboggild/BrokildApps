@@ -4,6 +4,7 @@ import { newProject, setPlace, newOver, settle, LANES, MIN_CLIP, LOUDEST } from 
 import { EFFECTS, cleanLook } from './effects.js';
 import { FASTEST } from './speed.js';
 import { BLENDS, FONTS } from './layers.js';
+import { FRACTAL, cleanFractal } from './fractal.js';
 
 const num = (v, d, lo = -Infinity, hi = Infinity) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 const one = (v, list, d) => (list.includes(v) ? v : d);
@@ -30,21 +31,23 @@ export function cleanProject(x, have) {
   if (x.songOff === true) p.songOff = true;
   let last = 0;
   arr(x.clips).forEach((c, i) => {
-    if (!c || !have.has(c.asset)) return;
+    const own = !!c && c.asset === FRACTAL;
+    if (!c || (!own && !have.has(c.asset))) return;
     const gap = num(c.gap, 0, 0, 1e5);
-    p.clips.push({ id: id(c.id), ...footage(c), look: look(c.look), ...(gap > 1e-6 ? { gap } : {}), ...volume(c), ...(['in', 'out'].includes(c.move) ? { move: c.move } : {}) });
+    p.clips.push({ id: id(c.id), ...footage(c), ...(own ? { fractal: cleanFractal(c.fractal) } : {}), look: look(c.look), ...(gap > 1e-6 ? { gap } : {}), ...volume(c), ...(['in', 'out'].includes(c.move) ? { move: c.move } : {}) });
     if (c.place && typeof c.place === 'object') setPlace(p.clips[p.clips.length - 1], { x: num(c.place.x, 0, -2, 2), y: num(c.place.y, 0, -2, 2), scale: num(c.place.scale, 1, 0.05, 8), turn: num(c.place.turn, 0, -360, 360) });
     last = num(arr(x.cuts)[i], last + gap + 2, last + gap + MIN_CLIP, 2e5); p.cuts.push(last);
     if (p.clips.length > 1) { const t = arr(x.trans)[i - 1] || {}, known = typeof t.type === 'string' && Object.hasOwn(EFFECTS, t.type) && EFFECTS[t.type].kind === 'transition'; p.trans.push({ type: known ? t.type : 'cut', beats: num(t.beats, 1, 0.01, 16), ...(t.lock === true ? { lock: true } : {}) }); }
   });
   for (const o of arr(x.over, 1000)) {
-    if (!o || !['video', 'photo', 'text', 'fx'].includes(o.kind) || (!['text', 'fx'].includes(o.kind) && !have.has(o.asset))) continue;
+    if (!o || !['video', 'photo', 'fractal', 'text', 'fx'].includes(o.kind) || (!['text', 'fx', FRACTAL].includes(o.kind) && !have.has(o.asset))) continue;
     const start = num(o.start, 0, 0, 1e5), t = o.text && typeof o.text === 'object' ? o.text : {}, still = o.kind !== 'video';
     const n = newOver({
-      id: id(o.id), kind: o.kind, ...(still ? { asset: ['text', 'fx'].includes(o.kind) ? null : o.asset } : footage(o)), look: look(o.look), ...(still ? {} : volume(o)), lane: num(o.lane, 0, 0, LANES - 1) | 0, start, end: num(o.end, start + 1, start + MIN_CLIP / 2, 1e5),
+      id: id(o.id), kind: o.kind, ...(still ? { asset: ['text', 'fx'].includes(o.kind) ? null : o.kind === FRACTAL ? FRACTAL : o.asset } : footage(o)), look: look(o.look), ...(still ? {} : volume(o)), lane: num(o.lane, 0, 0, LANES - 1) | 0, start, end: num(o.end, start + 1, start + MIN_CLIP / 2, 1e5),
       x: num(o.x, 0, -2, 2), y: num(o.y, 0, -2, 2), scale: num(o.scale, 1, 0.05, 8), turn: num(o.turn, 0, -360, 360), opacity: num(o.opacity, 1, 0, 1),
       blend: one(o.blend, BLENDS.map(([b]) => b), 'normal'), fadeIn: num(o.fadeIn, 0, 0, 64), fadeOut: num(o.fadeOut, 0, 0, 64), clear: o.clear === true && o.kind !== 'fx'
     });
+    if (o.kind === FRACTAL) n.fractal = cleanFractal(o.fractal);
     if (o.kind === 'text') n.text = { say: text(t.say, '', 300), font: Object.hasOwn(FONTS, t.font) ? t.font : 'clean', colour: colour(t.colour, '#ffffff'), outline: t.outline === true, box: colour(t.box, '') };
     if (!p.over.some((q) => q.lane === n.lane && q.start < n.end - 1e-6 && q.end > n.start + 1e-6)) p.over.push(n);
   }
@@ -53,6 +56,6 @@ export function cleanProject(x, have) {
   return p;
 }
 
-/* The materials a project uses. */
-export const usedBy = (p) => new Set([...p.clips, ...p.over].map((c) => c.asset).filter(Boolean));
+/* The materials a project uses. A fractal needs none. */
+export const usedBy = (p) => new Set([...p.clips, ...p.over].map((c) => c.asset).filter((a) => a && a !== FRACTAL));
 export const topId = (p) => Math.max(0, ...p.clips.map((c) => c.id), ...p.over.map((o) => o.id));

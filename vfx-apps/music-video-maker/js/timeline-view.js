@@ -1,5 +1,6 @@
 /* The strip under the preview. On a phone the playhead stands still in the middle and the film slides under it. On a large
    screen (tall) the film stands still and the playhead moves; `view` is then the time at the left edge. */
+import { matter } from './fractal.js';
 import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, fadeInto, duration, gapOf, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, LANES } from './timeline.js';
 import { speedAt } from './speed.js';
 import { RATE } from './beat.js';
@@ -255,7 +256,7 @@ export class TimelineView {
         g.save(); g.setLineDash([4, 4]); g.lineWidth = sel ? 2 : 1; g.strokeStyle = sel ? '#ffb454' : '#33465f'; g.fillStyle = sel ? 'rgba(255,180,84,.12)' : '#04060b'; g.beginPath(); g.roundRect(a0 + 2, this.cy + 1, Math.max(1, b - a0 - 4), this.ch - 2, 6); g.fill(); g.stroke(); g.restore();
         if (b - a0 > 70) { g.fillStyle = sel ? '#ffb454' : '#5c6c83'; g.font = '11px system-ui'; g.textAlign = 'center'; g.fillText('gap', (Math.max(this.left, a0) + Math.min(w, b)) / 2, this.cy + 31); }
       }
-      const a = assets[clip.asset], x0 = this.x(clipStart(p, i)), x1 = this.x(p.cuts[i]);
+      const a = matter(clip, assets), x0 = this.x(clipStart(p, i)), x1 = this.x(p.cuts[i]);
       if (x1 < 0 || x0 > w) return;
       g.save(); g.beginPath(); g.roundRect(x0 + 1, this.cy, x1 - x0 - 2, this.ch, 7); g.clip();
       for (let x = x0 + Math.max(0, Math.floor(-x0 / this.ch)) * this.ch; x < Math.min(x1, w); x += this.ch) g.drawImage(a.thumb, x, this.cy, this.ch, this.ch);
@@ -281,7 +282,7 @@ export class TimelineView {
     // layers
     for (let l = 0; l < this.lanes; l += 1) { g.fillStyle = 'rgba(143,161,184,.07)'; g.fillRect(Math.max(0, this.x(0)), this.laneY(l), Math.min(w, this.x(end)) - Math.max(0, this.x(0)), this.lh - 3); }
     for (const o of p.over) {
-      const x0 = this.x(o.start), x1 = this.x(o.end), y = this.laneY(o.lane), H = this.lh - 3, a = assets[o.asset], sel = o.id === this.layer;
+      const x0 = this.x(o.start), x1 = this.x(o.end), y = this.laneY(o.lane), H = this.lh - 3, a = matter(o, assets), sel = o.id === this.layer;
       if (x1 < 0 || x0 > w) continue;
       g.save(); g.globalAlpha = o.start >= end || (this.drag && this.drag.item === o && this.drag.down != null) ? 0.35 : 1;
       g.beginPath(); g.roundRect(x0 + 0.5, y, x1 - x0 - 1, H, 5); g.clip();

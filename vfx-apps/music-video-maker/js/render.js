@@ -72,7 +72,7 @@ export async function render(o) {
   const canvas = comp.canvas;
   const wasW = canvas.width, wasH = canvas.height;
   canvas.width = w; canvas.height = h;
-  comp.forgetTrails();
+  comp.forgetTrails(); comp.effort = o.fine ? 'fine' : 'quick';
   const video = new CanvasSource(canvas, { codec: videoCodec, bitrate, keyFrameInterval: 2, hardwareAcceleration });
   output.addVideoTrack(video, { frameRate: fps });
   let audio = null;
@@ -100,7 +100,7 @@ export async function render(o) {
       if (!comp.lost) { for (const s of comp.slots) s.key = null; for (const g of held) if (g) show(g); for (const { item } of now.over) lay(item); }
     }
   };
-  const lay = (item) => { if (item.kind === 'fx') return true; const still = stillPicture(item, assets); if (still) comp.upload(2 + item.lane, still.canvas, 'render ' + still.key, { item: item.id, alpha: true, k: still.k }); return !!still; };
+  const lay = (item) => { if (item.kind === 'fx' || item.fractal) return true; const still = stillPicture(item, assets); if (still) comp.upload(2 + item.lane, still.canvas, 'render ' + still.key, { item: item.id, alpha: true, k: still.k }); return !!still; };
   const time = { read: 0, make: 0, sound: 0, send: 0, draw: 0, encode: 0 };
   const began = performance.now();
   const stop = () => { if (signal && signal.aborted) throw new DOMException('Stopped', 'AbortError'); };
@@ -151,7 +151,7 @@ export async function render(o) {
     throw err;
   } finally {
     for (const r of readers) if (r) { if (r.next) r.next.then((x) => shut(x.value)).catch(() => {}); r.it.return().catch(() => {}); }
-    comp.onrestore = onrestore;
+    comp.onrestore = onrestore; comp.effort = 'still';
     held.forEach(shut);
     await mix.close();
     comp.forgetTrails();

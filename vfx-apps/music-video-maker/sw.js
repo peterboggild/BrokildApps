@@ -14,6 +14,7 @@ const CACHE = 'video-editor-files', FILES = [
   'js/effects.js',
   'js/effects-dark.js',
   'js/example.js',
+  'js/fractal.js',
   'js/layers.js',
   'js/media.js',
   'js/player.js',
@@ -25,6 +26,11 @@ const CACHE = 'video-editor-files', FILES = [
   'js/storage.js',
   'js/timeline-view.js',
   'js/timeline.js',
+  'fractals.jpg',
+  'vendor/fractal/evaluator.js',
+  'vendor/fractal/formulas.js',
+  'vendor/fractal/palettes.js',
+  'vendor/fractal/schema.js',
   'vendor/mediabunny.min.js'
 ];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));

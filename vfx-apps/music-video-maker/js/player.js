@@ -121,11 +121,11 @@ export class Player {
     this.comp.film(slot, got.sample, a, size, `${key} ${got.timestamp} ${size[0]}`, o);
   }
 
-  paint(f, t) { this.comp.draw(this.get().project, t, f, this.bypass); }
+  paint(f, t) { this.comp.effort = this.playing ? 'play' : 'still'; this.comp.draw(this.get().project, t, f, this.bypass); }
 
   /* A photo or a text needs no decoder, and an effect no picture of its own. */
   lay(item) {
-    if (item.kind === 'fx') return true;
+    if (item.kind === 'fx' || item.fractal) return true;
     const s = stillPicture(item, this.get().assets);
     if (s) this.comp.upload(2 + item.lane, s.canvas, s.key, { item: item.id, alpha: true, k: s.k });
     return !!s;

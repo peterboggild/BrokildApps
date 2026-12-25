@@ -1,6 +1,6 @@
 # Music Video Maker: handover
 
-Written 24 December 2026, at test 16. Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
+Written 24 December 2026, at test 17 (25 December). Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
 Where they differ, this file is newer.
 
 ## Where things stand
@@ -23,6 +23,7 @@ Where they differ, this file is newer.
 | 14 | 177 | two fingers zoom the canvas when nothing is chosen; a tap on the picture chooses the clip or lets go |
 | 15 | 178 | effect blocks: an effect on a lane, with its own beginning, end and fades |
 | 16 | 179 | the PC view made anew: a timeline that stands still, effects dragged onto it, settings beside the pictures, automatic preview size, 1440p and 4K |
+| 17 | 180 | fractal clips: a clip or a see-through layer drawn from the time in the song, moving with the beat |
 
 ## Start here: speed and the failed render
 
@@ -76,7 +77,7 @@ His order: speed curves (done), then his choice among the rest. Ask him.
   (about twice the data) and 4K. `bitrate` in `js/render.js` is 0.2 bit per pixel now.
 - What he thinks of the Dark suite. Judge new effects on photographs, never on test patterns, and compare how heavy they are with Glow.
 - The curve lane for other settings, and effects that react to the sound. Running backwards.
-- Fractal clips, from Fractal Video.
+- Fractal clips (test 17): how smooth they are on his iPhone, and how long a render takes. Drawn in software, most shapes cost about what Glow does; Skyline, Terrain and the Nature shapes two to five times that. `EFFORT` in `js/fractal.js` and `ease` in `js/compositor.js` set how hard they work. If a phone struggles: a Freeze button.
 - A real iPhone app was mentioned to him as the only way to find clips in Photos by itself (needs a Mac with Xcode and a developer
   account). Advised against for now; he has not answered.
 
@@ -104,6 +105,7 @@ Plain ES modules, WebGL2 for the effects, WebCodecs through Mediabunny (in `vend
 | `js/media.js` | opening files; `pictures()` for single pictures and the render, `running()` for playing |
 | `js/render.js`, `js/sound.js` | the finished MP4; mixing |
 | `js/compositor.js`, `js/effects.js`, `js/layers.js` | drawing; every effect is one entry in `effects.js`; photos and text |
+| `js/fractal.js`, `vendor/fractal/`, `fractals.jpg` | fractals: settings, shader; copies of four files of Fractal Video; small pictures of the shapes |
 | `js/storage.js`, `js/project.js` | saving in the browser and as a file; cleaning what is read back |
 | `js/app.js`, `js/timeline-view.js` | the screen: menus, panels, projects, undo; the timeline and its gestures |
 

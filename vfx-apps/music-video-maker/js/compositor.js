@@ -1,8 +1,9 @@
 /* Draws one finished frame: each clip fitted to the canvas with its own look, the transition,
    then the look of the whole video. Preview and render use this same code at different sizes. */
 import { HEAD, defOf, chain } from './effects.js';
-import { pulseAt, transitionAt, LANES, zoomAt, placeOf } from './timeline.js';
+import { pulseAt, transitionAt, LANES, zoomAt, placeOf, beatAt, clipStart } from './timeline.js';
 import { BLENDS, baseSize } from './layers.js';
+import { fractalFrame, shaderOf, tell, UNIFORMS, EFFORT } from './fractal.js';
 
 const VERT = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
@@ -53,6 +54,8 @@ void main(){
   o=vec4(mix(b,r,a),1.);
 }`;
 
+/* No larger than it is seen, in few steps so that pinching does not make it anew all the time. */
+const sizeFor = (scale, W, H) => { const k = scale > 1 ? 1 : scale > 0.7 ? scale > 0.99 ? 1 : 0.85 : scale > 0.4 ? 0.6 : 0.35; return [W * k, H * k]; };
 function source(def) {
   const own = Object.keys(def.params || {}).map((k) => `uniform float ${k};`).join('');
   const common = `uniform vec2 size; uniform float time,pulse,drive,strength,unit; ${own}\n`;
@@ -64,6 +67,8 @@ const beforeSource = (def) => HEAD + Object.keys(def.params).map((k) => `uniform
 export class Compositor {
   constructor(canvas) {
     this.canvas = canvas; this.lost = false;
+    /* How hard fractals are worked on (EFFORT), and how much smaller they are drawn while playing when the device cannot keep up. */
+    this.effort = 'still'; this.loud = null; /* (project, time) -> how loud the song is there, 0 to 1 */ this.ease = 1; this.gap = 0.028; this.part = -99;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => { this.init(); this.lost = false; if (this.onrestore) this.onrestore(); });
     this.init();
@@ -77,6 +82,7 @@ export class Compositor {
     this.slots = Array.from({ length: 2 + LANES }, () => ({ tex: this.texture(), w: 1, h: 1, key: null }));
     this.raw = this.texture(); this.fb = gl.createFramebuffer();
     this.pool = []; this.history = new Map(); this.thumbs = new Map(); this.frame = 0;
+    this.shapes = new Map(); this.side = gl.getExtension('KHR_parallel_shader_compile');
   }
 
   /* Shaders are made the first time they are needed: with many effects, making all of them would hold up the start. */
@@ -246,9 +252,9 @@ export class Compositor {
     if (this.lost) return;
     this.sweep();
     const W = this.canvas.width, H = this.canvas.height, fitMode = { fill: 0, fit: 1, blur: 2 }[p.fit];
-    const pulses = {}, pulseOf = (m) => (pulses[m] ??= pulseAt(p.song, t, m));
+    const pulses = {}, pulseOf = (m) => (pulses[m] ??= m === 'loud' ? (this.loud ? this.loud(p, t) : 0) : pulseAt(p.song, t, m));
     const sheets = f.layers.map((l, i) => {
-      const s = this.slots[i], clip = p.clips[l.clip], at = placeOf(clip), sheet = this.take(W, H);
+      const clip = p.clips[l.clip], own = clip.fractal && this.fractal(clip, p, t, clipStart(p, l.clip), p.cuts[l.clip], W, H, pulseOf), s = own || this.slots[i], at = placeOf(clip), sheet = this.take(W, H);
       this.filter(s.tex, fitMode === 2);
       this.pass(this.program('fit', () => FIT), sheet, { a: s.tex, sa: [s.w, s.h], size: [W, H], fitMode, zoom: zoomAt(p, l.clip, t) * at.scale, placed: clip.place ? 1 : 0, shift: [at.x, -at.y], turn: at.turn * Math.PI / 180 });
       return plain ? sheet : this.look(clip.look, sheet, t, pulseOf, 'clip' + clip.id);
@@ -258,19 +264,19 @@ export class Compositor {
     if (sheets[1]) { s = this.transition(transitionAt(p, f.layers[0].clip).type, sheets[0], sheets[1], f.x, t); this.give(sheets[0]); this.give(sheets[1]); }
     for (const o of f.over) {
       if (o.item.kind === 'fx') { const l = o.item.look; if (!plain && l && o.alpha > 0) s = this.look({ ...l, amount: l.amount * o.alpha }, s, t, pulseOf, 'over' + o.item.id); } // an effect on all that is drawn so far
-      else if (!o.item.clear) s = this.over(s, o, t, pulseOf, plain);
+      else if (!o.item.clear) s = this.over(s, o, t, pulseOf, plain, p);
     }
     if (!plain) s = this.look(p.look, s, t, pulseOf, 'all');
-    for (const o of f.over) if (o.item.clear) s = this.over(s, o, t, pulseOf, plain);
+    for (const o of f.over) if (o.item.clear) s = this.over(s, o, t, pulseOf, plain, p);
     this.copy(s.tex, null);
     this.give(s);
   }
 
   /* One layer on top of a sheet; returns a new sheet and frees the old. */
-  over(base, { item: i, alpha }, time, pulseOf, plain) {
-    const slot = this.slots[2 + i.lane];
+  over(base, { item: i, alpha }, time, pulseOf, plain, p) {
+    const own = i.fractal && this.fractal(i, p, time, i.start, i.end, ...sizeFor(i.scale, base.w, base.h), pulseOf), slot = i.fractal ? own || {} : this.slots[2 + i.lane];
     if (!slot.key || slot.item !== i.id || alpha <= 0) return base; // its picture is not here yet
-    const { w: W, h: H } = base, [w, h] = baseSize(i.kind, slot.w, slot.h, slot.k, W, H);
+    const { w: W, h: H } = base, [w, h] = own ? [W, H] : baseSize(i.kind, slot.w, slot.h, slot.k, W, H);
     // Drawn no larger than it is seen, in few sizes so that pinching does not fill the memory.
     const q = (i.scale > 1 ? 2 : i.scale > 0.5 ? 1 : 0.5) * Math.min(1, 2048 / Math.max(w, h) / 2), sheet = this.take(Math.max(2, Math.round(w * q)), Math.max(2, Math.round(h * q)));
     this.pass(this.program('fit', () => FIT), sheet, { a: slot.tex, sa: [sheet.w, sheet.h], size: [sheet.w, sheet.h], fitMode: 0, zoom: 1 });
@@ -278,6 +284,67 @@ export class Compositor {
     this.pass(this.program('over', () => OVER), out, { base: base.tex, pic: pic.tex, mask: slot.tex, size: [W, H], centre: [(0.5 + i.x) * W, (0.5 - i.y) * H], half_: [Math.max(0.5, w * i.scale / 2), Math.max(0.5, h * i.scale / 2)], turn: i.turn * Math.PI / 180, alpha, mode: Math.max(0, BLENDS.findIndex(([b]) => b === i.blend)), masked: slot.alpha ? 1 : 0 });
     this.give(pic); this.give(base);
     return out;
+  }
+
+  // ---------- fractals ----------
+  /* The program for one shape, or null while it is being made. That takes a phone a moment, so it is done beside everything else
+     and onready() tells when; the render waits for it. */
+  shape(id, now) {
+    const gl = this.gl; let s = this.shapes.get(id);
+    if (s && s.bad) return null;
+    if (!s) {
+      if (this.shapes.size >= 8) { const [old, x] = [...this.shapes].sort((a, b) => a[1].used - b[1].used)[0]; gl.deleteProgram(x.p); this.shapes.delete(old); }
+      s = { p: gl.createProgram(), u: null, used: performance.now() };
+      for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, shaderOf(id)]]) { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); gl.attachShader(s.p, x); gl.deleteShader(x); }
+      gl.linkProgram(s.p); this.shapes.set(id, s);
+    }
+    s.used = performance.now();
+    if (s.u) return s;
+    if (!now && this.side && !gl.getProgramParameter(s.p, this.side.COMPLETION_STATUS_KHR)) {
+      this.waiting ??= setInterval(() => { if (this.lost || ![...this.shapes.values()].some((x) => !x.u && !x.bad && !gl.getProgramParameter(x.p, this.side.COMPLETION_STATUS_KHR))) { clearInterval(this.waiting); this.waiting = null; if (this.onready) this.onready(); } }, 50);
+      return null;
+    }
+    if (!gl.getProgramParameter(s.p, gl.LINK_STATUS)) { if (gl.isContextLost()) return null; s.bad = true; console.warn('fractal', id, gl.getProgramInfoLog(s.p)); if (this.onbad) this.onbad(id); return null; }
+    s.u = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(s.p, n)]));
+    return s;
+  }
+  /* A fractal clip or layer as a picture of about w x h, kept for as long as it stays the same. It is drawn in strips, so that no single
+     piece of work is so long that a phone takes the graphics away. */
+  fractal(item, p, t, from, to, w, h, pulseOf) {
+    const f = item.fractal, live = this.effort === 'play', key = 'fractal ' + item.id, e = EFFORT[this.effort], k = live ? this.ease : 1, had = this.history.get(key);
+    this.part = this.frame; // seen just now
+    const W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k)), give = (x) => { x.used = this.frame; return { tex: x.t.tex, w: x.t.w, h: x.t.h, alpha: x.alpha, k: 1, key, item: item.id }; };
+    // 30 pictures a second are enough for something this heavy
+    if (live && had && had.t.w === W && had.t.h === H && t >= had.time && t - had.time < this.gap && had.f === f) return give(had);
+    const shot = fractalFrame(f, { beats: beatAt(p.song, t), x: Math.min(1, Math.max(0, (t - from) / (to - from))), pulse: pulseOf(f.kick) }), is = JSON.stringify([shot, W, H, e]);
+    if (had && had.is === is) return give(had);
+    const s = this.shape(shot.shape, this.effort === 'quick' || this.effort === 'fine');
+    if (!s) return had ? give(had) : null;
+    let x = had;
+    if (!x || x.t.w !== W || x.t.h !== H) { if (x) this.give(x.t); x = { t: this.take(W, H) }; this.history.set(key, x); }
+    this.trace(s, x.t, shot, e);
+    Object.assign(x, { is, f, time: t, alpha: shot.clear });
+    return give(x);
+  }
+  trace(s, t, shot, e, [x0, y0, w, h] = [0, 0, t.w, t.h]) {
+    const gl = this.gl, rows = Math.max(8, Math.floor(180000 / w));
+    gl.useProgram(s.p); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.viewport(x0, y0, w, h); gl.enable(gl.SCISSOR_TEST);
+    tell(gl, s.u, shot, e, shot.clear); gl.uniform2f(s.u.uRes, w, h); gl.uniform2f(s.u.uFrom, x0, y0);
+    for (let n = 0; n < e.samples; n += 1) {
+      gl.uniform2f(s.u.uJitter, e.samples > 1 ? (n % 2) * 0.5 - 0.25 + (n > 1 ? 0.12 : -0.12) : 0, e.samples > 1 ? (n > 1 ? 0.25 : -0.25) + (n % 2 ? -0.12 : 0.12) : 0);
+      if (n) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 1 / (n + 1)); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); }
+      for (let y = 0; y < h; y += rows) { gl.scissor(x0, y0 + y, w, Math.min(rows, h - y)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush(); }
+    }
+    gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
+  }
+  /* Small pictures of fractals of one shape, for the panel: list of settings -> ImageData each, or null while the shape is being made. */
+  minis(list, N, beats) {
+    if (this.lost || !list.length) return null;
+    const s = this.shape(list[0].shape); if (!s) return null;
+    const gl = this.gl, sheet = this.take(N, N * list.length), px = new Uint8ClampedArray(N * N * list.length * 4);
+    list.forEach((f, i) => this.trace(s, sheet, { ...fractalFrame(f, { beats, x: 0.5 }), clear: false }, EFFORT.tile, [0, i * N, N, N]));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.fb); gl.readPixels(0, 0, N, N * list.length, gl.RGBA, gl.UNSIGNED_BYTE, px); this.give(sheet);
+    return list.map((_, i) => new ImageData(px.slice(i * N * N * 4, (i + 1) * N * N * 4), N, N)); // already with the top row first
   }
 
   transition(type, a, b, x, time) {
