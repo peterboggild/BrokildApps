@@ -36,7 +36,7 @@ async function settings() {
     tick('Count in again at every turn of a loop', 'every', clicks),
     h('label', { class: 'field' }, h('span', {}, 'How loud the clicks are'), h('input', { type: 'range', min: '0.1', max: '1', step: '0.01', value: String(prefs.click), oninput: e => { prefs.click = +e.target.value; keepPrefs(); clicks(); } })),
     h('h3', {}, 'Playing'), tick('In a set, go on with the next song by itself', 'onward', () => { secs_.disabled = !prefs.onward; }), h('label', { class: 'row' }, h('span', { class: 'lab grow' }, 'Seconds between the songs'), secs_), tick('Keep the screen on while a song plays', 'awake', () => playing.page?.state()),
-    cloud.ready() && [h('h3', {}, 'The band’s songs'), cloud.signedIn() ? h('div', { class: 'row' }, h('span', { class: 'grow' }, cloud.maySend() ? 'Signed in; you can send songs' : 'Signed in'), h('button', { onclick: () => { cloud.signOut(); far = []; d.shut(); draw(); } }, 'Sign out')) : h('button', { onclick: () => { d.shut(); signIn(); } }, 'Sign in…')],
+    cloud.ready() && [h('h3', {}, 'The band’s songs'), cloud.signedIn() ? h('div', { class: 'row' }, h('span', { class: 'grow' }, `Signed in${cloud.myName() ? ' as ' + cloud.myName() : ''}${cloud.maySend() ? '; you can send songs' : ''}`), cloud.maySend() && h('button', { onclick: () => { d.shut(); people(); } }, 'People…'), h('button', { onclick: () => { cloud.signOut(); far = []; d.shut(); draw(); } }, 'Sign out')) : h('button', { onclick: () => { d.shut(); signIn(); } }, 'Sign in…')],
     h('h3', {}, 'On this ' + here()), h('p', { class: 'dim' }, `${plural(songs.size, 'song')}${used ? ', ' + size(used) : ''}.${room?.quota ? ` Room for about ${size(Math.max(1e6, room.quota - room.usage))} more.` : ''}`),
     h('p', { class: 'dim' }, `Øv ${VERSION}, one of the Kvantespor programs`)]);
 }
@@ -68,7 +68,22 @@ function bring(id) {
   fetching.set(id, job); drawSoon(); navigator.storage?.persist?.().catch(() => {}); return job;
 }
 const bringNow = x => bring(x.id).then(() => say(`${x.name} is here now`)).catch(e => say(e.message));
-async function signIn() { const p = await ask('The band’s songs', 'The band’s password', '', 'Sign in', 'password'); if (!p) return; try { await cloud.signIn(p); await sync(); say('Signed in'); } catch (e) { say(e.message); } draw(); }
+// signing in: a code by mail when the server sends them, or the band's password. On a phone one leaves to read the mail and may come
+// back to a page opened afresh: the address is remembered for as long as the code lives, and the question asked again
+const PASS = Symbol('password'), waiting = { get: () => { try { const w = JSON.parse(localStorage.getItem('ov.code')); return w && w.at > Date.now() - 9 * 6e4 ? w.mail : null; } catch { return null; } }, set: mail => { try { mail ? localStorage.setItem('ov.code', JSON.stringify({ mail, at: Date.now() })) : localStorage.removeItem('ov.code'); } catch { /* not kept */ } } };
+async function signIn() { if (waiting.get()) return typeCode(waiting.get()); if (!await cloud.byMail()) return password(); const m = await ask('The band’s songs', 'Your mail address', '', 'Send me a code', 'email', ['Password instead', PASS]); if (m === PASS) return password(); if (!m) return; try { await cloud.askCode(m); waiting.set(m); } catch (e) { return say(e.message); } return typeCode(m); }
+async function typeCode(m) {
+  for (;;) { const c = await ask('Look in your mail', `The six digits sent to ${m}, if that address is on the band’s list`, '', 'Sign in', 'code', ['Another address', PASS]); if (c === PASS) { waiting.set(null); return signIn(); } if (!c) { waiting.set(null); return; } try { await cloud.useCode(m, c); break; } catch (e) { say(e.message); } }
+  waiting.set(null); await sync(); say(`Welcome, ${cloud.myName()}`); draw();
+}
+async function password() { const p = await ask('The band’s songs', 'The band’s password', '', 'Sign in', 'password'); if (!p) return; try { await cloud.signIn(p); await sync(); say('Signed in'); } catch (e) { say(e.message); } draw(); }
+/** who may sign in by mail */
+async function people() {
+  let list; try { list = await cloud.people(); } catch (e) { return say(e.message); } let d;
+  const change = async f => { try { await f(); d.shut(); people(); } catch (e) { say(e.message); } };
+  const edit = p => { const n = h('input', { value: p.name ?? '', 'aria-label': 'Name' }), m = h('input', { type: 'email', value: p.mail ?? '', 'aria-label': 'Mail address' }), s = h('input', { type: 'checkbox', checked: !!p.send }); const q = sheet(p.mail ? p.name : 'Invite', [h('label', { class: 'field' }, h('span', {}, 'Name'), n), h('label', { class: 'field' }, h('span', {}, 'Mail address'), m), h('label', { class: 'tick' }, s, h('span', {}, 'May also send and take away songs, and change this list'))], [p.mail && h('button', { class: 'warn', onclick: async () => { q.shut(); if (await sure(`Take ${p.name} off the list?`, 'They are signed out everywhere. Songs already on their phone stay there.', 'Take off')) change(() => cloud.dropPerson(p.id)); } }, 'Take off'), h('button', { class: 'go', onclick: () => change(async () => { await cloud.putPerson({ id: p.id, name: n.value, mail: m.value, send: s.checked }); q.shut(); }) }, 'Save')]); };
+  d = sheet('Who may sign in', [list.length ? h('ul', { class: 'songs' }, list.sort(byName).map(p => h('li', { class: 'song' }, h('button', { class: 'main', onclick: () => edit(p) }, h('b', {}, p.name), h('span', {}, p.mail + (p.send ? ' · may send songs' : '')))))) : h('p', { class: 'dim' }, 'Nobody yet.')], h('button', { class: 'go', onclick: () => edit({ id: newId() }) }, 'Invite…'));
+}
 /** the band's list and shared sets, when there is a connection; without one, what is here goes on working */
 async function sync() {
   if (!cloud.signedIn()) return;
@@ -157,6 +172,6 @@ try {
   songs = new Map((await store.all('songs')).map(s => [s.id, s])); sets = (await store.get('kept', 'sets')) ?? []; mixes = (await store.get('kept', 'mixes')) ?? {}; far = (await store.get('kept', 'far')) ?? [];
   if (!cloud.signedIn()) far = [];
 } catch (e) { say('Nothing can be kept in this browser (a private window?): ' + e.message); }
-clicks(); draw(); sync();
+clicks(); draw(); sync(); if (cloud.ready() && !cloud.signedIn() && waiting.get()) typeCode(waiting.get());
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => {});
 window.__ov = { engine, prefs, playing, songs: () => songs, sets: () => sets, addFiles, sync };       // (for the tests)

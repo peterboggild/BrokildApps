@@ -10,11 +10,15 @@ export const signOut = () => keep(null);
 
 async function call(path, { method = 'GET', body, type } = {}) {
   let r; try { r = await fetch(base() + path, { method, body, headers: { ...(ticket ? { authorization: 'Bearer ' + ticket.t } : {}), ...(type ? { 'content-type': type } : {}) } }); } catch { throw new Error('No connection to the band’s songs'); }
-  if (r.status === 401 && ticket) { signOut(); throw Object.assign(new Error('The band’s password has changed: sign in again'), { signedOut: true }); }
+  if (r.status === 401 && ticket) { signOut(); throw Object.assign(new Error('You are signed out: sign in again'), { signedOut: true }); }
   if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `The band’s songs did not answer (${r.status})`); return r;
 }
 const json = (path, o) => call(path, o).then(r => r.json());
 export async function signIn(password) { keep(null); keep(await json('/login', { method: 'POST', type: 'application/json', body: JSON.stringify({ password }) })); }
+/** codes by mail, when the server can send them */
+export const byMail = () => json('/ways').then(w => w.mail === true, () => false), askCode = mail => json('/code', { method: 'POST', type: 'application/json', body: JSON.stringify({ mail }) });
+export async function useCode(mail, code) { keep(null); keep(await json('/code/check', { method: 'POST', type: 'application/json', body: JSON.stringify({ mail, code }) })); }
+export const myName = () => ticket?.name ?? null, people = () => json('/people'), putPerson = p => call('/people/' + p.id, { method: 'PUT', type: 'application/json', body: JSON.stringify(p) }), dropPerson = id => call('/people/' + id, { method: 'DELETE' });
 /** signed in for a year, and from now again each week the app is used: nobody who uses it is signed out (owner, entry 1105) */
 export async function renew() { if (signedIn() && +ticket.t.split('.')[0] - Date.now() < 358 * 864e5) keep(await json('/renew', { method: 'POST' })); }
 /** every song: {id, name, stamp, frames, rate, bytes, groups: [{id, name, bytes}]} */

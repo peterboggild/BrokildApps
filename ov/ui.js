@@ -31,9 +31,9 @@ export const sure = (title, text, yes) => new Promise(ok => {
   const d = sheet(title, h('p', {}, text), [h('button', { onclick: () => { d.shut(); ok(false); } }, 'Cancel'), h('button', { class: 'go warn', onclick: () => { d.shut(); ok(true); } }, yes)]);
   d.addEventListener('close', () => ok(false));
 });
-export const ask = (title, label, value = '', yes = 'OK', type = 'text') => new Promise(ok => {
-  const i = h('input', { type, autocomplete: type === 'password' ? 'current-password' : 'off', 'aria-label': label }), go = () => { if (!i.value.trim()) return i.focus(); ok(i.value.trim()); d.shut(); };
+export const ask = (title, label, value = '', yes = 'OK', type = 'text', other = null) => new Promise(ok => {
+  const i = h('input', { type: type === 'code' ? 'text' : type, inputmode: type === 'code' ? 'numeric' : null, autocomplete: { password: 'current-password', email: 'email', code: 'one-time-code' }[type] ?? 'off', 'aria-label': label }), go = () => { if (!i.value.trim()) return i.focus(); ok(i.value.trim()); d.shut(); };
   i.value = value; i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });       // (else the key goes on to the button that opened this, and opens it again)
-  const d = sheet(title, h('label', { class: 'field' }, h('span', {}, label), i), [h('button', { onclick: () => d.shut() }, 'Cancel'), h('button', { class: 'go', onclick: go }, yes)]);
+  const d = sheet(title, h('label', { class: 'field' }, h('span', {}, label), i), [other && h('button', { onclick: () => { ok(other[1]); d.shut(); } }, other[0]), h('button', { onclick: () => d.shut() }, 'Cancel'), h('button', { class: 'go', onclick: go }, yes)]);
   d.addEventListener('close', () => ok(null)); i.focus(); i.select();
 });
