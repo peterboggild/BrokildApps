@@ -1,6 +1,7 @@
 :root{--void:#04060b;--panel:#0a0f1a;--panel2:#111a2a;--line:#23344a;--cyan:#5ef0da;--amber:#ffb454;--orange:#ff6b35;--ink:#d7e2f0;--dim:#8fa1b8;color-scheme:dark}
-/* On the Home Screen of an iPhone 100dvh stops short of the bottom; 100vh is the whole window there. */
-@media (display-mode:standalone) and (pointer:coarse){body{height:100vh!important}}
+/* On the Home Screen of an iPhone 100vh is always the whole screen, and 100dvh is that less the clock bar. Whether the page begins at the top (then the inset is the bar's height)
+   or below the bar (then it is 0) was settled when the app was installed. This reaches the bottom in both, and never goes past it. */
+@media (display-mode:standalone) and (pointer:coarse){body{height:min(100vh,calc(100dvh + env(safe-area-inset-top)))!important}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}*{touch-action:pan-x pan-y}#panel,#tabs,.tiles{overscroll-behavior:contain}html{background:var(--void)}
