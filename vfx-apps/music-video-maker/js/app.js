@@ -2,6 +2,7 @@ import { CURVES, curveOf, landOn, travel as footage } from './speed.js';
 import { SpeedView } from './speed-view.js';
 import { KeyView } from './key-view.js';
 import { standStill } from './touch.js';
+import { zoomStep, fill, wheelZoom, wheelWay } from './time-view.js';
 import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { stalls, openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo, followed, RATE } from './beat.js';
@@ -585,7 +586,7 @@ function favourite(id) {
 function sliders(e, remove, more = []) {
   const d = defOf(e.id);
   return [
-    el('div', { class: 'head' }, el('b', {}, d.name), ...more, d.kind === 'colour' ? null : favourite(e.id), btn('Reset', () => { wear(e, make(e.id)); done(); }), btn('Remove', remove)),
+    el('div', { class: 'head' }, el('b', {}, d.name), ...more, d.kind === 'colour' ? null : favourite(e.id), btn('Reset', () => { wear(e, make(e.id)); done(); }), btn('Remove', remove, { class: 'takeoff' })),
     ...(d.hint ? [note(d.hint)] : []),
     ...(d.kick ? [seg('Kick with', FOLLOWS().map(([v, n]) => [v, v === 'off' ? 'Nothing' : n]), e.kick, (v) => { e.kick = v; if (PARTS.includes(v)) hearParts(); player.show(); })] : []),
     ...Object.entries(d.params).map(([k, [label]]) => knob(e, k, label, d.kind === 'colour' && k !== 'vig' ? half : pct, 0, 1)),
@@ -828,7 +829,7 @@ function landed(at, id) {
 }
 $('line').addEventListener('dragover', (e) => { if (!carried || S.busy) return; e.preventDefault(); line.drop = landing(e); e.dataTransfer.dropEffect = line.drop ? 'copy' : 'none'; line.draw(); });
 $('line').addEventListener('dragleave', () => { line.drop = null; line.draw(); });
-$('line').addEventListener('drop', (e) => { if (!carried) return; e.preventDefault(); e.stopPropagation(); const at = S.busy ? null : landing(e), id = carried; carried = null; line.drop = null; if (at) landed(at, id); else line.draw(); });
+$('line').addEventListener('drop', (e) => { if (!carried) return; e.preventDefault(); e.stopPropagation(); const at = S.busy ? null : landing(e), id = carried; carried = null; line.drop = null; inFront('line'); if (at) landed(at, id); else line.draw(); });
 const partOnly = () => (scope() === 'all' ? [row(btn('For a part of the video only', addEffect, { title: 'Lays an effect on a lane, with a beginning and an end of its own' }))] : []);
 const fxThumb = () => { const c = el('canvas', { width: 128, height: 128 }), g = c.getContext('2d'); g.fillStyle = '#1d4f7a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '72px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('✦', 64, 68); return c; };
 const topThumb = (o) => (o.kind === 'fx' ? fxThumb() : o.kind === 'text' ? textThumb(o) : matter(o, S.assets).thumb), topName = (o) => (o.kind === 'fx' ? nameOf(o.look) || 'Effect' : o.kind === 'text' ? o.text.say || 'Text' : niceName(matter(o, S.assets).name));
@@ -896,8 +897,12 @@ function grasp() {
   const q = body(), [a, b] = [...hands.values()], o = q && q.at();
   hold = q && a ? { q, a: { ...a }, b: b && { ...b }, x: o.x, y: o.y, scale: o.scale, turn: o.turn } : null;
 }
+$('screen').addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
 $('screen').addEventListener('pointerdown', (e) => {
   if (S.busy || line.slide || e.target.closest('button') || !S.project.clips.length || hands.size > 1) return;
+  if (!hands.size && e.button === 1) { // the view is dragged, whatever lies under the mouse
+    hands.set(e.pointerId, { x: e.clientX, y: e.clientY }); poke = null; hold = null; stare(); gaze.moved = true; $('screen').setPointerCapture(e.pointerId); return;
+  }
   const grip = e.target.id === 'grip', first = !hands.size;
   hands.set(e.pointerId, { x: e.clientX, y: e.clientY });
   poke = null; let free = false;
@@ -951,8 +956,10 @@ standStill();
 $('zoom1').onclick = () => line.setZoom(60);
 $('screen').addEventListener('wheel', (e) => {
   if (S.busy || line.slide || !S.project.clips.length || e.target.closest('#lost')) return;
-  e.preventDefault(); const q = !e.ctrlKey && !$('frame').hidden && body();
-  if (!q) { const at = [e.clientX, e.clientY]; lookAt(look.k * Math.exp(-Math.max(-30, Math.min(30, e.deltaY)) * (e.ctrlKey ? 0.01 : 0.005)), lookNow(), at, at); return; } // Ctrl is also what a pinch on a touchpad sends
+  e.preventDefault(); const at = [e.clientX, e.clientY], [dx, dy] = wheelWay(e);
+  if (e.ctrlKey || e.metaKey) { lookAt(look.k * wheelZoom(e), lookNow(), at, at); return; }
+  if (!e.altKey) { lookAt(look.k, lookNow(), at, [at[0] - dx, at[1] - dy]); return; }
+  const q = !$('frame').hidden && body(); if (!q) return;
   const o = q.at(); if (e.shiftKey) q.set({ turn: turned(o.turn + (e.deltaY || e.deltaX) * 0.05) }); else q.set({ scale: sized(o.scale * Math.exp(-e.deltaY * 0.0015)) }); player.show(); frame(); clearTimeout(S.wheel); S.wheel = setTimeout(() => { keepHistory(); touch(); if (S.tab === 'Place') ui(); }, 300); }, { passive: false });
 
 /* A level and a mute, for the song (c = the project) and for the sound a clip was filmed with. */
@@ -1013,14 +1020,14 @@ function pace(speed) {
 }
 function speedPanel() {
   const p = S.project, it = line.item, i = line.selected, c = it || p.clips[i], span = () => (it ? [it.start, it.end] : [clipStart(p, i), p.cuts[i]]);
-  const before = lane && lane.id === c.id ? lane : { point: -1, tap: null }, was = before.point, says = el('b', { class: 'grow', id: 'speedSays' }), cv = el('canvas', { id: 'speed', 'aria-label': 'Speed curve: tap to add a point, drag to move it, tap it twice to remove it' });
+  const before = lane && lane.id === c.id ? lane : { point: -1, tap: null }, was = before.point, says = el('b', { class: 'grow', id: 'speedSays' }), cv = el('canvas', { id: 'speed', 'aria-label': 'Speed curve: tap twice to add a point, drag to move it, tap it twice to remove it' });
   lane = new SpeedView(cv, {
     get: () => { const [start, end] = span(); return { c, start, end, long: paced && paced.id === c.id && paced.now === layout() ? Math.max(paced.n, end - start) : end - start, project: p, feats: S.feats, time: player.time }; },
     begin: () => player.pause(),
     set: (points) => { const ok = pace(points.length ? { points, smooth: c.speed ? c.speed.smooth : true } : null); says.textContent = lane.text(); return ok; },
     show: (t) => { player.time = t; player.show(); says.textContent = lane.text(); clock(); line.draw(); },
     end: () => { changed(); ui(); }
-  });
+  }, seenLane(`${c.id} speed`));
   lane.id = c.id; lane.tap = before.tap; lane.point = c.speed && c.speed.points[was] ? was : -1; says.textContent = lane.text();
   const [a, z] = span(), T = period(p.song), n = (z - a) / T, b0 = beatAt(p.song, a), on = Math.max(0, Math.ceil(b0 - 1e-3) - b0), bar = (snapTime(p.song, a + n * T / 2, 'bar') - a) / T, mid = bar > n * 0.2 && bar < n * 0.8 ? bar : undefined; // a drop comes on a bar if one is near the middle
   const go = () => { const [x, y] = span(); player.seek(Math.max(0, x - T)); player.stopAt = Math.min(duration(p), y + T); player.play(); };
@@ -1075,7 +1082,7 @@ function overTime(f, id, lo, hi, here, now) {
   keyLane = new KeyView(cv, {
     get: () => { const w = where(f), hear = comp.hearing(S.project), q = f.mod && f.mod[id]; return { ...w, lo, hi, keys: f.keys && f.keys[id] ? f.keys[id].at : [], value: (t) => Math.max(lo, Math.min(hi, valueAt(f, id, t + w.off, t, hear))), sound: q ? (t) => hear(q.src, q.slow, t) : null, project: S.project, time: player.time }; },
     begin: () => player.pause(), set: (q) => { setKeys(f, id, q); line.draw(); }, show: (t) => { player.time = Math.min(t, duration(S.project) - 0.001); player.show(); }, end: (all) => { keyTap = { id, tap: keyLane && keyLane.tap }; if (all) changed(); ui(); } // the lane is made anew: a second tap must know the first
-  }); if (keyTap && keyTap.id === id) keyLane.tap = keyTap.tap;
+  }, seenLane(`${(line.item || S.project.clips[line.selected] || { id: 'all' }).id} ${id}`)); if (keyTap && keyTap.id === id) keyLane.tap = keyTap.tap;
   const drawn = () => { if (keyLane && chosenIs(f)) keyLane.draw(); }; requestAnimationFrame(drawn); live.push(drawn);
   const from = (list) => list.filter(([v]) => S.song || !SOUNDS.includes(v)).map(([v, n]) => [v, n]);
   const put = (src) => {
@@ -1086,7 +1093,7 @@ function overTime(f, id, lo, hi, here, now) {
     row(btn('‹', () => step(-1), { 'aria-label': 'Marker before', disabled: !k }), btn(i >= 0 ? 'Remove marker' : 'Marker here', () => {
       const t = player.time; if (t < a - 1e-6 || t > b + 1e-6) { say('Put the playhead on what you have chosen first'); return; }
       player.pause(); setKeys(f, id, i >= 0 ? k.at.filter((_, n) => n !== i) : [...(k ? k.at : []), [here(), now()]]); done(); if (!k) say('Move the playhead, then the slider: that makes the next marker');
-    }, { class: 'grow' + (i >= 0 ? '' : ' main') }), btn('›', () => step(1), { 'aria-label': 'Marker after', disabled: !k })),
+    }, { class: 'grow' + (i >= 0 ? ' nomark' : ' main') }), btn('›', () => step(1), { 'aria-label': 'Marker after', disabled: !k })),
     k && k.at.length > 1 ? seg('Between', [['smooth', 'Smooth'], ['straight', 'Even'], ['jump', 'Jump']], k.how, (v) => { setKeys(f, id, k.at, v); player.show(); }) : null,
     seg('Follows', from(FOLLOWS()), m ? m.src : 'off', put),
     m ? slide('How far', m.by + 1, 2, (v) => (v > 1 ? '+' : v < 1 ? '−' : '') + Math.abs(Math.round((v - 1) * 100)) + '%', (v) => { m.by = Math.abs(v - 1) < 0.02 ? 0 : v - 1; player.show(); }) : null,
@@ -1220,7 +1227,7 @@ const TABS = {
     });
     return out;
   },
-  Keys: () => [el('dl', { class: 'keys' }, ...KEYS.flatMap(([k, t]) => [el('dt', {}, ...k.split(' ').flatMap((x, i) => [i ? ' ' : '', el('kbd', {}, x)])), el('dd', {}, t)])), note('With the mouse: click the right button on anything for its menu. Drag files from a folder into the window to add them. The wheel moves the timeline, with Ctrl it zooms. On the picture, drag what is chosen; the wheel sizes it, with Shift it turns.')],
+  Keys: () => [el('dl', { class: 'keys' }, ...KEYS.flatMap(([k, t]) => [el('dt', {}, ...k.split(' ').flatMap((x, i) => [i ? ' ' : '', el('kbd', {}, x.replace('_', ' '))])), el('dd', {}, t)])), note('With the mouse: click the right button on anything for its menu. Drag files from a folder into the window to add them. On the picture, drag what is chosen. The part you clicked last has a thin line and gets the keys. Zooming and moving about are as in Spor and Snit.')],
   Grid() {
     const p = S.project;
     return [
@@ -1421,7 +1428,7 @@ function ui() {
   const row_ = $('panel').querySelector('.tiles');
   if (row_ && same) { [row_.scrollLeft, row_.scrollTop] = at; $('panel').querySelector('.sets').scrollTop = down; }
   drawTiles();
-  line.draw(); clock(); acts(); shelf();
+  line.draw(); clock(); acts(); shelf(); inFront();
 }
 
 // ---------- render ----------
@@ -1504,7 +1511,7 @@ function reportOf(file, s, p, hid) {
 for (const [id, t] of [['toRender', 'Render'], ['toProjects', 'Projects'], ['toKeys', 'Keys']]) $(id).onclick = () => { if (S.tab === t && !WIDE.matches) { shut(); return; } pick('all'); openTab(t); };
 
 // ---------- a large screen: the list on the left, the menu on the right mouse button, the height of the timeline ----------
-const KEYS = [['Space', 'Play and pause'], ['S', 'Split at the playhead, also while it plays'], ['← →', 'To the next beat; with Shift the next bar'], ['↑ ↓', 'To the next cut'], [', .', 'One picture back or on'], ['Home End', 'To the start, to the end'], ['Del', 'Delete what is chosen'], ['Ctrl+D', 'Copy what is chosen'], ['Ctrl+Z Ctrl+Y', 'Undo and redo'], ['+ −', 'Zoom the timeline in and out'], ['Wheel', 'Along the timeline; with Ctrl zoom in and out'], ['0', 'See the whole canvas'], ['F', 'See the whole video on the timeline'], ['N', 'Snapping on and off'], ['R', 'Ripple on and off; hold Shift while dragging for the other way'], ['Esc', 'Choose nothing']];
+const KEYS = [['Space', 'Play and pause'], ['S Ctrl+E', 'Split at the playhead, also while it plays'], ['← →', 'To the next beat; with Shift the next bar'], ['↑ ↓', 'To the next cut'], [', .', 'One picture back or on'], ['Home End', 'To the start, to the end'], ['Del', 'Delete what is chosen where you clicked last'], ['Ctrl+D', 'Copy what is chosen'], ['Ctrl+Z Ctrl+Y', 'Undo and redo'], ['+ −', 'Zoom in and out where you clicked last'], ['Z', 'Zoom to what is chosen there, or to everything; again: back'], ['Ctrl+Wheel', 'Zoom round the mouse'], ['Wheel', 'Along the timeline; with Shift always sideways. Over a slider it moves the slider'], ['Middle_button', 'Drag the view'], ['F', 'See the whole video on the timeline'], ['Alt+= Alt+−', 'The timeline taller or lower'], ['0', 'See the whole canvas'], ['Alt+Wheel', 'Size the chosen clip on the picture; with Shift turn it'], ['N', 'Snapping on and off'], ['R', 'Ripple on and off; hold Shift while dragging for the other way'], ['Esc', 'Choose nothing']];
 let shelfWas = '', dragged = -1;
 const reorder = (from, to) => { const p = S.project, d = Math.sign(to - from); for (let i = from; i !== to; i += d) { const g = [gapOf(p, i), gapOf(p, i + d)]; [p.clips[i], p.clips[i + d]] = [p.clips[i + d], p.clips[i]]; setGap(p, i, g[0]); setGap(p, i + d, g[1]); } line.selected = to; changed(true); ui(); keepHistory(); touch(); };
 function shelf() {
@@ -1571,6 +1578,50 @@ $('sizer').onkeydown = (e) => { const d = { ArrowUp: 24, ArrowDown: -24 }[e.key]
 function toCut(d) { const p = S.project, all = [0, ...p.clips.map((_, i) => clipStart(p, i)), ...p.cuts].sort((a, b) => a - b), t = d > 0 ? all.find((x) => x > player.time + 0.01) : all.filter((x) => x < player.time - 0.01).pop(); if (t !== undefined) player.seek(t); }
 function seeAll() { const n = duration(S.project); if (n && line.tall) { line.view = 0; line.setZoom((line.w - line.left - 24) / n, line.left); } else if (n) line.setZoom(($('line').clientWidth / 2 - 20) / Math.max(player.time, n - player.time)); }
 
+/* The part of the window that was clicked last has the keys: + - Z and Delete act there and nowhere else. A thin line shows it. */
+const PARTS_OF = [['lane', '.keylane,#speed'], ['line', '#strip'], ['screen', '#screen'], ['tools', '#tools'], ['shelf', '#shelf']];
+let front = 'line';
+const laneNow = () => (S.tab === 'Speed' ? lane : keyLane);
+function inFront(to) {
+  if (to) front = to; if (front === 'lane' && !document.querySelector('.keylane,#speed')) front = 'tools';
+  const n = document.querySelector(PARTS_OF.find(([k]) => k === front)[1]); for (const x of document.querySelectorAll('.front')) if (x !== n) x.classList.remove('front'); if (n) n.classList.add('front');
+}
+document.addEventListener('pointerdown', (e) => { const at = PARTS_OF.find(([, q]) => e.target.closest && e.target.closest(q)); if (at) inFront(at[0]); }, true);
+/* How a lane is seen, for as long as it is about the same setting of the same thing. */
+const seenLane = (of) => { if (!S.laneSeen || S.laneSeen.of !== of) S.laneSeen = { of }; return S.laneSeen; };
+/* Z: what is chosen fills the view, or everything when nothing is; Z again: as before. */
+let lookedAt = null;
+function focusOn() {
+  const p = S.project; if (!p.clips.length) return;
+  if (front === 'lane' && laneNow()) fill(laneNow(), ...laneNow().ends);
+  else if (front === 'line') {
+    const o = line.item, i = line.selected, h = line.hole, t = line.trans, all = [0, duration(p)];
+    fill(line, ...(o ? [o.start, o.end] : i >= 0 ? [clipStart(p, i), p.cuts[i]] : h >= 0 ? [clipStart(p, h) - gapOf(p, h), clipStart(p, h)] : t >= 0 && t < p.trans.length ? [p.cuts[t] - twoBars(p.cuts[t]) / 2, p.cuts[t] + twoBars(p.cuts[t]) / 2] : all));
+  } else if (front === 'screen') {
+    const key = () => [look.k, look.x, look.y].map((v) => v.toFixed(4)).join(); if (lookedAt && lookedAt.to === key()) { Object.assign(look, lookedAt.was); lookedAt = null; fitView(); return; }
+    const was = { k: look.k, x: look.x, y: look.y }, f = $('frame').hidden ? null : $('frame').getBoundingClientRect(), r = $('screen').getBoundingClientRect();
+    if (f && f.width > 2) lookAt(look.k * Math.min(r.width / f.width, r.height / f.height) * 0.94, lookNow(), [f.left + f.width / 2, f.top + f.height / 2], [r.left + r.width / 2, r.top + r.height / 2]); else lookWhole();
+    lookedAt = { was, to: key() };
+  }
+}
+function keyZoom(d) {
+  if (front === 'line') zoomStep(line, d); else if (front === 'lane' && laneNow()) zoomStep(laneNow(), d);
+  else if (front === 'screen') { const r = $('screen').getBoundingClientRect(), m = [r.left + r.width / 2, r.top + r.height / 2]; lookAt(look.k * 1.4 ** d, lookNow(), m, m); }
+}
+function keyDelete() {
+  if (front === 'lane' && S.tab === 'Speed') { if (lane && lane.point >= 0) lane.remove(); } else if (front === 'lane') { const b = $('panel').querySelector('.nomark'); if (b) b.click(); }
+  else if (front === 'tools') { const b = $('panel').querySelector('.takeoff'); if (b) b.click(); }
+  else if (line.selected >= 0 || line.item || line.hole >= 0) doDelete();
+}
+/* The wheel over a slider moves the slider, not what lies behind it. */
+let wheeled = 0;
+document.addEventListener('wheel', (e) => {
+  const s = e.target; if (e.ctrlKey || e.metaKey || !(s instanceof HTMLInputElement) || s.type !== 'range') return;
+  e.preventDefault(); if (s.disabled) return; const [x, y] = wheelWay(e), was = s.value;
+  s.valueAsNumber += -(x || y) / 100 * (s.max - s.min) / 50; if (s.value === was) return;
+  s.dispatchEvent(new Event('input', { bubbles: true })); clearTimeout(wheeled); wheeled = setTimeout(() => s.dispatchEvent(new Event('change', { bubbles: true })), 300);
+}, { passive: false });
+
 // ---------- transport ----------
 $('play').onclick = () => { player.stopAt = 0; if (player.playing) player.pause(); else player.play(); };
 $('clock').onclick = () => player.seek(0);
@@ -1581,8 +1632,8 @@ function foldSong(want) { const f = $('line').classList.toggle('fold', want); $(
 $('fold').onclick = () => foldSong();
 $('pickTop').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) busy(() => addTop(f)); };
 $('home').onclick = () => player.seek(0);
-$('zoomIn').onclick = () => line.setZoom(line.zoom * 1.5);
-$('zoomOut').onclick = () => line.setZoom(line.zoom / 1.5);
+$('zoomIn').onclick = () => zoomStep(line, 1);
+$('zoomOut').onclick = () => zoomStep(line, -1);
 const orig = (v) => (e) => { if (e.type === 'pointerdown') e.preventDefault(); player.bypass = v; player.show(); };
 $('orig').addEventListener('pointerdown', orig(true));
 for (const n of ['pointerup', 'pointerleave', 'pointercancel']) $('orig').addEventListener(n, orig(false));
@@ -1593,16 +1644,18 @@ addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); }
   else if (e.ctrlKey || e.metaKey) {
     const k = e.key.toLowerCase();
-    if (k === 'y') { e.preventDefault(); travel(1); } else if (k === 's') { e.preventDefault(); save(); } else if (k === 'd') { e.preventDefault(); if (line.item || chosen() === 'clip') doDuplicate(); }
+    if (k === 'y') { e.preventDefault(); travel(1); } else if (k === 's') { e.preventDefault(); save(); } else if (k === 'd') { e.preventDefault(); if (line.item || chosen() === 'clip') doDuplicate(); } else if (k === 'e') { e.preventDefault(); if (p.clips.length) doSplit(); }
   } else if (e.key.toLowerCase() === 's' && p.clips.length) doSplit();
   else if (e.key === ' ') { e.preventDefault(); $('play').click(); }
   else if (e.target.closest('input')) return;
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const d = e.key === 'ArrowRight' ? 1 : -1; player.seek(snapTime(p.song, player.time + d * 0.002, step, 1, d)); }
-  else if ((e.key === 'Delete' || e.key === 'Backspace') && (line.selected >= 0 || line.item || line.hole >= 0)) doDelete();
+  else if (e.key === 'Delete' || e.key === 'Backspace') keyDelete();
   else if (e.key === 'Escape') { slipEnd(); pick('all'); if (WIDE.matches) S.tab = null; ui(); frame(); }
   else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); toCut(e.key === 'ArrowDown' ? 1 : -1); }
   else if (e.key === ',' || e.key === '.') { player.pause(); player.seek(Math.max(0, Math.min(duration(p), player.time + (e.key === '.' ? 1 : -1) / 30))); }
-  else if (e.key === '+' || e.key === '=') $('zoomIn').click(); else if (e.key === '-') $('zoomOut').click();
+  else if (e.altKey && ['+', '=', '-'].includes(e.key)) { e.preventDefault(); if (line.tall) keepTall($('strip').offsetHeight + (e.key === '-' ? -32 : 32)); }
+  else if (e.key.toLowerCase() === 'z') focusOn();
+  else if (e.key === '+' || e.key === '=') keyZoom(1); else if (e.key === '-') keyZoom(-1);
   else if (e.key.toLowerCase() === 'f') seeAll(); else if (e.key.toLowerCase() === 'n') $('snap').click(); else if (e.key.toLowerCase() === 'r') $('ripple').click();
   else if (e.key === '0') lookWhole();
   else if (e.key === '?') openTab('Keys');

@@ -3,7 +3,7 @@
 const CANVAS = '#line,#screen,.keylane,#speed,#whole', EDGE = 28, OWN = 'input[type=range],textarea';
 
 /* Is there something here that can be scrolled this way? */
-function rolls(n, sideways) {
+export function rolls(n, sideways) {
   for (; n && n !== document.body; n = n.parentElement) {
     const s = getComputedStyle(n); if (sideways ? n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(s.overflowX) : n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(s.overflowY)) return true;
   }
@@ -22,6 +22,9 @@ export function standStill() {
     if (may === null) { const t = e.touches[0], x = Math.abs(t.clientX - from[0]), y = Math.abs(t.clientY - from[1]); if (!x && !y) return; may = rolls(e.target, x > y); }
     if (!may) stop(e);
   });
+  // A tap there is answered at once, and the panel may move under the finger. The click the browser sends after it would land on whatever lies there by then.
+  on('touchend', (e) => { if (!e.target.closest || !e.target.closest(CANVAS) || e.target.closest('button')) return; stop(e); const t = document.activeElement; if (t && t.matches('input,textarea')) t.blur(); });
+  document.addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) stop(e); }, { passive: false }); // the browser never zooms the page
   for (const n of ['gesturestart', 'gesturechange']) on(n, stop); // Safari's own pinch
   // the keyboard pushes the page up, and does not always let it down again
   const home = () => { if (scrollX || scrollY) scrollTo(0, 0); };

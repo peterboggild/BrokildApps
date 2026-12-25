@@ -1,6 +1,6 @@
 # Syn: handover
 
-Written 25 December 2026, at 0.20, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
+Written 25 December 2026, at 0.21, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
 wants, and why) and `README.md` (what it does). Where they differ, this file is newer.
 
 ## Where things stand
@@ -58,6 +58,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.18 | 181 | the name Syn, its logo, its card beside Spor, Sigt and Snit; no longer a test |
 | 0.19 | 181 | every setting of a fractal can have key markers, and follow bar, beat, hit, level, bass, mids or highs |
 | 0.20 | 182 | the same for every setting of filters, effects and colour, their strength, and the strength of a look; "Kick with" can be level, bass, mids or highs. The page no longer zooms or slides under the fingers |
+| 0.21 | 183 | on the PC, zoom, focus and moving the view by the rules shared with Spor and Snit (below), also in the lanes of markers and speed; the part clicked last has the keys; a tap on the phone moves the playhead; two taps, not one, make a speed point |
 
 ## Speed, and the render that failed
 
@@ -108,6 +109,14 @@ His order: speed curves (done), then his choice among the rest. Ask him.
 - What he thinks of the PC view (test 16), and whether the automatic preview size and a 4K render work on his graphics chip: only tried in software here.
 - On 25 December he said the page often slid sideways and zoomed suddenly without a way back. `js/touch.js` (0.20) is the answer, tested with imitated fingers
   only: ask him whether it helped. A swipe from the edge that begins on a slider or a row of pictures in a Safari tab can still go a page back; the Home Screen app has no page to go back to.
+- **Zooming, moving the view and focus: his rules for Spor, Snit and Syn alike** (25 December 2026). All of it is in `js/time-view.js`; a new view with a time axis must use it, not copy it.
+  - Wheel scrolls (up and down where there is something, else sideways); Shift + wheel or a sideways swipe scrolls sideways; Ctrl or Cmd + wheel or a trackpad pinch zooms round the **mouse**, `exp(-deltaY * 0.0022)` an event; the middle button drags the view; the wheel over a slider moves the slider.
+  - `+` `-` zoom by 1.4 round the playhead. If it is not in view: round the middle of the view, in every view. The view never jumps to the playhead.
+  - `Z` fills the view with what is chosen, or with everything; `Z` again goes back.
+  - The part clicked last has the keys (a thin line); `+` `-` `Z` and Delete act there and nowhere else. Not while typing.
+  - Touch: one finger swipes, two zoom round the point between them, a tap moves the playhead.
+  - Never an undo step, never a change of the project. Always `preventDefault` on Ctrl + wheel.
+- Other keys still differ from Spor: the arrow keys (Spor nudges the clip, Syn moves the playhead) and the grid on Ctrl+1 to 4, which a browser keeps for its tabs.
 - He wants short answers, and perhaps a tooltip or tutorial mode in the app instead of explanations.
 - He found the finished video a little softer than the original, "not bad though". Offered, not asked for yet: a High quality choice
   (about twice the data) and 4K. `bitrate` in `js/render.js` is 0.2 bit per pixel now.

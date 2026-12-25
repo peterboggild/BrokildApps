@@ -4,6 +4,7 @@ import { matter } from './fractal.js';
 import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, sourceTime, fadeInto, duration, gapOf, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, LANES } from './timeline.js';
 import { speedAt } from './speed.js';
 import { RATE } from './beat.js';
+import { steer, zoomTo } from './time-view.js';
 import { isEmpty, nameOf, parts } from './effects.js';
 
 const RULER = 20, CLIP_H = 54, LANE = 28, GRAB = 24, HOLD = 320, NAMES_W = 58, BAR = 12;
@@ -13,30 +14,26 @@ export class TimelineView {
     this.c = canvas; this.player = player; this.get = get; this.on = on;
     this.tall = false; this.ch = CLIP_H; this.lh = LANE; // tall = a large screen: all lanes open, and rows as high as there is room for
     this.view = 0; this.w = 0; this.seen = 0; this.loose = false; this.drop = null;
-    this.zoom = 60; this.pointers = new Map(); this.drag = null; this.selected = -1; this.trans = -1; this.layer = null; this.lanes = 0; this.gap = -1; this.song = false;
+    this.zoom = 60; this.held1 = null; this.drag = null; this.selected = -1; this.trans = -1; this.layer = null; this.lanes = 0; this.gap = -1; this.song = false;
     new ResizeObserver(() => this.draw()).observe(canvas);
+    steer(this);
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
     for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => this.up(e));
     canvas.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press moves a clip
-    canvas.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      if (e.ctrlKey || e.metaKey) this.setZoom(this.zoom * Math.exp(-e.deltaY * 0.004), e.clientX - canvas.getBoundingClientRect().left);
-      else if (this.tall) this.pan((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 16 : 1));
-      else this.player.seek(this.player.time + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / this.zoom);
-      this.draw();
-    }, { passive: false });
   }
 
-  /* How far apart two fingers are, whichever way they lie. Close together they count as further apart, or a small move would be a leap. */
-  spread() { const [a, b] = [...this.pointers.values()]; return Math.max(60, Math.hypot(a[0] - b[0], a[1] - b[1])); }
-  /* What is under x stays there; without x the playhead does, if it can be seen. */
-  setZoom(z, x) {
-    const p = this.x(this.player.time), at = x ?? (p >= this.left && p <= this.w ? p : (this.left + this.w) / 2), t = this.t(at);
-    this.zoom = Math.min(900, Math.max(this.tall ? 2 : 6, z));
-    if (this.tall) this.view = t - (at - this.left) / this.zoom;
+  /* As the shared rules (js/time-view.js) need it. On a phone the playhead stands still in the middle: there the view moves by moving in the song. */
+  get room() { return [this.left, this.w]; }
+  get headX() { return this.x(this.player.time); }
+  limit(z) { return Math.min(900, Math.max(this.tall ? 2 : 6, z)); }
+  put(t, x) {
+    if (this.tall) { this.view = t - (x - this.left) / this.zoom; this.loose = this.player.playing; } else { const to = Math.max(0, Math.min(duration(this.get().project), t - (x - this.w / 2) / this.zoom)); if (Math.abs(to - this.player.time) > 1e-4 && !this.player.playing) this.player.seek(to); }
     this.draw(); this.on.zoom();
   }
+  letGo() { this.drag = null; }
+  /* Without x: round the playhead, if it can be seen. */
+  setZoom(z, x) { const p = this.headX; zoomTo(this, z, x ?? (p >= this.left && p <= this.w ? p : (this.left + this.w) / 2)); }
   /* Large screen: how much time is seen, how far there is to go, and moving along. */
   get left() { return this.tall ? NAMES_W : 0; }
   get foot() { return this.tall ? BAR : 0; }
@@ -137,23 +134,21 @@ export class TimelineView {
     const r = this.c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (e.button === 2) return; // the menu
     this.c.setPointerCapture(e.pointerId);
-    this.pointers.set(e.pointerId, [x, e.clientY]);
-    if (this.pointers.size === 2) { this.pinch = { d: this.spread(), z: this.zoom }; this.drag = null; return; }
-    if (this.pointers.size > 2) return;
+    this.held1 = e.pointerId;
     if (this.tall && y > this.c.clientHeight - BAR - 2) { this.drag = { bar: true, x0: x, v0: this.view, moved: true }; return; }
     if (this.tall && y < 23) { this.player.pause(); this.drag = { scrub: true, x0: x, y0: y, moved: true }; this.scrub(x); return; }
     const hit = this.itemAt(x, y);
     if (hit) {
       if (this.player.playing) this.player.pause();
       const { o, edge } = hit;
-      this.drag = { cut: -1, item: o, side: edge, slide: this.slide && o.id === this.layer, in0: o.in, grab: this.t(x) - (edge > 0 ? o.end : o.start), x0: x, y0: y, moved: false };
+      this.drag = { cut: -1, item: o, side: edge, slide: this.slide && o.id === this.layer, in0: o.in, grab: this.t(x) - (edge > 0 ? o.end : o.start), touch: e.pointerType === 'touch', x0: x, y0: y, moved: false };
       this.draw(); return;
     }
     const p = this.get().project, k = this.selected, slide = this.slide && k >= 0 && y >= this.cy && y <= this.cy + this.ch && x > this.x(clipStart(p, k)) && x < this.x(p.cuts[k]);
     const on = y >= this.cy && y <= this.cy + this.ch ? p.cuts.findIndex((c, i) => this.t(x) >= clipStart(p, i) && this.t(x) < c) : -1;
     const edge = !slide && this.edgeNear(x, y), near = edge || slide ? null : this.cutNear(x, y);
     if (this.player.playing) this.player.pause();
-    const d = this.drag = { cut: near ? near.cut : -1, at: near && near.at, from: near && near.t, edge, slide, base: edgeState(p), up: !near && !edge && !slide ? on : -1, in0: slide ? p.clips[k].in : 0, x0: x, y0: y, slack: e.pointerType === 'mouse' ? 4 : 7, mouse: e.pointerType === 'mouse', t0: this.t(x), v0: this.view, time0: this.player.time, moved: false };
+    const d = this.drag = { cut: near ? near.cut : -1, at: near && near.at, from: near && near.t, edge, slide, base: edgeState(p), up: !near && !edge && !slide ? on : -1, in0: slide ? p.clips[k].in : 0, x0: x, y0: y, slack: e.pointerType === 'mouse' ? 4 : 7, mouse: e.pointerType === 'mouse', touch: e.pointerType === 'touch', t0: this.t(x), v0: this.view, time0: this.player.time, moved: false };
     // held still for a moment: the clip itself is taken hold of
     if (d.up >= 0) setTimeout(() => {
       if (this.drag !== d || d.moved || d.up < 0) return;
@@ -167,9 +162,7 @@ export class TimelineView {
 
   move(e) {
     const r = this.c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    if (!this.pointers.has(e.pointerId)) { this.c.style.cursor = (this.edgeNear(x, e.clientY - r.top) || this.cutNear(x, e.clientY - r.top) || (this.itemAt(x, e.clientY - r.top) || {}).edge) ? 'ew-resize' : this.tall && (y < 23 || y > this.c.clientHeight - BAR || !['clip', 'layer'].includes(this.what(x, y)[0])) ? 'default' : 'grab'; return; }
-    this.pointers.set(e.pointerId, [x, e.clientY]);
-    if (this.pinch && this.pointers.size === 2) { const [a, b] = [...this.pointers.values()]; this.setZoom(this.pinch.z * this.spread() / this.pinch.d, this.tall ? (a[0] + b[0]) / 2 : undefined); return; }
+    if (this.held1 !== e.pointerId) { this.c.style.cursor = (this.edgeNear(x, e.clientY - r.top) || this.cutNear(x, e.clientY - r.top) || (this.itemAt(x, e.clientY - r.top) || {}).edge) ? 'ew-resize' : this.tall && (y < 23 || y > this.c.clientHeight - BAR || !['clip', 'layer'].includes(this.what(x, y)[0])) ? 'default' : 'grab'; return; }
     const d = this.drag;
     if (!d) return;
     if (this.tall) this.pull(e);
@@ -201,20 +194,18 @@ export class TimelineView {
       this.on.why(o.why);
     }
     else if (this.tall && d.mouse) this.scrub(x);
-    else if (this.tall) { d.pan = true; this.view = d.v0 - (x - d.x0) / this.zoom; }
-    else this.player.seek(d.time0 - (x - d.x0) / this.zoom);
+    else { d.pan = true; this.put(d.t0, x); }
     this.draw();
   }
 
   up(e) {
-    this.pointers.delete(e.pointerId);
-    if (this.pointers.size < 2) this.pinch = null;
+    if (this.held1 === e.pointerId) this.held1 = null;
     const d = this.drag;
     this.drag = null;
     if (d && (d.bar || d.scrub)) { this.draw(); return; }
     if (d && d.slide && d.moved) this.on.slid();
     if (d && d.item && d.down != null && e.type === 'pointerup') this.on.lower(d.item, d.down);
-    if (d && d.item && !d.moved && e.type === 'pointerup') { if (d.slide) this.on.slid(); else this.on.layer(d.item.id); this.draw(); return; }
+    if (d && d.item && !d.moved && e.type === 'pointerup') { if (d.slide) this.on.slid(); else { const t = this.t(d.x0); this.on.layer(d.item.id); if (d.touch) this.player.seek(t); } this.draw(); return; }
     if (d && !d.moved && e.type === 'pointerup') {
       const { project: p } = this.get(), t = this.t(d.x0);
       const border = d.at && d.cut >= 0 && d.cut < p.clips.length - 1 && !gapOf(p, d.cut + 1), hole = p.clips.findIndex((_, k) => t < clipStart(p, k) && t >= clipStart(p, k) - gapOf(p, k));
@@ -225,7 +216,7 @@ export class TimelineView {
       else if (i >= 0 && d.y0 >= this.cy - 8 && d.y0 <= this.cy + this.ch + 8) this.on.trans(i);
       else if (d.at) this.on.select(d.at === 'start' ? d.cut + 1 : d.cut);
       else if (hole >= 0 && d.y0 >= this.cy && d.y0 <= this.cy + this.ch) this.on.gap(hole);
-      else if (d.y0 >= this.cy && d.y0 <= this.cy + this.ch && t >= 0 && t < duration(p)) this.on.select(p.cuts.findIndex((c) => t < c));
+      else if (d.y0 >= this.cy && d.y0 <= this.cy + this.ch && t >= 0 && t < duration(p)) { this.on.select(p.cuts.findIndex((c) => t < c)); if (d.touch) this.player.seek(t); } // with a finger a tap also moves the playhead
       else if (d.y0 > this.sy) { this.on.song(); this.player.seek(t); }
       else { this.on.away(); this.player.seek(t); }
     }
