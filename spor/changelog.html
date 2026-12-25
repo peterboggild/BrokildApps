@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<title>Spor: what is new</title>
+<title>Spor changelog</title>
 <link rel="icon" href="spor.png">
 <style>
   :root { color-scheme: dark; --bg: #121417; --panel: #1b1f24; --line: #2a3038; --text: #e8eaed; --dim: #9aa3ad; --spor: #f59e1b; --mix: #3aa9e0; --snip: #3ccf6e; --syn: #a76bf0; --lydtoj: #4a9ff0; --plade: #e8961e; }
@@ -62,25 +62,53 @@
 </head>
 <body>
 <main>
-  <h1>What is new in Spor</h1>
-  <p class="lead">Newest first, with the version it came in. <a href="index.html" style="color:var(--text)">Back to the programs</a></p>
+  <h1>Spor changelog</h1>
+  <p class="lead">Newest first. <a href="index.html" style="color:var(--text)">Back to the programs</a></p>
+  <h2 class="sec">0.3.8</h2>
   <ul class="plain">
-    <li><strong>Set up all… sets the Finaliser too:</strong> with a Finaliser on the master, its gain is set last, for about 3.5 dB of gain reduction in the loud parts, or as loud as a learned reference but never past 4 dB. Mixalot: Master’s own maximiser is left off meanwhile. 0.3.8.</li>
-    <li><strong>Presets for the Finaliser:</strong> six to start from, from Only the ceiling to Loud. Its ceiling now starts at −0.5 dB. For other DAWs the same effect is a VST3 plugin, <a href="../vst3-apps/mixalot/index.html" style="color:var(--text)">Mixalot: Loud</a>. 0.3.8.</li>
-    <li><strong>Finaliser, a new stock effect for the end of the master:</strong> a Match EQ that learns the colour of a reference, and a maximiser that makes the song louder without a peak over the ceiling. Each has its own switch, and meters show how loud the song comes out. It plays in Mix pages too. 0.3.7.</li>
-    <li><strong>Zooming is alike everywhere:</strong> Ctrl + wheel zooms round the mouse, the wheel scrolls, the middle button drags the view: on the tracks, in the clip, take and note editors, and in Snit (where the wheel alone used to zoom). Z shows everything when nothing is selected. 0.3.7.</li>
-    <li><strong>Recordings brought in at another sample rate</strong> are converted more cleanly, and start exactly on the sample. 0.3.7.</li>
+    <li><strong>Set up all… sets the Finaliser too:</strong> with a Finaliser on the master, its gain is set last, for about 3.5 dB of gain reduction in the loud parts, or as loud as a learned reference but never past 4 dB. Mixalot: Master’s own maximiser is left off meanwhile.</li>
+    <li><strong>Presets for the Finaliser:</strong> six to start from, from Only the ceiling to Loud. Its ceiling now starts at −0.5 dB. For other DAWs the same effect is a VST3 plugin, <a href="../vst3-apps/mixalot/index.html" style="color:var(--text)">Mixalot: Loud</a>.</li>
+  </ul>
+  <h2 class="sec">0.3.7</h2>
+  <ul class="plain">
+    <li><strong>Finaliser, a new stock effect for the end of the master:</strong> a Match EQ that learns the colour of a reference, and a maximiser that makes the song louder without a peak over the ceiling. Each has its own switch, and meters show how loud the song comes out. It plays in Mix pages too.</li>
+    <li><strong>Zooming is alike everywhere:</strong> Ctrl + wheel zooms round the mouse, the wheel scrolls, the middle button drags the view: on the tracks, in the clip, take and note editors, and in Snit (where the wheel alone used to zoom). Z shows everything when nothing is selected.</li>
+    <li><strong>Recordings brought in at another sample rate</strong> are converted more cleanly, and start exactly on the sample.</li>
     <li><strong>Sigt is retired:</strong> Spor’s <em>Mix page</em> (in the Export window) does its job. It is one file with the song and its mixer in it, which the band opens in a browser.</li>
-    <li><strong>Mix pages on a phone:</strong> a layout of their own, upright and on its side, with most of the screen for the tracks, and far less work for the phone. Pages open with all groups closed, and Spor says when the master has effects that only the reference mix in the page has. 0.3.6.</li>
-    <li><strong>Mix pages, better:</strong> <em>Groups</em> makes a page with one sound for each group, about a third of the size. Pages work on an iPhone, also on silent: tap to move the playhead, two fingers or the buttons to zoom. A song with volume automation now plays as loud as its finished mix; make pages from 0.3.4 again. 0.3.5.</li>
-    <li><strong>Mix page:</strong> <em>Mix page</em> in the Export window makes one file of the song with its mixer. It opens in a browser, also without internet: each track has its fader, mute and solo, the returns come along as tracks, and the Mixalots can still be adjusted. The finished mix is in it to compare with. 0.3.4.</li>
-    <li><strong>Narrow track headers:</strong> « above the headers (Shift+B) keeps only what recording needs, and gives the room to the waveforms. 0.3.4.</li>
-    <li><strong>Time signature along the song:</strong> right-click the ruler to change it from a bar on, or to take a change away. 0.3.4.</li>
-    <li><strong>Ranges and clips:</strong> a range can be dragged on folded tracks and groups too, clips are drawn with edges so a split shows, and <em>Edit audio</em> opens clips with takes. 0.3.4.</li>
-    <li><strong>Memory:</strong> a song you leave is let go of. Every song opened used to stay in memory, so after a few large ones an import could take minutes or not finish. The import window now closes as soon as the tracks are in place, and their waveforms follow. 0.3.3.</li>
-    <li><strong>Closing asks first</strong> when something is not saved: a recording or an export going on, an edit in Edit audio, or a song with no name. 0.3.2.</li>
-    <li><strong>Faults fixed:</strong> Setup all no longer listens to near silence and turns an input far up (in Sigt and the Mixalot plug-ins too); an export with Kontakt has its first second; the assistant hears the music again; song files have an icon of their own. 0.3.1.</li>
-    <li><strong>New names:</strong> Tidespor is now <em>Spor</em>, Tidemix is <em>Sigt</em> and Tidesnip is <em>Snit</em>, with new logos: standing waves in a box, scarred by the path of a particle. Spor’s installer takes Tidespor’s songs and settings over and removes the old program; close Tidespor first. An installed Tidesnip is installed again as Snit, from its page. 0.3.0.</li>
+  </ul>
+  <h2 class="sec">0.3.6</h2>
+  <ul class="plain">
+    <li><strong>Mix pages on a phone:</strong> a layout of their own, upright and on its side, with most of the screen for the tracks, and far less work for the phone. Pages open with all groups closed, and Spor says when the master has effects that only the reference mix in the page has.</li>
+  </ul>
+  <h2 class="sec">0.3.5</h2>
+  <ul class="plain">
+    <li><strong>Mix pages, better:</strong> <em>Groups</em> makes a page with one sound for each group, about a third of the size. Pages work on an iPhone, also on silent: tap to move the playhead, two fingers or the buttons to zoom. A song with volume automation now plays as loud as its finished mix; make pages from 0.3.4 again.</li>
+  </ul>
+  <h2 class="sec">0.3.4</h2>
+  <ul class="plain">
+    <li><strong>Mix page:</strong> <em>Mix page</em> in the Export window makes one file of the song with its mixer. It opens in a browser, also without internet: each track has its fader, mute and solo, the returns come along as tracks, and the Mixalots can still be adjusted. The finished mix is in it to compare with.</li>
+    <li><strong>Narrow track headers:</strong> « above the headers (Shift+B) keeps only what recording needs, and gives the room to the waveforms.</li>
+    <li><strong>Time signature along the song:</strong> right-click the ruler to change it from a bar on, or to take a change away.</li>
+    <li><strong>Ranges and clips:</strong> a range can be dragged on folded tracks and groups too, clips are drawn with edges so a split shows, and <em>Edit audio</em> opens clips with takes.</li>
+  </ul>
+  <h2 class="sec">0.3.3</h2>
+  <ul class="plain">
+    <li><strong>Memory:</strong> a song you leave is let go of. Every song opened used to stay in memory, so after a few large ones an import could take minutes or not finish. The import window now closes as soon as the tracks are in place, and their waveforms follow.</li>
+  </ul>
+  <h2 class="sec">0.3.2</h2>
+  <ul class="plain">
+    <li><strong>Closing asks first</strong> when something is not saved: a recording or an export going on, an edit in Edit audio, or a song with no name.</li>
+  </ul>
+  <h2 class="sec">0.3.1</h2>
+  <ul class="plain">
+    <li><strong>Faults fixed:</strong> Setup all no longer listens to near silence and turns an input far up (in Sigt and the Mixalot plug-ins too); an export with Kontakt has its first second; the assistant hears the music again; song files have an icon of their own.</li>
+  </ul>
+  <h2 class="sec">0.3.0</h2>
+  <ul class="plain">
+    <li><strong>New names:</strong> Tidespor is now <em>Spor</em>, Tidemix is <em>Sigt</em> and Tidesnip is <em>Snit</em>, with new logos: standing waves in a box, scarred by the path of a particle. Spor’s installer takes Tidespor’s songs and settings over and removes the old program; close Tidespor first. An installed Tidesnip is installed again as Snit, from its page.</li>
+  </ul>
+  <h2 class="sec">0.2 and before</h2>
+  <ul class="plain">
     <li><strong>Exports of tracks and stems:</strong> an export works out only what is heard in the file, so plugins on the other tracks no longer slow it down. A song of 33 tracks went from half an hour to five minutes for Sigt, with the same files. 0.2.84.</li>
     <li><strong>Bypass:</strong> <em>Bypass: Mixalot</em> now takes Spor’s own Mixalots out, and <em>Bypass: FX</em> leaves them in. 0.2.83.</li>
     <li><strong>Songs from before 0.2.83 do not open:</strong> the song format was cleaned up on the way to 1.0. Keep 0.2.82 if you have older songs to finish. 0.2.83.</li>
