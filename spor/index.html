@@ -11,19 +11,19 @@
   :root { color-scheme: dark; --bg: #121417; --panel: #1b1f24; --line: #2a3038; --text: #e8eaed; --dim: #9aa3ad; --spor: #f59e1b; --mix: #3aa9e0; --snip: #3ccf6e; --syn: #a76bf0; --lydtoj: #4a9ff0; --plade: #e8961e; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
-  main { max-width: 1120px; margin: 0 auto; padding: 48px 24px 64px; }
+  main { max-width: 940px; margin: 0 auto; padding: 40px 24px 56px; }
   h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: 0.01em; }
   .lead { margin: 0 0 32px; color: var(--dim); max-width: 720px; }
   .pair { display: flex; flex-direction: column; gap: 16px; margin-bottom: 36px; }
   h2.sec.toolbox { margin-top: 0; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px;
-          display: grid; grid-template-columns: 1fr 340px; gap: 12px 28px; align-items: start; }
+          display: grid; grid-template-columns: 1fr 260px; gap: 10px 26px; align-items: start; }
   .card > * { grid-column: 1; }
   .card > .shot { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
   .shot img { display: block; width: 100%; border-radius: 8px; border: 1px solid var(--line); }
   .shot:hover img { border-color: var(--dim); }
   .card .btn { justify-self: start; }
-  @media (max-width: 820px) { .card { grid-template-columns: 1fr; } .card > .shot { grid-column: 1; grid-row: auto; } }
+  @media (max-width: 820px) { .card { grid-template-columns: 1fr; } .card > .shot { display: none; } }
   .card.spor { border-left: 4px solid var(--spor); }
   .card.mix { border-left: 4px solid var(--mix); }
   .card.snip { border-left: 4px solid var(--snip); }
@@ -31,13 +31,14 @@
   .card.plade { border-left: 4px solid var(--plade); }
   .card.syn { border-left: 4px solid var(--syn); }
   .card header { display: flex; align-items: center; gap: 16px; }
-  .card header img { width: 72px; height: 72px; border-radius: 16px; }
+  .card header img { width: 52px; height: 52px; border-radius: 12px; }
   .card h2 { margin: 0; font-size: 24px; }
   .role { margin: 2px 0 0; color: var(--dim); font-size: 14px; }
   .card p { margin: 0; }
   .card ul { margin: 0; padding-left: 20px; }
   .card li { margin: 3px 0; }
   .grow { flex: 1; }
+  .grow b { color: var(--dim); font-weight: 600; }
   .btn { display: inline-block; padding: 12px 20px; border-radius: 8px; color: #111; font-weight: 700; text-decoration: none; text-align: center; }
   .spor .btn { background: var(--spor); }
   .mix .btn { background: var(--mix); }
@@ -63,27 +64,27 @@
 <body>
 <main>
   <h1>Spor, Snit and Syn</h1>
-  <p class="lead">Programs for recording, editing and mixing music and making its videos, and a toolbox beside them. All are works in progress.</p>
+  <p class="lead">Five programs for making music. All are free, and still being worked on.</p>
 
   <div class="pair">
     <section class="card spor">
       <a class="shot" href="shot-spor.jpg"><img src="shot-spor.jpg" alt="Spor: a song with its drums, the plugin browser and the lead vocal open with a tape delay" loading="lazy"></a>
       <header>
         <img src="spor.png" alt="">
-        <div><h2>Spor 0.3.8</h2><p class="role">The DAW · Windows 10 or 11, 64-bit</p></div>
+        <div><h2>Spor 0.3.8</h2><p class="role">Recording program (DAW) · Windows 10 or 11, 64-bit</p></div>
       </header>
-      <p class="grow">Record the band, edit, comp, warp and align the takes, and mix with Mixalot and your own VST3 plugins.</p>
+      <p class="grow">Records several tracks at once, with takes, editing, time correction, MIDI, effects, VST3 plugins, a mixer and export. Opens Ableton Live sets.<br><b>For:</b> recording a band and mixing the songs.</p>
       <a class="btn" href="https://github.com/peterboggild/BrokildApps/releases/download/spor/Spor-Setup-0.3.8.exe">Download Spor-Setup-0.3.8.exe</a>
-      <div class="meta"><a href="manual.html" style="color:var(--text)">The manual</a> · 8.7 MB · SHA-256 <code>6c7708292b5dcb6d3d98a0f4eb90177288cbf4018b8b51deb992dbff883686bf</code></div>
+      <div class="meta">8.7 MB · <a href="manual.html" style="color:var(--text)">Manual</a> · <a href="news.html" style="color:var(--text)">What is new</a> · <a href="#install" style="color:var(--text)">Installing</a></div>
     </section>
 
     <section class="card snip">
       <a class="shot" href="shot-snit.jpg"><img src="shot-snit.jpg" alt="Snit: one file, a selection" loading="lazy"></a>
       <header>
         <img src="snit.png" alt="">
-        <div><h2>Snit</h2><p class="role">The audio editor · in the browser</p></div>
+        <div><h2>Snit</h2><p class="role">Audio editor · in the browser</p></div>
       </header>
-      <p class="grow">A small, fast editor for one file at a time: drop in a WAV, MP3 or FLAC, select, cut, and save. Nothing is uploaded.</p>
+      <p class="grow">Opens one WAV, MP3 or FLAC file, to select, cut and save. The file stays on your device.<br><b>For:</b> trimming a recording, or taking a piece out of it.</p>
       <a class="btn" href="https://peterboggild.github.io/BrokildApps/snit/">Open Snit</a>
       <div class="meta">Press <kbd>?</kbd> in it for the shortcuts</div>
     </section>
@@ -92,9 +93,9 @@
       <a class="shot" href="shot-syn.jpg"><img src="shot-syn.jpg" alt="Syn: a fractal over a clip, on the beats and bars of a song" loading="lazy"></a>
       <header>
         <img src="syn.png" alt="">
-        <div><h2>Syn 0.22</h2><p class="role">The music video editor · in the browser</p></div>
+        <div><h2>Syn 0.22</h2><p class="role">Video editor · in the browser</p></div>
       </header>
-      <p class="grow">Clips, photos, text and moving fractals, cut to the song: it finds the tempo, the cuts snap to the beat, and transitions, film and tape filters and effects follow the music. Out comes an MP4. Projects are saved on your device, and nothing is uploaded.</p>
+      <p class="grow">Puts clips, photos, text and moving graphics on the beats of a song, and saves an MP4. Everything stays on your device.<br><b>For:</b> making a music video.</p>
       <a class="btn" href="https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/">Open Syn</a>
       <div class="meta">iPhone with iOS 26 or newer, or Chrome or Edge on a computer · Short address: <a href="https://peterboggild.github.io/BrokildApps/syn/" style="color:var(--dim)">syn</a></div>
     </section>
@@ -106,127 +107,32 @@
       <a class="shot" href="shot-lydtoj.jpg"><img src="shot-lydtoj.jpg" alt="Lydtøj: the level meter, the spectrum and the oscilloscope" loading="lazy"></a>
       <header>
         <img src="lydtoj.png" alt="">
-        <div><h2>Lydtøj</h2><p class="role">The sound analyser · in the browser, made for the phone</p></div>
+        <div><h2>Lydtøj</h2><p class="role">Sound analyser · in the browser, on a phone or computer</p></div>
       </header>
-      <p class="grow">Point the phone at the sound: level meter, spectrum, oscilloscope, tuner, tone and tempo, a tone generator, and a measurement of the room. Nothing is recorded or sent.</p>
+      <p class="grow">Uses the microphone: level meter, spectrum, oscilloscope, tuner, tempo and room measurement. It also plays test tones. Nothing is recorded or sent.<br><b>For:</b> tuning, checking levels, and measuring a room.</p>
       <a class="btn" href="https://peterboggild.github.io/BrokildApps/lydtoj/">Open Lydtøj</a>
-      <div class="meta">Phone or computer, with a microphone · Until now called Sound Wizard</div>
+      <div class="meta">Needs a microphone · Called Sound Wizard before</div>
     </section>
 
     <section class="card plade">
       <a class="shot" href="shot-plade.jpg"><img src="shot-plade.jpg" alt="Plade: the LP on a table" loading="lazy"></a>
       <header>
         <img src="plade.png" alt="">
-        <div><h2>Plade</h2><p class="role">The album cover in 3D · in the browser</p></div>
+        <div><h2>Plade</h2><p class="role">Album cover viewer · in the browser, on a computer</p></div>
       </header>
-      <p class="grow">The album as a real LP in 3D: try cover designs, save them for the band and comment on them. Log in with your own name.</p>
+      <p class="grow">Shows a cover design on an LP in 3D. The band’s designs and comments are saved together; it needs a login.<br><b>For:</b> choosing an album cover.</p>
       <a class="btn" href="https://peterboggild.github.io/BrokildApps/tidejord-album-cover/">Open Plade</a>
-      <div class="meta">Chrome, Edge or Safari, on a computer · Until now called Album Cover Maker</div>
+      <div class="meta">Chrome, Edge or Safari · Called Album Cover Maker before</div>
     </section>
   </div>
 
-  <h2 class="sec">New lately (up to Spor 0.3.8)</h2>
+  <h2 class="sec" id="install">Installing Spor</h2>
   <ul class="plain">
-    <li><strong>Set up all… sets the Finaliser too:</strong> with a Finaliser on the master, its gain is set last, for about 3.5 dB of gain reduction in the loud parts, or as loud as a learned reference but never past 4 dB. Mixalot: Master’s own maximiser is left off meanwhile. 0.3.8.</li>
-    <li><strong>Presets for the Finaliser:</strong> six to start from, from Only the ceiling to Loud. Its ceiling now starts at −0.5 dB. For other DAWs the same effect is a VST3 plugin, <a href="../vst3-apps/mixalot/index.html" style="color:var(--text)">Mixalot: Loud</a>. 0.3.8.</li>
-    <li><strong>Finaliser, a new stock effect for the end of the master:</strong> a Match EQ that learns the colour of a reference, and a maximiser that makes the song louder without a peak over the ceiling. Each has its own switch, and meters show how loud the song comes out. It plays in Mix pages too. 0.3.7.</li>
-    <li><strong>Zooming is alike everywhere:</strong> Ctrl + wheel zooms round the mouse, the wheel scrolls, the middle button drags the view: on the tracks, in the clip, take and note editors, and in Snit (where the wheel alone used to zoom). Z shows everything when nothing is selected. 0.3.7.</li>
-    <li><strong>Recordings brought in at another sample rate</strong> are converted more cleanly, and start exactly on the sample. 0.3.7.</li>
-    <li><strong>Sigt is retired:</strong> Spor’s <em>Mix page</em> (in the Export window) does its job. It is one file with the song and its mixer in it, which the band opens in a browser.</li>
-    <li><strong>Mix pages on a phone:</strong> a layout of their own, upright and on its side, with most of the screen for the tracks, and far less work for the phone. Pages open with all groups closed, and Spor says when the master has effects that only the reference mix in the page has. 0.3.6.</li>
-    <li><strong>Mix pages, better:</strong> <em>Groups</em> makes a page with one sound for each group, about a third of the size. Pages work on an iPhone, also on silent: tap to move the playhead, two fingers or the buttons to zoom. A song with volume automation now plays as loud as its finished mix; make pages from 0.3.4 again. 0.3.5.</li>
-    <li><strong>Mix page:</strong> <em>Mix page</em> in the Export window makes one file of the song with its mixer. It opens in a browser, also without internet: each track has its fader, mute and solo, the returns come along as tracks, and the Mixalots can still be adjusted. The finished mix is in it to compare with. 0.3.4.</li>
-    <li><strong>Narrow track headers:</strong> « above the headers (Shift+B) keeps only what recording needs, and gives the room to the waveforms. 0.3.4.</li>
-    <li><strong>Time signature along the song:</strong> right-click the ruler to change it from a bar on, or to take a change away. 0.3.4.</li>
-    <li><strong>Ranges and clips:</strong> a range can be dragged on folded tracks and groups too, clips are drawn with edges so a split shows, and <em>Edit audio</em> opens clips with takes. 0.3.4.</li>
-    <li><strong>Memory:</strong> a song you leave is let go of. Every song opened used to stay in memory, so after a few large ones an import could take minutes or not finish. The import window now closes as soon as the tracks are in place, and their waveforms follow. 0.3.3.</li>
-    <li><strong>Closing asks first</strong> when something is not saved: a recording or an export going on, an edit in Edit audio, or a song with no name. 0.3.2.</li>
-    <li><strong>Faults fixed:</strong> Setup all no longer listens to near silence and turns an input far up (in Sigt and the Mixalot plug-ins too); an export with Kontakt has its first second; the assistant hears the music again; song files have an icon of their own. 0.3.1.</li>
-    <li><strong>New names:</strong> Tidespor is now <em>Spor</em>, Tidemix is <em>Sigt</em> and Tidesnip is <em>Snit</em>, with new logos: standing waves in a box, scarred by the path of a particle. Spor’s installer takes Tidespor’s songs and settings over and removes the old program; close Tidespor first. An installed Tidesnip is installed again as Snit, from its page. 0.3.0.</li>
-    <li><strong>Exports of tracks and stems:</strong> an export works out only what is heard in the file, so plugins on the other tracks no longer slow it down. A song of 33 tracks went from half an hour to five minutes for Sigt, with the same files. 0.2.84.</li>
-    <li><strong>Bypass:</strong> <em>Bypass: Mixalot</em> now takes Spor’s own Mixalots out, and <em>Bypass: FX</em> leaves them in. 0.2.83.</li>
-    <li><strong>Songs from before 0.2.83 do not open:</strong> the song format was cleaned up on the way to 1.0. Keep 0.2.82 if you have older songs to finish. 0.2.83.</li>
-    <li><strong>MIDI takes:</strong> recording round a loop on a MIDI track keeps every pass as a take, and you choose between them as you do with audio. A duplicated track keeps its takes, their gains and their markers. 0.2.82.</li>
-    <li><strong>Mixalot: Bus, NEUTRAL:</strong> a sixth setting for groups that are none of the others, with twelve presets, from Mild Comp and Squashed to Bass Out and Mid Focus. The Other group uses it, and Set up all… now reaches that group too. 0.2.82.</li>
-    <li><strong>One grid:</strong> a <em>Grid</em> button at the corner of the timeline, in the editors and in the piano roll sets the same grid everywhere: Auto, a fixed step, triplets or off (Ctrl+1 to 4). 0.2.82.</li>
-    <li><strong>One Export window:</strong> the full mix, stems, tracks, a Sigt and the click track are all made from one window, with the format beside them. A group without clips no longer makes a silent stem. 0.2.82.</li>
-    <li><strong>One look:</strong> Edit audio has Spor’s colours and follows the theme, and every drop-down list is Spor’s own, with arrow keys, letters and Enter. World FX’s Gate is now called Rhythm Gate, so it is not taken for the Gate effect. 0.2.82.</li>
-    <li><strong>Rumekko, a space echo:</strong> a new stock effect, a tape echo with three playback heads and a spring, after the machines of the 1970s. A dial with twelve places chooses the heads and the spring; turn the Rate while it plays and all the repeats bend; push the Intensity and it sings by itself. In stereo with spread, offset and ping-pong, and with sixteen presets of its own, from slapback to a dub throw. 0.2.81.</li>
-    <li><strong>The Reverb while playing:</strong> changing its space, length or decay, or adding a Reverb, while the song played could give a dropout. It no longer does. 0.2.81.</li>
-    <li><strong>Ableton’s own devices come along:</strong> a Live set now brings its EQ Eight, Compressor, Glue, Gate, Limiter, Saturator, Auto Filter, Channel EQ, Delay, Reverb and Utility in as Spor’s own effects, set by measuring against Live. Most sound the same; Glue and Reverb come near. The report in the song’s folder names what is only near and what stayed behind. 0.2.78 and 0.2.80.</li>
-    <li><strong>VST2 plugins, racks, Simpler and Drum Racks from Live sets:</strong> a VST2 is played by the VST3 of the same name, with its settings from Live where that plugin can read them. A rack with one chain is an effect group. Simpler comes in as the Sampler and a Drum Rack as the Drum kit; samples only Live can read (its own packs’ compressed files) stay behind, and the report names the pads. 0.2.80.</li>
-    <li><strong>Sidechains:</strong> the Compressor and the Gate can listen to any other track or group (<em>Listens to</em> in their panel), so the bass can give way to the kick. 0.2.79.</li>
-    <li><strong>Three new stock effects, and the EQ’s curve:</strong> a Limiter that never lets anything over its ceiling, a Gate, and a clean Delay with a time per side and ping-pong. The EQ shows its curve with handles to drag. The Reverb has its own Level. 0.2.78.</li>
-    <li><strong>The Sampler holds notes:</strong> decay, sustain, and a loop without clicks. 0.2.80.</li>
-    <li><strong>Automation, easier by hand:</strong> any effect’s or plugin’s on switch can have a lane. A click in a lane adds a point, a double-click takes one away, and the playhead stays where it is, also while the song plays. There is a little room before bar 1. 0.2.76 and 0.2.77.</li>
-    <li><strong>Automation from Live sets:</strong> a Live set now brings its automation along as lanes: volume, pan, the track switch (as mute), sends, and the controls of its VST3 plugins. A fade made on Live’s fader keeps its shape, since Live moves along the fader’s travel and not in decibels. The import window says how many lanes came in and what was left out. 0.2.74.</li>
-    <li><strong>Mixtool, a new stock effect:</strong> gain, balance, width, mono, left or right only or swapped, each side’s phase, mute, bass mono and a DC filter in one small effect. Live’s Utility comes in as a Mixtool, in its place in the chain and with its automation. 0.2.75.</li>
-    <li><strong>Bars cut short:</strong> a Live set whose time signature changes in the middle of a bar keeps Live’s bar lines; the short bar gets a signature of its own. 0.2.74.</li>
-    <li><strong>One set of rules for the window:</strong> what Spor has to say now shows in a small box over the tracks (a refusal, marked ⚠, stays until you click it). The part of the window you clicked last has the keys, shown by a thin line: Delete on the tracks never removes an effect that happens to be selected in the panel, and Ctrl+C, X, V and D copy, cut, paste and duplicate effects there. Backspace is always Delete. Moving and trimming clips, comp boundaries and warp markers all snap to the grid you see at that zoom (Alt: free). 0.2.73.</li>
-    <li><strong>The same words and menus everywhere:</strong> PUNCH and WRITE are words in the top bar; an effect has one menu, on the strip and in the panel; right-click S in the mixer for Solo and Solo-safe; and the menus say Import, Open / Fold, Put Mixalot on every channel and Set up all… wherever they appear. A warning has a colour of its own. 0.2.73.</li>
-    <li><strong>Songs from Ableton Live:</strong> song menu → Import → Ableton set… makes a new Spor song from a Live set (Live 10 to 12; the set is only read). In come the tracks with their names and colours, the groups, the clips, Live’s take lanes as takes and comps, MIDI, the tempo, locators as parts, and the mix: levels, pans, sends and returns. Clips Live stretches keep its warp markers. A window shows what the set holds first, and a report in the song’s folder lists what was changed or left out. Not yet: Ableton’s own devices and automation. 0.2.66 to 0.2.69.</li>
-    <li><strong>Plugins come along:</strong> the VST3 plugins of a Live set come in with their settings, each tried first in a Spor of its own. One that is not on this PC stays in its chain, silent, with its settings kept: install it, press Look for plugins again, and it starts at once. The Mixalot plugins come in as Spor’s own Mixalots, with their settings. 0.2.70 and 0.2.71.</li>
-    <li><strong>Effects after a Mixalot:</strong> an effect can now sit after a Mixalot on any channel (drop it there, or move it with ▶). A plugin that is not on the PC is shown the same way everywhere, dashed and in italics, and the mixer says “· 1 missing”. 0.2.72.</li>
-    <li><strong>The pan law per song, and pans on groups:</strong> a song pans as Spor does or as Live does (the master strip switches it; a song from a Live set uses Live’s). Groups have a pan. 0.2.69.</li>
-    <li><strong>The Other group:</strong> tracks that fit no group (Drums, Guitars, Bass, Vocals, Synths) go into Other, instead of being guessed into one. 0.2.67.</li>
-    <li><strong>Imports show how far they are, and offer Mixalot:</strong> bringing in a folder, drum tracks, a Guitar Pro file or a Live set shows a window first and a progress bar while it works, and can put Mixalot on every channel and set them all up afterwards. 0.2.69.</li>
-    <li><strong>A fix for takes over slowed clips:</strong> recording a take over a warped clip that had been slowed down (made longer than its recording) could save a song that would not open again. 0.2.65.</li>
-    <li><strong>Every take has its own gain and timing:</strong> double-click a take lane (or press W on a comp) to open the take editor: its own Gain, and markers to move its timing. They stay with that take wherever you comp it, and never pass to another take or clip. Recording over a warped clip now makes a take of it, as over any clip. 0.2.64.</li>
-    <li><strong>Punch-in and takes reviewed:</strong> a pass stopped just after the loop wraps is kept as a take but stays out of the main lane; a clip&#39;s or take&#39;s gain shows in its waveform at once; right-click the loop bar for loop, punch, recording from 1, 2 or 4 bars before the loop, and count-in; the dropout count blinks when dropouts come often. 0.2.63.</li>
-    <li><strong>A window while it works:</strong> putting Mixalot on every channel, unfreezing a track and switching vocal mode on or off now show what is going on until it is done; freezing the backing for vocal mode shows a percentage and Cancel.</li>
-    <li><strong>Moving the view:</strong> Shift + wheel scrolls sideways; the middle button drags the view.</li>
-    <li><strong>Gain and fades on a punched-in recording:</strong> a recording with takes (after a punch-in, or comped) now has its own Gain, Fade in and Fade out in the bottom panel, for every take in it.</li>
-    <li><strong>Edit audio:</strong> right-click an audio clip → Edit audio… opens its recording in Snit, inside Spor. A save brings the edit in as a new recording and every clip that played the original plays it; the original file is never changed, and Ctrl+Z brings it back. In E-drums and Synths the group’s + now adds a MIDI track. 0.2.62.</li>
-    <li><strong>Setup all balances sub-groups:</strong> inside Guitars (and Bass), the Clean, Gain, Fuzz and Solo groups are set against each other by their Mixalot’s OUT, the faders untouched, and each bus keeps its own LISTEN result. 0.2.58 and 0.2.59.</li>
-    <li><strong>Mixalot cards:</strong> a built-in Mixalot’s card shows a miniature of its window (click it to open the window) and only the controls you bring to it; effects can now go after Mixalot: Master on the master, heard last. 0.2.56 and 0.2.57.</li>
-    <li><strong>Match EQ:</strong> a built-in effect that learns the sound of a reference (a track, a group, the master or a file) and of the track it sits on, and moves one towards the other, with Amount, Smoothing, Max boost and cut, and a linear-phase mode for the master. 0.2.55.</li>
-    <li><strong>Render as… works again:</strong> rendering one file (Selected tracks with one track, or Full mix) now opens its Save As dialog; it did nothing before. 0.2.53. Its button label stays on one line. 0.2.54.</li>
-    <li><strong>Time across the whole song:</strong> select a stretch over all tracks (Ctrl+A, Shift+drag in the bar numbers, or Shift+click a part) and copy, cut, paste, duplicate, insert or delete time (Ctrl+Shift+C/X/V/D, Ctrl+I, Ctrl+Shift+Delete). Everything after moves along on every track: clips, automation, parts, time signatures, the loop, comments and lyric timings. One undo step each. 0.2.50.</li>
-    <li><strong>VST3 cards:</strong> a plugin&#39;s card shows a picture of its own window (click it to open the window), and beside it its Controls: click + Control and turn knobs in the plugin&#39;s window to put them on the card, to turn and automate there. A now shows the lane of a knob turned in a plugin&#39;s window. 0.2.50.</li>
-    <li><strong>Driver check:</strong> Settings ▸ Audio says which driver is really in use and what it really does (samples at a time, measured), and says in plain words when something is wrong, such as a delay far longer than the driver reports. The delay test can run at every buffer size in one go, to tell a fixed hidden delay from one that grows with the buffer. 0.2.51 and 0.2.52.</li>
-    <li><strong>Recording:</strong> MONITOR off lets you hear yourself through the sound card&#39;s own direct monitoring only; an armed track plays its clips while the song plays (not recording) and its meter shows them; round a loop, the waveform ahead of the record head is the pass just recorded; closed take lanes and folded groups stay that way when a track is added. 0.2.46 to 0.2.51.</li>
-    <li><strong>Drum machines with their own sequencer</strong> (Full Metal Racket and others) play every step on Spor&#39;s transport, at any buffer size: each plugin is told the song position of the exact stretch it works out. 0.2.45.</li>
-    <li><strong>MIDI takes on top of each other:</strong> the clip on top now covers the ones under it, as audio takes always did, so stacked MIDI takes no longer play at once. A render or export shows a progress window (which file, how far) with Cancel, and the program waits until it is done. 0.2.43.</li>
-    <li><strong>One solo, one armed track:</strong> S or ● on a track switches the other solos or armed tracks off, so a take never lands on a forgotten track; hold Shift to keep them. An effect group no longer swallows a MIDI track&#39;s instrument, and a user FX from My FX can be dragged onto a track, which says what lands there and lights when it has. 0.2.42.</li>
-    <li><strong>The right waveforms after opening another song:</strong> a song opened after another sometimes showed the other song&#39;s recording on a track (it played right). That also made Setup all listen where a track was silent and report &quot;nothing heard&quot;. Fixed in 0.2.38.</li>
-    <li><strong>An assistant (optional, off until you switch it on):</strong> Claude or Mistral with your own API key (Settings → Assistant; the key is kept by Windows). Click ✦ and ask about Spor or the song, or tell it what to do: set tracks, groups, returns, sends and the master, add and set Spor's own effects, write automation over bars. It cannot hear, but Spor measures for it (loudness, peaks, the balance across ten bands, stereo width, against your reference mix), so it can answer "is the chorus muddy?". One Ctrl+Z undoes a whole request; it does nothing while you record, and sends your words and the song's settings, never the audio.</li>
-    <li><strong>Rite of Passage 2:</strong> plugins are now told the loop, the time signature and where the bar begins, and <a href="../vst3-apps/rite-of-passage-2/index.html" style="color:var(--text)">Rite of Passage 2</a>, a simple transition plugin made for Spor, uses it: select the bars and press L, and it shows the same bars; switch on the effects you want, draw where each works, and set where it starts and where it ends.</li>
-    <li><strong>Punch says where it is:</strong> "punch: bar 5 to bar 9" when recording and when Punch is switched on; Shift+P switches Punch.</li>
-    <li><strong>Clips with takes are clips:</strong> moved by their top strip, trimmed, faded, split, copied and pasted with their takes, deleted. Where clips overlap, the one heard is drawn on top and is the one a click takes. Fade handles sit on the fade's corner; Backspace deletes like Delete.</li>
-    <li><strong>Comping and punch, clearer:</strong> a range dragged in a take lane follows the mouse; after a split the take lanes still serve both parts; while punching, the pass is drawn solid only inside the punch range.</li>
-    <li><strong>Vocal mode:</strong> the comfort reverb has a Length (from a booth to about 8 seconds), the panel shows the voice going through the vocal channel, and Mono puts the singer in the centre.</li>
-    <li><strong>Guitar Pro import</strong> in the program.</li>
-    <li><strong>A manual:</strong> F1, or the ? beside the gear, in the program; and <a href="manual.html" style="color:var(--text)">here</a>. A chapter per task with screenshots of the program, and a reference of every key, menu and setting, taken from the program itself.</li>
-    <li><strong>Problem marks on a recording:</strong> where audio was lost to a slow disk, a possible dropout, or an input clipping is marked on the take; N plays each from a second before. A slow disk no longer moves the rest of the take out of time: silence of the same length goes in its place.</li>
-    <li><strong>Comping linked drum mics together:</strong> choose a range of a take on one mic, or move a boundary, and every linked mic follows, in one undo step.</li>
-    <li><strong>Polarity and solo-safe:</strong> Ø on a mixer strip turns a track's polarity over (a snare's bottom mic), without a click; right-click S keeps a track heard while others are soloed.</li>
-    <li><strong>Export in the format you need:</strong> 16-bit (dithered), 24-bit or 32-bit float, at the song's rate or 44.1 to 96 kHz, converted with nothing folding back.</li>
-    <li><strong>Editing comfort:</strong> ← → nudge the selected clips (Alt: 10 ms), Z zooms to the selection, Alt+= and Alt+- make the tracks taller or lower, and fades have shapes (equal power, slow, fast, S-curve). Plugin windows open where you left them, and a light for each beat flashes in the top bar.</li>
-    <li><strong>Steadier, towards 1.0:</strong> dropouts and a disk too slow for recording are counted and shown in the top bar, only when they happen (nothing is lost silently any more: ten seconds are held while the disk catches up). A song copied without some of its recordings says which, and finds them again in a folder; missing plugins are named too, their settings kept. Tested for an hour of playing and recording 40 tracks with effects.</li>
-    <li><strong>Linked tracks:</strong> Ctrl+click the drum mics, right-click ▸ Link tracks: a warp marker added or moved on one moves on all of them, one undo step. Click a clip and every mic's clip is selected with it: moved, trimmed, split and deleted together; a range on one mic covers them all. Warped, they go through one stretcher together, so the mics stay locked to each other (measured: 0.06 samples apart, against 1.1 ms with a stretcher each).</li>
-    <li><strong>A tuner, and each track's tuning:</strong> right-click a guitar or bass track ▸ Tuner and tuning…: the note on its input against the strings of its tuning (standard, drop, baritone, 7 and 8 strings, 4 to 6-string bass, or your own).</li>
-    <li><strong>Lyrics and a prompter</strong> (switched on in Settings ▸ Editing; off, none of it shows): the words on a lane under the singer's track, timed by tapping Enter as each line starts; in vocal mode the line being sung, large, with the next under it. Written beside the song as plain text and .lrc.</li>
-    <li><strong>Vocal recording mode</strong> (VOCAL in the top bar): the singer hears the voice through its own channel at once, the backing frozen and the buffer lowered (you choose it, 64 samples among the choices), all put back after.</li>
-    <li><strong>Headphone mixes:</strong> two, each on its own outputs at its own volume, with "more me" and the click at its own level.</li>
-    <li><strong>Takes placed to the sample</strong> by the driver's latency; an optional delay test with a cable for drivers that report it wrong.</li>
-    <li>The samplers' start and end on a waveform.</li>
-  </ul>
-
-  <h2 class="sec">Installing Spor on a laptop</h2>
-  <ol>
-    <li>Download the installer and run it. It installs into your own user folder, so it needs no administrator rights, and it makes a Start menu entry and (if you leave the box ticked) a desktop shortcut.</li>
-    <li>The installer is not signed, so Windows may say <em>Windows protected your PC</em>. Click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
-    <li>If Smart App Control is switched on, Windows may refuse to run it at all. That setting is in Windows Security ▸ App &amp; browser control. Note that once Smart App Control is switched off, Windows cannot switch it back on without a reinstall.</li>
-    <li>Spor draws its window with Microsoft Edge WebView2, which is part of Windows 11. On an older Windows 10 the installer says so if it is missing.</li>
-    <li>To update, run a newer installer over the old one.</li>
-  </ol>
-
-  <h2 class="sec">Your songs and settings</h2>
-  <ul class="plain">
-    <li>Songs are kept in <code>Documents\Spor</code>. To bring a song from another PC, copy its folder from <code>Documents\Spor\Songs</code> there to the same place here.</li>
-    <li>Settings (the audio device, the chosen plugins) are in <code>AppData\Roaming\Spor</code>.</li>
-    <li>Uninstalling (Windows Settings ▸ Apps ▸ Spor) removes the program only; songs and settings stay.</li>
-    <li>An audio interface with an ASIO driver gives the lowest latency. Without one, Spor uses Windows' own audio, which works for listening and editing.</li>
+    <li>Run the installer; it needs no administrator rights. To update, run a newer one over the old.</li>
+    <li>It is not signed. If Windows says <em>Windows protected your PC</em>, click <strong>More info</strong>, then <strong>Run anyway</strong>. Smart App Control, if it is on, may refuse it (Windows Security ▸ App &amp; browser control; once off, it cannot be switched on again without reinstalling Windows).</li>
+    <li>Songs are in <code>Documents\Spor\Songs</code>, a folder each. Copy the folder to move a song to another PC. Uninstalling leaves songs and settings in place.</li>
+    <li>For recording, use an audio interface with an ASIO driver.</li>
+    <li>SHA-256 of the installer: <code style="font-size:11px;word-break:break-all">6c7708292b5dcb6d3d98a0f4eb90177288cbf4018b8b51deb992dbff883686bf</code></li>
   </ul>
 
   <p class="note">This page is not linked from the rest of the site.</p>
