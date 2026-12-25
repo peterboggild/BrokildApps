@@ -1,13 +1,13 @@
 # Music Video Maker: handover
 
-Written 24 December 2026, at test 15. Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
+Written 24 December 2026, at test 16. Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
 Where they differ, this file is newer.
 
 ## Where things stand
 
 - A beat-synced music video editor in the browser: iPhone first, PC too. No build step, no server; everything stays on the device.
 - Live at `https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/`. The label at the top says which test it is.
-- **Test 12 is live** (he asked for it to be published when done). Test 13, the Dark suite, is live too. So is test 14. Test 15 waits for his yes unless the table's pull request is merged. Play and the 1080p render work on his iPhone since test 11.
+- **Test 12 is live** (he asked for it to be published when done). Test 13, the Dark suite, is live too. So are 14, 15 and 16 (he asked for 16 to be published when done). Play and the 1080p render work on his iPhone since test 11.
 
 | Test | Pull request | What came |
 |---|---|---|
@@ -22,6 +22,7 @@ Where they differ, this file is newer.
 | 13 | 176 | the Dark suite: 10 filters, 12 FX, 6 transitions and 6 looks for doom and metal (`js/effects-dark.js`) |
 | 14 | 177 | two fingers zoom the canvas when nothing is chosen; a tap on the picture chooses the clip or lets go |
 | 15 | 178 | effect blocks: an effect on a lane, with its own beginning, end and fades |
+| 16 | 179 | the PC view made anew: a timeline that stands still, effects dragged onto it, settings beside the pictures, automatic preview size, 1440p and 4K |
 
 ## Start here: speed and the failed render
 
@@ -59,7 +60,7 @@ Next steps:
 - If it still sticks, ask for **Projects → Copy report, taken while it is stuck**. Its "Now:" line says what the player is doing;
   "played:" says how many pictures each clip showed; "fell silent" counts decoders that gave nothing.
 - If memory is the cause after all: low-resolution working copies of the clips, made once, with the originals used only for the
-  render. That is the strongest remedy left, and it is not started. Also look at the size of the preview and at `MOST` in `js/player.js`.
+  render. That is the strongest remedy left, and it is not started. Also look at the size of the preview and at `power` in `js/player.js`.
 
 What he has reported from his iPhone (Home Screen app): it runs; six clips went missing after a restart; picking them again by hand
 "does not make sense" to him; clips stood still; Play stuck. Not heard yet: whether test 9 keeps his clips after a restart, how the
@@ -69,7 +70,8 @@ speed curves feel, and any report text.
 
 His order: speed curves (done), then his choice among the rest. Ask him.
 
-- What he thinks of the PC layout (test 12), which was built while he slept, from the proposal in `PLAN.md`.
+- What he thinks of the PC view (test 16), and whether the automatic preview size and a 4K render work on his graphics chip: only tried in software here.
+- He wants short answers, and perhaps a tooltip or tutorial mode in the app instead of explanations.
 - He found the finished video a little softer than the original, "not bad though". Offered, not asked for yet: a High quality choice
   (about twice the data) and 4K. `bitrate` in `js/render.js` is 0.2 bit per pixel now.
 - What he thinks of the Dark suite. Judge new effects on photographs, never on test patterns, and compare how heavy they are with Glow.
@@ -116,6 +118,8 @@ What must stay true:
   `body()` in `js/app.js` treats a clip and a layer alike. A larger clip gets a finer picture (`fitSize`).
 - The large layout is one CSS block (`min-width:1100px`) and the part "a large screen" in `js/app.js`; the timeline's rows then follow
   its height (`tall`, `ch`, `lh`). Three layouts in all: under 900 px, 900 to 1100, and above.
+- `TimelineView.tall` (large screen): `view` is the time at the left edge, `follow()` keeps the playhead in sight, `pull()` scrolls when something is held at the edge. On a phone the playhead stays in the middle.
+- `power` in `js/player.js` is what a phone can bear; `strong` in `js/app.js` gives a good PC more. `sharper()` raises the preview after smooth playing, `onlag` lowers it.
 - `player.loop` belongs to Slip and is cleared when Slip ends.
 - On a phone the file picker must open directly in the tap, with nothing awaited before it.
 - New files in `js/` go into the list in `sw.js`. The label in `index.html` and the title of `README.md` carry the test number;

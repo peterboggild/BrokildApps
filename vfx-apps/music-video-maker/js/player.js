@@ -6,11 +6,12 @@ import { films, shut, fitSize, running, keyBefore, fileTime, trim } from './medi
 import { stillPicture } from './layers.js';
 import { sounds, openAt, Voice } from './sound.js';
 
-const AHEAD = 0.8;   // seconds before a clip is needed that its decoder is started
+/* What a phone can bear. A PC with room to spare is given more (see app.js).
+   ahead = seconds before a clip is needed that its decoder is started; queue = pictures kept ready per clip;
+   most = clips decoded at once: each takes a phone tens of megabytes. */
+export const power = { ahead: 0.8, queue: 3, most: 3 };
 /* How close pictures may follow each other: 60 a second, or 30 when the device cannot keep up. */
 export const pace = { gap: 0.0155 };
-const QUEUE = 3;     // pictures kept ready per clip
-const MOST = 3;      // clips decoded at once: each takes a phone tens of megabytes
 
 /* The pictures of one clip, decoded while it plays.
    place(u) = the file time seen at time u of the video; bent(u) = the list of those times from u on, for a clip with a speed curve.
@@ -38,7 +39,7 @@ class Stream {
     this.letGo(); const hold = this.hold = {}, it = running(this.asset, this.bent ? this.bent(u) : from, skip, hold);
     try {
       while (alive()) {
-        if (this.queue.length >= QUEUE) { await new Promise((r) => { this.wake = r; }); continue; }
+        if (this.queue.length >= power.queue) { await new Promise((r) => { this.wake = r; }); continue; }
         const { value, done } = await it.next();
         if (!alive()) { shut(value); break; }
         if (done) { this.ended = true; break; }
@@ -203,11 +204,13 @@ export class Player {
     for (const s of sounds(p, assets, true)) if (s.to > this.time) this.feed(s, alive, true);
     this.volumes();
     this.nextBeat = nextCount(p.song, beatAt(p.song, this.time));
-    let heard = -1, moved = performance.now();
+    this.smooth = 0;
+    let heard = -1, moved = performance.now(), drawn = 0;
     const tick = () => {
       if (!alive()) return;
       // The sound is the clock. If the phone has stopped it (a call, another app), say so instead of standing still.
-      const now = performance.now(); if (this.ctx.currentTime !== heard) { heard = this.ctx.currentTime; moved = now; } else if (now - moved > 1500) { this.silent(); return; }
+      const now = performance.now(); if (now - drawn < 10.5) { requestAnimationFrame(tick); return; } // a 120 or 144 Hz screen needs no picture for every turn
+      drawn = now; if (this.ctx.currentTime !== heard) { heard = this.ctx.currentTime; moved = now; } else if (now - moved > 1500) { this.silent(); return; }
       try { step(); } catch (err) { console.warn('playing', err); if (!alive()) return; }
       if (alive()) requestAnimationFrame(tick);
     };
@@ -240,7 +243,7 @@ export class Player {
       for (const [id, st] of this.streams) if (st.fault && !this.faults.has(id)) { this.faults.set(id, `${st.asset.codec} ${st.asset.w}x${st.asset.h}: ${st.fault.message}`); console.info('playing', id, st.fault); if (this.onfault) this.onfault(st.asset, st.fault); }
       this.ticks += 1; if (!ready) this.late += 1;
       this.paint(f, this.time); this.spent = (this.spent || 0) + performance.now() - began;
-      if (this.ticks === 90) { this.fps = Math.round(90000 / (performance.now() - this.since)); this.lateShare = this.late / 90; this.work = this.spent / 90; this.spent = 0; this.since = performance.now(); if ((this.late > 30 || this.fps < 40) && this.onlag) this.onlag(this.late > 30); this.ticks = 0; this.late = 0; }
+      if (this.ticks === 90) { this.fps = Math.round(90000 / (performance.now() - this.since)); this.lateShare = this.late / 90; this.work = this.spent / 90; this.spent = 0; this.smooth = !this.late && this.fps >= 55 && this.work < 5 ? this.smooth + 1 : 0; this.since = performance.now(); if ((this.late > 30 || this.fps < 40) && this.onlag) this.onlag(this.late > 30); this.ticks = 0; this.late = 0; }
       if (this.onframe) this.onframe();
     };
     requestAnimationFrame(tick);
@@ -261,19 +264,19 @@ export class Player {
     const { project: p, assets } = this.get(), keep = new Set();
     p.clips.forEach((c, i) => {
       const from = clipStart(p, i) - fadeInto(p, i), to = p.cuts[i];
-      if (t < from - AHEAD || t >= to) return;
+      if (t < from - power.ahead || t >= to) return;
       keep.add(c.id);
       if (!this.streams.has(c.id)) {
-        if (t < from && this.streams.size >= MOST) return; // not needed yet: there will be room
+        if (t < from && this.streams.size >= power.most) return; // not needed yet: there will be room
         const a = assets[c.asset], at = (u) => fileTime(a, sourceTime(p, i, u));
         this.streams.set(c.id, new Stream(a, at, t, c.speed && ((u) => moments(Math.max(u, from), to, at))));
       }
     });
     for (const o of p.over) {
-      if (o.kind !== 'video' || t < o.start - AHEAD || t >= Math.min(o.end, duration(p))) continue;
+      if (o.kind !== 'video' || t < o.start - power.ahead || t >= Math.min(o.end, duration(p))) continue;
       const id = 'over ' + o.id, a = assets[o.asset], at = (u) => fileTime(a, overSource(p, o, u));
       keep.add(id);
-      if (!this.streams.has(id) && (t >= o.start || this.streams.size < MOST)) this.streams.set(id, new Stream(a, at, t, o.speed && ((u) => moments(Math.max(u, o.start), o.end, at))));
+      if (!this.streams.has(id) && (t >= o.start || this.streams.size < power.most)) this.streams.set(id, new Stream(a, at, t, o.speed && ((u) => moments(Math.max(u, o.start), o.end, at))));
     }
     for (const [id, s] of this.streams) if (!keep.has(id)) { this.retire(s); this.streams.delete(id); }
   }
