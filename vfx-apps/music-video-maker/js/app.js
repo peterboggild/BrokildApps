@@ -1526,13 +1526,18 @@ async function doRender() {
 
 /* How a clip's pictures reach the graphics chip. */
 const wayOf = (a) => (!a.gpu ? 'not shown yet' : a.gpu.way === 'canvas' ? `through a canvas${a.gpu.off ? ` (colours ${a.gpu.off.toFixed(0)} off)` : ''}` : `direct${a.gpu.way && a.gpu.way[0] ? ' with HDR turned down' : ''} (${(a.gpu.off || 0).toFixed(0)} off)`);
+/* The measures of the screen: they differ between an iPhone's browser and its Home Screen app. */
+function screenReport() {
+  const t = el('div', { style: 'position:fixed;visibility:hidden;width:0;height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);box-sizing:content-box' }); document.body.append(t); const c = getComputedStyle(t), h = [c.height, c.paddingTop, c.paddingBottom].map(parseFloat); t.style.height = '100dvh'; h.push(parseFloat(getComputedStyle(t).height)); t.remove();
+  return `Screen: ${screen.width}x${screen.height}, window ${innerWidth}x${innerHeight}, 100vh ${h[0]}, 100dvh ${h[3]}, insets ${h[1]} and ${h[2]}, page ${document.body.offsetHeight}`;
+}
 /* What there is to tell when a clip does not play, without having to render first. */
 async function playReport() {
   const p = S.project, gl = comp.gl, info = gl.getExtension('WEBGL_debug_renderer_info'), used = [...usedBy(p)].map((id) => S.assets[id]).filter(Boolean);
   const read = async (a) => { try { await a.file.slice(-4096).arrayBuffer(); return 'readable'; } catch (e) { return a.file ? 'NOT readable: ' + e.message : 'no file'; } };
   return [`Version ${VERSION}, preview ${S.preview}p${player.fps ? `, ${player.fps} pictures a second${rate.gap > 0.02 ? ' (halved to keep up)' : ''}, ${player.work.toFixed(1)} ms each, ${pct(player.lateShare)} late` : ''}${navigator.standalone ? ', as an app' : ''}${keeps() ? ', keeps copies' : ', points to clips'}`,
     ...(await Promise.all(used.map(async (a) => `Clip: ${a.lost ? 'MISSING, ' : ''}${a.w}x${a.h} ${a.codec}${a.hdr ? ' HDR' : ''} ${a.photo ? 'photo' : `${a.duration.toFixed(1)} s, ${((a.bytes || a.size || 0) / 1e6).toFixed(0)} MB, ${a.lost ? '' : await read(a) + ', '}played: ${player.played.get(a.id) || 'not yet'}, ${wayOf(a)}`}`))),
-    player.faults.size ? `Trouble: ${[...new Set(player.faults.values())].join('; ')}` : 'No trouble noted', stalls.n ? `The decoder fell silent ${stalls.n} times` : '', `Now: ${player.playing ? 'playing' : 'not playing'} at ${player.time.toFixed(1)} of ${duration(p).toFixed(1)}, ${p.clips.length} clips, ${p.over.length} layers, ${player.showing ? 'waiting for a picture, ' : ''}${S.busy ? 'busy, ' : ''}sound ${player.ctx ? player.ctx.state : 'not started'}`, info ? `Graphics: ${gl.getParameter(info.UNMASKED_RENDERER_WEBGL)}` : '', navigator.userAgent].filter(Boolean).join('\n');
+    player.faults.size ? `Trouble: ${[...new Set(player.faults.values())].join('; ')}` : 'No trouble noted', stalls.n ? `The decoder fell silent ${stalls.n} times` : '', `Now: ${player.playing ? 'playing' : 'not playing'} at ${player.time.toFixed(1)} of ${duration(p).toFixed(1)}, ${p.clips.length} clips, ${p.over.length} layers, ${player.showing ? 'waiting for a picture, ' : ''}${S.busy ? 'busy, ' : ''}sound ${player.ctx ? player.ctx.state : 'not started'}`, info ? `Graphics: ${gl.getParameter(info.UNMASKED_RENDERER_WEBGL)}` : '', screenReport(), navigator.userAgent].filter(Boolean).join('\n');
 }
 /* The page may stay open for days on a phone: ask for a newer version when it is looked at again. */
 const VERSION = document.querySelector('header .tag').textContent;
