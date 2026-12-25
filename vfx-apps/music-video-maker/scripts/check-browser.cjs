@@ -1,5 +1,5 @@
 /* The whole path in a real browser: example material -> preview -> render -> ffprobe.
-   node scripts/check-browser.cjs [phone|effects|edit|layers|saving|speed|pc|fractal|keys|help|all] [folder for pictures]     needs playwright and ffmpeg
+   node scripts/check-browser.cjs [phone|effects|edit|layers|saving|speed|pc|fractal|keys|both|help|all] [folder for pictures]     needs playwright and ffmpeg
    The parts do not depend on each other; with no part named they run side by side. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
@@ -10,7 +10,7 @@ fs.mkdirSync(out, { recursive: true });
 if (part === 'all') {
   const { spawn } = require('child_process');
   let bad = 0;
-  Promise.all(['phone', 'effects', 'edit', 'layers', 'saving', 'speed', 'pc', 'fractal', 'keys', 'help'].map((x) => new Promise((done) => { const c = spawn(process.execPath, [__filename, x, out], { stdio: 'inherit' }); c.on('exit', (code) => { console.log(`${x}: ${code ? 'FAILED' : 'passed'}`); bad += code ? 1 : 0; done(); }); }))).then(() => { console.log('pictures in ' + out); process.exit(bad ? 1 : 0); });
+  Promise.all(['phone', 'effects', 'edit', 'layers', 'saving', 'speed', 'pc', 'fractal', 'keys', 'both', 'help'].map((x) => new Promise((done) => { const c = spawn(process.execPath, [__filename, x, out], { stdio: 'inherit' }); c.on('exit', (code) => { console.log(`${x}: ${code ? 'FAILED' : 'passed'}`); bad += code ? 1 : 0; done(); }); }))).then(() => { console.log('pictures in ' + out); process.exit(bad ? 1 : 0); });
   return;
 }
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -123,6 +123,25 @@ const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_
       const id = await get(() => __editor.S.doc.id); await press(q.locator('#toHelp')); await press(q.getByRole('button', { name: 'The tour, in a new project' })); await wait('Something to play with'); assert.ok(await get(async (id) => __editor.S.doc.id !== id && !__editor.S.project.clips.length && !!(await __editor.disk.project(id)), id), 'the old project is kept'); await press(q.getByRole('button', { name: 'Stop' }));
       console.log(`ok  “What is this?” explains and changes nothing (${kind})`);
     }));
+  } else if (part === 'both') {
+    // two fractals in one: every shape as A and as B, the ready-made pairs, and the panel with a finger
+    const q = await open({ viewport: { width: 393, height: 760 }, hasTouch: true, isMobile: true }), get = (f, a) => q.evaluate(f, a), F0 = () => get(() => __editor.S.project.clips[0].fractal), r = await open({ viewport: { width: 700, height: 500 } }), r2 = await open({ viewport: { width: 700, height: 500 } });
+    const ready = async () => { await idle(q); await q.waitForFunction(() => !__editor.comp.waiting && !__editor.player.showing, null, { timeout: 60000 }); };
+    const mini = (pg, list) => pg.evaluate(async (list) => { const F = await import('./js/fractal.js'), { comp } = __editor, spread = (d) => { const v = [...d.data].filter((_, i) => i % 4 === 1), m = v.reduce((a, b) => a + b) / v.length; return v.reduce((a, x) => a + Math.abs(x - m), 0) / v.length; }; return list.map((x) => { const f = F.newFractal(typeof x === 'number' ? F.COMBOS[x][1] : x), s = comp.shape(F.kindOf(f), true); return [F.kindOf(f), s ? spread(comp.minis([f], 40, 3)[0]) : -1]; }); }, list);
+    const ids = await get(async () => (await import('./js/fractal.js')).SHAPES.map((s) => s.id)), pairs = ids.map((id, i) => ({ shape: id, b: { shape: ids[(i + 7) % ids.length], how: ['melt', 'raise', 'between'][i % 3], amount: 0.4 } }));
+    const all = Promise.all([mini(r, pairs.filter((_, i) => i % 2)), mini(r2, [...pairs.filter((_, i) => !(i % 2)), { shape: 'tree', b: { shape: 'tree', x: 0.5 } }])]).then((x) => { for (const [k, v] of x.flat()) assert.ok(v > 1.5, `${k}: ${v}`); console.log(`ok  every shape as the first and as the second (${x.flat().length} pairs)`); });
+    await get(() => { __editor.S.preview = 180; }); await q.tap('#addFractal'); await ready(); const n = await get(async () => (await import('./js/fractal.js')).COMBOS.length); assert.equal(await q.locator('#panel .tile').count(), ids.length + n);
+    await q.locator('#panel').getByRole('button', { name: 'City Planet' }).tap(); await ready(); assert.deepEqual(await F0().then((f) => [f.shape, f.b.shape, f.colours, f.b.how]), ['mandelbulb', 'skyline', 'nocturne', 'raise']); await q.screenshot({ path: `${out}/50-combo.png` });
+    await tab(q, 'Combine: a second shape, put together with this one'); await q.waitForTimeout(300); await q.screenshot({ path: `${out}/51-combine.png` }); const was = await F0(); await q.getByRole('button', { name: 'Swap A and B' }).tap(); await ready(); assert.equal((await F0()).shape, 'skyline'); await q.getByRole('button', { name: 'Swap A and B' }).tap(); await ready(); assert.deepEqual(await F0(), was, 'swapped twice is as before');
+    for (const h of ['Melt', 'Cut out', 'Carve', 'Shared', 'Between']) { await q.locator('#panel .seg[aria-label=How]').getByRole('button', { name: h, exact: true }).tap(); await ready(); } assert.equal((await F0()).b.how, 'between');
+    // from A to B with markers, kept in the file, and B's own settings
+    const go = async (t) => { await get((t) => __editor.player.seek(t), t); await ready(); }; await go(1); await q.getByRole('button', { name: /^From A to B: change/ }).tap(); await q.getByRole('button', { name: 'Marker here' }).tap(); await go(3); await q.locator('.knob', { hasText: 'From A to B' }).locator('input[type=range]').first().fill('1'); await q.locator('.knob', { hasText: 'From A to B' }).locator('input[type=range]').first().dispatchEvent('change'); assert.equal((await F0()).keys['b:amount'].at.length, 2);
+    await tab(q, 'Form'); await q.locator('#panel').getByRole('button', { name: 'B: Skyline' }).tap(); await q.locator('.slide', { hasText: 'Density' }).locator('input').fill('0.2'); await q.locator('.slide', { hasText: 'Density' }).locator('input').dispatchEvent('change'); assert.ok(Math.abs((await F0()).b.p.density - 0.4) < 1e-6); assert.equal((await F0()).p.density, undefined);
+    // (a change is announced just after the finger lifts: hence the moment's wait)
+    await ready(); await get(() => new Promise((r) => setTimeout(r, 50))); await q.waitForFunction(() => __editor.S.saved === 'saved'); const kept = await F0(); await q.reload(); await q.waitForFunction(() => window.__editor && __editor.S.project.clips.length === 1 && !__editor.S.busy); assert.deepEqual(await F0(), kept);
+    await get(() => { __editor.line.on.select(0); __editor.player.seek(0); }); await q.tap('#play'); await q.waitForFunction(() => __editor.player.time > 1, null, { timeout: 30000 }); await q.tap('#play'); await ready();
+    await tab(q, 'Combine: a second shape, put together with this one'); await q.locator('#panel').getByRole('button', { name: 'None' }).tap(); await ready(); assert.equal((await F0()).b, undefined); assert.ok(!JSON.stringify(await F0()).includes('b:')); await q.getByRole('button', { name: 'Surprise me' }).tap(); await ready(); assert.ok((await F0()).b.shape); console.log('ok  two shapes: ready-made, swapped, moved by markers, kept, played, and one again');
+    const made = await mini(r, Array.from({ length: n }, (_, i) => i)); for (const [k, v] of made) assert.ok(v > 4, `${k}: ${v}`); await all; console.log(`ok  ${n} ready-made pairs are seen`);
   } else if (part === 'fractal' || part === 'keys') {
     const q = await open({ viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), get = (f, a) => q.evaluate(f, a);
     const ready = async () => { await idle(q); await q.waitForFunction(() => !__editor.comp.waiting && !__editor.player.showing); };

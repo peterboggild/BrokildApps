@@ -278,6 +278,14 @@ test('fractals: made whole, kept, moved between lanes, and the same picture for 
   const yaw = (pace, beats) => F.fractalFrame(F.newFractal({ move: 'orbit', pace, morph: 0, flow: 0 }), { beats }).gpu.camPos; assert.deepEqual(yaw(0.5, 0).map((v) => +v.toFixed(6)), yaw(0.5, 64).map((v) => +v.toFixed(6)), 'one turn in 16 bars');
   for (const [n, x] of F.FEELS) assert.deepEqual(F.cleanFractal({ ...F.newFractal({}), ...x }), { ...F.newFractal({}), ...x }, n);
 });
+test('fractals: two in one, made whole, swapped and named', () => {
+  for (const [name, c] of F.COMBOS) { const f = F.newFractal(c); assert.equal(F.shapeName(f), name); assert.deepEqual(F.cleanFractal(JSON.parse(JSON.stringify(f))), f); for (const k of ['size', 'amount', 'y', 'tile', 'how']) if (k in c.b) assert.equal(f.b[k], c.b[k], name + k); assert.equal(f.move, c.move || 'orbit'); }
+  for (const s of F.SHAPES) { const t = F.shaderOf(`${s.id}+${s.id}`); for (const n of ['fdeA_', 'fdeB_', 'fde']) assert.equal(t.split(`float ${n}(`).length, 2, s.id + n); assert.ok(F.shaderOf(s.id).length < t.length); }
+  assert.equal(F.cleanFractal({ shape: 'tree', b: { shape: 'nothing' } }).b, undefined); const f = F.cleanFractal({ shape: 'tree', b: { shape: 'julia', how: 'evil', tile: 7, amount: 9, p: { cx: 1e9, evil: 1 } } }); assert.deepEqual([f.b.how, f.b.tile, f.b.amount, Object.keys(f.b.p).join()], ['melt', 'once', 1, 'cx']);
+  const at = F.START, g = F.newFractal(F.COMBOS[0][1]); F.setKeys(g, 'b:amount', [[at, 0], [at + 2, 1]]); F.setKeys(g, 'p:power', [[at, 4], [at + 2, 8]]); F.setMod(g, 'b:p:height', { src: 'bass', by: 0.3, slow: false }); assert.deepEqual(F.cleanFractal(JSON.parse(JSON.stringify(g))), g);
+  const hear = () => 0.5; hear.bar = 2; hear.id = 'x'; const before = JSON.stringify(g), see = (t) => F.fractalFrame(F.settled(g, at + t, t, hear), { beats: 0 }).b; assert.ok(see(0).mix[0] < see(2).mix[0]); assert.equal(JSON.stringify(g), before, 'looking changes nothing');
+  const s = F.cleanFractal(F.swapped(g)); assert.deepEqual([s.shape, s.b.shape, Object.keys(s.keys).sort().join(), Object.keys(s.mod).join()], ['skyline', 'mandelbulb', 'b:amount,b:p:power', 'p:height']); assert.deepEqual(F.cleanFractal(F.swapped(s)), g); assert.equal(JSON.stringify(F.cleanFractal(F.withB(g, null))).includes('b:'), false);
+});
 test('fractals: any setting over time and with the music', () => {
   const hear = (src, slow, t) => ({ bass: 0.5, high: (t * 2) % 1, beat: 1 }[src] ?? 0); hear.bar = 2; hear.id = 'x';
   const at = F.START, f = F.newFractal({ shape: 'mandelbulb' });

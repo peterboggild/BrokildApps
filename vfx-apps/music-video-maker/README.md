@@ -1,4 +1,4 @@
-# Syn 0.26
+# Syn 0.27
 
 Syn (until test 17: Music Video Maker) is a beat-synced music video editor in the browser, beside Spor, Sigt and Snit, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). What was planned, and what is built of it,
 stands in `PLAN.md`.
@@ -8,7 +8,7 @@ a clip, ripple; twenty-two transitions, each cut with its own kind and length; a
 video or on one clip, kicking with the music; saved looks; four canvas shapes, a low-resolution preview, and a render to MP4. Up to four lanes of layers lie over the clips: videos, photos and
 texts, moved, sized and turned on the picture as the clips can be (two fingers with nothing chosen zoom the canvas instead), with blend modes, opacity, fades and a look of their own. Projects are saved by themselves. Clips can be heard beside the song, each with a level and a mute.
 An effect can also lie on a lane, with a beginning, an end and fades of its own; it works on everything below it.
-A clip can also be a fractal: no file, 36 shapes (Fractal Skyline: Skyline's towers with fractal windows), drawn from the time in the song and moving with the beat, as a picture of its own or see-through on top of the
+A clip can also be a fractal: no file, 36 shapes (Fractal Skyline: Skyline's towers with fractal windows), or two of them put together, with 14 pairs ready made, drawn from the time in the song and moving with the beat, as a picture of its own or see-through on top of the
 clips (`js/fractal.js`; the shapes, colours and light are plain copies from `../fractal-video/js`, in `vendor/fractal/`).
 Every setting of a fractal, a filter, an effect, the colour and a whole look can change over time with key markers and follow the bar, beat, hits, level, bass, mids or highs of the song (`js/key-view.js`).
 The keys and the mouse zoom, focus and move the view as in Spor and Snit (Ctrl + wheel, the middle button, + − and Z, in the part that was clicked last), listed under Keys.
