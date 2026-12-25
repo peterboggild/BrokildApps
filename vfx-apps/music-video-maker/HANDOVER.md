@@ -226,3 +226,5 @@ From the root of the repository also `node tools/check-links.js` and `node tools
   `Syn-Render-Setup.exe` on the release `syn-render`. On Linux: `cmake -S native -B build && cmake --build build` (FFmpeg's dev packages), then
   `node scripts/check-pc-render.cjs build/SynRender look|every|formats|big`.
 - **Not tried yet:** a real graphics card (speed, NVENC, AMF, QuickSync, decoding by the card), HDR clips from an iPhone, clips of many GB. The installer is not signed, so Windows warns the first time.
+
+On GitHub's Windows machine (no graphics card) every check passes, but a fractal draws at about 2 pictures a second (640 × 360), against 1 s for the whole test on Linux. It is not the translation of the effects: each took under a second, and keeping them (`clips/effects`) changed nothing. Not known yet: the speed on a real graphics card. Ask Peter for the "made in" line after a render with a fractal.
