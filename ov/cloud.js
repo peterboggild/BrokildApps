@@ -1,6 +1,6 @@
 // Øv: the band's songs at Cloudflare (ov/server/worker.js, storage R2; owner, entries 1087-1096). The band's password gives a
-// ticket, kept here; the password itself is not. With no address below there is no sign-in, and songs come as files.
-export const BASE = '';
+// ticket, kept here; the password itself is not. Songs can come as files too.
+export const BASE = 'https://ov.kvantespor.workers.dev';
 const KEY = 'ov.ticket';
 let ticket = null; try { ticket = JSON.parse(localStorage.getItem(KEY)); } catch { /* none */ }
 const base = () => { try { return localStorage.getItem('ov.base') || BASE; } catch { return BASE; } };         // (the tests point it at a server of their own)
