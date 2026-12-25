@@ -1,8 +1,9 @@
-import { CURVES, curveOf, landOn, travel as footage } from './speed.js';
+import { CURVES, curveOf, landOn, travel as footage, speedAt, FASTEST } from './speed.js';
 import { SpeedView } from './speed-view.js';
 import { KeyView } from './key-view.js';
 import { standStill } from './touch.js';
 import * as pcRender from './native.js';
+import * as slowmo from './slowmo.js';
 import { zoomStep, fill, wheelZoom, wheelWay } from './time-view.js';
 import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, insertAfter, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { stalls, openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
@@ -1106,6 +1107,33 @@ function pace(speed) {
   if (o.why) say(o.why);
   paced.now = layout(); line.draw(); return ok;
 }
+/* Slow motion shows each filmed picture several times, which stutters. RIFE Slowmo on this PC makes the pictures in between:
+   the part of the clip that is used becomes a new file with K times as many pictures, and the clip runs K times as fast through it,
+   so nothing moves in the edit. */
+function smoothSlow() {
+  const p = S.project, it = line.item, i = line.selected, c = it || p.clips[i], a = S.assets[c.asset], T = period(p.song), [x, y] = it ? [it.start, it.end] : [clipStart(p, i), p.cuts[i]];
+  if (S.busy) return;
+  if (!c.speed) { say('Slow the clip down first: choose a curve, or drag the line down'); return; }
+  if (!a.file || a.lost) { say('Pick the clip again first'); return; }
+  let lo = Infinity, hi = 0; for (let k = 0; k <= 200; k += 1) { const v = speedAt(c, (y - x) / T * k / 200); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  if (lo > 0.95) { say('It is not slower than filmed anywhere'); return; }
+  let K = lo >= 0.45 ? 2 : lo >= 0.22 ? 4 : 8; while (K > 2 && hi * K > FASTEST) K /= 2;
+  if (hi * K > FASTEST) { say('The fast part of this curve is too fast for it'); return; }
+  const used = footage(c, T, 0, y - x), start = Math.max(0, c.in - 0.5), end = Math.min(a.duration, c.in + used + 0.5);
+  if (end - start > 30) { say('More than 30 seconds of footage is too much for this: split the clip, so the slow part is a clip of its own'); return; }
+  busy(async () => {
+    player.pause(); slipEnd();
+    if (!(await slowmo.lookFor(60000))) { say('RIFE Slowmo was not found. Start it from the desktop of this PC, and let the browser look for it.'); return; }
+    abort = new AbortController(); $('cover').hidden = false; $('coverText').textContent = 'Starting'; $('coverSub').textContent = `${K} times as many pictures, made by this PC`; $('bar').value = 0;
+    try {
+      const got = await slowmo.make({ file: a.file, name: a.name, start, end, factor: K, short: Math.max(1080, S.out.short), signal: abort.signal, onProgress: (t, v) => { $('coverText').textContent = t; $('bar').value = v; } });
+      const b = await openClip(got.file); keepFile(b, got.file); if (b.ref) copyFile(b); // nobody could find it again: it is always copied
+      c.in = Math.max(0, (c.in - got.from) * K); c.len = b.duration; c.asset = b.id; c.speed = { ...c.speed, points: c.speed.points.map((q) => ({ b: q.b, v: q.v * K })) };
+      const quiet = c.sound; delete c.sound;
+      changed(); ui(); player.show(); say('Smoother now: ' + K + ' times as many pictures.' + (quiet ? ' The clip\'s own sound is not in the new file.' : ''));
+    } catch (err) { if (err.name === 'AbortError') say('Stopped'); else throw err; } finally { abort = null; $('cover').hidden = true; }
+  });
+}
 function speedPanel() {
   const p = S.project, it = line.item, i = line.selected, c = it || p.clips[i], span = () => (it ? [it.start, it.end] : [clipStart(p, i), p.cuts[i]]);
   const before = lane && lane.id === c.id ? lane : { point: -1, tap: null }, was = before.point, says = el('b', { class: 'grow', id: 'speedSays' }), cv = el('canvas', { id: 'speed', 'aria-label': 'Speed curve: tap twice to add a point, drag to move it, tap it twice to remove it' });
@@ -1131,7 +1159,7 @@ function speedPanel() {
     const s = b < y ? landOn(c, (t - x) / T, (b - x) / T) : null;
     if (!s) { say('That moment cannot reach the beat'); return; }
     lane.point = -1; if (pace(s)) { player.time = b; player.show(); changed(); ui(); say('The moment you were at now hits the beat'); }
-  }, { class: 'land' }), ...CURVES.map(([name], k) => btn(name, () => { player.pause(); lane.point = -1; if (pace(curveOf(k, n, on, mid))) { changed(); ui(); go(); } })))];
+  }, { class: 'land' }), slowmo.canHave && !phone && !it?.fractal && c.asset && S.assets[c.asset] && S.assets[c.asset].track ? btn('Smoother', smoothSlow, { class: 'land', title: 'Makes the pictures in between with RIFE Slowmo on this PC, so slow motion does not stutter' }) : null, ...CURVES.map(([name], k) => btn(name, () => { player.pause(); lane.point = -1; if (pace(curveOf(k, n, on, mid))) { changed(); ui(); go(); } })))];
 }
 
 // ---------- fractals ----------
