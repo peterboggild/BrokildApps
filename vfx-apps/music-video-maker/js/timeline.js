@@ -174,7 +174,7 @@ export function layersAt(p, t) {
 }
 
 // ---------- layers over the clips ----------
-export const LANES = 4;
+export const LANES = 8; // the most there can be; the timeline shows as many as are wanted
 /* A photo has no beginning: it starts in the middle of a million seconds, so either edge can be dragged as far as one likes. */
 export const PHOTO = { in: 5e5, len: 1e6 };
 const asClip = (o) => ({ id: o.id, asset: o.asset, ...(o.fractal ? { fractal: o.fractal } : {}), ...(o.kind === 'photo' ? PHOTO : { in: o.in, len: o.len }), look: o.look, ...(o.mark ? { mark: o.mark } : {}), ...(o.speed ? { speed: o.speed } : {}), ...(o.sound ? { sound: true } : {}), ...(o.level === undefined ? {} : { level: o.level }) });

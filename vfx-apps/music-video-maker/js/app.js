@@ -71,6 +71,7 @@ try {
     zoom: () => { const k = line.zoom / 60; $('zoom1').hidden = line.tall || Math.abs(k - 1) < 0.05; $('zoom1').textContent = Math.round(k * 100) + '%'; acts(); }, away: () => { slipEnd(); if (line.selected >= 0 || line.item || line.gap >= 0) { line.selected = -1; line.layer = null; line.gap = -1; line.song = false; ui(); } else if (line.song || S.tab) { line.song = false; S.tab = null; ui(); } },
     song: () => { slipEnd(); pick('song'); ui(); },
     gap: (i) => { slipEnd(); pick('gap', i); ui(); },
+    whole: (which) => { slipEnd(); pick('all'); const l = S.project.look; openTab(which === 'finish' ? 'Finish' : l.fx.length ? 'FX' : 'Filters'); },
     ripple: (e) => (e.shiftKey ? (S.project.ripple === 'off' ? S.rippleKind : 'off') : S.project.ripple),
     why: (text) => { if (text) say(text); },
     slide: (v) => { slipTo(v); slipping(); }, slid: () => slipLoop(),
@@ -847,8 +848,9 @@ function landing(e) {
   if (d.kind === 'transition') { let i = -1; p.trans.forEach((_, k) => { if (!gapOf(p, k + 1) && (i < 0 || Math.abs(p.cuts[k] - t) < Math.abs(p.cuts[i] - t))) i = k; }); return i < 0 ? null : { what: 'trans', id: i, says: d.name }; }
   if (what === 'clip') return { what, id, says: `${d.name} on clip ${id + 1}` };
   if (what === 'layer') return { what, id, says: `Add ${d.name}` };
+  if (what === 'whole') return { what, says: `${d.name} on the whole video` };
   if (t >= duration(p) || y > line.sy) return null;
-  const start = snapTime(p.song, t, p.snap, line.step), end = Math.min(duration(p), start + twoBars(t)), lane = Math.max(0, Math.min(LANES - 1, line.lanes - 1 - Math.floor((y - 24) / line.lh)));
+  const start = snapTime(p.song, t, p.snap, line.step), end = Math.min(duration(p), start + twoBars(t)), lane = line.laneAt(y);
   return end - start < 0.1 ? null : { what: 'new', start, end, lane, says: `${d.name} from here` };
 }
 function putOn(l, id) {
@@ -860,6 +862,7 @@ function landed(at, id) {
   const p = S.project; player.pause(); slipEnd();
   if (at.what === 'trans') { const tr = p.trans[at.id]; tr.type = id; if (!tr.beats) tr.beats = 1; settle(p); pick('trans', at.id); S.tab = 'Transitions'; changed(); ui(); playAround(); return; }
   if (at.what === 'new') { const look = emptyLook(); putOn(look, id); laid(newOver({ id: nextClip++, kind: 'fx', look }), at.end - at.start, at.start, at.lane); return; }
+  if (at.what === 'whole') { pick('all'); putOn(target(), id); changed(); done(); return; }
   pick(at.what, at.id); putOn(target(), id);
   const o = line.item, a = o ? o.start : clipStart(p, at.id), b = o ? o.end : p.cuts[at.id]; if (player.time < a || player.time >= b) player.seek(a + Math.min(0.5, (b - a) / 2));
   changed(); done();

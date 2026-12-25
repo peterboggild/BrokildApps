@@ -73,6 +73,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.33 | | While a fractal's Camera tool is open, the picture is its camera: drag turns it, wheel or two fingers for closer, Shift + wheel flies in to a planet; settings with markers get one at the playhead, and with "Set markers" on all of them do (`eye` in app.js). Planets: Fly-in (`land`) is the descent with the horizon, Closeness a plain zoom; planets saved in 0.31 and 0.32 are carried over (`landing` in fractal.js). Every planet has Another one (its number), Lumpy and Flattened; Surprise me picks a new number. Shape says when a second shape is combined, with a button to take it out. Undo keeps what is chosen and its tool. Two fingers are not tried on a real phone |
 | 0.34 | | two clicks on the picture of an effect, a filter or Colour that is in use take it off |
 | 0.35 | | a camera under the picture, beside "Without the effects", there when the video has a fractal: lit, the mouse is the fractal's camera whatever tool is open (`S.eye`). Opening Camera lights it, Place puts it out |
+| 0.36 | | the timeline shows what the whole video wears (filter, FX, Finish) as a row above the lanes, with its key markers; press it for the settings, drop an effect on it. Up to eight lanes: one free on top once four are in use, and a + beside the names |
 
 ## Speed, and the render that failed
 

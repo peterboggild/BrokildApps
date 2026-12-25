@@ -5,8 +5,9 @@ import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart
 import { speedAt } from './speed.js';
 import { RATE } from './beat.js';
 import { steer, zoomTo } from './time-view.js';
-import { isEmpty, nameOf, parts } from './effects.js';
+import { isEmpty, nameOf, parts, finishing } from './effects.js';
 
+const OPEN = 4, WHOLE = 22; // the lanes a large screen always shows, and the height of the row for the whole video
 const RULER = 20, CLIP_H = 54, LANE = 28, GRAB = 24, HOLD = 320, NAMES_W = 58, BAR = 12; // a key marker is 2 x mark wide (the getter mark)
 
 export class TimelineView {
@@ -14,7 +15,7 @@ export class TimelineView {
     this.c = canvas; this.player = player; this.get = get; this.on = on;
     this.tall = false; this.ch = CLIP_H; this.lh = LANE; // tall = a large screen: all lanes open, and rows as high as there is room for
     this.view = 0; this.w = 0; this.seen = 0; this.loose = false; this.drop = null;
-    this.zoom = 60; this.held1 = null; this.drag = null; this.selected = -1; this.trans = -1; this.layer = null; this.lanes = 0; this.gap = -1; this.song = false;
+    this.zoom = 60; this.held1 = null; this.drag = null; this.selected = -1; this.trans = -1; this.layer = null; this.lanes = 0; this.more = 0; this.wh = 0; this.gap = -1; this.song = false;
     new ResizeObserver(() => this.draw()).observe(canvas);
     steer(this);
     canvas.addEventListener('pointerdown', (e) => this.down(e));
@@ -61,19 +62,35 @@ export class TimelineView {
   }
   /* The grid that can be seen is the grid that is snapped to. */
   /* The lanes over the clips take room only when there is something in them, or something on its way up. */
-  get cy() { return 24 + this.lanes * this.lh; }
+  get cy() { return this.top + this.lanes * this.lh; }
+  /* Above the lanes, for it lies over everything: what the whole video wears. The row is there when it wears something. */
+  get top() { return 24 + this.wh; }
+  laneAt(y) { return Math.max(0, Math.min(LANES, this.lanes) - 1 - Math.max(0, Math.floor((y - this.top) / this.lh))); }
+  onWhole(x, y) { return this.wh > 0 && y >= 23 && y < this.top && x >= Math.max(this.left, this.x(0)) && x <= this.x(duration(this.get().project)); }
+  /* The + beside the name of the highest lane. */
+  onPlus(x, y) { return this.tall && this.lanes < LANES && x >= NAMES_W - 22 && x < NAMES_W && y >= this.top && y < this.top + this.lh; }
   get sy() { return this.cy + this.ch + 6; }
-  laneY(l) { return 24 + (this.lanes - 1 - l) * this.lh; }
+  laneY(l) { return this.top + (this.lanes - 1 - l) * this.lh; }
   setLanes() {
     const h = this.c.clientHeight - 24;
-    this.lh = this.tall ? Math.max(24, Math.min(46, Math.round(h * 0.11))) : LANE; this.ch = this.tall ? Math.max(CLIP_H, Math.min(120, Math.round((h - LANES * this.lh) * 0.55))) : CLIP_H;
-    const { over } = this.get().project, n = this.tall ? LANES : over.length ? Math.min(LANES, Math.max(2, ...over.map((o) => o.lane + (this.drag && this.drag.item && this.drag.moved && !this.drag.side && !this.drag.slide ? 2 : 1)))) : 0;
-    if (n !== this.lanes) { this.lanes = n; this.c.style.setProperty('--lanes', n); }
+    const { over, look, finish } = this.get().project, d = this.drag, carry = d && d.item && d.moved && !d.side && !d.slide, high = Math.max(-1, ...over.map((o) => o.lane));
+    // one free lane stays on top. While something is carried the number of lanes stands still, or it would climb by itself
+    let n = this.tall ? Math.min(LANES, Math.max(OPEN, this.more, high + 2)) : over.length ? Math.min(LANES, Math.max(2, high + (carry ? 2 : 1))) : 0;
+    if (carry) n = d.rows = d.rows || n;
+    const wh = this.get().project.clips.length && (!isEmpty(look) || finishing(finish)) ? WHOLE : 0;
+    if (this.tall) {
+      this.lh = Math.max(24, Math.min(46, Math.round(h * 0.11))); if (n > OPEN) this.lh = Math.max(14, Math.min(this.lh, Math.floor(h * 0.5 / n)));
+      this.ch = Math.max(h < 220 && n > OPEN ? 36 : CLIP_H, Math.min(120, Math.round((h - wh - n * this.lh) * 0.55)));
+    } else { this.lh = n > OPEN ? Math.max(16, Math.floor(LANE * 5 / n)) : LANE; this.ch = CLIP_H; }
+    const room = n * (this.tall ? 1 : this.lh / LANE); this.lanes = n;
+    if (room !== this.laneRoom) { this.laneRoom = room; this.c.style.setProperty('--lanes', room); }
+    if (wh !== this.wh) { this.wh = wh; this.c.style.setProperty('--whole', wh + 'px'); }
   }
   /* What lies at a place on the timeline. */
   what(x, y) {
     const { project: p } = this.get(), t = this.t(x), hit = this.itemAt(x, y);
     if (hit) return ['layer', hit.o.id];
+    if (this.onWhole(x, y)) return ['whole', this.fin && (this.fin[0] === null || (x >= this.fin[0] && x <= this.fin[1])) ? 'finish' : 'look'];
     if (y >= this.cy - 4 && y <= this.cy + this.ch + 4) {
       const g = p.clips.findIndex((_, i) => t < clipStart(p, i) && t >= clipStart(p, i) - gapOf(p, i)); if (g >= 0) return ['gap', g];
       const i = p.cuts.findIndex((c) => t < c); if (i >= 0 && t >= 0) return ['clip', i];
@@ -84,7 +101,7 @@ export class TimelineView {
   /* The chosen gap, as the clip after it. */
   get hole() { return this.selected < 0 && this.trans < 0 && this.layer === null && gapOf(this.get().project, this.gap) > 0 ? this.gap : -1; }
   itemAt(x, y) {
-    if (y < 22 || y >= this.cy - 2) return null;
+    if (y < this.top - 2 || y >= this.cy - 2) return null;
     const o = this.get().project.over.find((q) => { const top = this.laneY(q.lane); return y >= top && y < top + this.lh && x > this.x(q.start) - 10 && x < this.x(q.end) + 10; });
     if (!o) return null;
     const a = this.x(o.start), b = this.x(o.end), g = Math.min(18, (b - a) / 3);
@@ -163,6 +180,7 @@ export class TimelineView {
     this.held1 = e.pointerId;
     if (this.tall && y > this.c.clientHeight - BAR - 2) { this.drag = { bar: true, x0: x, v0: this.view, moved: true }; return; }
     if (this.tall && y < 23) { this.player.pause(); this.drag = { scrub: true, x0: x, y0: y, moved: true }; this.scrub(x); return; }
+    if (this.onPlus(x, y)) { this.more = this.lanes + 1; this.drag = null; this.draw(); return; }
     const mark = this.markAt(x, y, e.pointerType === 'touch');
     if (mark) { // a key marker: the playhead goes to it, and a drag sideways moves it
       if (this.player.playing) this.player.pause();
@@ -194,7 +212,7 @@ export class TimelineView {
 
   move(e) {
     const r = this.c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    if (this.held1 !== e.pointerId) { this.c.style.cursor = this.markAt(x, y, false) ? 'ew-resize' : (this.edgeNear(x, e.clientY - r.top) || this.cutNear(x, e.clientY - r.top) || (this.itemAt(x, e.clientY - r.top) || {}).edge) ? 'ew-resize' : this.tall && (y < 23 || y > this.c.clientHeight - BAR || !['clip', 'layer'].includes(this.what(x, y)[0])) ? 'default' : 'grab'; return; }
+    if (this.held1 !== e.pointerId) { this.c.style.cursor = this.onPlus(x, y) || (this.onWhole(x, y) && !this.markAt(x, y, false)) ? 'pointer' : this.markAt(x, y, false) ? 'ew-resize' : (this.edgeNear(x, e.clientY - r.top) || this.cutNear(x, e.clientY - r.top) || (this.itemAt(x, e.clientY - r.top) || {}).edge) ? 'ew-resize' : this.tall && (y < 23 || y > this.c.clientHeight - BAR || !['clip', 'layer'].includes(this.what(x, y)[0])) ? 'default' : 'grab'; return; }
     const d = this.drag;
     if (!d) return;
     if (this.tall) this.pull(e);
@@ -221,7 +239,7 @@ export class TimelineView {
       const p = this.get().project, o = d.item, t = this.t(x) - d.grab;
       if (this.layer !== o.id) this.on.layer(o.id, true);
       d.down = !d.side && o.asset && y > this.cy + 8 && y < this.sy + 30 ? Math.max(0, this.t(x)) : null;
-      if (d.down === null && (d.side ? trimOver(p, o, d.side, t, this.step) : moveOver(p, o, t, y < this.cy ? this.lanes - 1 - Math.floor((y - 24) / this.lh) : o.lane, this.step))) { this.on.moved(); this.player.show(); }
+      if (d.down === null && (d.side ? trimOver(p, o, d.side, t, this.step) : moveOver(p, o, t, y < this.cy ? this.laneAt(y) : o.lane, this.step))) { this.on.moved(); this.player.show(); }
       this.draw(); return;
     }
     if (d.slide) { this.on.slide(d.in0 - (x - d.x0) / this.zoom); } else if (d.edge) {
@@ -249,7 +267,9 @@ export class TimelineView {
       const { project: p } = this.get(), t = this.t(d.x0);
       const border = d.at && d.cut >= 0 && d.cut < p.clips.length - 1 && !gapOf(p, d.cut + 1), hole = p.clips.findIndex((_, k) => t < clipStart(p, k) && t >= clipStart(p, k) - gapOf(p, k));
       const i = border ? d.cut : d.at || hole >= 0 ? -1 : p.cuts.findIndex((c, k) => k < p.clips.length - 1 && t < c && t > c - fadeInto(p, k + 1));
+      const [row, which] = this.what(d.x0, d.y0);
       if (d.slide) this.on.slid();
+      else if (row === 'whole') { this.on.whole(which); if (d.touch) this.player.seek(t); }
       else if (d.hold !== undefined) { /* already chosen */ }
       else if (d.edge) this.on.trans(this.trans);
       else if (i >= 0 && d.y0 >= this.cy - 8 && d.y0 <= this.cy + this.ch + 8) this.on.trans(i);
@@ -346,6 +366,18 @@ export class TimelineView {
     }
     if (this.drag && this.drag.down != null) { const b = [0, ...p.cuts].reduce((m, c) => (Math.abs(c - this.drag.down) < Math.abs(m - this.drag.down) ? c : m), 0); g.fillStyle = '#ffb454'; g.fillRect(this.x(b) - 2, this.cy - 3, 4, this.ch + 6); }
 
+    // what the whole video wears
+    this.fin = null; // where Finish can be pressed; [null] when there is nothing else
+    if (this.wh) {
+      const x0 = this.x(0), x1 = this.x(end), y = 24, H = this.wh - 3, L = Math.max(x0, this.left) + 7, a = isEmpty(p.look) ? '' : `✦ Whole video: ${nameOf(p.look)}`, b = finishing(p.finish) ? (a ? 'Finish' : '✦ Whole video: Finish') : '';
+      g.save(); g.beginPath(); g.roundRect(x0 + 0.5, y, Math.max(1, x1 - x0 - 1), H, 5); g.clip(); g.fillStyle = '#14506a'; g.fillRect(x0, y, x1 - x0, H);
+      g.font = '600 11px system-ui'; g.textAlign = 'left'; g.fillStyle = '#fff'; const n = a ? g.measureText(a).width + 12 : 0;
+      if (b) { const m = g.measureText(b).width; this.fin = a ? [L + n - 6, L + n + m + 6] : [null]; if (a) { g.fillStyle = '#8a5f14'; g.beginPath(); g.roundRect(L + n - 6, y + 2, m + 12, H - 4, 4); g.fill(); g.fillStyle = '#fff'; } g.fillText(b, L + n, y + H / 2 + 4); }
+      if (a) g.fillText(a, L, y + H / 2 + 4);
+      g.restore();
+      this.marks(g, [p.look, ...parts(p.look), p.finish], 0, y + H / 2, x0, x1, H / 2 - 2);
+    }
+
     // bars, beats and finer, only as close together as can be told apart
     const bar0 = barAt(song, beatAt(song, 0) + 1e-3).n, step = this.step, px = (b) => this.x(beatTime(song, b));
     g.textAlign = 'center'; g.font = '10px system-ui';
@@ -402,6 +434,8 @@ export class TimelineView {
     const L = this.left, p = this.get().project;
     g.fillStyle = '#0d1420'; g.fillRect(0, 0, L, h + BAR); g.fillStyle = '#22324a'; g.fillRect(L - 1, 0, 1, h + BAR);
     g.fillStyle = '#8496ad'; g.font = '11px system-ui'; g.textAlign = 'left';
+    if (this.wh) g.fillText('Whole', 9, 24 + this.wh / 2 + 3);
+    if (this.lanes < LANES) { g.textAlign = 'center'; g.fillStyle = '#5ef0da'; g.font = '600 16px system-ui'; g.fillText('+', NAMES_W - 11, this.top + this.lh / 2 + 4); g.textAlign = 'left'; g.fillStyle = '#8496ad'; g.font = '11px system-ui'; }
     for (let l = 0; l < this.lanes; l += 1) g.fillText(`Lane ${l + 1}`, 9, this.laneY(l) + this.lh / 2 + 3);
     g.fillText('Clips', 9, this.cy + this.ch / 2 + 4); if (h - this.sy > 14) g.fillText('Song', 9, (this.sy + h) / 2 + 4); g.fillText('Bar', 9, 13);
     const k = (w - L) / this.far, y = h + 2, H = BAR - 4; g.fillStyle = '#141d2d'; g.fillRect(L, h, w - L, BAR);
@@ -415,9 +449,10 @@ export class TimelineView {
     const p = this.get().project, d = this.drop; let a, b, y, H;
     if (d.what === 'trans') { const x = this.x(p.cuts[d.id]); [a, b, y, H] = [x - 12, x + 12, this.cy, this.ch]; }
     else if (d.what === 'clip') [a, b, y, H] = [this.x(clipStart(p, d.id)), this.x(p.cuts[d.id]), this.cy, this.ch];
+    else if (d.what === 'whole') [a, b, y, H] = [this.x(0), this.x(duration(p)), 24, this.wh - 3];
     else if (d.what === 'layer') { const o = p.over.find((q) => q.id === d.id); if (!o) return; [a, b, y, H] = [this.x(o.start), this.x(o.end), this.laneY(o.lane), this.lh - 3]; }
     else [a, b, y, H] = [this.x(d.start), this.x(d.end), this.laneY(d.lane), this.lh - 3];
     g.fillStyle = 'rgba(94,240,218,.28)'; g.strokeStyle = '#5ef0da'; g.lineWidth = 2; g.beginPath(); g.roundRect(a + 1, y + 1, Math.max(8, b - a - 2), H - 2, 6); g.fill(); g.stroke();
-    g.font = '600 12px system-ui'; const n = g.measureText(d.says).width + 14, x = Math.max(this.left + 2, Math.min(w - n - 2, a)); g.fillStyle = '#5ef0da'; g.beginPath(); g.roundRect(x, y - 20, n, 18, 6); g.fill(); g.fillStyle = '#03211c'; g.textAlign = 'left'; g.fillText(d.says, x + 7, y - 7);
+    g.font = '600 12px system-ui'; const n = g.measureText(d.says).width + 14, x = Math.max(this.left + 2, Math.min(w - n - 2, a)); g.fillStyle = '#5ef0da'; g.beginPath(); const v = Math.max(21, y); g.roundRect(x, v - 20, n, 18, 6); g.fill(); g.fillStyle = '#03211c'; g.textAlign = 'left'; g.fillText(d.says, x + 7, v - 7);
   }
 }

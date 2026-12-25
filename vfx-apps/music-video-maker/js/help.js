@@ -61,7 +61,7 @@ const BUTTONS = {
 const LINE = {
   song: ['The song', 'Its sound, with the beats as lines. Tap it for level, tempo, bars and start.'], clip: ['A clip', 'Tap it to choose it: the tools are then for it alone. Hold and drag to move it. Drag it up to lay it on a lane.'],
   edge: ['An edge', 'Drag it to show more or less of the clip. The footage itself is never lost.'], cut: ['The border between two clips', 'Drag it to move the cut. Tap it to choose a transition.'], fade: ['Length of the transition', 'Drag it to make the transition longer or shorter.'],
-  layer: ['Something on top', 'It lies over the clips below. Drag it anywhere, and drag its ends.'], lane: ['The lanes', 'For what lies on top: clips, photos, text, fractals and effects. Drag a clip up here.'], gap: ['A gap', 'Black in the video. Tap it to close it.'],
+  layer: ['Something on top', 'It lies over the clips below. Drag it anywhere, and drag its ends.'], lane: ['The lanes', 'For what lies on top: clips, photos, text, fractals and effects. Drag a clip up here. The + on the left adds a lane.'], whole: ['On the whole video', 'The filter and effects that are on from beginning to end. Press it to change them.'], gap: ['A gap', 'Black in the video. Tap it to close it.'],
   bars: ['The bars of the song', 'Press or drag here to move the playhead.'], bar: ['Moving along', 'Drag to see another part of the song.'], none: ['Beside the clips', 'Tap here to choose nothing. Then the tools are for the whole video.']
 };
 const IN = { // what a thing stands in, when it has no words of its own
@@ -73,7 +73,7 @@ const zone = (line, x, y) => {
   if (line.tall && y > line.c.clientHeight - 14) return 'bar'; if (line.tall && y < 23) return 'bars';
   const it = line.itemAt(x, y); if (it) return it.edge ? 'edge' : 'layer';
   if (line.edgeNear(x, y)) return 'fade'; const n = line.cutNear(x, y); if (n) return n.at === 'both' ? 'cut' : 'edge';
-  const [w] = line.what(x, y); if (['clip', 'gap', 'song'].includes(w)) return w; return y < line.cy ? 'lane' : 'none';
+  const [w] = line.what(x, y); if (['clip', 'gap', 'song', 'whole'].includes(w)) return w; return y < line.cy ? 'lane' : 'none';
 };
 /* What there is to say of the thing at this place: its name, a sentence, where it is, and what would be pressed. */
 export function about(n, x, y, line) {
