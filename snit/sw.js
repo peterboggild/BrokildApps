@@ -1,6 +1,6 @@
 // Snit service worker (a copy of Snip’s): keeps the installed app working offline.
 // Network first (so updates arrive), falling back to the cached copy.
-const CACHE = 'snit-v1';
+const CACHE = 'snit-v2';
 const FILES = ['./', './index.html', './vendor/lame.min.js', './icon-32.png', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {
