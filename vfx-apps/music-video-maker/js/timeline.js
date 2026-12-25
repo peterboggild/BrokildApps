@@ -176,7 +176,7 @@ export function layersAt(p, t) {
 export const LANES = 4;
 /* A photo has no beginning: it starts in the middle of a million seconds, so either edge can be dragged as far as one likes. */
 export const PHOTO = { in: 5e5, len: 1e6 };
-const asClip = (o) => ({ id: o.id, asset: o.asset, ...(o.fractal ? { fractal: o.fractal } : {}), ...(['photo', 'fractal'].includes(o.kind) ? PHOTO : { in: o.in, len: o.len }), look: o.look, ...(o.speed ? { speed: o.speed } : {}), ...(o.sound ? { sound: true } : {}), ...(o.level === undefined ? {} : { level: o.level }) });
+const asClip = (o) => ({ id: o.id, asset: o.asset, ...(o.fractal ? { fractal: o.fractal } : {}), ...(o.kind === 'photo' ? PHOTO : { in: o.in, len: o.len }), look: o.look, ...(o.speed ? { speed: o.speed } : {}), ...(o.sound ? { sound: true } : {}), ...(o.level === undefined ? {} : { level: o.level }) });
 /* How loud a clip is heard. Its own sound is off until it is turned on; the level is remembered while it is off. */
 export const LOUDEST = 2;
 export const volOf = (c) => (c.sound ? c.level ?? 1 : 0);
@@ -212,7 +212,7 @@ export function moveOver(p, o, start, lane, step) {
 }
 /* Drag its beginning (side -1) or end (1). The footage stays where it is in the music. */
 export function trimOver(p, o, side, t, step) {
-  const at = snapTime(p.song, Math.max(0, t), p.snap, step), same = p.over.filter((x) => x.lane === o.lane && x !== o), film = o.kind === 'video', T = period(p.song);
+  const at = snapTime(p.song, Math.max(0, t), p.snap, step), same = p.over.filter((x) => x.lane === o.lane && x !== o), film = o.kind === 'video' || o.kind === 'fractal', T = period(p.song);
   if (side < 0) {
     const low = Math.max(0, film ? o.start + reachBack(o, T, 0, o.in) : 0, ...same.filter((x) => x.end <= o.start + 1e-6).map((x) => x.end)), s = Math.max(low, Math.min(at, o.end - MIN_CLIP));
     if (Math.abs(s - o.start) < 1e-9) return false;
@@ -228,7 +228,7 @@ export function trimOver(p, o, side, t, step) {
 export function splitOver(p, o, t, id, step) {
   const at = snapTime(p.song, t, p.snap, step);
   if (at < o.start + MIN_CLIP || at > o.end - MIN_CLIP) return false;
-  const b = { ...structuredClone(o), id, start: at, in: o.kind === 'video' ? overSource(p, o, at) : 0, fadeIn: 0 };
+  const b = { ...structuredClone(o), id, start: at, in: ['video', 'fractal'].includes(o.kind) ? overSource(p, o, at) : 0, fadeIn: 0 };
   shiftCurve(b, period(p.song), at - o.start);
   o.end = at; o.fadeOut = 0; p.over.push(b);
   return true;
@@ -236,7 +236,7 @@ export function splitOver(p, o, t, id, step) {
 /* Take main clip i up over the others. What it leaves is filled as when a clip is deleted. */
 export function lift(p, i, photo) {
   if (p.clips.length < 2) return null;
-  const { gap, ...c } = p.clips[i], start = clipStart(p, i), end = p.cuts[i], { move, place: at, ...rest } = c, o = newOver({ ...rest, ...(at || {}), ...(photo ? { kind: c.fractal ? 'fractal' : 'photo', in: 0 } : { kind: 'video', in: sourceTime(p, i, start) }) });
+  const { gap, ...c } = p.clips[i], start = clipStart(p, i), end = p.cuts[i], { move, place: at, ...rest } = c, o = newOver({ ...rest, ...(at || {}), ...(photo ? c.fractal ? { kind: 'fractal', in: sourceTime(p, i, start) } : { kind: 'photo', in: 0 } : { kind: 'video', in: sourceTime(p, i, start) }) });
   const was = keepAll(p);
   removeClip(p, i);
   if (addOver(p, o, start, end - start)) return o;

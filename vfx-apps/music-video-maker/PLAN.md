@@ -1,4 +1,6 @@
-# Music Video Maker: the plan
+# Syn: the plan
+
+Called Music Video Maker while it was a test (test 1 to 17). It is Syn from 0.18.
 
 State, open problems and how to go on: `HANDOVER.md`.
 
@@ -206,13 +208,13 @@ shape, colours, camera and what it reacts to are shown here; Fractal Video stays
 Built in test 17. Its answer to the music is three choices, not Fractal Video's table of routes: what it follows (bar, beat, hit, or how loud the song is),
 a feel (Calm, Pulse, Punch, Wild) that sets the sliders below it, and how long a kick lasts; a loop button plays two bars over and over while it is set.
 What moves by itself is counted in bars (one turn of the camera in 4 to 64 bars). He asked for a good balance between tunability and usability.
-He also asked about a C++ program for Windows beside this: advised to keep one program, and to wrap this one as a Windows program first if a Pro version is wanted. He agreed ("for now").
+He also asked about a C++ program for Windows beside this: the advice is to keep one program, and to wrap this one as a Windows program first if a Pro version is wanted. Not decided by him yet.
 
 How it stays within a phone's means: it is drawn by the same graphics context straight into one sheet of the preview's size,
 so it takes a few megabytes and no decoder; 30 pictures a second; smaller while playing when the phone cannot keep up, before anything else is
 made smaller; in strips of 180,000 points, so that no piece of work is long enough for the phone to take the graphics away; one shader per shape,
 made in the background, at most eight kept; the pictures of the shapes are made beforehand (`fractals.jpg`). Freeze was left out: not needed as
-far as can be seen here. Take it up if a real phone struggles. Not brought along: pictures behind the scene, keyframes, the auto-flight.
+far as can be seen here. Take it up if a real phone struggles. Not brought along: pictures behind the scene, the auto-flight. Key markers and bass, mids and highs came in 0.19, on every setting.
 
 So the timeline must, from step 2, treat a clip as *something that gives a picture at time t*, not as a file.
 

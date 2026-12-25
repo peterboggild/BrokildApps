@@ -1,13 +1,44 @@
-# Music Video Maker: handover
+# Syn: handover
 
-Written 24 December 2026, at test 17 (25 December). Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
-Where they differ, this file is newer.
+Written 25 December 2026, at 0.19, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
+wants, and why) and `README.md` (what it does). Where they differ, this file is newer.
 
 ## Where things stand
 
-- A beat-synced music video editor in the browser: iPhone first, PC too. No build step, no server; everything stays on the device.
-- Live at `https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/`. The label at the top says which test it is.
-- **Test 12 is live** (he asked for it to be published when done). Test 13, the Dark suite, is live too. So are 14, 15 and 16 (he asked for 16 to be published when done). Play and the 1080p render work on his iPhone since test 11.
+- Syn is a beat-synced music video editor in the browser: iPhone first, PC too. No build step, no server; everything stays on the device.
+- It was called Music Video Maker, test 1 to 17. On 25 December he named it Syn, put it beside Spor, Sigt and Snit, and said it is no longer a test.
+- Live at `https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/`, with `https://peterboggild.github.io/BrokildApps/syn/`
+  sending people on to it. Its card is on `spor/index.html`. **The folder kept its old name on purpose**: his iPhone has the app on the Home
+  Screen from that address, and an installed app sent to another address shows a browser bar.
+- Test 17 is live and he has not yet said how it runs. Play and the 1080p render work on his iPhone since test 11.
+- Nothing is half done. Next is his choice, see "What comes after".
+
+## Going on with it on the PC
+
+All that is needed is in the repository. In PowerShell (Git, Node 20 or newer, and Chrome or Edge must be there):
+
+```
+git clone https://github.com/peterboggild/BrokildApps.git
+cd BrokildApps\vfx-apps\music-video-maker
+npx serve .          then open the address it says, in Chrome or Edge
+npm run check        needs nothing but Node
+```
+
+If the folder is there already: `git checkout main` and `git pull`. Start Claude Code in the root of the repository, so that it reads
+`CLAUDE.md`, and say "read the Syn handover".
+
+- For the browser checks: `winget install Gyan.FFmpeg`, then in a folder outside the repository `npm i playwright` and
+  `npx playwright install chromium`, and set `NODE_PATH` to that folder's `node_modules`. They were written and run on Linux only; **they have never
+  been run on Windows**, so a first failure there may be the check and not the app. The WebKit check needs Linux (WSL, or a cloud session).
+- `localhost` and the live page are two places to the browser: projects made in one are not seen in the other. "Save as a file" moves one.
+- What the PC gives that the cloud never had: **a real graphics chip**. Worth doing first there: play and render the example with the
+  fractals Mandelbulb and Skyline, take Copy report, and see whether the automatic preview size settles and whether a 4K render works.
+- The work was done on the branch `claude/happy-maxwell-3kgpid`. Make a new branch from `main` on the PC, and do not work on both at once.
+- What a cloud session remembered beside this file was one rule of his, and it stands under "Working with him" (when to suggest Fable).
+- Spor's own page (`spor/index.html`) is also changed when Spor is published. If a copy of it lives with Spor on that PC, take Syn's card
+  into it, or the next Spor release will undo it.
+
+## What came when
 
 | Test | Pull request | What came |
 |---|---|---|
@@ -24,8 +55,10 @@ Where they differ, this file is newer.
 | 15 | 178 | effect blocks: an effect on a lane, with its own beginning, end and fades |
 | 16 | 179 | the PC view made anew: a timeline that stands still, effects dragged onto it, settings beside the pictures, automatic preview size, 1440p and 4K |
 | 17 | 180 | fractal clips: a clip or a see-through layer drawn from the time in the song, moving with the beat |
+| 0.18 | 181 | the name Syn, its logo, its card beside Spor, Sigt and Snit; no longer a test |
+| 0.19 | 181 | every setting of a fractal can have key markers, and follow bar, beat, hit, level, bass, mids or highs |
 
-## Start here: speed and the failed render
+## Speed, and the render that failed
 
 With test 10 on his iPhone a 1080p render of 1:27 stopped with "Canvas has no frame", and playback and render were slower than
 Videoleap. Test 11 answers with:
@@ -76,7 +109,8 @@ His order: speed curves (done), then his choice among the rest. Ask him.
 - He found the finished video a little softer than the original, "not bad though". Offered, not asked for yet: a High quality choice
   (about twice the data) and 4K. `bitrate` in `js/render.js` is 0.2 bit per pixel now.
 - What he thinks of the Dark suite. Judge new effects on photographs, never on test patterns, and compare how heavy they are with Glow.
-- The curve lane for other settings, and effects that react to the sound. Running backwards.
+- Key markers and sound sources (0.19) are for fractals only. The same for filters, FX, colour and the place of a clip would be the natural next step:
+  `valueAt` and `followed` do not care what the setting is. Running backwards is not made either.
 - Fractal clips (test 17): how smooth they are on his iPhone, and how long a render takes. Drawn in software, most shapes cost about what Glow does; Skyline, Terrain and the Nature shapes two to five times that. `EFFORT` in `js/fractal.js` and `ease` in `js/compositor.js` set how hard they work. If a phone struggles: a Freeze button.
 - A real iPhone app was mentioned to him as the only way to find clips in Photos by itself (needs a Mac with Xcode and a developer
   account). Advised against for now; he has not answered.
@@ -91,7 +125,10 @@ His order: speed curves (done), then his choice among the rest. Ask him.
   right edge is the one being moved. Moving an edge never destroys anything. A PC points to clips; since test 9 a phone copies them.
 - Judge whether another model (Fable) would do better at a piece of work, and ask him to switch when it would. So far that was
   thought likely only for designing the PC layout.
-- The name may change, with the whole family's. Keep it out of saved files and storage keys.
+- The name has changed once and may again. Keep it out of saved files and storage keys (`mv-…`, `.videoproject`), so nothing he has saved is lost.
+- One program or two: he asked whether to make a C++ program for Windows beside this one. The advice was to keep one, and to wrap this one
+  as a Windows program first if he wants a Pro version for the PC. He has not decided.
+- He wants a good balance between what can be tuned and what is easy to use: a few ready-made choices first, the sliders under them.
 
 ## How it is built
 
@@ -106,12 +143,17 @@ Plain ES modules, WebGL2 for the effects, WebCodecs through Mediabunny (in `vend
 | `js/render.js`, `js/sound.js` | the finished MP4; mixing |
 | `js/compositor.js`, `js/effects.js`, `js/layers.js` | drawing; every effect is one entry in `effects.js`; photos and text |
 | `js/fractal.js`, `vendor/fractal/`, `fractals.jpg` | fractals: settings, shader; copies of four files of Fractal Video; small pictures of the shapes |
+| `js/key-view.js` | the lane with the key markers of one fractal setting |
 | `js/storage.js`, `js/project.js` | saving in the browser and as a file; cleaning what is read back |
 | `js/app.js`, `js/timeline-view.js` | the screen: menus, panels, projects, undo; the timeline and its gestures |
 
 What must stay true:
 
 - **Footage is counted by `travel()`, `sourceTime()` and `overSource()`**, never as "in + time": a clip may have a speed curve.
+- A fractal must give the same picture for the same moment, always: the render, the preview and an undo depend on it. It has one shared
+  material (`newShelf`), which is never counted among the clips' files.
+- A fractal's markers are in its own seconds (as footage, from 500000), so cutting, trimming and moving leave them in place. A setting that is a speed
+  (`pace`, `flow`) is added up over time (`gone` in `js/fractal.js`), or the picture would leap.
 - A curve's points are in beats from the clip's beginning, and are replaced, never changed in place.
 - **Play never waits without an end** for anything: not a picture, a decoder or the sound.
 - A slow decoder is not restarted unless decoding can begin further ahead; restarting made pictures stand still for seconds.
@@ -124,14 +166,14 @@ What must stay true:
 - `power` in `js/player.js` is what a phone can bear; `strong` in `js/app.js` gives a good PC more. `sharper()` raises the preview after smooth playing, `onlag` lowers it.
 - `player.loop` belongs to Slip and is cleared when Slip ends.
 - On a phone the file picker must open directly in the tap, with nothing awaited before it.
-- New files in `js/` go into the list in `sw.js`. The label in `index.html` and the title of `README.md` carry the test number;
-  the "Get test …" button compares that label with the one on the server.
+- New files in `js/` go into the list in `sw.js`. The label in `index.html` and the title of `README.md` carry the version (tests 1 to 17, then 0.18 and on);
+  the "Get …" button compares that label with the one on the server.
 
 ## Checking
 
 ```
 npm run check             tempo, timeline, speed, sound, saving; Node only
-npm run check:browser     the whole app in Chromium: phone, effects, edit, layers, saving, speed, pc; needs playwright and ffmpeg
+npm run check:browser     the whole app in Chromium: phone, effects, edit, layers, saving, speed, pc, fractal, keys; needs playwright and ffmpeg
 npm run check:webkit      random edits and Play in WebKit; what to install stands at the top of the script
 ```
 
@@ -140,6 +182,7 @@ From the root of the repository also `node tools/check-links.js` and `node tools
 - One browser part alone: `node scripts/check-browser.cjs speed /tmp/pictures`. At most three at a time, or they disturb each other.
 - **Run the WebKit check after any change to playing.** It showed a stuck Play that Chrome's checks had missed.
 - Its random edits also press things in an order a person can hardly manage, so look at what happened before blaming the app.
+- `fractals.jpg` is made by `node scripts/fractal-sheet.cjs . fractals.jpg`; run it again when a shape or its colours are changed.
 - `window.__editor` in the page gives a test the project, the player and the timeline.
 
 ## Mistakes already made once

@@ -1,7 +1,7 @@
-# Music Video Maker, test 17
+# Syn 0.19
 
-A beat-synced video editor in the browser, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). This is **the
-first five parts of step 2 in `PLAN.md`, and speed curves from step 3**: still a test, now with the real editor's workflow.
+Syn (until test 17: Music Video Maker) is a beat-synced music video editor in the browser, beside Spor, Sigt and Snit, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). What was planned, and what is built of it,
+stands in `PLAN.md`.
 
 It does: clips, a song with automatic tempo, beats and bars, cuts that snap to them, time signatures, tap to cut, splitting, undo, sliding the footage under
 a clip, ripple; twenty-two transitions, each cut with its own kind and length; a filter, colour and a stack of FX, on the whole
@@ -10,6 +10,7 @@ texts, moved, sized and turned on the picture as the clips can be (two fingers w
 An effect can also lie on a lane, with a beginning, an end and fades of its own; it works on everything below it.
 A clip can also be a fractal: no file, 34 shapes, drawn from the time in the song and moving with the beat, as a picture of its own or see-through on top of the
 clips (`js/fractal.js`; the shapes, colours and light are plain copies from `../fractal-video/js`, in `vendor/fractal/`).
+Every setting of a fractal can change over time with key markers and follow the bar, beat, hits, level, bass, mids or highs of the song (`js/key-view.js`).
 On a large screen the timeline stands still and the playhead moves, effects are dragged from the panel onto a clip, a lane or a cut, and a render can be up to 4K.
 A clip or video layer can have a speed curve, drawn on the beat grid from standing still to 8 times as fast; its sound follows like a tape (`js/speed.js`).
 
@@ -17,7 +18,7 @@ Files stay on the device. A saved project holds the edit, the song and the photo
 Edge on a PC find the clips again by themselves; on a phone, or in another browser, the app keeps copies, since it cannot find them there. Either can be
 chosen under Projects, and "Save as a file" puts everything in one `.videoproject` file (see `js/storage.js`).
 
-After a render, or under Projects at any time, **Copy report** gives the speed and formats; that is the result the test is for.
+After a render, or under Projects at any time, **Copy report** gives the speed and formats, for finding out why something is slow or stuck.
 
     To run it: any static server, e.g.  npx serve .
     To add a filter, an FX or a transition: one entry in js/effects.js, or js/effects-dark.js for the dark ones (the head of the first explains how).

@@ -1,8 +1,9 @@
 import { CURVES, curveOf, landOn, travel as footage } from './speed.js';
 import { SpeedView } from './speed-view.js';
+import { KeyView } from './key-view.js';
 import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { stalls, openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
-import { Analyser, tapTempo } from './beat.js';
+import { Analyser, tapTempo, followed, RATE } from './beat.js';
 import { Compositor } from './compositor.js';
 import { pace as rate, power, Player } from './player.js';
 import { TimelineView } from './timeline-view.js';
@@ -10,7 +11,7 @@ import { openPhoto, sizeOf, stillPicture, BLENDS, FONTS } from './layers.js';
 import { render, bitsFor } from './render.js';
 import { list, defOf, make, defaults, emptyLook, isEmpty, chain, nameOf, STARTERS, cleanLook } from './effects.js';
 import { exampleClip, exampleSong, wavFile } from './example.js';
-import { FRACTAL, newShelf, matter, newFractal, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, setShape, surprise, scenesIn } from './fractal.js';
+import { FRACTAL, newShelf, matter, newFractal, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, surprise, scenesIn, SOUNDS, rangeOf, baseOf, setBase, setKeys, setMod, keyed, valueAt, loose } from './fractal.js';
 import { cleanProject, usedBy, topId } from './project.js';
 import * as disk from './storage.js';
 
@@ -43,7 +44,7 @@ const lab = (t) => el('span', { class: 'lab' }, t);
 const btn = (t, onclick, props = {}) => el('button', { type: 'button', onclick, ...props }, t);
 const note = (t) => el('p', { class: 'note' }, t);
 function seg(label, options, value, onpick) {
-  const box = el('div', { class: 'seg', role: 'group', 'aria-label': label });
+  const box = el('div', { class: 'seg' + (options.length > 6 ? ' many' : ''), role: 'group', 'aria-label': label });
   for (const [v, text] of options) box.append(btn(text, () => { for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.v === String(v)); onpick(v); }, { 'aria-pressed': v === value }));
   options.forEach(([v], i) => { box.children[i].dataset.v = v; });
   return row(lab(label), box);
@@ -87,10 +88,11 @@ function lifted(i) {
   if (was) o.scale = sized(o.scale * was / sizeOf(o, S.assets, v.clientWidth, v.clientHeight)[0]); // as large as it was seen
   choose(o.id); if (phone) foldSong(true); changed(true); ui(); return o;
     }
-function clock() { nowInShelf();  $('clock').textContent = `${mmss(player.time)} / ${mmss(duration(S.project))}`; if ($('fromHere')) $('fromHere').textContent = `From bar ${barHere() - startBar(S.project.song) + 1}`; }
+function clock() { nowInShelf(); for (const f of live) f(); $('clock').textContent = `${mmss(player.time)} / ${mmss(duration(S.project))}`; if ($('fromHere')) $('fromHere').textContent = `From bar ${barHere() - startBar(S.project.song) + 1}`; }
 const seekShow = player.show.bind(player);
 player.show = () => { seekShow(); if (line) line.draw(); clock(); if (S.ready) frame(); };
 player.onframe = () => { line.draw(); clock(); if (S.tab === 'Speed' && lane) lane.draw(); };
+const live = []; // what shows a value that changes over time, told as the time goes
 player.onstate = () => { sharper(); frame(); if (player.playing && lost().length) { showLost(''); } $('play').textContent = player.playing ? '⏸' : '▶'; $('play').setAttribute('aria-label', player.playing ? 'Pause' : 'Play'); };
 /* A phone may stop letting the page read a file that was picked. Then it has to be picked again. */
 player.onfault = async (a, err) => {
@@ -148,8 +150,19 @@ const lookWhole = () => { Object.assign(look, { k: 1, x: 0, y: 0 }); fitView(); 
 new ResizeObserver(fitView).observe($('screen'));
 
 comp.onready = () => { if (S.tab === 'Colours') ui(); if (!player.playing) player.show(); };
-/* How loud the song is at time t of the video, evened out over a twentieth of a second, with the quiet parts pressed down. */
-comp.loud = (p, t) => { const e = S.feats && S.feats.env; if (!e) return 0; const i = Math.round((t + p.song.start) * 100); let s = 0; for (let k = i - 2; k <= i + 2; k += 1) s += e[Math.max(0, Math.min(e.length - 1, k))] || 0; return Math.min(1, (s / 5) ** 1.6); };
+/* What the song does at time t of the video, all of it or one part: 0 to 1. Worked out once per song. */
+comp.heard = (p, t, src, slow) => {
+  const f = S.feats, env = f && (src === 'loud' ? f.env : f.bands && f.bands[src]); if (!env) return 0;
+  const e = ((f.moves ||= {})[src + !!slow] ||= followed(env, slow)), i = (t + p.song.start) * RATE, k = Math.max(0, Math.min(e.length - 2, Math.floor(i)));
+  return e[k] + (e[k + 1] - e[k]) * Math.max(0, Math.min(1, i - k));
+};
+/* A song from before the parts were told apart is listened to once more, when one of them is asked for. */
+async function hearParts() {
+  const song = S.song, f = S.feats; if (!song || !f || f.bands || S.hearing) return;
+  player.pause(); S.hearing = true;
+  try { const got = await listen(song); if (S.feats === f) { f.bands = got.bands; f.moves = null; comp.heardId += 1; savedWords = ''; say(''); touch(); player.show(); ui(); } } catch (err) { say(`The song could not be listened to: ${err.message}`); } finally { S.hearing = false; }
+}
+const usesParts = () => fractalsIn(S.project).some(({ fractal: f }) => [f.kick, ...Object.values(f.mod || {}).map((m) => m.src)].some((x) => ['bass', 'mid', 'high'].includes(x)));
 comp.onbad = () => say('This device cannot draw that shape. Choose another one.');
 const fractalsIn = (p) => [...p.clips, ...p.over].filter((c) => c.fractal);
 /* After anything that changes the edit. */
@@ -187,7 +200,7 @@ async function addClips(files) {
   changed(); ui();
 }
 
-async function useSong(song, file) {
+async function listen(song) {
   say('Listening to the song', true);
   const an = new Analyser(song.duration, song.sampleRate);
   let shown = 0;
@@ -197,9 +210,12 @@ async function useSong(song, file) {
   }
   say('Finding the beat', true);
   await new Promise((r) => setTimeout(r, 30));
-  const f = an.finish();
+  return an.finish();
+}
+async function useSong(song, file) {
+  const f = await listen(song);
   if (S.song) S.song.dispose();
-  S.song = song; S.feats = f; keepFile(song, file);
+  S.song = song; S.feats = f; comp.heardId += 1; keepFile(song, file);
   const s = S.project.song;
   forget(); // undo would bring back the old song's beat
   s.hits = f.hits;
@@ -267,6 +283,8 @@ function touch() {
   if (S.saved !== 'saving') S.saved = 'waiting';
   showSaved(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 700);
 }
+/* A row of numbers from 0 to 1 as a short text, and back. */
+const packed = (e) => { let s = ''; for (let i = 0; i < e.length; i += 1) s += String.fromCharCode(Math.round(Math.max(0, Math.min(1, e[i])) * 255)); return btoa(s); }, unpacked = (t) => { const s = atob(t); return Float32Array.from({ length: s.length }, (_, i) => s.charCodeAt(i) / 255); };
 const materials = () => [...[...usedBy(S.project)].map((id) => S.assets[id]), ...(S.song ? [S.song] : [])];
 /* Writes the project down once all its files are safe, so what is stored is always whole. */
 function save() {
@@ -288,7 +306,7 @@ function save() {
         const w = words(), all = materials(), song = S.song, f = S.feats;
         const r = { version: 1, id: S.doc.id, name: S.doc.name, changed: Date.now(), project: S.project, out: { short: S.out.short, fps: S.out.fps, high: S.out.high }, rippleKind: S.rippleKind, copies: S.copies === false ? 'no' : S.copies,
           files: all.map((a) => ({ id: a === song ? 'song' : a.id, key: a.key, name: a.name, type: a.type || '', bytes: a.bytes, ...(a === song || a.photo ? {} : { ref: !!a.ref, w: a.w, h: a.h, duration: a.duration, thumb: a.thumb.toDataURL('image/jpeg', 0.7) }) })),
-          heard: song ? Array.from(f.env, (v) => Math.round(v * 255)) : null };
+          heard: song ? Array.from(f.env, (v) => Math.round(v * 255)) : null, parts: song && f.bands ? Object.fromEntries(Object.entries(f.bands).map(([k, e]) => [k, packed(e)])) : null };
         await disk.putProject(r);
         savedWords = w; S.savedAt = r.changed;
         try { localStorage.setItem('last-project-v1', S.doc.id); } catch { /* it is still in the list */ }
@@ -367,12 +385,13 @@ async function openDoc(r) {
   S.project = cleanProject(r.project, new Set(Object.keys(assets)));
   // a clip can never be longer than its file, whatever is written
   for (const c of [...S.project.clips, ...S.project.over]) if (c.asset && c.kind !== 'photo' && c.asset !== FRACTAL) { c.len = Math.min(c.len, assets[c.asset].duration); c.in = Math.min(c.in, Math.max(0, c.len - 0.05)); }
-  S.feats = song && Array.isArray(r.heard) ? { env: Float32Array.from(r.heard, (v) => v / 255), hits: S.project.song.hits } : null;
+  S.feats = song && Array.isArray(r.heard) ? { env: Float32Array.from(r.heard, (v) => v / 255), hits: S.project.song.hits } : null; comp.heardId += 1;
+  if (S.feats && r.parts) try { S.feats.bands = { bass: unpacked(r.parts.bass), mid: unpacked(r.parts.mid), high: unpacked(r.parts.high) }; } catch { /* listened to again when it is needed */ }
   if (r.out) { if (SIZES.some(([v]) => v === r.out.short)) S.out.short = r.out.short; S.out.high = r.out.high === true; if ([24, 30, 60].includes(r.out.fps)) S.out.fps = r.out.fps; }
   S.rippleKind = r.rippleKind === 'free' ? 'free' : 'bars'; S.copies = r.copies === true ? true : r.copies === 'no' ? false : undefined; // a plain false is from before there was a choice
   nextClip = topId(S.project) + 1; S.saved = 'saved'; S.savedAt = r.changed; S.tab = null;
   if (phone) foldSong(S.project.over.length > 0);
-  sizePreview(); changed(true); savedWords = words(); undoKeys(); showSaved(); ui(); say(''); showLost();
+  sizePreview(); changed(true); savedWords = words(); undoKeys(); showSaved(); ui(); say(''); showLost(); if (usesParts()) setTimeout(hearParts, 500);
   try { localStorage.setItem('last-project-v1', r.id); } catch { /* it is still in the list */ }
 }
 /* Clips that have to be picked again. */
@@ -771,7 +790,7 @@ function addText() { laid(newOver({ id: nextClip++, kind: 'text', text: { say: '
 /* A fractal needs no file. After the last clip it is a picture of its own; on top only the shape is seen, with the clips behind it. */
 function addFractal(top, f) {
   const p = S.project;
-  if (top) { laid(newOver({ id: nextClip++, kind: 'fractal', asset: FRACTAL, fractal: newFractal({ clear: true, shape: 'kaleidoscopic', ...f }) }), twoBars() * 2); return; }
+  if (top) { laid(newOver({ id: nextClip++, kind: 'fractal', asset: FRACTAL, ...PHOTO, fractal: newFractal({ clear: true, shape: 'kaleidoscopic', ...f }) }), twoBars() * 2); return; }
   player.pause(); slipEnd();
   append(p, { id: nextClip++, asset: FRACTAL, ...PHOTO, fractal: newFractal(f) }, twoBars(duration(p)) * 2);
   pick('clip', p.clips.length - 1); S.tab = 'Shape'; player.seek(clipStart(p, p.clips.length - 1) + 0.05); changed(); ui();
@@ -1018,7 +1037,54 @@ function speedPanel() {
 const curF = () => (line.item || S.project.clips[line.selected]).fractal;
 const half = (v) => (v === 0.5 ? '0' : (v > 0.5 ? '+' : '−') + Math.round(Math.abs(v - 0.5) * 200)), degrees = (v) => Math.round(v) + '°';
 /* A slider for one setting f[k] from lo to hi. */
-const dial = (f, k, name, show = pct, lo = 0, hi = 1) => slide(name, f[k] - lo, hi - lo, (v) => show(v + lo), (v) => { v += lo; f[k] = show === half && Math.abs(v - 0.5) < 0.012 ? 0.5 : v; player.show(); });
+const dial = (f, k, name, show = pct, lo = 0, hi = 1) => (k === 'last' ? slide(name, f[k] - lo, hi - lo, (v) => show(v + lo), (v) => { f[k] = v + lo; player.show(); }) : knob(f, k, name, show, lo, hi));
+/* Where the chosen fractal lies in the video, and how far its own seconds are from the video's. */
+function where() { const p = S.project, o = line.item, i = line.selected; return o ? { a: o.start, b: o.end, off: o.in - o.start } : { a: clipStart(p, i), b: p.cuts[i], off: sourceTime(p, i, clipStart(p, i)) - clipStart(p, i) }; }
+const FRAME = 0.02, onKey = (k, s) => (k ? k.at.findIndex((q) => Math.abs(q[0] - s) < FRAME) : -1);
+let keyLane = null, keyTap = null;
+/* The panel may stand a moment longer than what it is about: is this still what is chosen? */
+const chosenIs = (f) => { const c = line.item || S.project.clips[line.selected]; return !!c && c.fractal === f; };
+/* A slider for a setting that can also change over time and with the music: the mark beside it opens how. */
+function knob(f, id, name, show, lo, hi) {
+  const keys = () => f.keys && f.keys[id], here = () => { const { a, b, off } = where(); return Math.max(a, Math.min(b, player.time)) + off; }, now = () => (keys() ? keyed(keys(), here()) : baseOf(f, id));
+  const steady = (v) => (show === half && Math.abs(v - 0.5) < 0.012 ? 0.5 : v);
+  const s = slide(name, now() - lo, hi - lo, (v) => show(v + lo), (v) => {
+    v = steady(v + lo); const k = keys();
+    if (k) { if (player.playing) player.pause(); const t = here(), i = onKey(k, t); setKeys(f, id, i < 0 ? [...k.at, [t, v]] : k.at.map((q, n) => (n === i ? [q[0], v] : q))); if (keyLane) keyLane.draw(); line.draw(); } else setBase(f, id, v);
+    player.show();
+  }, () => { if (keys()) ui(); });
+  const open = S.dial === id, mark = btn('', () => { S.dial = open ? null : id; ui(); const d = $('panel').querySelector('.over'); if (d) d.parentNode.scrollIntoView({ block: WIDE.matches ? 'nearest' : 'start' }); }, { class: 'mark', 'aria-expanded': open, 'aria-label': `${name}: change over time or with the music`, title: 'Change over time or with the music' });
+  const tell = () => { const k = keys(), m = f.mod && f.mod[id]; mark.textContent = (k ? '◆' : '') + (m ? '∿' : '') || '◇'; mark.classList.toggle('set', !!(k || m)); mark.classList.toggle('here', onKey(k, here()) >= 0); };
+  const input = s.querySelector('input'), out = s.querySelector('output'); tell();
+  if (keys()) live.push(() => { if (!chosenIs(f)) return; const v = now(); if (document.activeElement !== input || player.playing) input.value = v - lo; out.textContent = show(v); tell(); });
+  return el('div', { class: 'knob' }, s, mark, open ? el('div', { class: 'over' }, ...overTime(f, id, lo, hi, here, now)) : null);
+}
+function overTime(f, id, lo, hi, here, now) {
+  const k = f.keys && f.keys[id], m = f.mod && f.mod[id], i = onKey(k, here()), { a, b, off } = where(), cv = el('canvas', { class: 'keylane', 'aria-label': 'Its value over the clip: drag a marker, tap twice for a new one' });
+  const step = (d) => { const s = here(), q = k.at.map((x) => x[0]).filter((x) => x - off >= a - 1e-6 && x - off <= b + 1e-6 && (d > 0 ? x > s + FRAME : x < s - FRAME)); if (q.length) { player.pause(); player.seek((d > 0 ? Math.min(...q) : Math.max(...q)) - off); ui(); } };
+  keyLane = new KeyView(cv, {
+    get: () => { const w = where(), hear = comp.hearing(S.project), q = f.mod && f.mod[id]; return { ...w, lo, hi, keys: f.keys && f.keys[id] ? f.keys[id].at : [], value: (t) => Math.max(lo, Math.min(hi, valueAt(f, id, t + w.off, t, hear))), sound: q ? (t) => hear(q.src, q.slow, t) : null, project: S.project, time: player.time }; },
+    begin: () => player.pause(), set: (q) => { setKeys(f, id, q); line.draw(); }, show: (t) => { player.time = Math.min(t, duration(S.project) - 0.001); player.show(); }, end: (all) => { keyTap = { id, tap: keyLane && keyLane.tap }; if (all) changed(); ui(); } // the lane is made anew: a second tap must know the first
+  }); if (keyTap && keyTap.id === id) keyLane.tap = keyTap.tap;
+  const drawn = () => { if (keyLane && chosenIs(f)) keyLane.draw(); }; requestAnimationFrame(drawn); live.push(drawn);
+  const from = (list) => list.filter(([v]) => S.song || !SOUNDS.includes(v)).map(([v, n]) => [v, n]);
+  const put = (src) => { setMod(f, id, src === 'off' ? null : { by: 0.3, slow: false, ...m, src }); player.show(); if (['bass', 'mid', 'high'].includes(src)) hearParts(); done(); };
+  return [cv,
+    row(btn('‹', () => step(-1), { 'aria-label': 'Marker before', disabled: !k }), btn(i >= 0 ? 'Remove marker' : 'Marker here', () => {
+      const t = player.time; if (t < a - 1e-6 || t > b + 1e-6) { say('Put the playhead on this fractal first'); return; }
+      player.pause(); setKeys(f, id, i >= 0 ? k.at.filter((_, n) => n !== i) : [...(k ? k.at : []), [here(), now()]]); done(); if (!k) say('Move the playhead, then the slider: that makes the next marker');
+    }, { class: 'grow' + (i >= 0 ? '' : ' main') }), btn('›', () => step(1), { 'aria-label': 'Marker after', disabled: !k })),
+    k && k.at.length > 1 ? seg('Between', [['smooth', 'Smooth'], ['straight', 'Even'], ['jump', 'Jump']], k.how, (v) => { setKeys(f, id, k.at, v); player.show(); }) : null,
+    seg('Follows', from(FOLLOWS()), m ? m.src : 'off', put),
+    m ? slide('How far', m.by + 1, 2, (v) => (v > 1 ? '+' : v < 1 ? '−' : '') + Math.abs(Math.round((v - 1) * 100)) + '%', (v) => { m.by = Math.abs(v - 1) < 0.02 ? 0 : v - 1; player.show(); }) : null,
+    m ? seg('Reacts', [[false, 'Quick'], [true, 'Slowly']], m.slow, (v) => { m.slow = v; player.show(); }) : null,
+    m || k ? loopRow() : null].filter(Boolean);
+}
+/* Heard and seen over and over while it is set: all of a short clip, or two bars from the playhead. */
+function loopRow() {
+  const { a, b } = where(), on = !!(player.loop && player.loop.tune);
+  return row(btn(on ? 'Stop the loop' : 'Play in a loop while you set it', () => { if (on) { player.pause(); player.loop = null; ui(); return; } player.pause(); const from = b - a <= twoBars(a) * 2 + 0.01 || player.time < a || player.time >= b - 0.2 ? a : snapTime(S.project.song, player.time, 'bar', 1, -1); player.loop = { from: Math.max(a, from), to: Math.min(b, Math.max(a, from) + twoBars(from)), tune: true }; player.time = player.loop.from; player.play(); ui(); }, { 'aria-pressed': on, class: on ? '' : 'main' }));
+}
 const memo = new Map(); // the small pictures of the colours, by shape
 function colourFaces(f) {
   const key = JSON.stringify([f.shape, f.p, f.iter, f.scene]), had = memo.get(key);
@@ -1037,18 +1103,18 @@ $('pickScene').onchange = async (e) => {
   if (!['layer', 'clip'].includes(chosen()) || !curF()) return;
   S.scenes = got; if (got.length === 1) reshape((f) => ({ ...got[0].f, clear: f.clear, kick: f.kick })); else ui(); say(`${got.length} scene${got.length > 1 ? 's' : ''} found in ${file.name}`);
 };
-const FOLLOWS = () => [['off', 'Off'], ['bar', 'Bar'], ['beat', 'Beat'], ['hit', 'Hit'], ...(S.song ? [['loud', 'Loud']] : [])];
+const FOLLOWS = () => [['off', 'Off'], ['bar', 'Bar'], ['beat', 'Beat'], ['hit', 'Hit'], ...(S.song ? [['loud', 'Level'], ['bass', 'Bass'], ['mid', 'Mids'], ['high', 'Highs']] : [])];
 const FRACTALS = {
   Shape() {
     const f = curF(), groups = [...new Set(SHAPES.map((s) => s.group))];
-    return [el('div', { class: 'tiles' }, ...groups.flatMap((g) => [el('span', { class: 'grp' }, g), ...SHAPES.filter((s) => s.group === g).map((s) => face(s.name, f.shape === s.id, (c) => { const at = shapeFace(s.id), put = () => c.drawImage(at, 0, 0, TILE, TILE); put(); if (!S.faces) faceReady().then(put); }, () => { if (f.shape !== s.id) reshape((x) => ({ ...x, shape: s.id, colours: x.colours === wornBy(x.shape) ? wornBy(s.id) : x.colours, p: {}, iter: undefined, scene: undefined })); }))])),
-      row(btn('Surprise me', () => { surprise(f); done(); }), btn('As it was', () => { f.p = {}; delete f.iter; done(); }), btn('From Fractal Video…', () => $('pickScene').click(), { title: 'A project file saved in Fractal Video' })),
+    return [el('div', { class: 'tiles' }, ...groups.flatMap((g) => [el('span', { class: 'grp' }, g), ...SHAPES.filter((s) => s.group === g).map((s) => face(s.name, f.shape === s.id, (c) => { const at = shapeFace(s.id), put = () => c.drawImage(at, 0, 0, TILE, TILE); put(); if (!S.faces) faceReady().then(put); }, () => { if (f.shape !== s.id) reshape((x) => ({ ...loose(x), shape: s.id, colours: x.colours === wornBy(x.shape) ? wornBy(s.id) : x.colours, p: {}, iter: undefined, scene: undefined })); }))])),
+      row(btn('Surprise me', () => { surprise(f); done(); }), btn('As it was', () => { const o = loose(f); for (const k of ['keys', 'mod']) if (o[k]) f[k] = o[k]; else delete f[k]; f.p = {}; delete f.iter; done(); }), btn('From Fractal Video…', () => $('pickScene').click(), { title: 'A project file saved in Fractal Video' })),
       ...(S.scenes && S.scenes.length > 1 ? [row(lab('Its scenes'), ...S.scenes.map((s) => btn(s.name, () => reshape((x) => ({ ...s.f, clear: x.clear, kick: x.kick })))))] : [])];
   },
   Form() {
     const f = curF(), all = shapeSliders(f), few = S.more ? all : [...all.slice(0, 4), all[all.length - 1]];
-    return [dial(f, 'morph', 'Drifts by itself'), ...few.map((s) => slide(s.name, s.value - s.lo, s.hi - s.lo, (v) => (s.whole ? String(Math.round(v + s.lo)) : (v + s.lo).toFixed(s.unit ? 0 : 2)) + s.unit, (v) => { setShape(f, s.key, s.whole ? Math.round(v + s.lo) : v + s.lo); player.show(); })),
-      row(btn('Surprise me', () => { surprise(f); done(); }), btn('As it was', () => { f.p = {}; delete f.iter; done(); }), all.length > few.length || S.more ? btn(S.more ? 'Fewer' : `${all.length - few.length} more`, () => { S.more = !S.more; ui(); }) : null)];
+    return [dial(f, 'morph', 'Drifts by itself'), ...few.map((s) => knob(f, s.key === 'iter' ? 'iter' : 'p:' + s.key, s.name, (v) => (s.whole ? String(Math.round(v)) : v.toFixed(s.unit ? 0 : 2)) + s.unit, s.lo, s.hi)),
+      row(btn('Surprise me', () => { surprise(f); done(); }), btn('As it was', () => { const o = loose(f); for (const k of ['keys', 'mod']) if (o[k]) f[k] = o[k]; else delete f[k]; f.p = {}; delete f.iter; done(); }), all.length > few.length || S.more ? btn(S.more ? 'Fewer' : `${all.length - few.length} more`, () => { S.more = !S.more; ui(); }) : null)];
   },
   Colours() {
     const f = curF(), pics = colourFaces(f);
@@ -1060,18 +1126,15 @@ const FRACTALS = {
     const f = curF();
     const turns = [4, 8, 16, 32, 64], bars = turns.reduce((a, b) => (Math.abs(8 / b - f.pace) < Math.abs(8 / a - f.pace) ? b : a));
     return [seg('Moves', MOVES.filter(([m]) => m !== 'fly' || canFly(f)), f.move, (v) => { f.move = v; if (v !== 'orbit') f.pace = Math.min(1, f.pace); else f.pace = 8 / turns.reduce((a, b) => (Math.abs(8 / b - f.pace) < Math.abs(8 / a - f.pace) ? b : a)); done(); }),
-      f.move === 'orbit' ? seg('One turn in, bars', turns.map((n) => [n, String(n)]), bars, (v) => { f.pace = 8 / v; player.show(); }) : f.move === 'still' ? null : dial(f, 'pace', f.move === 'fly' ? 'Speed' : 'How much', pct, 0, f.move === 'fly' ? 2 : 1), dial(f, 'near', 'Closeness', half), dial(f, 'tilt', 'From above', degrees, -90, 90), dial(f, 'angle', 'Turned', degrees, -180, 180)];
+      f.move === 'orbit' ? seg('One turn in, bars', turns.map((n) => [n, String(n)]), f.keys && f.keys.pace ? null : bars, (v) => { setKeys(f, 'pace', []); f.pace = 8 / v; done(); }) : null, f.move === 'still' ? null : dial(f, 'pace', ['fly', 'orbit'].includes(f.move) ? 'Speed' : 'How much', pct, 0, ['fly', 'orbit'].includes(f.move) ? 2 : 1), dial(f, 'near', 'Closeness', half), dial(f, 'tilt', 'From above', degrees, -90, 90), dial(f, 'angle', 'Turned', degrees, -180, 180)];
   },
   Beat() {
     const f = curF();
     const feel = FEELS.find(([, x]) => Object.entries(x).every(([k, v]) => Math.abs(f[k] - v) < 1e-6));
-    // heard and seen over and over while it is set: all of a short clip, or two bars from the playhead
-    const o = line.item, i = line.selected, a = o ? o.start : clipStart(S.project, i), b = o ? o.end : S.project.cuts[i], on = !!(player.loop && player.loop.tune);
-    const loop = row(btn(on ? 'Stop the loop' : 'Play in a loop while you set it', () => { if (on) { player.pause(); player.loop = null; ui(); return; } player.pause(); const from = b - a <= twoBars(a) * 2 + 0.01 || player.time < a || player.time >= b - 0.2 ? a : snapTime(S.project.song, player.time, 'bar', 1, -1); player.loop = { from: Math.max(a, from), to: Math.min(b, Math.max(a, from) + twoBars(from)), tune: true }; player.time = player.loop.from; player.play(); ui(); }, { 'aria-pressed': on, class: on ? '' : 'main' }));
-    if (f.kick === 'off') return [seg('Follows', FOLLOWS(), f.kick, (v) => { f.kick = v; done(); }), note('It moves by itself only: see Camera and Form.')];
-    return [seg('Follows', FOLLOWS(), f.kick, (v) => { f.kick = v; done(); }),
-      loop, seg('Feel', FEELS.map(([n]) => [n, n]), feel ? feel[0] : '', (v) => { Object.assign(f, FEELS.find(([n]) => n === v)[1]); done(); }),
-      f.kick === 'loud' ? null : dial(f, 'last', 'Each kick lasts', (v) => (v < 0.34 ? 'short' : v > 0.66 ? 'long' : 'medium')), dial(f, 'zoom', 'Jumps closer'), dial(f, 'flash', 'Lights up'), dial(f, 'bend', 'Shape gives'), dial(f, 'shift', 'Colours jump')];
+    if (f.kick === 'off') return [seg('Follows', FOLLOWS(), f.kick, (v) => { f.kick = v; if (['bass', 'mid', 'high'].includes(v)) hearParts(); done(); }), note('It moves by itself only: see Camera and Form.')];
+    return [seg('Follows', FOLLOWS(), f.kick, (v) => { f.kick = v; if (['bass', 'mid', 'high'].includes(v)) hearParts(); done(); }),
+      loopRow(), seg('Feel', FEELS.map(([n]) => [n, n]), feel ? feel[0] : '', (v) => { Object.assign(f, FEELS.find(([n]) => n === v)[1]); done(); }),
+      SOUNDS.includes(f.kick) ? null : dial(f, 'last', 'Each kick lasts', (v) => (v < 0.34 ? 'short' : v > 0.66 ? 'long' : 'medium')), dial(f, 'zoom', 'Jumps closer'), dial(f, 'flash', 'Lights up'), dial(f, 'bend', 'Shape gives'), dial(f, 'shift', 'Colours jump')];
   }
 };
 
@@ -1326,7 +1389,8 @@ function tap() {
 }
 
 function ui() {
-  if (!line.slide && !(player.loop && player.loop.tune && S.tab === 'Beat')) player.loop = null;
+  if (!line.slide && !(player.loop && player.loop.tune && ['Form', 'Colours', 'Camera', 'Beat'].includes(S.tab))) player.loop = null;
+  live.length = 0; keyLane = null;
   // Tiles keep their place in the row when the panel is made anew.
   const c = chosen();
   // a tool that what is chosen does not have is put away

@@ -1,7 +1,7 @@
 {
-  "name": "Music Video Maker",
-  "short_name": "Music Video",
-  "description": "A beat-synced video editor that runs on the device.",
+  "name": "Syn",
+  "short_name": "Syn",
+  "description": "Syn, a beat-synced music video editor (beside Spor, Sigt and Snit). Everything stays on the device.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -9,11 +9,6 @@
   "background_color": "#04060b",
   "theme_color": "#04060b",
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    },
     {
       "src": "icon-192.png",
       "sizes": "192x192",
