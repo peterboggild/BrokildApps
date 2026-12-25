@@ -1,4 +1,4 @@
-// Sound Wizard: the intonation trainer's maths. Pure functions, no DOM (tested in Node).
+// Lydtøj: the intonation trainer's maths. Pure functions, no DOM (tested in Node).
 //
 // A scale (root + intervals) gives the target notes; a played pitch is judged against the nearest target
 // in cents. Equal temperament, or just intonation measured from the root (the way singers and string and

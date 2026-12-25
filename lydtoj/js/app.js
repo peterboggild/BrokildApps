@@ -1,12 +1,12 @@
-// Sound Wizard: the page. Starts the microphone (inside the tap, as iPhones require), hands the audio
+// Lydtøj: the page. Starts the microphone (inside the tap, as iPhones require), hands the audio
 // and the views' canvases to the analysis worker, and runs the controls. Everything that moves on screen
 // is drawn by the engine (engine.js); this file only touches the DOM.
-import { DEFAULTS, TUNINGS, parseTuning, midiName } from './engine.js?v=20261011.2209';
-import { CMAP_NAMES } from './dsp.js?v=20261011.2209';
-import { Metronome } from './metronome.js?v=20261011.2209';
-import { POLY_PRESETS } from './practice.js?v=20261011.2209';
-import { sweepSignal } from './room.js?v=20261011.2209';
-import { playChord } from './piano.js?v=20261011.2209';
+import { DEFAULTS, TUNINGS, parseTuning, midiName } from './engine.js?v=20261225.0700';
+import { CMAP_NAMES } from './dsp.js?v=20261225.0700';
+import { Metronome } from './metronome.js?v=20261225.0700';
+import { POLY_PRESETS } from './practice.js?v=20261225.0700';
+import { sweepSignal } from './room.js?v=20261225.0700';
+import { playChord } from './piano.js?v=20261225.0700';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -286,7 +286,7 @@ async function startEngine(sr) {
   const canvases = $$('canvas.cv');
   if ('transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined') {
     try {
-      const wk = new Worker('js/worker.js?v=20261011.2209', { type: 'module' });
+      const wk = new Worker('js/worker.js?v=20261225.0700', { type: 'module' });
       await new Promise((res, rej) => {
         const t = setTimeout(() => rej(new Error('worker did not start')), 5000);
         wk.onmessage = e => { if (e.data.type === 'ready') { clearTimeout(t); res(); } };
@@ -303,7 +303,7 @@ async function startEngine(sr) {
     worker.postMessage({ type: 'init', sr, settings: S, canvases: offs, sizes: canvases.filter(c => c.clientWidth).map(sizeOf) }, transfer);
   } else {
     mode = 'page';
-    const { Engine } = await import('./engine.js?v=20261011.2209');
+    const { Engine } = await import('./engine.js?v=20261225.0700');
     eng = new Engine(sr, S, onEngine);
     for (const cv of canvases) { eng.attach(cv.dataset.id, cv); if (cv.clientWidth) eng.message({ type: 'resize', ...sizeOf(cv) }); }
     const loop = () => { eng.frame(); requestAnimationFrame(loop); };
@@ -317,13 +317,13 @@ async function start() {
   err.textContent = '';
   $('#startBig').classList.add('busy');
   try {
-    if (!window.isSecureContext) throw Object.assign(new Error('Sound Wizard needs a secure (https) address to use the microphone.'), { name: 'Insecure' });
+    if (!window.isSecureContext) throw Object.assign(new Error('Lydtøj needs a secure (https) address to use the microphone.'), { name: 'Insecure' });
     // created and resumed inside the tap: iPhones only start audio from a user gesture
     ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
     const resumed = ac.resume();
     stream = await navigator.mediaDevices.getUserMedia(MIC);
     await resumed;
-    await ac.audioWorklet.addModule('js/capture.worklet.js?v=20261011.2209');
+    await ac.audioWorklet.addModule('js/capture.worklet.js?v=20261225.0700');
     const src = micSrc = ac.createMediaStreamSource(stream);
     node = new AudioWorkletNode(ac, 'sound-wizard-capture', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' });
     const mute = ac.createGain();
