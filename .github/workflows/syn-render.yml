@@ -38,7 +38,7 @@ jobs:
           curl -fsSL -o ff.zip "$FFMPEG_URL" & curl -fsSL -o el.zip "$ANGLE_URL" & wait
           echo "9f28727e8b472a04c1d2e520aaa425dca82721b995139b35710091130ea6e699  ff.zip" | sha256sum -c -
           echo "$ANGLE_SHA  el.zip" | sha256sum -c -
-          7z x -y -off ff.zip > /dev/null && mv off/* ffmpeg
+          7z x -y -ounpacked ff.zip > /dev/null && mv unpacked/* ffmpeg
           7z e -y -oangle el.zip libEGL.dll libGLESv2.dll d3dcompiler_47.dll LICENSE > /dev/null
           ls ffmpeg ffmpeg/lib angle
       - name: Build
