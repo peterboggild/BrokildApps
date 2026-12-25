@@ -8,7 +8,7 @@ export const VERSION = '0.1.0';
 const root = $('#app'), byName = (a, b) => a.name.localeCompare(b.name, 'da');
 
 // ---------- what is kept
-const prefs = { scheme: 'studio', me: null, without: false, count: 1, every: false, click: 0.7, metro: false, onward: true, awake: true };
+const prefs = { scheme: 'studio', me: null, without: false, count: 1, every: false, click: 0.7, metro: false, onward: true, gap: 5, awake: true };
 let songs = new Map(), sets = [], mixes = {}, far = [];          // far: what the band has shared, when signed in
 const keepPrefs = () => store.put('kept', 'prefs', prefs), keepSets = () => store.put('kept', 'sets', sets);
 const engine = new Engine((err, ended) => { if (err) say(err.message); ended && playing.page ? playing.page.finished() : playing.page?.state(); });
@@ -16,7 +16,7 @@ const clicks = () => engine.setClick({ on: prefs.metro, level: prefs.click, coun
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 /** a song by its id: here, or only at the band's */
 const songOf = id => songs.get(id) ?? far.find(x => x.id === id);
-Object.assign(playing, { engine, prefs, keepPrefs, clicks, has: id => songs.has(id), song: id => songs.get(id), mix: id => mixes[id] ??= {}, keepMixes: () => store.put('kept', 'mixes', mixes), gear, root });
+Object.assign(playing, { engine, prefs, keepPrefs, clicks, has: id => songs.has(id), song: id => songs.get(id), setName: () => sets.find(s => '#/set/' + s.id === playing.from)?.name ?? 'the set', mix: id => mixes[id] ??= {}, keepMixes: () => store.put('kept', 'mixes', mixes), gear, root });
 
 function gear() { return h('button', { class: 'round', 'aria-label': 'Settings', title: 'Settings', onclick: settings }, h('span', { class: 'gear', 'aria-hidden': 'true' }, '⚙\uFE0E')); }
 async function settings() {
@@ -27,6 +27,7 @@ async function settings() {
   const room = await navigator.storage?.estimate?.().catch(() => null), used = [...songs.values()].reduce((a, s) => a + store.bytes(s), 0);
   const look = (id, label) => h('label', {}, h('input', { type: 'radio', name: 'scheme', checked: prefs.scheme === id, onchange: () => { prefs.scheme = id; use(id); keepPrefs(); try { localStorage.setItem('kvantespor.look', id); } catch { /* here only */ } } }),
     h('i', { style: `background:linear-gradient(135deg,${id === 'system' ? '#0e1013 50%,#f4f2ee 50%' : `${schemes[id].color.bg} 50%,${schemes[id].color.accent} 50%`})` }), label);
+  const secs_ = h('input', { type: 'number', class: 'secs', min: '0', max: '300', step: '1', inputmode: 'numeric', value: String(prefs.gap), disabled: !prefs.onward, onchange: e => { prefs.gap = Math.max(0, Math.min(300, Math.round(+e.target.value) || 0)); e.target.value = prefs.gap; keepPrefs(); } });
   const d = sheet('Settings', [
     h('h3', {}, 'Colours'), h('div', { class: 'schemes', role: 'radiogroup', 'aria-label': 'Colours' }, Object.entries(schemes).map(([id, s]) => look(id, s.label)), look('system', SYSTEM)),
     h('h3', {}, 'My part'), h('label', { class: 'field' }, h('span', {}, 'What you play. “Without me” takes it out of the song'),
@@ -34,7 +35,7 @@ async function settings() {
     h('h3', {}, 'Count-in and metronome'), seg('Count-in', [[0, 'Off'], [1, '1 bar'], [2, '2 bars']], prefs.count, v => { prefs.count = v; keepPrefs(); clicks(); playing.page?.state(); }),
     tick('Count in again at every turn of a loop', 'every', clicks),
     h('label', { class: 'field' }, h('span', {}, 'How loud the clicks are'), h('input', { type: 'range', min: '0.1', max: '1', step: '0.01', value: String(prefs.click), oninput: e => { prefs.click = +e.target.value; keepPrefs(); clicks(); } })),
-    h('h3', {}, 'Playing'), tick('Go on with the next song in a set', 'onward'), tick('Keep the screen on while a song plays', 'awake', () => playing.page?.state()),
+    h('h3', {}, 'Playing'), tick('In a set, go on with the next song by itself', 'onward', () => { secs_.disabled = !prefs.onward; }), h('label', { class: 'row' }, h('span', { class: 'lab grow' }, 'Seconds between the songs'), secs_), tick('Keep the screen on while a song plays', 'awake', () => playing.page?.state()),
     cloud.ready() && [h('h3', {}, 'The band’s songs'), cloud.signedIn() ? h('div', { class: 'row' }, h('span', { class: 'grow' }, cloud.maySend() ? 'Signed in; you can send songs' : 'Signed in'), h('button', { onclick: () => { cloud.signOut(); far = []; d.shut(); draw(); } }, 'Sign out')) : h('button', { onclick: () => { d.shut(); signIn(); } }, 'Sign in…')],
     h('h3', {}, 'On this ' + here()), h('p', { class: 'dim' }, `${plural(songs.size, 'song')}${used ? ', ' + size(used) : ''}.${room?.quota ? ` Room for about ${size(Math.max(1e6, room.quota - room.usage))} more.` : ''}`),
     h('p', { class: 'dim' }, `Øv ${VERSION}, one of the Kvantespor programs`)]);

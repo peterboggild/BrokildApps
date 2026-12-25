@@ -39,11 +39,12 @@ export async function drawPlay() {
   const bCount = btn('t', 'Count-in (C): none, one bar, two bars', '1', 'Count-in', () => { prefs.count = (prefs.count + 1) % 3; keepPrefs(); clicks(); state(); });
   const bWithout = h('button', { class: 'chip', title: 'The song without your own part (W)', onclick: () => without() }), bAll = h('button', { class: 'chip', title: 'Every fader back, nothing muted: the finished mix', onclick: () => { for (const l of lanes) { Object.assign(l.st, { v: UNITY, m: false, s: false }); l.fader.value = UNITY; } prefs.without = false; keepPrefs(); keepMixes(); levels(); } }, 'As mixed');
   const time = h('b', {}, '0:00'), bar = h('span', {}, '1.1'), zoom = h('div', { class: 'zoom' }, btn('', 'Zoom out (−)', '−', null, () => zoomBy(2)), btn('', 'The whole song (Z)', 'All', null, () => view(0, x.frames)), btn('', 'Zoom in (+)', '+', null, () => zoomBy(0.5)));
+  const after = h('div', { class: 'after', role: 'group', 'aria-label': 'What now', hidden: true });
   const prev = step(-1), next = step(1), inSet = playing.from !== '#/', go = i => { if (i < 0) return; const on = engine.playing; playing.at = i; drawPlay().then(() => on && engine.play(0)); };
   const tl = h('div', { class: 'tl' }, h('div', { class: 'rrow' }, h('div', { class: 'lh clock' }, time, bar, zoom), ruler), lanes.map(l => l.el), h('div', { class: 'over' }, loopBox, line));
-  root.replaceChildren(h('header', { class: 'top' }, h('a', { class: 'round', href: playing.from, 'aria-label': 'Back' }, '‹'), h('h1', {}, x.name), h('span', { class: 'grow' }),
+  root.replaceChildren(h('header', { class: 'top' }, h('a', { class: 'round', href: playing.from, 'aria-label': inSet ? 'Back to ' + playing.setName() : 'Back' }, '‹'), h('h1', {}, x.name), h('span', { class: 'grow' }),
       inSet && [h('button', { class: 'round', 'aria-label': 'The song before (Page Up)', disabled: prev < 0, onclick: () => go(prev) }, '⏮\uFE0E'), h('span', { class: 'dim num' }, `${playing.at + 1} of ${playing.list.length}`), h('button', { class: 'round', 'aria-label': 'The next song (Page Down)', disabled: next < 0, onclick: () => go(next) }, '⏭\uFE0E')], playing.gear()),
-    h('main', { class: 'playpage' }, tl, h('div', { class: 'chips' }, bWithout, bAll)), big, h('nav', { class: 'bar', 'aria-label': 'Playing' }, bStart, bLoop, bPlay, bMetro, bCount));
+    h('main', { class: 'playpage' }, tl, h('div', { class: 'chips' }, bWithout, bAll)), after, big, h('nav', { class: 'bar', 'aria-label': 'Playing' }, bStart, bLoop, bPlay, bMetro, bCount));
 
   // ---- what sounds
   function levels() {
@@ -96,7 +97,7 @@ export async function drawPlay() {
 
   // ---- playing
   function state() {
-    const on = engine.playing; bPlay.firstChild.textContent = on ? '⏸\uFE0E' : '▶\uFE0E'; bPlay.setAttribute('aria-label', on ? 'Pause (Space)' : 'Play (Space)');
+    const on = engine.playing; if (on) shutNext(); bPlay.firstChild.textContent = on ? '⏸\uFE0E' : '▶\uFE0E'; bPlay.setAttribute('aria-label', on ? 'Pause (Space)' : 'Play (Space)');
     bLoop.setAttribute('aria-pressed', String(!!engine.loop)); bMetro.setAttribute('aria-pressed', String(prefs.metro)); bCount.setAttribute('aria-pressed', String(prefs.count > 0)); bCount.firstChild.textContent = prefs.count || '–';
     place(); awake(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
   }
@@ -108,8 +109,17 @@ export async function drawPlay() {
     const m = engine.map, p = engine.now().pos, at = x.parts.map(q => m.beatOf(q.beat)), i = lastAt(at, p + 10); if (i >= 0) return setLoop({ a: at[i], b: at[i + 1] ?? x.frames });
     const b = Math.floor(m.bar(p) + 1e-6), from = b - (b - 1) % 4; setLoop({ a: m.frame(from), b: Math.min(x.frames, m.frame(from + 4)) });          // no parts: the four bars one is in
   }
-  function finished() { if (prefs.onward && inSet && next >= 0) go2(next); else state(); }
   const go2 = i => { playing.at = i; drawPlay().then(() => engine.play(0)); };
+  // the song in a set is over: on with the next by itself after the seconds chosen in the settings, or a choice (owner, entry 1103)
+  let tick = 0; const shutNext = () => { clearInterval(tick); tick = 0; after.hidden = true; };
+  function finished() {
+    state(); if (!inSet) return; if (prefs.onward && next >= 0 && !prefs.gap) return go2(next);
+    const set = playing.setName(), left = h('span', { class: 'dim', 'aria-live': 'off' }), wait = h('button', { onclick: () => { clearInterval(tick); tick = 0; left.textContent = ''; wait.remove(); } }, 'Wait here');
+    const on = next >= 0 ? h('button', { class: 'go', onclick: () => go2(next) }, 'Play it now') : h('button', { class: 'go', onclick: () => { const i = playing.list.findIndex(playing.has); go2(i); } }, 'From the top');
+    after.replaceChildren(h('p', { class: 'dim' }, next >= 0 ? 'Next' : 'That was the last song in'), h('b', {}, next >= 0 ? playing.song(playing.list[next]).name : set), left, h('div', {}, on, prefs.onward && next >= 0 && wait, h('a', { class: 'btn', href: playing.from }, 'Back to ' + set)));
+    after.hidden = false; on.focus({ preventScroll: true }); if (!prefs.onward || next < 0) return;
+    const end = Date.now() + prefs.gap * 1000, show = () => { const s = Math.ceil((end - Date.now()) / 1000); if (s <= 0) { shutNext(); go2(next); } else left.textContent = `in ${s} second${s === 1 ? '' : 's'}`; }; show(); tick = setInterval(show, 200);
+  }
 
   // ---- fingers and the mouse, on the ruler and the waveforms
   const down = new Map(); let hand = null; const at = e => { const r = ruler.getBoundingClientRect(); return V.a + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (V.b - V.a); };
@@ -138,7 +148,7 @@ export async function drawPlay() {
     if (g.loop) { setLoop(g.loop); if (!engine.playing) engine.seek(g.loop.a); return; }
     if (g.kind !== 'press' || g.mid) return; const m = engine.map, f = at(e), l = engine.loop; let to = f;
     if (g.ruler && x.parts.length && e.clientY - g.r.top < 20) { const list = x.parts.map(q => m.beatOf(q.beat)), i = lastAt(list, f); if (i >= 0) to = list[i]; } else if (g.ruler && !e.altKey) to = m.snap(f);
-    if (l && (to < l.a || to >= l.b)) { V.last = l; engine.setLoop(null); } engine.seek(to); state();
+    if (l && (to < l.a || to >= l.b)) { V.last = l; engine.setLoop(null); } shutNext(); engine.seek(to); state();
   };
   tl.addEventListener('pointerup', lift); tl.addEventListener('pointercancel', lift);
   tl.addEventListener('wheel', e => {
@@ -151,7 +161,7 @@ export async function drawPlay() {
     if (!does) return; e.preventDefault(); if (k === ' ') document.activeElement?.blur?.(); does();
   };
   addEventListener('keydown', key); const seen = new ResizeObserver(waves); seen.observe(tl);
-  playing.page = { state, mix: levels, colours: waves, finished, end() { cancelAnimationFrame(raf); removeEventListener('keydown', key); seen.disconnect(); keepMixes(); playing.page = null; playing.gen++; awake(); } };
+  playing.page = { state, mix: levels, colours: waves, finished, end() { shutNext(); cancelAnimationFrame(raf); removeEventListener('keydown', key); seen.disconnect(); keepMixes(); playing.page = null; playing.gen++; awake(); } };
   const mine = playing.gen; bPlay.disabled = true; levels(); waves();
   try {
     const pieces = await Promise.all(x.groups.map((_, k) => sound(x, k))); if (mine !== playing.gen) return;
