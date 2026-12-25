@@ -1,8 +1,8 @@
-// Sound Wizard: the metronome. Plays the click schedule of practice.js on an AudioContext's own clock
+// Lydtøj: the metronome. Plays the click schedule of practice.js on an AudioContext's own clock
 // (look-ahead scheduling: a timer every 25 ms schedules everything due in the next 150 ms, so the timer's
 // jitter never reaches the sound). The same context is the one the microphone is captured on whenever
 // listening is on, so the engine can measure the player against exactly these times.
-import { clickEvents } from './practice.js?v=20261011.2209';
+import { clickEvents } from './practice.js?v=20261225.0700';
 
 const VOICES = {
   accent: { f: 1568, type: 'sine', g: 1.7, d: 0.06 },

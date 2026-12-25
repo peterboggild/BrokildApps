@@ -1,4 +1,4 @@
-// Sound Wizard: pulses and polyrhythms from onset strength. Pure functions, no DOM (tested in Node).
+// Lydtøj: pulses and polyrhythms from onset strength. Pure functions, no DOM (tested in Node).
 //
 // Input: onset strength per frame (how much new sound starts in each ~11 ms frame), for the whole
 // signal and for three registers (low / mid / high), oldest frame first. Output: the candidate pulses,

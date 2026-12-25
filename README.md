@@ -68,7 +68,6 @@ files:
 | Legion (VST3) | [`vst3-apps/legion`](vst3-apps/legion) | One voice in, a choir of it out. Up to four copies, each with its own pitch AND its own body size, because a voice shifted without separating those… |
 | Hairfryer (VST3) | [`vst3-apps/hairfryer`](vst3-apps/hairfryer) | A free Windows VST3 vocal strip that attempts to convert a clean, loud singing voice into a metal-ish one — growls, gutturals, pig squeals, fry based… |
 | Photo Synth (HTML) | [`music-apps/photo-synth`](music-apps/photo-synth) | The same idea in a browser tab, with the things only a browser can do. |
-| Sound Wizard (HTML) | [`music-apps/sound-wizard`](music-apps/sound-wizard) | An audio analyser and tone generator for the phone, fast enough to keep up with real sound, in two rooms. |
 | Note Words (HTML) | [`music-apps/note-words`](music-apps/note-words) | Spell words in musical notes, the way Bach signed B-A-C-H. In German note names B is B flat, H is B natural and S is Es, E flat, so BAGGAGE, CABBAGE… |
 | Snip (HTML) | [`music-apps/snip`](music-apps/snip) | A small, fast audio editor for the everyday jobs, the way Audacity used to feel. |
 | Screenshooter (Windows) | [`desktop-apps/screenshooter`](desktop-apps/screenshooter) | Hotkey, drag a rectangle, paste. Alt+Shift+S freezes the screen and whatever you drag over is on the clipboard at full resolution, about a tenth of a… |

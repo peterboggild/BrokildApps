@@ -8,7 +8,7 @@
 <title>Spor, Snit and Syn</title>
 <link rel="icon" href="spor.png">
 <style>
-  :root { color-scheme: dark; --bg: #121417; --panel: #1b1f24; --line: #2a3038; --text: #e8eaed; --dim: #9aa3ad; --spor: #f59e1b; --mix: #3aa9e0; --snip: #3ccf6e; --syn: #a76bf0; --cover: #c58cff; }
+  :root { color-scheme: dark; --bg: #121417; --panel: #1b1f24; --line: #2a3038; --text: #e8eaed; --dim: #9aa3ad; --spor: #f59e1b; --mix: #3aa9e0; --snip: #3ccf6e; --syn: #a76bf0; --lydtoj: #4a9ff0; --plade: #e8961e; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
   main { max-width: 1120px; margin: 0 auto; padding: 48px 24px 64px; }
@@ -27,7 +27,8 @@
   .card.spor { border-left: 4px solid var(--spor); }
   .card.mix { border-left: 4px solid var(--mix); }
   .card.snip { border-left: 4px solid var(--snip); }
-  .card.cover { border-left: 4px solid var(--cover); }
+  .card.lydtoj { border-left: 4px solid var(--lydtoj); }
+  .card.plade { border-left: 4px solid var(--plade); }
   .card.syn { border-left: 4px solid var(--syn); }
   .card header { display: flex; align-items: center; gap: 16px; }
   .card header img { width: 72px; height: 72px; border-radius: 16px; }
@@ -41,7 +42,8 @@
   .spor .btn { background: var(--spor); }
   .mix .btn { background: var(--mix); }
   .snip .btn { background: var(--snip); }
-  .cover .btn { background: var(--cover); }
+  .lydtoj .btn { background: var(--lydtoj); }
+  .plade .btn { background: var(--plade); }
   .syn .btn { background: var(--syn); }
   .btn:hover { filter: brightness(1.08); }
   .meta { color: var(--dim); font-size: 13px; }
@@ -100,15 +102,26 @@
 
   <h2 class="sec toolbox">Toolbox</h2>
   <div class="pair tools">
-    <section class="card cover">
-      <a class="shot" href="shot-albumcover.jpg"><img src="shot-albumcover.jpg" alt="Album Cover Maker: the LP on a table" loading="lazy"></a>
+    <section class="card lydtoj">
+      <a class="shot" href="shot-lydtoj.jpg"><img src="shot-lydtoj.jpg" alt="Lydtøj: the level meter, the spectrum and the oscilloscope" loading="lazy"></a>
       <header>
-        <img src="albumcover.svg" alt="">
-        <div><h2>Album Cover Maker</h2><p class="role">The cover in 3D · in the browser</p></div>
+        <img src="lydtoj.png" alt="">
+        <div><h2>Lydtøj</h2><p class="role">The sound analyser · in the browser, made for the phone</p></div>
+      </header>
+      <p class="grow">Point the phone at the sound: level meter, spectrum, oscilloscope, tuner, tone and tempo, a tone generator, and a measurement of the room. Nothing is recorded or sent.</p>
+      <a class="btn" href="https://peterboggild.github.io/BrokildApps/lydtoj/">Open Lydtøj</a>
+      <div class="meta">Phone or computer, with a microphone · Until now called Sound Wizard</div>
+    </section>
+
+    <section class="card plade">
+      <a class="shot" href="shot-plade.jpg"><img src="shot-plade.jpg" alt="Plade: the LP on a table" loading="lazy"></a>
+      <header>
+        <img src="plade.png" alt="">
+        <div><h2>Plade</h2><p class="role">The album cover in 3D · in the browser</p></div>
       </header>
       <p class="grow">The album as a real LP in 3D: try cover designs, save them for the band and comment on them. Log in with your own name.</p>
-      <a class="btn" href="https://peterboggild.github.io/BrokildApps/tidejord-album-cover/">Open Album Cover Maker</a>
-      <div class="meta">Chrome, Edge or Safari, on a computer</div>
+      <a class="btn" href="https://peterboggild.github.io/BrokildApps/tidejord-album-cover/">Open Plade</a>
+      <div class="meta">Chrome, Edge or Safari, on a computer · Until now called Album Cover Maker</div>
     </section>
   </div>
 

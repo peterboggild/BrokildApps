@@ -1,4 +1,4 @@
-// Sound Wizard: a small synthetic piano, for hearing a chord to compare with the one being played.
+// Lydtøj: a small synthetic piano, for hearing a chord to compare with the one being played.
 // Additive: each note is a few partials with slight stretch (the stiffness of real strings), the higher
 // partials dying faster than the fundamental, a short soft hammer, and a gentle low-pass; the notes
 // of a chord start a few ms apart, like a rolled chord. Works on any AudioContext (also an offline one).

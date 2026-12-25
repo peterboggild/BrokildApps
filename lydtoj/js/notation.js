@@ -1,4 +1,4 @@
-// Sound Wizard: how a polyrhythm can be written down. Pure functions, no DOM (tested in Node).
+// Lydtøj: how a polyrhythm can be written down. Pure functions, no DOM (tested in Node).
 //
 // A polyrhythm p:q here means: the second layer plays p evenly spaced notes in the time of q beats of the
 // main pulse (the one the player chose or the strongest one). The cycle is q main beats long. Everything

@@ -1,4 +1,4 @@
-// Sound Wizard: signal-processing building blocks. No DOM: used by the analysis worker and, where a
+// Lydtøj: signal-processing building blocks. No DOM: used by the analysis worker and, where a
 // phone cannot draw from a worker, by the page itself.
 
 // ------------------------------------------------------------------------------------------- FFT

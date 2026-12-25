@@ -1,4 +1,4 @@
-// Sound Wizard: practice mode maths. Pure functions, no DOM (tested in Node), shared by the page (which
+// Lydtøj: practice mode maths. Pure functions, no DOM (tested in Node), shared by the page (which
 // plays the clicks) and the engine (which measures the player against the same schedule).
 //
 // The click schedule is a pure function of a configuration, so both sides can generate the same events:

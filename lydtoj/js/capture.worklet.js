@@ -1,4 +1,4 @@
-// Sound Wizard: the audio-thread end. Collects the microphone's 128-sample render quanta into blocks
+// Lydtøj: the audio-thread end. Collects the microphone's 128-sample render quanta into blocks
 // of 1024 and hands each one straight to the analysis worker over its own MessagePort (the page's main
 // thread never sees the audio). Until that port arrives, blocks go to the page (no-worker fallback).
 class SoundWizardCapture extends AudioWorkletProcessor {

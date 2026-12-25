@@ -1,4 +1,4 @@
-// Sound Wizard: room measurement. Pure functions, no DOM (tested in Node).
+// Lydtøj: room measurement. Pure functions, no DOM (tested in Node).
 //
 // A logarithmic sine sweep is played and recorded; deconvolving the recording with the sweep's inverse
 // filter (Farina's method) gives the room's impulse response, with the loudspeaker's harmonic distortion
