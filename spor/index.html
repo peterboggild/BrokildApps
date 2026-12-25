@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<title>Spor, Sigt, Snit and Syn</title>
+<title>Spor, Snit and Syn</title>
 <link rel="icon" href="spor.png">
 <style>
   :root { color-scheme: dark; --bg: #121417; --panel: #1b1f24; --line: #2a3038; --text: #e8eaed; --dim: #9aa3ad; --spor: #f59e1b; --mix: #3aa9e0; --snip: #3ccf6e; --syn: #a76bf0; --cover: #c58cff; }
@@ -60,7 +60,7 @@
 </head>
 <body>
 <main>
-  <h1>Spor, Sigt, Snit and Syn</h1>
+  <h1>Spor, Snit and Syn</h1>
   <p class="lead">Programs for recording, editing and mixing music and making its videos, and a toolbox beside them. All are works in progress.</p>
 
   <div class="pair">
@@ -73,17 +73,6 @@
       <p class="grow">Record the band, edit, comp, warp and align the takes, and mix with Mixalot and your own VST3 plugins.</p>
       <a class="btn" href="https://github.com/peterboggild/BrokildApps/releases/download/spor/Spor-Setup-0.3.6.exe">Download Spor-Setup-0.3.6.exe</a>
       <div class="meta"><a href="manual.html" style="color:var(--text)">The manual</a> · 8.7 MB · SHA-256 <code>eb4556470a597cf4620838904eae619cbab158dd4e190feddfc3d0919ac49ee8</code></div>
-    </section>
-
-    <section class="card mix">
-      <a class="shot" href="shot-sigt.jpg"><img src="shot-sigt.jpg" alt="Sigt: the demo song, its groups and Mixalot" loading="lazy"></a>
-      <header>
-        <img src="sigt.png" alt="">
-        <div><h2>Sigt</h2><p class="role">The DAW viewer · in the browser</p></div>
-      </header>
-      <p class="grow">Open a song's stems in the browser and hear the mix: groups, faders, pans and Mixalot, with comments on the song for the others in the band.</p>
-      <a class="btn" href="https://peterboggild.github.io/BrokildApps/sigt/">Open Sigt</a>
-      <div class="meta">Its own page: <a href="https://peterboggild.github.io/BrokildApps/sigt/" style="color:var(--dim)">sigt</a></div>
     </section>
 
     <section class="card snip">
@@ -123,19 +112,9 @@
     </section>
   </div>
 
-  <h2 class="sec">How they work together today</h2>
-  <div class="flow">
-    <div class="end"><strong class="s">Spor</strong>: Song ▸ Export ▸ <strong>For Sigt…</strong> writes a folder with a WAV per track (its fader moves baked in) and Sigt's setup file (groups, faders, pans, every Mixalot).</div>
-    <div class="arrow">→</div>
-    <div class="end"><strong class="m">Sigt</strong>: open that folder, then Setup file ▸ Load a setup file. The tracks land in the same groups, and the mix sounds as in Spor.</div>
-  </div>
-  <p class="note">And the other way: Spor's Song ▸ Import ▸ A folder of recordings… sorts stems into the groups with the same rules Sigt uses.</p>
-
-  <h2 class="sec">Where this is going</h2>
-  <p>Sigt is to become Spor's viewer: reading Spor's songs directly, with the same built-in effects and automation, so a mix made in Spor plays the same in a browser anywhere. That comes later; for now the two are shown side by side, as the export already joins them.</p>
-
   <h2 class="sec">New lately (up to Spor 0.3.6)</h2>
   <ul class="plain">
+    <li><strong>Sigt is retired:</strong> Spor’s <em>Mix page</em> (in the Export window) does its job. It is one file with the song and its mixer in it, which the band opens in a browser.</li>
     <li><strong>Mix pages on a phone:</strong> a layout of their own, upright and on its side, with most of the screen for the tracks, and far less work for the phone. Pages open with all groups closed, and Spor says when the master has effects that only the reference mix in the page has. 0.3.6.</li>
     <li><strong>Mix pages, better:</strong> <em>Groups</em> makes a page with one sound for each group, about a third of the size. Pages work on an iPhone, also on silent: tap to move the playhead, two fingers or the buttons to zoom. A song with volume automation now plays as loud as its finished mix; make pages from 0.3.4 again. 0.3.5.</li>
     <li><strong>Mix page:</strong> <em>Mix page</em> in the Export window makes one file of the song with its mixer. It opens in a browser, also without internet: each track has its fader, mute and solo, the returns come along as tracks, and the Mixalots can still be adjusted. The finished mix is in it to compare with. 0.3.4.</li>
@@ -233,7 +212,7 @@
   </ul>
 
   <p class="note">This page is not linked from the rest of the site.</p>
-  <footer>Spor, Sigt and Snit · Brokild · 24 December 2026</footer>
+  <footer>Spor, Snit and Syn · Brokild · 25 December 2026</footer>
 </main>
 </body>
 </html>
