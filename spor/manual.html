@@ -198,7 +198,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>This manual is for Spor 0.3.7.</p>
+<p>This manual is for Spor 0.3.8.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -859,7 +859,9 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li><strong>Match EQ</strong> is the effect above, set carefully from the start: half the curve, broadly, and never more than 6 dB.</li>
 <li><strong>Maximiser</strong> makes the song louder without letting any peak over the <strong>Ceiling</strong>, the peaks between the samples too. <strong>Gain</strong> is how much louder it goes in. <strong>Clean</strong> touches the hits the least, <strong>Punch</strong> keeps their snap, <strong>Loud</strong> is quick and gets the loudest. <strong>Speed</strong> is how quickly it lets go again. The meters show how far it turns down, and how loud the song comes out: now (the last 3 seconds) and since the measuring began (↺ starts it again).</li>
 <li><strong>As loud as the reference</strong> sets Gain from what Match EQ has learned: learn the reference and the source first.</li>
+<li><strong>Presets ▾</strong> on the maximiser: <em>Only the ceiling</em>, <em>Gentle</em>, <em>Balanced</em>, <em>Punchy drums</em>, <em>Loud</em> and <em>Streaming</em> (its ceiling at −1 dB), and your own. Spor's own leave Match EQ as it is.</li>
 </ul>
+<p>3 to 4 dB down in the loud parts is a good place to begin; <em>Set up all…</em> sets Gain to that (see <a href="#setup-all">Setup all</a>). The same effect is the VST3 plugin <strong>Mixalot: Loud</strong>, for other DAWs.</p>
 <p>With Gain at 0 and nothing learned it changes nothing at all. It is about 7 ms late, and the mix is kept in time. The Mix page has it too.</p>
 </div>
 <h2 id="vst3-plugins">VST3 plugins</h2>
@@ -956,8 +958,9 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li><strong>The groups</strong>, the innermost first, each hearing its tracks as they are now set. In a guitar or bass group, its sub-groups (Clean, Gain, Fuzz…) are first balanced against each other, before the group's own Mixalot listens: each sub-group's Mixalot turns its OUT so they sound equally loud, a Solo sub-group 2 dB above. Their faders are left as you set them. (A sub-group's Mixalot: Guitar keeps its level, so without this, parts recorded 20 dB apart would stay 20 dB apart.)</li>
 <li><strong>The balance</strong>: each top-level group's fader set to sit right against the others (none above +6 dB).</li>
 <li><strong>The master</strong>: Mixalot: Master listens to the whole song as it now sounds and sets its glue and its maximiser to the loudness target. Its compressor works in three bands (a new Mixalot: Master starts that way, and Setup all switches it to three bands unless its compressor padlock is closed), and each band is set on its own: its threshold for a gentle amount of compression on its own loud parts, then its make-up so that band keeps its loudness, so the tone of the mix does not move.</li>
+<li><strong>The Finaliser</strong>, if there is one on the master: it does the loudness, so Mixalot: Master's maximiser is left off, and the Finaliser's Gain is set so it takes 3.5 dB down in the loud parts. If its Match EQ has learned a reference, it goes for the reference's loudness instead, but never past 4 dB down. Its Match EQ is left as you set it.</li>
 </ol>
-<p>A window shows the progress. <strong>Stop</strong> keeps what is set so far. <strong>Undo all</strong> puts every Mixalot and fader back to how it was before. A group's menu → <em>Setup this group…</em> does steps 2 and 3 for that group only.</p>
+<p>A window shows the progress. <strong>Stop</strong> keeps what is set so far. <strong>Undo all</strong> puts every Mixalot and fader (and the Finaliser's gain) back to how it was before. A group's menu → <em>Setup this group…</em> does steps 2 and 3 for that group only.</p>
 <figure class="shot"><a href="shots/mixalotcard.jpg" target="_blank"><img src="shots/mixalotcard.jpg" alt="A Mixalot's card among the track's effects" loading="lazy"></a><figcaption>A Mixalot's card among the track's effects</figcaption></figure>
 </div>
 <h2 id="a-mixalot-s-own-window">A Mixalot's own window</h2>

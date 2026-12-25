@@ -1,13 +1,13 @@
 {
   "slug": "mixalot",
   "name": "Mixalot (VST3)",
-  "description": "A mixing suite in four plug-ins that each know what they are on. Mixalot: Drum goes on every mic of an acoustic kit, Mixalot: Guitar on every guitar and bass track, Mixalot: Bus on each group bus (drums, bass, guitar, synth, vocal, or neutral for anything else) and Mixalot: Mix Master on the master. Press LISTEN and a track or bus sets its own input, gate and compressor from the song; press LISTEN ALL on the master and every bus listens to the same passage, then the master sets their levels against each other by a chosen balance. Every step can be undone or locked out, and one mix file carries the whole sound to the next song.",
+  "description": "A mixing suite in five plug-ins that each know what they are on. Mixalot: Drum goes on every mic of an acoustic kit, Mixalot: Guitar on every guitar and bass track, Mixalot: Bus on each group bus (drums, bass, guitar, synth, vocal, or neutral for anything else) and Mixalot: Mix Master on the master, with Mixalot: Loud last: Match EQ towards a reference song, and a maximiser. Press LISTEN and a track or bus sets its own input, gate and compressor from the song; press LISTEN ALL on the master and every bus listens to the same passage, then the master sets their levels against each other by a chosen balance. Every step can be undone or locked out, and one mix file carries the whole sound to the next song.",
   "status": "live",
   "url": "vst3-apps/mixalot/index.html",
   "icon": "device",
   "cta": "Get the plugins →",
   "preview": "assets/app-previews/mixalot.jpg",
-  "note": "Windows VST3 + standalone · build 261224.2 · free download · four plug-ins · LISTEN ALL + balance · mix files · true-peak limiter · manual included.",
+  "note": "Windows VST3 + standalone · build 261225.1 · free download · five plug-ins · LISTEN ALL + balance · mix files · Match EQ and maximiser · manual included.",
   "tags": [
     "vst3",
     "effect"
@@ -16,8 +16,8 @@
     {
       "name": "Mixalot-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Mixalot-VST3-win64.zip",
-      "bytes": 45046105,
-      "sha256": "3f96470e9b6736ffcc7cb7b70818ba644dc24a6798fadc51b13abbc21dbb367d"
+      "bytes": 56271450,
+      "sha256": "ef18a24e9e5e09880e1b489053df9ba8fd1c50105d0df765a10633d9184c4e51"
     }
   ]
 }

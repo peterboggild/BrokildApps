@@ -90,7 +90,7 @@ $plugins = @(
   # Moving it means quarantining the old copy first (install-fleet never looks in another group).
   @{ dir = "MagnetoTransport"; name = "Magneto Transport";  group = "Brokild collection";
      build = "C:\Users\peter\b\_build\MagnetoTransport\plugin" }
-  # MIXALOT (MIXALOT-DESIGN.md): four plug-ins, the host shows "Mixalot: Drum" etc.
+  # MIXALOT (MIXALOT-DESIGN.md): five plug-ins, the host shows "Mixalot: Drum" etc.
   @{ dir = "MixalotDrum";      name = "Mixalot Drum";       group = "Brokild collection";
      build = "C:\Users\peter\b\_build\DrumEQ\plugin" }
   # (the guitar one is the drum one's source built with DE_FAMILY 1)
@@ -100,6 +100,8 @@ $plugins = @(
      build = "C:\Users\peter\b\_build\BusStrip\plugin" }
   @{ dir = "MixalotMixMaster"; name = "Mixalot Mix Master"; group = "Brokild collection";
      build = "C:\Users\peter\b\_build\MixMaster\plugin" }
+  @{ dir = "MixalotLoud";      name = "Mixalot Loud";       group = "Brokild collection";
+     build = "C:\Users\peter\b\_build\MixalotLoud\plugin" }
   # Clone Wars is deliberately absent: its binary comes from a CI-built zip,
   # never a local build (house rule).
 )

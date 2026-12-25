@@ -140,7 +140,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
 <!-- ==================================================  1  COVER  ====== -->
 <section class="page">
   <div class="cover-top">
-    <p class="kick" style="color:var(--amber); margin-bottom:6mm">Brokild &middot; Windows VST3 &middot; A mixing suite in four plug-ins</p>
+    <p class="kick" style="color:var(--amber); margin-bottom:6mm">Brokild &middot; Windows VST3 &middot; A mixing suite in five plug-ins</p>
     <h1 class="display">MIX<span>ALOT</span></h1>
     <hr class="rule" style="margin:7mm 0 5mm 0; max-width:190mm" />
     <div class="cols" style="align-items:flex-end">
@@ -153,7 +153,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
         </p>
       </div>
       <div style="text-align:right">
-        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261224.2</p>
+        <p class="mono" style="margin:0; color:var(--amber); letter-spacing:.14em">MANUAL &middot; BUILD 261225.1</p>
       </div>
     </div>
   </div>
@@ -188,6 +188,8 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           <p>Commands every bus: LISTEN ALL, a balance between the buses in LUFS,
           mix files, undo, and the master&rsquo;s own chain with a true-peak
           limiter and EXPORT CLEAN. Page 9.</p></div>
+        <div class="tier"><div class="w">MIXALOT: LOUD<small>last on the master</small></div>
+          <p>The colour of a reference song, and a maximiser. Page 11.</p></div>
       </div>
       <div>
         <div class="box">
@@ -198,12 +200,12 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
           adjusting itself behind your back, and every listen can be undone.</p>
           <p><b>The host&rsquo;s faders stay yours.</b> Mixalot works through its own
           IN and OUT, never the mixer&rsquo;s.</p>
-          <p><b>No latency on tracks and buses.</b> Only the master&rsquo;s limiter looks
-          ahead (3.2 ms at 48 kHz), reported to the host and the same whether it is
-          on or off.</p>
+          <p><b>No latency on tracks and buses.</b> Only the two on the master look
+          ahead: the Mix Master 3.2 ms, Loud 6.5 ms at 48 kHz, reported to the host
+          and the same on or off.</p>
         </div>
         <div class="knob" style="margin-top:5mm"><h3>INSTALL</h3>
-          <p>Copy the four <b>.vst3</b> folders into
+          <p>Copy the five <b>.vst3</b> folders into
           <span class="mono">C:\Program Files\Common Files\VST3\</span> and rescan.
           Each also comes as a standalone <b>.exe</b>. They talk to each other inside
           one host process (Ableton Live runs all plug-ins in one); hosts that sandbox
@@ -617,7 +619,52 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
   <div class="folio"><span>Mixalot: Mix Master</span><span class="n">10</span></div>
 </section>
 
-<!-- ==================================================  11  SPECIFICATIONS  ====== -->
+<!-- ==================================================  11  LOUD  ====== -->
+<section class="page">
+  <div class="pad">
+    <p class="kick">Mixalot: Loud</p>
+    <h2 class="display">THE COLOUR OF A REFERENCE, AND LEVEL</h2>
+    <hr class="rule" />
+    <div class="cols">
+      <div class="c-55">
+        <figure>
+          <img class="shot" src="../../img/loud.jpg" alt="" />
+          <figcaption><b>The panel.</b> Orange: the reference. Blue: your song. White: the
+          EQ curve between them.</figcaption>
+        </figure>
+        <div class="knob" style="margin-top:4mm"><h3>WHERE IT GOES</h3>
+          <p>Last on the master, after Mixalot: Mix Master, with the Mix Master&rsquo;s own
+          limiter off: two in a row only add distortion. It works without the other
+          plug-ins too. EXPORT CLEAN does not reach it: press BYPASS for stems.</p></div>
+        <div class="knob" style="--sec:var(--s-in)"><h3>LEVELS</h3>
+          <p>IN and OUT peaks, and the loudness coming out: the last 3 seconds, and the
+          whole song since RESET (BS.1770).</p></div>
+      </div>
+      <div>
+        <div class="knob"><h3>MATCH EQ</h3>
+          <p><b>1.</b> The reference: <b>OPEN FILE</b> (or drop the file on the panel), or
+          <b>LEARN SIDECHAIN</b> while a reference song plays into the sidechain input.
+          <b>2.</b> The source: <b>LEARN</b> while your own song plays; press again to stop.
+          <b>3.</b> <b>AMOUNT</b> is how much of the way to go. SMOOTHING sets how
+          broad the curve is; MAX BOOST and MAX CUT are its limits. Both are saved in the
+          project, as spectra, never as sound. LINEAR PHASE costs 85 ms.</p></div>
+        <div class="knob" style="--sec:#ff5f4a"><h3>MAXIMISER</h3>
+          <p>GAIN is how much louder the song goes in; no true peak comes out over CEILING.
+          <b>CLEAN</b> rides the level and touches the hits the least, <b>PUNCH</b> keeps
+          their snap, <b>LOUD</b> is quick and rounds the tips. SPEED is how quickly it lets
+          go. A start: GAIN until GAIN REDUCTION reads 3&ndash;4 dB in the loud parts.
+          <b>AS LOUD AS THE REFERENCE</b> sets GAIN from what was learned.</p></div>
+        <div class="knob"><h3>PRESETS</h3>
+          <p>Only the ceiling, Gentle, Balanced, Punchy drums, Loud, Streaming. They set the
+          maximiser and leave Match EQ alone, for a mix that peaks a few dB under full
+          scale.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>Mixalot: Loud</span><span class="n">11</span></div>
+</section>
+
+<!-- ==================================================  12  SPECIFICATIONS  ====== -->
 <section class="page">
   <div class="pad">
     <p class="kick">Specifications</p>
@@ -626,16 +673,17 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
     <div class="cols">
       <div class="c-55">
         <table>
-          <tr><td>Format</td><td>Windows VST3 (64-bit), four plug-ins, each also a standalone application</td></tr>
-          <tr><td>Plug-ins</td><td>Mixalot: Drum, Mixalot: Guitar, Mixalot: Bus, Mixalot: Mix Master</td></tr>
-          <tr><td>Latency</td><td>None on Drum, Guitar and Bus; the master&rsquo;s limiter 3.2 ms at 48 kHz</td></tr>
+          <tr><td>Format</td><td>Windows VST3 (64-bit), five plug-ins, each also a standalone application</td></tr>
+          <tr><td>Plug-ins</td><td>Mixalot: Drum, Mixalot: Guitar, Mixalot: Bus, Mixalot: Mix Master, Mixalot: Loud</td></tr>
+          <tr><td>Latency</td><td>None on Drum, Guitar and Bus; the master&rsquo;s limiter 3.2 ms at 48 kHz; Loud 6.5 ms, 85 more in linear phase</td></tr>
           <tr><td>Drum</td><td>11 drums, 5&ndash;7 presets each, 7 factory kits</td></tr>
           <tr><td>Guitar</td><td>8 sounds, 5 presets each, 5 factory rigs</td></tr>
           <tr><td>Bus</td><td>5 bus types, 5 presets each; saturation 8&times; / 16&times; oversampled</td></tr>
           <tr><td>Master</td><td>5 balances; LISTEN ALL and its undo, mix files, MASTER mode, chain, true-peak limiter, EXPORT CLEAN</td></tr>
+          <tr><td>Loud</td><td>Match EQ from a file or the sidechain; maximiser with three characters and six presets</td></tr>
           <tr><td>Files</td><td><span class="mono">Documents\Brokild patches\Mixalot Drum</span> (and Guitar, Bus, Master)</td></tr>
           <tr><td>Hosts</td><td>The plug-ins talk inside one host process (Ableton Live); sandboxing hosts keep them apart</td></tr>
-          <tr><td>Build</td><td>261224.2</td></tr>
+          <tr><td>Build</td><td>261225.1 (Loud), 261224.2 (the other four)</td></tr>
           <tr><td>Licence</td><td>AGPLv3 &mdash; source at github.com/peterboggild/BrokildApps</td></tr>
           <tr><td>Price</td><td>Free. No account, no registration, no telemetry.</td></tr>
         </table>
@@ -660,7 +708,7 @@ td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowr
       </div>
     </div>
   </div>
-  <div class="folio"><span>Specifications</span><span class="n">11</span></div>
+  <div class="folio"><span>Specifications</span><span class="n">12</span></div>
 </section>
 
 </body>
