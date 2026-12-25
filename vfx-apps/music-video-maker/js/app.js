@@ -76,6 +76,7 @@ try {
     slide: (v) => { slipTo(v); slipping(); }, slid: () => slipLoop(),
     layer: (id, dragging) => { if (id !== line.layer) slipEnd(); choose(id); if (!dragging && !line.slide) { const o = line.item; if (player.time < o.start || player.time >= o.end) player.seek(o.start + Math.min(0.1, (o.end - o.start) / 2)); } ui(); },
     moved: () => { frame(); clock(); },
+    marked: () => ui(), // a key marker moved on the timeline: the key lane and the settings show it
     lift: lifted,
     lower: (o, t) => { const i = lower(S.project, o, t); if (i === false) { say('A locked cut leaves no room for it here'); return; } line.layer = null; line.selected = i; changed(true); ui(); },
     select: (i) => { if (i !== line.selected || !line.slide) slipEnd(); pick('clip', i); ui(); },

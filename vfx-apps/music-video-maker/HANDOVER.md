@@ -65,6 +65,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.25 | 188 | the row of tools is lifted clear of the iPhone's white bar at the bottom |
 | 0.26 | | a new shape, Fractal Skyline (in Fractal Video too): Skyline's towers with windows cut as a Sierpinski carpet, a Vicsek cross or a Sierpinski triangle, some lit; made on the PC. `scripts/fractal-sheet.cjs` now runs on Windows |
 | 0.27 | 189 | Combine: any two fractals in one, put together in six ways, swapped, and moved by markers and music; 14 pairs ready made |
+| 0.28 | | key markers on the timeline twice as large (20 px across on the PC, 16 on a phone), and moved by dragging them sideways: every setting with a key at that moment moves with it, on the grid (Alt free), never past its neighbours; the playhead follows; one undo step. Made on the PC |
 
 ## Speed, and the render that failed
 
