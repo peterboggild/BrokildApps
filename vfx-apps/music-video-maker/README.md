@@ -1,7 +1,7 @@
-# Music Video Maker, test 17
+# Syn 0.18
 
-A beat-synced video editor in the browser, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). This is **the
-first five parts of step 2 in `PLAN.md`, and speed curves from step 3**: still a test, now with the real editor's workflow.
+Syn (until test 17: Music Video Maker) is a beat-synced music video editor in the browser, beside Spor, Sigt and Snit, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). What was planned, and what is built of it,
+stands in `PLAN.md`.
 
 It does: clips, a song with automatic tempo, beats and bars, cuts that snap to them, time signatures, tap to cut, splitting, undo, sliding the footage under
 a clip, ripple; twenty-two transitions, each cut with its own kind and length; a filter, colour and a stack of FX, on the whole
@@ -17,7 +17,7 @@ Files stay on the device. A saved project holds the edit, the song and the photo
 Edge on a PC find the clips again by themselves; on a phone, or in another browser, the app keeps copies, since it cannot find them there. Either can be
 chosen under Projects, and "Save as a file" puts everything in one `.videoproject` file (see `js/storage.js`).
 
-After a render, or under Projects at any time, **Copy report** gives the speed and formats; that is the result the test is for.
+After a render, or under Projects at any time, **Copy report** gives the speed and formats, for finding out why something is slow or stuck.
 
     To run it: any static server, e.g.  npx serve .
     To add a filter, an FX or a transition: one entry in js/effects.js, or js/effects-dark.js for the dark ones (the head of the first explains how).

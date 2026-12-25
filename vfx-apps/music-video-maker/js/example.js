@@ -1,4 +1,4 @@
-/* Example material made on the spot, so the test can be tried without any files. */
+/* Example material made on the spot, so the app can be tried without any files. */
 import { Output, Mp4OutputFormat, BufferTarget, CanvasSource, getFirstEncodableVideoCodec } from '../vendor/mediabunny.min.js';
 
 export async function exampleClip(kind, seconds, onProgress) {

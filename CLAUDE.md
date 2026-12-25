@@ -3,7 +3,7 @@
 Many small projects in one repo, served by GitHub Pages at `https://peterboggild.github.io/BrokildApps/`.
 A push to `main` deploys the site (a Pages workflow, about two minutes).
 
-## Working on Music Video Maker (`vfx-apps/music-video-maker/`)
+## Working on Syn, the music video editor (`vfx-apps/music-video-maker/`)
 
 Read `HANDOVER.md` there first: state, the open problem on the owner's iPhone, his rules, and how to check.
 

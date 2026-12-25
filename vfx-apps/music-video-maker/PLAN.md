@@ -1,4 +1,6 @@
-# Music Video Maker: the plan
+# Syn: the plan
+
+Called Music Video Maker while it was a test (test 1 to 17). It is Syn from 0.18.
 
 State, open problems and how to go on: `HANDOVER.md`.
 

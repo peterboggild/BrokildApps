@@ -4,7 +4,7 @@ const CACHE = 'video-editor-files', FILES = [
   './',
   'style.css',
   'manifest.webmanifest',
-  'icon.svg',
+  'icon-32.png',
   'icon-180.png',
   'icon-192.png',
   'icon-512.png',

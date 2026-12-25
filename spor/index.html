@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<title>Spor, Sigt and Snit</title>
+<title>Spor, Sigt, Snit and Syn</title>
 <link rel="icon" href="spor.png">
 <style>
-  :root { color-scheme: dark; --bg: #121417; --panel: #1b1f24; --line: #2a3038; --text: #e8eaed; --dim: #9aa3ad; --spor: #f59e1b; --mix: #3aa9e0; --snip: #3ccf6e; --cover: #c58cff; }
+  :root { color-scheme: dark; --bg: #121417; --panel: #1b1f24; --line: #2a3038; --text: #e8eaed; --dim: #9aa3ad; --spor: #f59e1b; --mix: #3aa9e0; --snip: #3ccf6e; --syn: #a76bf0; --cover: #c58cff; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
   main { max-width: 1120px; margin: 0 auto; padding: 48px 24px 64px; }
@@ -28,7 +28,7 @@
   .card.mix { border-left: 4px solid var(--mix); }
   .card.snip { border-left: 4px solid var(--snip); }
   .card.cover { border-left: 4px solid var(--cover); }
-  .card.video { border-left: 4px solid #5ef0da; }
+  .card.syn { border-left: 4px solid var(--syn); }
   .card header { display: flex; align-items: center; gap: 16px; }
   .card header img { width: 72px; height: 72px; border-radius: 16px; }
   .card h2 { margin: 0; font-size: 24px; }
@@ -42,7 +42,7 @@
   .mix .btn { background: var(--mix); }
   .snip .btn { background: var(--snip); }
   .cover .btn { background: var(--cover); }
-  .video .btn { background: #5ef0da; }
+  .syn .btn { background: var(--syn); }
   .btn:hover { filter: brightness(1.08); }
   .meta { color: var(--dim); font-size: 13px; }
   .meta code { font-size: 11px; word-break: break-all; }
@@ -60,8 +60,8 @@
 </head>
 <body>
 <main>
-  <h1>Spor, Sigt and Snit</h1>
-  <p class="lead">Programs for recording, editing and mixing music, and a toolbox beside them. All are works in progress.</p>
+  <h1>Spor, Sigt, Snit and Syn</h1>
+  <p class="lead">Programs for recording, editing and mixing music and making its videos, and a toolbox beside them. All are works in progress.</p>
 
   <div class="pair">
     <section class="card spor">
@@ -96,6 +96,17 @@
       <a class="btn" href="https://peterboggild.github.io/BrokildApps/snit/">Open Snit</a>
       <div class="meta">Press <kbd>?</kbd> in it for the shortcuts</div>
     </section>
+
+    <section class="card syn">
+      <a class="shot" href="shot-syn.jpg"><img src="shot-syn.jpg" alt="Syn: a fractal over a clip, on the beats and bars of a song" loading="lazy"></a>
+      <header>
+        <img src="syn.png" alt="">
+        <div><h2>Syn 0.18</h2><p class="role">The music video editor · in the browser</p></div>
+      </header>
+      <p class="grow">Clips, photos, text and moving fractals, cut to the song: it finds the tempo, the cuts snap to the beat, and transitions, film and tape filters and effects follow the music. Out comes an MP4. Projects are saved on your device, and nothing is uploaded.</p>
+      <a class="btn" href="https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/">Open Syn</a>
+      <div class="meta">iPhone with iOS 26 or newer, or Chrome or Edge on a computer · Short address: <a href="https://peterboggild.github.io/BrokildApps/syn/" style="color:var(--dim)">syn</a></div>
+    </section>
   </div>
 
   <h2 class="sec toolbox">Toolbox</h2>
@@ -109,17 +120,6 @@
       <p class="grow">The album as a real LP in 3D: try cover designs, save them for the band and comment on them. Log in with your own name.</p>
       <a class="btn" href="https://peterboggild.github.io/BrokildApps/tidejord-album-cover/">Open Album Cover Maker</a>
       <div class="meta">Chrome, Edge or Safari, on a computer</div>
-    </section>
-
-    <section class="card video">
-      <a class="shot" href="shot-video.jpg"><img src="shot-video.jpg" alt="Music Video Maker: a clip with the VHS effect over a song's beats and bars" loading="lazy"></a>
-      <header>
-        <img src="video.svg" alt="">
-        <div><h2>Music Video Maker (test)</h2><p class="role">Clips cut to the beat · in the browser</p></div>
-      </header>
-      <p class="grow">Add clips and a song: it finds the tempo, the cuts snap to the beat, and transitions, old-film and tape filters and effects follow the music. Out comes an MP4. Nothing is uploaded. An early test: projects cannot be saved yet.</p>
-      <a class="btn" href="https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/">Open Music Video Maker</a>
-      <div class="meta">iPhone with iOS 26 or newer, or Chrome or Edge on a computer</div>
     </section>
   </div>
 
