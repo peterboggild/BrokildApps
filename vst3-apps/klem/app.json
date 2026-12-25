@@ -1,0 +1,12 @@
+{
+  "slug": "klem",
+  "name": "Klem (VST3)",
+  "description": "A compressor with character, in the manner of the Distressor. The threshold stands still and one INPUT knob decides how hard you go into it. Each of the eight ratios bends and lets go in its own way, from a soft 2:1 nobody hears, through an opto way for bass, to NUKE for the room microphones. The second or third harmonic grows the harder it works, BRITISH is all the buttons in at once, and MATCH LEVEL makes it as loud as what came in, so the ear judges the sound and not the volume. Thirteen presets. Klem is Danish for a squeeze.",
+  "status": "live",
+  "url": "vst3-apps/klem/index.html",
+  "icon": "device",
+  "cta": "Get the plugin →",
+  "preview": "assets/app-previews/klem.jpg",
+  "note": "Windows VST3 + standalone · build 261225.1 · free download · 13 presets · 4 samples late · manual included.",
+  "tags": ["vst3", "effect"]
+}

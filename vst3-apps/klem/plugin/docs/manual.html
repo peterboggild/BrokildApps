@@ -1,0 +1,140 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><title>Klem &mdash; Manual</title><style>
+
+
+@page { size: 297mm 210mm; margin: 0; }
+
+:root{
+  --ink:    #0e0f13;
+  --ink-2:  #16181e;
+  --steel:  #6fd0ff;
+  --orange: #ff5a1f;
+  --amber:  #ffb020;
+  --body:   #cfccc6;
+  --dim:    #8a867f;
+  --white:  #f4f2ee;
+  --rule:   rgba(111,208,255,.34);
+  /* the section colours on the panel */
+  --s-head: #ff5a1f; --s-wires: #6fd0ff; --s-hit: #ffb020; --s-era: #36c9bd; --s-echo: #8ee06a;
+  --s-tr: #a184ff; --s-drive:#ff3d4a; --s-comp:#4a7dff; --s-out:#cfd3da;
+}
+
+*{ box-sizing: border-box; }
+html,body{ margin:0; padding:0; background: var(--ink); }
+body{
+  font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif;
+  color: var(--body); font-size: 10.8pt; line-height: 1.5;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+
+.page{
+  position: relative; width: 297mm; height: 210mm; overflow: hidden;
+  page-break-after: always; background: var(--ink);
+}
+.page:last-child{ page-break-after: auto; }
+.pad{ position:absolute; inset: 14mm 16mm 18mm 16mm; }
+
+.display{
+  font-family: "Segoe UI Black", "Arial Black", "Segoe UI", sans-serif;
+  font-weight: 900; letter-spacing: .09em; line-height: 1;
+  color: var(--white); margin: 0;
+}
+h1.display{ font-size: 50pt; letter-spacing: .1em; }
+h2.display{ font-size: 24pt; }
+.sticks{ display:inline-block; width:.82em; height:.82em; margin-right:.32em; vertical-align:-.04em; }
+
+.kick{
+  font: 700 8.2pt/1 Consolas, "SF Mono", ui-monospace, monospace;
+  letter-spacing: .3em; text-transform: uppercase;
+  color: var(--steel); margin: 0 0 4mm 0;
+}
+.sub{ font-size: 11pt; color: #e9e5de; margin: 3.5mm 0 0 0; max-width: 190mm; line-height: 1.45; }
+p{ margin: 0 0 3mm 0; }
+b, strong{ color: var(--white); font-weight: 700; }
+em{ color: var(--amber); font-style: normal; font-weight: 600; }
+.mono{ font-family: Consolas, "SF Mono", ui-monospace, monospace; font-size: .92em; color: #efe9df; }
+
+.rule{
+  height: 3px; border: 0; margin: 5mm 0 6mm 0;
+  background: linear-gradient(90deg, var(--steel) 0%, var(--orange) 40%, rgba(255,90,31,.05) 100%);
+}
+
+img{ display:block; max-width:100%; }
+figure{ margin:0; }
+figcaption{ font-size: 8.3pt; color: var(--dim); margin-top: 1.8mm; line-height: 1.4; }
+figcaption b{ color: var(--amber); }
+.shot{ border: 1px solid rgba(255,255,255,.12); border-radius: 3px; }
+.strip{ width: auto; max-width: 100%; max-height: 36mm; }
+
+.cols{ display:flex; gap: 9mm; }
+.cols > *{ flex: 1 1 0; min-width: 0; }
+.c-40{ flex: 0 0 40%; }
+.c-44{ flex: 0 0 44%; }
+.c-55{ flex: 0 0 55%; }
+.grid2{ display:grid; grid-template-columns: 1fr 1fr; gap: 0 9mm; }
+.grid3{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 4mm 8mm; }
+.grid4{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 0 7mm; }
+
+.knob{ border-left: 3px solid var(--sec, var(--steel)); padding-left: 4.5mm; margin-bottom: 4.6mm; }
+.knob h3{
+  font: 900 11pt/1 "Segoe UI Black","Arial Black",sans-serif;
+  letter-spacing: .1em; color: var(--white); margin: 0 0 1.2mm 0;
+}
+.knob h3 .rng{ font: 600 8pt/1 Consolas, monospace; letter-spacing: .04em; color: var(--sec, var(--steel)); margin-left: 2.5mm; }
+.knob p{ margin: 0; font-size: 10pt; line-height: 1.43; }
+
+.sechead{ display:flex; align-items:center; gap: 4mm; }
+.sechead .bar{ width: 16mm; height: 3px; background: var(--sec); }
+
+.box{
+  border: 1px solid var(--rule); background: linear-gradient(160deg, rgba(111,208,255,.08), rgba(255,90,31,.03));
+  padding: 4.5mm 5.5mm; border-radius: 3px;
+}
+.box h4{ font: 900 9.6pt/1 "Segoe UI Black","Arial Black",sans-serif; letter-spacing:.12em;
+         color: var(--amber); margin: 0 0 2.2mm 0; }
+.box p{ font-size: 10pt; }
+.box p:last-child{ margin-bottom: 0; }
+
+table{ width:100%; border-collapse: collapse; font-size: 9.8pt; }
+th{ text-align:left; font: 700 7.6pt/1 Consolas, monospace; letter-spacing:.18em;
+    text-transform:uppercase; color: var(--steel); padding: 0 0 1.8mm 0; border-bottom: 1px solid var(--rule); }
+td{ padding: 1.5mm 3mm 1.5mm 0; border-bottom: 1px solid rgba(255,255,255,.07); vertical-align: top; }
+td:first-child{ color: var(--white); font-weight: 600; white-space: nowrap; }
+td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowrap; }
+
+.toc{ display:flex; gap: 5mm; align-items: baseline; padding: 1.8mm 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.toc .n{ flex: 0 0 10mm; font: 900 13pt/1 "Segoe UI Black","Arial Black",sans-serif; color: var(--steel); }
+.toc .t{ flex: 0 0 58mm; font-weight: 700; color: var(--white); letter-spacing: .06em; text-transform: uppercase; font-size: 9.4pt; }
+.toc .d{ flex: 1 1 auto; font-size: 9.2pt; color: var(--dim); }
+
+.bank h3{ font: 900 10pt/1 "Segoe UI Black","Arial Black",sans-serif; letter-spacing:.16em; color: var(--steel); margin:0 0 2.5mm 0; }
+.pl{ font-size: 9.2pt; line-height: 1.32; margin: 0 0 2.3mm 0; }
+.pl b{ display:block; color: var(--white); }
+.pl span{ color: var(--dim); }
+
+.recipe{ border-top: 3px solid var(--sec, var(--steel)); background: var(--ink-2); padding: 3.6mm 5mm; border-radius: 0 0 3px 3px; }
+.recipe h4{ font: 900 10pt/1.1 "Segoe UI Black","Arial Black",sans-serif; letter-spacing:.08em; color: var(--white); margin:0 0 2.2mm 0; }
+.recipe ol{ margin: 0; padding-left: 4.5mm; font-size: 9.8pt; line-height: 1.42; }
+.recipe li{ margin-bottom: .6mm; }
+
+.folio{
+  position:absolute; left:16mm; right:16mm; bottom: 7mm;
+  display:flex; justify-content:space-between; align-items:center;
+  font: 600 7.3pt/1 Consolas, monospace; letter-spacing:.2em; text-transform:uppercase;
+  color: rgba(138,134,127,.85); border-top: 1px solid rgba(111,208,255,.2); padding-top: 2.6mm;
+}
+.folio .n{ color: var(--steel); font-weight: 800; letter-spacing: .1em; }
+
+.cover-art{ position:absolute; left:0; right:0; bottom:0; height: 47%; overflow:hidden; }
+.cover-art img{ width:100%; height:100%; object-fit: cover; object-position: center 100%; }
+.cover-fade{ position:absolute; inset:0;
+  background: linear-gradient(180deg, var(--ink) 0%, rgba(14,15,19,.35) 16%, rgba(14,15,19,0) 34%); }
+.cover-top{ position:absolute; left:18mm; right:18mm; top:24mm; }
+</style><style>body{font-size:13pt}.knob p,.box p{font-size:12.4pt}.knob h3{font-size:13pt}.knob{margin-bottom:7mm}table{font-size:11.6pt}figcaption{font-size:10pt}</style></head><body>
+<section class="page"><div class="pad"><p class="kick">Brokild &middot; VST3 compressor</p><h1 class="display">KLEM</h1><p class="sub">Turn one knob until it holds. Then choose how it lets go.</p><hr class="rule" /><img class="shot" style="max-height:112mm;width:auto" src="../../img/panel-vocal.jpg"><p class="mono" style="margin-top:4mm">Handbook &nbsp; build 261225.1</p></div></section>
+<section class="page"><div class="pad"><p class="kick">Start here</p><h2 class="display">A minute with Klem</h2><hr class="rule" /><div class="cols"><div><p><b>1.</b> Put it on a track, a group or the whole drum kit. Press <b>PRESETS</b> and pick the nearest thing.</p><p><b>2.</b> Turn <b>INPUT</b> while it plays. The threshold does not move, so INPUT is how much it compresses: the lamps along the top show how far it takes the sound down.</p><p><b>3.</b> Press <b>MATCH LEVEL</b>. It sets OUTPUT so that Klem on is as loud as Klem off, from the last seconds played. Now press <b>BYPASS</b> on and off: what is left is the sound itself.</p><p><b>4.</b> Try the <b>ratios</b>. They are not one compressor with eight numbers but eight compressors. Then <b>ATTACK</b>: slower lets the hits through.</p></div><div class="box"><h4>READING THE PANEL</h4><p>The <b>lamps</b> show how many dB it takes the sound down at this moment.</p><p>The <b>curve</b> on the right shows loud against louder: the straight line is nothing done, the bend is the ratio you chose, and the dot is where the sound is now.</p><p>Double-click a knob: back to its default.</p></div></div></div><div style="position:absolute;right:16mm;bottom:8mm;font:8pt Consolas,monospace;color:var(--dim)">KLEM &nbsp; 2</div></section>
+<section class="page"><div class="pad"><p class="kick">The knobs</p><h2 class="display">Five knobs</h2><hr class="rule" /><div class="grid2"><div class="knob"><h3>INPUT<span class="rng">−12 to +36 dB</span></h3><p>How hard it goes into the compressor. The threshold stands still, so this is how much it compresses.</p></div><div class="knob"><h3>ATTACK<span class="rng">0.05 to 30 ms</span></h3><p>How quickly it takes hold. Slow lets the hits through, quick holds them too.</p></div><div class="knob"><h3>RELEASE<span class="rng">50 ms to 3.5 s</span></h3><p>How quickly it lets go. Quick is louder and livelier, slow is calmer.</p></div><div class="knob"><h3>OUTPUT<span class="rng">−36 to +24 dB</span></h3><p>How loud it comes out. MATCH LEVEL sets it for you.</p></div><div class="knob"><h3>MIX<span class="rng">0 to 100 %</span></h3><p>Less than all: the sound as it came in is heard beside the compressed one.</p></div></div><div class="box" style="margin-top:4mm"><h4>ATTACK AND RELEASE TOGETHER</h4><p>A slow attack and a quick release make a drum hit harder: the stroke gets through and what follows is held, then let go before the next. A quick attack and a slow release make a voice calm. If the bass begins to buzz, the release is too quick for it.</p></div></div><div style="position:absolute;right:16mm;bottom:8mm;font:8pt Consolas,monospace;color:var(--dim)">KLEM &nbsp; 3</div></section>
+<section class="page"><div class="pad"><p class="kick">The ratios</p><h2 class="display">Eight ways to hold</h2><hr class="rule" /><div class="grid2"><div class="knob"><h3>1:1</h3><p>No compression: only the colour.</p></div><div class="knob"><h3>2:1</h3><p>Very soft: it begins early and bends slowly.</p></div><div class="knob"><h3>3:1</h3><p>Soft: for voices and whole groups.</p></div><div class="knob"><h3>4:1</h3><p>The one to start from.</p></div><div class="knob"><h3>6:1</h3><p>Firm: drums and vocals held in place.</p></div><div class="knob"><h3>10:1 OPTO</h3><p>As a lamp-driven compressor: the longer it has been compressing, the slower the last of it lets go.</p></div><div class="knob"><h3>20:1</h3><p>Almost a limiter.</p></div><div class="knob"><h3>NUKE</h3><p>A wall, and it lets go at a steady pace: for room microphones.</p></div></div></div><div style="position:absolute;right:16mm;bottom:8mm;font:8pt Consolas,monospace;color:var(--dim)">KLEM &nbsp; 4</div></section>
+<section class="page"><div class="pad"><p class="kick">Colour and what it hears</p><h2 class="display">Colour, switches</h2><hr class="rule" /><div class="cols"><div><div class="knob"><h3>CLEAN</h3><p>Nothing added.</p></div><div class="knob"><h3>2ND HARMONIC</h3><p>The second harmonic, warm and round; more of it the harder it compresses.</p></div><div class="knob"><h3>3RD HARMONIC</h3><p>The third harmonic, thick and forward, rounding the hits as tape does; more of it the harder it compresses.</p></div><div class="knob"><h3>BRITISH</h3><p>As all the buttons pressed at once on an old British-loved limiter: it comes a moment late, goes too far, and is dirtier.</p></div></div><div><div class="knob"><h3>BYPASS</h3><p>The whole plug-in off: what comes in goes out.</p></div><div class="knob"><h3>LOW CUT</h3><p>The compressor hears less of what is under 100 Hz, so a kick does not pull everything down. The sound keeps its bass.</p></div><div class="knob"><h3>6K LIFT</h3><p>The compressor hears more of what is round 6 kHz: harshness and esses are held harder. The sound itself is not lifted.</p></div><div class="knob"><h3>LINK</h3><p>Left and right are taken down together, so the picture stands still. Off: each side for itself.</p></div></div></div></div><div style="position:absolute;right:16mm;bottom:8mm;font:8pt Consolas,monospace;color:var(--dim)">KLEM &nbsp; 5</div></section>
+<section class="page"><div class="pad"><p class="kick">Presets</p><h2 class="display">Thirteen places to start</h2><hr class="rule" /><table><tr><th>Preset</th><th>What it does</th><th>Input</th></tr><tr><td>Vocal, steady</td><td>a few dB on the loud words, nothing to hear</td><td class="num">+2 dB</td></tr><tr><td>Vocal, up front</td><td>held hard, with a little warmth; the esses held too</td><td class="num">+16 dB</td></tr><tr><td>Snare snap</td><td>the hit gets through, the ring comes up</td><td class="num">+12 dB</td></tr><tr><td>Snare, thick</td><td>quick, and the third harmonic fills it out</td><td class="num">+16 dB</td></tr><tr><td>Kick, tight</td><td>a click in front, the boom held back</td><td class="num">+12 dB</td></tr><tr><td>Room mics, Nuke</td><td>the room breathes between the hits</td><td class="num">+24 dB</td></tr><tr><td>Room mics, British</td><td>all the buttons in: pumping and dirty, mixed in under the room</td><td class="num">+16 dB</td></tr><tr><td>Drum bus, glue</td><td>slow in, quick out, a dB or three</td><td class="num">+6 dB</td></tr><tr><td>Bass, even</td><td>the opto way: every note as loud as the next</td><td class="num">+14 dB</td></tr><tr><td>Bass, growl</td><td>the third harmonic, for small speakers</td><td class="num">+20 dB</td></tr><tr><td>Acoustic guitar</td><td>soft, low strings do not pull it down</td><td class="num">+8 dB</td></tr><tr><td>Electric guitar</td><td>sustain, thicker the harder it plays</td><td class="num">+16 dB</td></tr><tr><td>Only the colour</td><td>no compression: the second harmonic alone, INPUT drives it</td><td class="num">+10 dB</td></tr></table><p style="margin-top:4mm">They are set for a track whose peaks are about &minus;8 dBFS. If yours is quieter, turn INPUT up.</p></div><div style="position:absolute;right:16mm;bottom:8mm;font:8pt Consolas,monospace;color:var(--dim)">KLEM &nbsp; 6</div></section>
+<section class="page"><div class="pad"><p class="kick">Facts</p><h2 class="display">Installing, and the facts</h2><hr class="rule" /><div class="cols"><div><p>Copy <span class="mono">Klem.vst3</span> into <span class="mono">C:\Program Files\Common Files\VST3\</span> and rescan in your DAW. <span class="mono">Klem.exe</span> is the same as a program of its own. Neither is signed: Windows may ask the first time.</p><table><tr><td>Formats</td><td>VST3 and standalone, Windows 64-bit</td></tr><tr><td>Channels</td><td>mono or stereo</td></tr><tr><td>Latency</td><td>4 samples, reported to the host</td></tr><tr><td>Threshold</td><td>&minus;20 dBFS, peaks, fixed</td></tr><tr><td>Processor</td><td>about 1.6 % of one core</td></tr><tr><td>Oversampling</td><td>4 times, for the gain and the colour</td></tr></table></div><div><figure><img class="shot" src="../../img/panel-british.jpg"><figcaption><b>Room mics, British</b>, with 60 % of it mixed in.</figcaption></figure><p style="margin-top:4mm">Written from the published behaviour of the Empirical Labs Distressor, not from its circuit. Klem is not made, approved or endorsed by Empirical Labs; Distressor is their trademark.</p></div></div></div><div style="position:absolute;right:16mm;bottom:8mm;font:8pt Consolas,monospace;color:var(--dim)">KLEM &nbsp; 7</div></section>
+</body></html>
