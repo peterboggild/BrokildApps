@@ -377,7 +377,7 @@ export class Compositor {
     jobs.forEach((j, i) => {
       let s;
       if (j.transition) { const a = fit(j.a), b = fit(j.b); s = this.transition(j.transition, a, b, j.x, time); this.give(a); this.give(b); }
-      else { s = fit(j.a, j.effect && defOf(j.effect.id).moving ? [Math.sin(time * 5) * 0.14, Math.cos(time * 3.1) * 0.08] : null); if (j.effect) s = this.effect(j.effect, s, time, j.effect.kick === 'off' ? 0 : pulse, 'tile ' + j.effect.id); }
+      else { s = fit(j.a, j.effect && defOf(j.effect.id).moving ? [Math.sin(time * 5) * 0.14, Math.cos(time * 3.1) * 0.08] : null); if (j.effect) s = this.effect(j.effect, s, time, j.effect.kick === 'off' ? 0 : pulse, 'tile ' + j.effect.id); if (j.look) s = this.look(j.look, s, time, () => pulse, 'tile look ' + i, time, () => 0); }
       this.copy(s.tex, sheet, [i * N, 0, N, N]); this.give(s);
     });
     const px = new Uint8ClampedArray(N * jobs.length * N * 4);

@@ -66,6 +66,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.26 | | a new shape, Fractal Skyline (in Fractal Video too): Skyline's towers with windows cut as a Sierpinski carpet, a Vicsek cross or a Sierpinski triangle, some lit; made on the PC. `scripts/fractal-sheet.cjs` now runs on Windows |
 | 0.27 | 189 | Combine: any two fractals in one, put together in six ways, swapped, and moved by markers and music; 14 pairs ready made |
 | 0.28 | | key markers on the timeline twice as large (20 px across on the PC, 16 on a phone), and moved by dragging them sideways: every setting with a key at that moment moves with it, on the grid (Alt free), never past its neighbours; the playhead follows; one undo step. Made on the PC |
+| 0.29 | | cut, copy and paste of clips and layers (Ctrl+X, C, V and the right-click menu; a layer goes back in at the playhead on a free lane, a clip after the clip under the playhead; one undo step each); the tool that only duplicates is called Duplicate now. "Only for a part of the video" moves what the whole video wears onto a lane (it used to add an empty lane, and the effect stayed on the whole video: "Effect: choose one" and Embers from the start). Every look in Looks has a picture: the frame under the playhead wearing it. Made on the PC |
 
 ## Speed, and the render that failed
 

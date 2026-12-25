@@ -54,7 +54,7 @@ button[aria-pressed=true]:not(.seg *){border-color:var(--cyan);color:var(--cyan)
 input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--cyan);touch-action:pan-y}
 input[type=number]{font:inherit;font-size:16px;width:92px;height:40px;background:var(--void);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 8px;text-align:center}
 .clip{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;flex-wrap:wrap}
-.clip.on{border-color:var(--amber)}.clip canvas{width:44px;height:44px;border-radius:7px}
+.clip.on{border-color:var(--amber)}.clip canvas{width:44px;height:44px;border-radius:7px}.clip.look canvas{width:64px;height:64px}
 .clip .name{flex:1;min-width:110px;overflow:hidden}.clip b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.clip small{color:var(--dim)}
 .clip .slide{flex-basis:100%}
 #result video{width:100%;max-height:260px;background:#000;border-radius:10px}

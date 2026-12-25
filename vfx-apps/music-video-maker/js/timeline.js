@@ -417,8 +417,13 @@ export function removeClip(p, i) {
 
 /* Clip i once more, right after itself. False when a locked cut leaves no room for it. */
 export function duplicate(p, i, id) {
-  const back = keepAll(p), n = p.cuts[i] - clipStart(p, i), { gap, ...copy } = structuredClone(p.clips[i]);
-  p.clips.splice(i + 1, 0, { ...copy, id });
+  const { gap, ...copy } = structuredClone(p.clips[i]);
+  return insertAfter(p, i, { ...copy, id }, p.cuts[i] - clipStart(p, i));
+}
+/* A clip n seconds long, right after clip i; what comes after moves on (a gap after it is used first). False when a locked cut leaves no room. */
+export function insertAfter(p, i, clip, n) {
+  const back = keepAll(p);
+  p.clips.splice(i + 1, 0, clip);
   p.cuts.splice(i + 1, 0, p.cuts[i] + n);
   p.trans.splice(i, 0, { type: 'cut', beats: 1 });
   // a lock on the clip's own end stays on that cut, which now ends the copy

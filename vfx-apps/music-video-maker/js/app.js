@@ -4,7 +4,7 @@ import { KeyView } from './key-view.js';
 import { standStill } from './touch.js';
 import * as pcRender from './native.js';
 import { zoomStep, fill, wheelZoom, wheelWay } from './time-view.js';
-import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
+import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, insertAfter, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { stalls, openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo, followed, RATE } from './beat.js';
 import { Compositor } from './compositor.js';
@@ -619,6 +619,27 @@ function doDuplicate() {
     else if (!addOver(S.project, c, at, n)) { say('All lanes are taken there'); return; }
     line.layer = nextClip++; player.seek(c.start + 0.05); changed(); ui(); return;
   } const i = line.selected; player.pause(); slipEnd(); if (!duplicate(S.project, i, nextClip)) { say('A locked cut leaves no room for a copy here'); return; } nextClip += 1; line.selected = i + 1; changed(true); ui(); }
+/* Cut, copy and paste. What is copied stays in Syn, not on the computer's clipboard. A layer goes back in from the playhead, on a free lane;
+   a clip of the bottom row goes in after the clip under the playhead, and what comes after moves on, as Duplicate does. */
+let copied = null;
+function doCopy(cut) {
+  const p = S.project;
+  if (line.item) copied = { layer: true, o: structuredClone(line.item), n: line.item.end - line.item.start };
+  else if (chosen() === 'clip' && line.selected >= 0) { const i = line.selected, { gap, ...c } = structuredClone(p.clips[i]); copied = { layer: false, o: c, n: p.cuts[i] - clipStart(p, i) }; }
+  else { say(`Choose a clip or a layer to ${cut ? 'cut' : 'copy'} first`); return; }
+  if (cut) { doDelete(); say(`${copied.layer ? 'Layer' : 'Clip'} cut. Ctrl+V puts it back in at the playhead`); } else say(`${copied.layer ? 'Layer' : 'Clip'} copied. Ctrl+V puts it in at the playhead`);
+}
+function doPaste() {
+  if (!copied) { say('Nothing copied yet: choose a clip or a layer and press Ctrl+C'); return; }
+  const p = S.project, o = structuredClone(copied.o);
+  if (o.asset && !S.assets[o.asset]) { say('What was copied belongs to another video'); return; }
+  player.pause(); slipEnd(); o.id = nextClip++;
+  if (copied.layer) { if (!addOver(p, o, player.time, copied.n)) { say('All lanes are taken there'); return; } line.selected = -1; line.layer = o.id; changed(); ui(); return; }
+  if (!p.clips.length) { append(p, o, copied.n); line.layer = null; line.selected = 0; changed(true); ui(); return; }
+  let i = p.cuts.findIndex((c) => player.time < c); if (i < 0) i = p.clips.length - 1;
+  if (!insertAfter(p, i, o, copied.n)) { say('A locked cut leaves no room for it here'); return; }
+  line.layer = null; line.selected = i + 1; player.seek(clipStart(p, i + 1) + 0.05); changed(true); ui();
+}
 function shutGap(i) { player.pause(); if (!closeGap(S.project, i)) { say('The gap cannot be closed: a locked cut is in the way'); return; } line.gap = -1; changed(); ui(); }
 function doDelete() { player.pause(); slipEnd(); if (line.hole >= 0) { shutGap(line.hole); return; } if (line.item) { S.project.over = S.project.over.filter((o) => o !== line.item); line.layer = null; changed(); ui(); return; } removeClip(S.project, line.selected); line.selected = -1; line.trans = -1; changed(); ui(); }
 
@@ -740,7 +761,7 @@ function tools(c) {
   const p = S.project, i = line.selected, it = line.item, any = p.clips.length > 0;
   const split = does('split', 'Split', doSplit, { say: 'Split at the playhead (S). While it plays: tap to cut' }), looks = [open('filter', 'Filters'), open('fx', 'FX')];
   const slipping_ = does('slip', 'Slip', () => { if (line.slide) { slipEnd(); S.tab = null; ui(); } else slipStart(); }, { on: !!line.slide, say: 'Slip: another part of the footage, same place and length' });
-  const copy = does('copy', 'Copy', doDuplicate, { say: 'Duplicate the clip' }), bin = does('bin', 'Delete', doDelete, { say: 'Delete the clip' }), sound = (x) => open(x.sound ? 'sound' : 'mute', 'Sound');
+  const copy = does('copy', 'Duplicate', doDuplicate, { say: 'Duplicate the clip (Ctrl+D)' }), bin = does('bin', 'Delete', doDelete, { say: 'Delete the clip' }), sound = (x) => open(x.sound ? 'sound' : 'mute', 'Sound');
   const shaping = [open('shape', 'Shape'), open('both', 'Combine', 'Combine', { say: 'Combine: a second shape, put together with this one' }), open('form', 'Form'), open('hue', 'Colours'), open('camera', 'Camera'), open('beat', 'Beat')];
   if (c === 'clip') {
     const x = p.clips[i], photo = !!S.assets[x.asset].photo;
@@ -804,7 +825,15 @@ function addFractal(top, f) {
   pick('clip', p.clips.length - 1); S.tab = 'Shape'; player.seek(clipStart(p, p.clips.length - 1) + 0.05); changed(); ui();
 }
 /* An effect of its own on a lane: it works on everything below it, for as long as it lasts. */
-function addEffect() { laid(newOver({ id: nextClip++, kind: 'fx', look: emptyLook() }), twoBars()); }
+/* An effect on a lane, with a beginning and an end of its own. What the whole video wears goes onto it (that is what was just chosen, with nothing
+   chosen on the timeline): the whole video is left without it, so the effect is on only where the lane is. */
+function addEffect() {
+  const p = S.project, moving = !isEmpty(p.look), look = moving ? p.look : emptyLook(), o = newOver({ id: nextClip++, kind: 'fx', look });
+  if (moving) p.look = emptyLook();
+  laid(o, twoBars());
+  if (!p.over.includes(o)) { if (moving) p.look = look; return; }
+  if (moving) { o.mark = o.start; changed(); ui(); say(`${nameOf(look) || 'The look'} is now on a lane: drag its ends to choose where in the video it is on`); }
+}
 /* An effect dragged from the panel to the timeline: onto a clip, a layer or a cut it belongs to that; anywhere else it becomes a block. */
 let carried = null;
 function landing(e) {
@@ -833,7 +862,8 @@ function landed(at, id) {
 $('line').addEventListener('dragover', (e) => { if (!carried || S.busy) return; e.preventDefault(); line.drop = landing(e); e.dataTransfer.dropEffect = line.drop ? 'copy' : 'none'; line.draw(); });
 $('line').addEventListener('dragleave', () => { line.drop = null; line.draw(); });
 $('line').addEventListener('drop', (e) => { if (!carried) return; e.preventDefault(); e.stopPropagation(); const at = S.busy ? null : landing(e), id = carried; carried = null; line.drop = null; inFront('line'); if (at) landed(at, id); else line.draw(); });
-const partOnly = () => (scope() === 'all' ? [row(btn('For a part of the video only', addEffect, { title: 'Lays an effect on a lane, with a beginning and an end of its own' }))] : []);
+const partOnly = () => (scope() !== 'all' ? [] : isEmpty(S.project.look) ? [row(btn('For a part of the video only', addEffect, { title: 'Lays an effect on a lane, with a beginning and an end of its own' }))]
+  : [row(btn('Only for a part of the video', addEffect, { title: 'Moves what the whole video wears now onto a lane, with a beginning and an end of its own' }))]);
 const fxThumb = () => { const c = el('canvas', { width: 128, height: 128 }), g = c.getContext('2d'); g.fillStyle = '#1d4f7a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '72px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('✦', 64, 68); return c; };
 const topThumb = (o) => (o.kind === 'fx' ? fxThumb() : o.kind === 'text' ? textThumb(o) : matter(o, S.assets).thumb), topName = (o) => (o.kind === 'fx' ? nameOf(o.look) || 'Effect' : o.kind === 'text' ? o.text.say || 'Text' : niceName(matter(o, S.assets).name));
 const thumbs = new Map();
@@ -1355,12 +1385,14 @@ const TABS = {
     if (!l) return [note('Add clips first, and then this is where they are given a look.')];
     const saved = store.looks, use = (x) => () => { wear(l, cleanLook(structuredClone(x))); S.fx = 0; S.open = null; done(); };
     const says = (x) => chain(x).map((e) => defOf(e.id).name).join(' + ') || 'empty';
+    // what a look does, seen: the picture under the playhead wearing it, as the filters' tiles show theirs
+    const face = (x) => { const k = 'look ' + JSON.stringify(x); if (!faces.has(k)) faces.set(k, el('canvas', { width: TILE, height: TILE })); const c = faces.get(k); jobs.push({ c, job: () => ({ a: thumbNow(), look: x }) }); return c; };
     const name = el('input', { type: 'text', class: 'grow', placeholder: 'Name', maxLength: 40, 'aria-label': 'Name of the look' });
     out.push(knob(l, 'amount', 'Look strength', pct, 0, 1));
     out.push(isEmpty(l) ? note('A look is a set of colour, filter and FX. Make one in the other tabs and save it here, or start from one of these.') : note('Now: ' + says(l)));
     if (!isEmpty(l)) out.push(row(name, btn('Save look', () => { const n = name.value.trim() || `Look ${saved.length + 1}`; const k = saved.findIndex((x) => x[0] === n); const it = [n, still(l, secondOf(l))]; if (k >= 0) saved[k] = it; else saved.push(it); say(store.keep() ? `Saved "${n}"` : 'Saved until you close the page: this browser would not store it'); ui(); }, { class: 'main' }), btn('Clear', () => { wear(l, emptyLook()); done(); })));
-    for (const [n, x] of saved) out.push(el('div', { class: 'clip' }, el('div', { class: 'name' }, el('b', {}, n), el('small', {}, says(x))), btn('Use', use(x)), btn('✕', (ev) => { const b = ev.currentTarget; if (b.textContent === '✕') { b.textContent = 'Delete?'; setTimeout(() => { b.textContent = '✕'; }, 3000); return; } saved.splice(saved.findIndex((y) => y[0] === n), 1); store.keep(); ui(); }, { 'aria-label': 'Delete ' + n })));
-    for (const [n, x] of STARTERS) out.push(el('div', { class: 'clip' }, el('div', { class: 'name' }, el('b', {}, n), el('small', {}, says(x))), btn('Use', use(x))));
+    for (const [n, x] of saved) out.push(el('div', { class: 'clip look' }, face(x), el('div', { class: 'name' }, el('b', {}, n), el('small', {}, says(x))), btn('Use', use(x)), btn('✕', (ev) => { const b = ev.currentTarget; if (b.textContent === '✕') { b.textContent = 'Delete?'; setTimeout(() => { b.textContent = '✕'; }, 3000); return; } saved.splice(saved.findIndex((y) => y[0] === n), 1); store.keep(); ui(); }, { 'aria-label': 'Delete ' + n })));
+    for (const [n, x] of STARTERS) out.push(el('div', { class: 'clip look' }, face(x), el('div', { class: 'name' }, el('b', {}, n), el('small', {}, says(x))), btn('Use', use(x))));
     out.push(row(btn('Open looks from a file', () => $('pickLook').click()), saved.length ? btn('Save my looks as a file', saveLooks) : null));
     return out;
   },
@@ -1592,7 +1624,7 @@ function reportOf(file, s, p, hid) {
 for (const [id, t] of [['toRender', 'Render'], ['toProjects', 'Projects'], ['toKeys', 'Keys']]) $(id).onclick = () => { if (S.tab === t && !WIDE.matches) { shut(); return; } pick('all'); openTab(t); };
 
 // ---------- a large screen: the list on the left, the menu on the right mouse button, the height of the timeline ----------
-const KEYS = [['Space', 'Play and pause'], ['S Ctrl+E', 'Split at the playhead, also while it plays'], ['← →', 'To the next beat; with Shift the next bar'], ['↑ ↓', 'To the next cut'], [', .', 'One picture back or on'], ['Home End', 'To the start, to the end'], ['Del', 'Delete what is chosen where you clicked last'], ['Ctrl+D', 'Copy what is chosen'], ['Ctrl+Z Ctrl+Y', 'Undo and redo'], ['+ −', 'Zoom in and out where you clicked last'], ['Z', 'Zoom to what is chosen there, or to everything; again: back'], ['Ctrl+Wheel', 'Zoom round the mouse'], ['Wheel', 'Along the timeline; with Shift always sideways. Over a slider it moves the slider'], ['Middle_button', 'Drag the view'], ['F', 'See the whole video on the timeline'], ['Alt+= Alt+−', 'The timeline taller or lower'], ['0', 'See the whole canvas'], ['Alt+Wheel', 'Size the chosen clip on the picture; with Shift turn it'], ['N', 'Snapping on and off'], ['R', 'Ripple on and off; hold Shift while dragging for the other way'], ['Esc', 'Choose nothing']];
+const KEYS = [['Space', 'Play and pause'], ['S Ctrl+E', 'Split at the playhead, also while it plays'], ['← →', 'To the next beat; with Shift the next bar'], ['↑ ↓', 'To the next cut'], [', .', 'One picture back or on'], ['Home End', 'To the start, to the end'], ['Del', 'Delete what is chosen where you clicked last'], ['Ctrl+X Ctrl+C', 'Cut or copy the chosen clip or layer'], ['Ctrl+V', 'Paste at the playhead: a layer on a free lane, a clip after the one under the playhead'], ['Ctrl+D', 'Duplicate what is chosen'], ['Ctrl+Z Ctrl+Y', 'Undo and redo'], ['+ −', 'Zoom in and out where you clicked last'], ['Z', 'Zoom to what is chosen there, or to everything; again: back'], ['Ctrl+Wheel', 'Zoom round the mouse'], ['Wheel', 'Along the timeline; with Shift always sideways. Over a slider it moves the slider'], ['Middle_button', 'Drag the view'], ['F', 'See the whole video on the timeline'], ['Alt+= Alt+−', 'The timeline taller or lower'], ['0', 'See the whole canvas'], ['Alt+Wheel', 'Size the chosen clip on the picture; with Shift turn it'], ['N', 'Snapping on and off'], ['R', 'Ripple on and off; hold Shift while dragging for the other way'], ['Esc', 'Choose nothing']];
 let shelfWas = '', dragged = -1;
 const reorder = (from, to) => { const p = S.project, d = Math.sign(to - from); for (let i = from; i !== to; i += d) { const g = [gapOf(p, i), gapOf(p, i + d)]; [p.clips[i], p.clips[i + d]] = [p.clips[i + d], p.clips[i]]; setGap(p, i, g[0]); setGap(p, i + d, g[1]); } line.selected = to; changed(true); ui(); keepHistory(); touch(); };
 function shelf() {
@@ -1623,7 +1655,7 @@ function nowInShelf(again) {
 }
 /* The tools of what is chosen, where the mouse is. more = extra lines first: [icon, name, what it does] */
 function menu(x, y, more = []) {
-  const c = chosen(), m = $('menu'), shortcut = { Split: 'S', Delete: 'Del', Copy: 'Ctrl+D', Close: 'Del' };
+  const c = chosen(), m = $('menu'), shortcut = { Split: 'S', Delete: 'Del', Duplicate: 'Ctrl+D', Close: 'Del', Cut: 'Ctrl+X', Copy: 'Ctrl+C', Paste: 'Ctrl+V' };
   const line_ = (icon, name, fn) => { const b = el('button', { type: 'button', role: 'menuitem', onclick: () => { shutMenu(); fn(); } }); b.innerHTML = svg(icon); b.append(name, shortcut[name] ? el('small', {}, shortcut[name]) : ''); return b; };
   m.replaceChildren(el('b', {}, NAMES[c]()), ...more.map((q) => line_(...q)), ...tools(c).map((t) => line_(t.icon, t.name, t.fn || (() => openTab(t.tab)))));
   m.hidden = false; m.style.left = Math.max(4, Math.min(x, innerWidth - m.offsetWidth - 4)) + 'px'; m.style.top = Math.max(4, Math.min(y, innerHeight - m.offsetHeight - 4)) + 'px';
@@ -1636,7 +1668,8 @@ let touched = false; addEventListener('pointerdown', (e) => { touched = e.pointe
 $('line').addEventListener('contextmenu', (e) => {
   e.preventDefault(); if (touched || S.busy || !S.project.clips.length) return;
   player.pause(); const r = $('line').getBoundingClientRect(), x = e.clientX - r.left, [what, id] = line.what(x, e.clientY - r.top), t = line.t(x); slipEnd(); pick(what, id); ui();
-  menu(e.clientX, e.clientY, ['clip', 'layer'].includes(what) ? [['split', 'Split here', () => { player.seek(t); doSplit(); }]] : [['play', 'Playhead here', () => player.seek(Math.max(0, Math.min(duration(S.project), t)))]]);
+  const paste = copied ? [['copy', 'Paste', () => { player.seek(Math.max(0, Math.min(duration(S.project), t))); doPaste(); }]] : [];
+  menu(e.clientX, e.clientY, ['clip', 'layer'].includes(what) ? [['split', 'Split here', () => { player.seek(t); doSplit(); }], ['bin', 'Cut', () => doCopy(true)], ['copy', 'Copy', () => doCopy(false)], ...paste] : [['play', 'Playhead here', () => player.seek(Math.max(0, Math.min(duration(S.project), t)))], ...paste]);
 });
 $('screen').addEventListener('contextmenu', (e) => {
   if (touched || e.target.closest('button,input,textarea')) return; e.preventDefault(); if (S.busy || !S.project.clips.length) return;
@@ -1725,7 +1758,7 @@ addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); }
   else if (e.ctrlKey || e.metaKey) {
     const k = e.key.toLowerCase();
-    if (k === 'y') { e.preventDefault(); travel(1); } else if (k === 's') { e.preventDefault(); save(); } else if (k === 'd') { e.preventDefault(); if (line.item || chosen() === 'clip') doDuplicate(); } else if (k === 'e') { e.preventDefault(); if (p.clips.length) doSplit(); }
+    if (k === 'y') { e.preventDefault(); travel(1); } else if (k === 's') { e.preventDefault(); save(); } else if (k === 'd') { e.preventDefault(); if (line.item || chosen() === 'clip') doDuplicate(); } else if (k === 'x' || k === 'c') { if (line.item || chosen() === 'clip') { e.preventDefault(); doCopy(k === 'x'); } } else if (k === 'v') { e.preventDefault(); doPaste(); } else if (k === 'e') { e.preventDefault(); if (p.clips.length) doSplit(); }
   } else if (e.key.toLowerCase() === 's' && p.clips.length) doSplit();
   else if (e.key === ' ') { e.preventDefault(); $('play').click(); }
   else if (e.target.closest('input')) return;

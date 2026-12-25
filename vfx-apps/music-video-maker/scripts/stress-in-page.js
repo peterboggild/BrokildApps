@@ -15,7 +15,7 @@ const [names, secs, seed0, done] = arguments; (async () => {
     const k = r(), p = S.project, i = Math.floor(r() * p.clips.length); let a = '';
     if (k < 0.2) { a = 'seek'; for (let q = 0; q < 6; q += 1) { P.seek(r() * p.cuts[p.cuts.length - 1]); await nap(25); } }
     else if (k < 0.4) { a = 'split'; P.seek(r() * p.cuts[p.cuts.length - 1]); if (p.clips.length < 12) { const b = btn('Split'); if (b) b.click(); } }
-    else if (k < 0.5) { a = 'copy'; E.line.on.select(i); await nap(30); if (p.clips.length < 12) { const b = btn('Copy'); if (b) b.click(); } }
+    else if (k < 0.5) { a = 'copy'; E.line.on.select(i); await nap(30); if (p.clips.length < 12) { const b = btn('Duplicate'); if (b) b.click(); } }
     else if (k < 0.58) { a = 'delete'; if (p.clips.length > 2) { E.line.on.select(i); await nap(30); const b = btn('Delete'); if (b) b.click(); } }
     else if (k < 0.66) { a = 'lift'; if (p.clips.length > 2 && p.over.length < 2) { E.line.on.select(i); await nap(30); const b = btn('Lift'); if (b) b.click(); } }
     else if (k < 0.78) { a = 'speed'; E.line.on.select(i); await nap(30); let b = btn('Speed'); if (b) b.click(); await nap(40); b = btn(['Drop', 'Pulse', 'Freeze', 'Double', 'Normal'][Math.floor(r() * 5)]); if (b) b.click(); await nap(r() * 400); }
