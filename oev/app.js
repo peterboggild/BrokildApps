@@ -3,7 +3,7 @@
 import * as store from './store.js'; import * as cloud from './cloud.js';
 import { Engine } from './engine.js'; import { schemes, SYSTEM, use } from './schemes.js';
 import { $, h, mmss, size, secs, plural, here, say, sheet, menu, sure, ask } from './ui.js';
-import { drawPlay, playing, openSong } from './play.js';
+import { drawPlay, playing, openSong } from './play.js'; import { standStill } from './guard.js';
 export const VERSION = '0.1.0';
 const root = $('#app'), byName = (a, b) => a.name.localeCompare(b.name, 'da');
 
@@ -29,7 +29,6 @@ async function settings() {
     h('i', { style: `background:linear-gradient(135deg,${id === 'system' ? '#0e1013 50%,#f4f2ee 50%' : `${schemes[id].color.bg} 50%,${schemes[id].color.accent} 50%`})` }), label);
   const secs_ = h('input', { type: 'number', class: 'secs', min: '0', max: '300', step: '1', inputmode: 'numeric', value: String(prefs.gap), disabled: !prefs.onward, onchange: e => { prefs.gap = Math.max(0, Math.min(300, Math.round(+e.target.value) || 0)); e.target.value = prefs.gap; keepPrefs(); } });
   const d = sheet('Settings', [
-    h('h3', {}, 'Colours'), h('div', { class: 'schemes', role: 'radiogroup', 'aria-label': 'Colours' }, Object.entries(schemes).map(([id, s]) => look(id, s.label)), look('system', SYSTEM)),
     h('h3', {}, 'My part'), h('label', { class: 'field' }, h('span', {}, 'What you play. “Without me” takes it out of the song'),
       h('select', { onchange: e => { prefs.me = e.target.value || null; if (!prefs.me) prefs.without = false; keepPrefs(); playing.page?.mix(); } }, h('option', { value: '' }, parts.size ? 'Not chosen' : 'Add a song first'), [...parts].map(([id, n]) => h('option', { value: id, selected: prefs.me === id }, n)))),
     h('h3', {}, 'Count-in and metronome'), seg('Count-in', [[0, 'Off'], [1, '1 bar'], [2, '2 bars']], prefs.count, v => { prefs.count = v; keepPrefs(); clicks(); playing.page?.state(); }),
@@ -37,6 +36,7 @@ async function settings() {
     h('label', { class: 'field' }, h('span', {}, 'How loud the clicks are'), h('input', { type: 'range', min: '0.1', max: '1', step: '0.01', value: String(prefs.click), oninput: e => { prefs.click = +e.target.value; keepPrefs(); clicks(); } })),
     h('h3', {}, 'Playing'), tick('In a set, go on with the next song by itself', 'onward', () => { secs_.disabled = !prefs.onward; }), h('label', { class: 'row' }, h('span', { class: 'lab grow' }, 'Seconds between the songs'), secs_), tick('Keep the screen on while a song plays', 'awake', () => playing.page?.state()),
     cloud.ready() && [h('h3', {}, 'The band’s songs'), cloud.signedIn() ? h('div', { class: 'row' }, h('span', { class: 'grow' }, `Signed in${cloud.myName() ? ' as ' + cloud.myName() : ''}${cloud.maySend() ? '; you can send songs' : ''}`), cloud.maySend() && h('button', { onclick: () => { d.shut(); people(); } }, 'People…'), h('button', { onclick: () => { cloud.signOut(); far = []; d.shut(); draw(); } }, 'Sign out')) : h('button', { onclick: () => { d.shut(); signIn(); } }, 'Sign in…')],
+    h('h3', {}, 'Colours'), h('div', { class: 'schemes', role: 'radiogroup', 'aria-label': 'Colours' }, Object.entries(schemes).map(([id, s]) => look(id, s.label)), look('system', SYSTEM)),
     h('h3', {}, 'On this ' + here()), h('p', { class: 'dim' }, `${plural(songs.size, 'song')}${used ? ', ' + size(used) : ''}.${room?.quota ? ` Room for about ${size(Math.max(1e6, room.quota - room.usage))} more.` : ''}`),
     h('p', { class: 'dim' }, `Øv ${VERSION}, one of the Kvantespor programs`)]);
 }
@@ -71,9 +71,9 @@ const bringNow = x => bring(x.id).then(() => say(`${x.name} is here now`)).catch
 // signing in: a code by mail when the server sends them, or the band's password. On a phone one leaves to read the mail and may come
 // back to a page opened afresh: the address is remembered for as long as the code lives, and the question asked again
 const PASS = Symbol('password'), waiting = { get: () => { try { const w = JSON.parse(localStorage.getItem('ov.code')); return w && w.at > Date.now() - 9 * 6e4 ? w.mail : null; } catch { return null; } }, set: mail => { try { mail ? localStorage.setItem('ov.code', JSON.stringify({ mail, at: Date.now() })) : localStorage.removeItem('ov.code'); } catch { /* not kept */ } } };
-async function signIn() { if (waiting.get()) return typeCode(waiting.get()); if (!await cloud.byMail()) return password(); const m = await ask('The band’s songs', 'Your mail address', '', 'Send me a code', 'email', ['Password instead', PASS]); if (m === PASS) return password(); if (!m) return; try { await cloud.askCode(m); waiting.set(m); } catch (e) { return say(e.message); } return typeCode(m); }
+async function signIn(was = '') { if (waiting.get()) return typeCode(waiting.get()); if (!await cloud.byMail()) return password(); const m = await ask('The band’s songs', 'Your mail address', was, 'Send me a code', 'email', ['Password instead', PASS]); if (m === PASS) return password(); if (!m) return; try { await cloud.askCode(m); waiting.set(m); } catch (e) { return say(e.message); } return typeCode(m); }
 async function typeCode(m) {
-  for (;;) { const c = await ask('Look in your mail', `The six digits sent to ${m}, if that address is on the band’s list`, '', 'Sign in', 'code', ['Another address', PASS]); if (c === PASS) { waiting.set(null); return signIn(); } if (!c) { waiting.set(null); return; } try { await cloud.useCode(m, c); break; } catch (e) { say(e.message); } }
+  for (;;) { const c = await ask('Look in your mail', `Six digits are on their way to ${m}, if it is on the band’s list. Not there? Look in the spam folder`, '', 'Sign in', 'code', ['New code', PASS]); if (c === PASS) { waiting.set(null); return signIn(m); } if (!c) { waiting.set(null); return; } try { await cloud.useCode(m, c); break; } catch (e) { say(e.message); } }
   waiting.set(null); await sync(); say(`Welcome, ${cloud.myName()}`); draw();
 }
 async function password() { const p = await ask('The band’s songs', 'The band’s password', '', 'Sign in', 'password'); if (!p) return; try { await cloud.signIn(p); await sync(); say('Signed in'); } catch (e) { say(e.message); } draw(); }
@@ -103,7 +103,7 @@ function songRow(x, i, list, from, { grip, items }) {
 function allSongs() { const m = new Map(far.map(x => [x.id, x])); for (const s of songs.values()) m.set(s.id, s); return [...m.values()].sort(byName); }
 const makeSet = async (with_ = []) => { const n = await ask('New set', 'Name', '', 'Make it'); if (!n) return null; const s = { id: newId(), name: n, songs: with_ }; sets.push(s); touchSet(s); return s; };
 function drawHome() {
-  const lib = allSongs(), ids = lib.map(x => x.id), mine = liveSets();
+  const lib = allSongs(), ids = lib.map(x => x.id), mine = liveSets(), guest = cloud.ready() && !cloud.signedIn();
   const toSet = x => menu(`Put ${x.name} in`, [...mine.map(s => [s.name, () => { s.songs.push(x.id); touchSet(s); draw(); say(`${x.name} is in ${s.name}`); }]), ['A new set…', async () => { if (await makeSet([x.id])) draw(); }]]);
   const remove = async x => { if (!await sure(`Remove ${x.name}?`, cloud.signedIn() && far.some(y => y.id === x.id) ? 'It can be fetched again from the band’s songs.' : 'You need its file to get it back.', 'Remove')) return; await store.removeSong(x); songs.delete(x.id); draw(); };
   root.replaceChildren(h('header', { class: 'top' }, h('h1', { class: 'logo' }, 'Øv'), h('span', { class: 'grow' }), gear()),
@@ -112,14 +112,14 @@ function drawHome() {
         mine.length ? h('ul', { class: 'sets' }, mine.map(s => h('li', {}, h('a', { href: '#/set/' + s.id }, h('b', {}, s.name), h('span', {}, s.songs.length ? `${plural(s.songs.length, 'song')} · ${mmss(total(s))}` : 'Empty')))))
           : h('p', { class: 'dim' }, 'A set is a list of songs in the order you play them: a concert, or tonight’s rehearsal.')),
       h('section', {}, h('div', { class: 'head' }, h('h2', {}, 'Songs'), h('button', { onclick: pick }, '+ Add songs')),
+        guest && h('div', { class: 'empty' }, h('b', {}, 'The band’s songs are online'), h('p', { class: 'dim' }, 'Sign in once and they are here, with the band’s sets.'), h('button', { class: 'wide go', onclick: () => signIn() }, 'Sign in for the band’s songs')),
         lib.length ? h('ul', { class: 'songs' }, lib.map((x, i) => songRow(x, i, ids, '#/', { items: [['Put in a set…', () => toSet(x)], songs.has(x.id) && [`Remove from this ${here()}`, () => remove(x), true],
-            cloud.maySend() && far.some(y => y.id === x.id) && ['Take it away from the band', async () => { if (await sure(`Take ${x.name} away?`, 'Nobody can fetch it after this. Those who have it keep it.', 'Take away')) cloud.remove(x.id).then(sync).catch(e => say(e.message)); }, true]] })))
-          : h('div', { class: 'empty' }, h('p', {}, 'No songs yet.'), h('p', { class: 'dim' }, 'In Spor: Song menu > Export… > Øv makes a file of a song. Send it here, by Dropbox for example, then press + Add songs.')),
-        cloud.ready() && !cloud.signedIn() && h('button', { class: 'wide', onclick: signIn }, 'Sign in for the band’s songs'))));
+            cloud.maySend() && far.some(y => y.id === x.id) && ['Remove it for the whole band', async () => { if (await sure(`Take ${x.name} away?`, 'Nobody can fetch it after this. Those who have it keep it.', 'Take away')) cloud.remove(x.id).then(sync).catch(e => say(e.message)); }, true]] })))
+          : h('p', { class: 'dim' }, (guest ? 'Or a' : 'No songs yet. A') + 'dd a song’s file yourself: Spor makes it (Song menu > Export… > Øv).'))));
 }
 function drawSet(id) {
   const s = sets.find(x => x.id === id && !x.gone); if (!s) { location.hash = '#/'; return; }
-  const ids = s.songs, from = '#/set/' + id, away = [...new Set(ids)].filter(x => !songs.has(x) && far.some(y => y.id === x)), change = () => { touchSet(s); draw(); };
+  const ids = s.songs, from = '#/set/' + id, away = [...new Set(ids)].filter(x => far.some(y => y.id === x && !(songs.get(x)?.stamp >= y.stamp))), have = ids.some(x => songs.has(x)), busy = away.some(x => fetching.has(x)), change = () => { touchSet(s); draw(); };
   const move = (i, to) => { const [x] = ids.splice(i, 1); ids.splice(Math.max(0, Math.min(ids.length, to)), 0, x); change(); };
   const choose = () => {
     const on = new Set(), lib = allSongs(), d = sheet('Songs for ' + s.name, lib.length ? h('ul', { class: 'pick' }, lib.map(x => h('li', {}, h('label', {}, h('input', { type: 'checkbox', onchange: e => e.target.checked ? on.add(x.id) : on.delete(x.id) }), h('b', {}, x.name), h('span', {}, ids.includes(x.id) ? 'in the set' : mmss(secs(x)))))))
@@ -136,10 +136,10 @@ function drawSet(id) {
   }));
   dragRows(ul, move);
   root.replaceChildren(h('header', { class: 'top' }, h('a', { class: 'round', href: '#/', 'aria-label': 'Back' }, '‹'), h('h1', {}, s.name), h('span', { class: 'grow' }), gear()),
-    h('main', { class: 'home one' }, h('div', { class: 'head' }, h('span', { class: 'dim grow' }, `${plural(ids.length, 'song')} · ${mmss(total(s))}`), h('button', { onclick: about }, 'More'), h('button', { onclick: choose }, '+ Songs')),
-      ids.length ? ul : h('p', { class: 'dim' }, 'Nothing in it yet.'),
-      away.length > 0 && h('button', { class: 'wide', onclick: async () => { for (const x of away) await bring(x).catch(e => say(e.message)); } }, `Fetch the ${plural(away.length, 'song')} not here yet (${size(away.map(songOf).reduce((a, x) => a + (x.bytes ?? 0), 0))})`),
-      ids.some(x => songs.has(x)) && h('button', { class: 'wide go', onclick: () => openSong(ids, ids.findIndex(x => songs.has(x)), from) }, '▶\uFE0E  Play the set')));
+    h('main', { class: 'home one' }, h('div', { class: 'head' }, h('span', { class: 'dim grow' }, `${plural(ids.length, 'song')} · ${mmss(total(s))}`), h('button', { onclick: choose }, '+ Songs'), h('button', { class: 'round quiet', 'aria-label': 'More for this set', onclick: about }, '⋯')),
+      h('div', { class: 'first' }, have && h('button', { class: 'go', onclick: () => openSong(ids, ids.findIndex(x => songs.has(x)), from) }, '▶\uFE0E  Play the set'),
+        away.length > 0 && h('button', { class: have ? '' : 'go', disabled: busy, onclick: async () => { for (const x of away) await bring(x).catch(e => say(e.message)); } }, busy ? `Fetching… ${plural(away.length, 'song')} to go` : `↓  Fetch ${away.length === ids.length ? 'all ' + away.length : away.length === 1 ? 'the last one' : away.length + ' more'} (${size(away.map(x => far.find(y => y.id === x)).reduce((a, x) => a + (x?.bytes ?? 0), 0))})`)),
+      ids.length ? ul : h('p', { class: 'dim' }, 'Nothing in it yet.')));
 }
 /** a row moved by its grip, with a finger or the mouse */
 function dragRows(ul, move) {
@@ -153,14 +153,18 @@ function dragRows(ul, move) {
 }
 
 // ---------- which page
+let left = 0;
 function draw() {
   const p = location.hash;
+  // a stray swipe back while a song plays does not take it away: it takes two (the page's own ‹ goes at once)
+  if (playing.page && engine.playing && p !== '#/play' && !playing.leave && Date.now() - left > 4000) { left = Date.now(); playing.held = true; location.hash = '#/play'; say('Still playing. Once more to leave the song'); return; }
+  if (playing.held && p === '#/play' && playing.page) { playing.held = false; return; } playing.held = playing.leave = false;
   if (p === '#/play') { if (!playing.list.length) { location.hash = '#/'; return; } drawPlay(); return; }
   if (playing.page) { engine.pause(); playing.page.end(); }
   const s = p.match(/^#\/set\/(.+)$/); s ? drawSet(s[1]) : drawHome();
 }
 let soon = 0; const drawSoon = () => { if (location.hash === '#/play' || soon) return; soon = requestAnimationFrame(() => { soon = 0; draw(); }); };
-addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { draw(); if (!playing.page) scrollTo(0, 0); });
 for (const t of ['dragover', 'drop']) addEventListener(t, e => { if (!e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); document.body.classList.toggle('drop', t === 'dragover'); if (t === 'drop') addFiles(e.dataTransfer.files); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
@@ -172,6 +176,6 @@ try {
   songs = new Map((await store.all('songs')).map(s => [s.id, s])); sets = (await store.get('kept', 'sets')) ?? []; mixes = (await store.get('kept', 'mixes')) ?? {}; far = (await store.get('kept', 'far')) ?? [];
   if (!cloud.signedIn()) far = [];
 } catch (e) { say('Nothing can be kept in this browser (a private window?): ' + e.message); }
-clicks(); draw(); sync(); if (cloud.ready() && !cloud.signedIn() && waiting.get()) typeCode(waiting.get());
+standStill(() => !!playing.page); clicks(); draw(); sync(); if (cloud.ready() && !cloud.signedIn() && waiting.get()) typeCode(waiting.get());
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => {});
 window.__ov = { engine, prefs, playing, songs: () => songs, sets: () => sets, addFiles, sync };       // (for the tests)

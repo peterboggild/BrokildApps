@@ -1,10 +1,11 @@
 /* Øv. The colours are Spor's schemes (schemes.js sets the --c- values). */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html { height: 100%; background: var(--c-bg, #0e1013); -webkit-text-size-adjust: 100%; }
-body { margin: 0; min-height: 100%; background: var(--c-bg); color: var(--c-text); font: 16px/1.4 "Inter Tight", Inter, system-ui, "Segoe UI", Roboto, sans-serif; overscroll-behavior-y: none; }
+html { height: 100%; overscroll-behavior: none; background: var(--c-bg, #0e1013); -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100%; background: var(--c-bg); color: var(--c-text); font: 16px/1.4 "Inter Tight", Inter, system-ui, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
+* { touch-action: pan-x pan-y; }
 button, input, select { font: inherit; color: inherit; }
-button { min-height: 40px; padding: 0 14px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panelRaised); font-weight: 600; cursor: pointer; touch-action: manipulation; }
+button { min-height: 40px; padding: 0 14px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panelRaised); font-weight: 600; cursor: pointer; }
 button:disabled { opacity: 0.35; cursor: default; }
 :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 .go { border-color: var(--c-accent); background: var(--c-accent); color: var(--c-onSignal); }
@@ -33,6 +34,8 @@ ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: col
 .song.away .main b { color: var(--c-textDim); font-weight: 500; }
 .grip { width: 40px; min-height: 58px; padding: 0; border: 0; background: none; color: var(--c-textDim); font-size: 20px; cursor: grab; touch-action: none; } .grip + .main { padding-left: 2px; }
 .fetch { position: relative; border-color: var(--c-accent); color: var(--c-accent); } .fetch.busy { border-color: transparent; background: conic-gradient(var(--c-accent) calc(var(--part, 0) * 360deg), var(--c-line) 0); } .fetch.busy span { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c-panel); }
+.first { display: flex; flex-wrap: wrap; gap: 8px; } .first:empty { display: none; } .first button { flex: 1 1 180px; min-height: 50px; }
+.other { margin-right: auto; border-color: transparent; background: none; color: var(--c-textDim); padding: 0 6px; }
 .wide { width: 100%; min-height: 50px; margin-top: 8px; }
 .empty { padding: 26px 20px; border: 1px dashed var(--c-lineStrong); border-radius: 12px; text-align: center; } .empty p { margin: 4px 0; }
 body.drop::after { content: 'Drop the songs here'; position: fixed; inset: 12px; z-index: 50; display: flex; align-items: center; justify-content: center; border: 3px dashed var(--c-accent); border-radius: 18px; background: rgb(0 0 0 / 0.6); color: #fff; font-size: 26px; font-weight: 700; pointer-events: none; }
@@ -82,4 +85,7 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bord
 .after { position: fixed; z-index: 8; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); padding: 16px; text-align: center; border: 1px solid var(--c-lineStrong); border-radius: 14px; background: var(--c-panelRaised); box-shadow: 0 10px 40px rgb(0 0 0 / 0.5); }
 .after p { margin: 0; } .after b { display: block; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; } .after > span { display: block; min-height: 1.4em; font-variant-numeric: tabular-nums; } .after div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .after div > * { flex: 1 1 auto; } a.btn { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-panel); color: inherit; text-decoration: none; font-weight: 600; box-sizing: border-box; }
 @media (max-height: 480px) { .after { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); padding: 10px 14px; } }
-.secs { width: 76px; min-height: 40px; text-align: center; }
+.secs { width: 76px; min-height: 40px; text-align: center; border: 1px solid var(--c-lineStrong); border-radius: 10px; background: var(--c-bg); } .secs:disabled { opacity: 0.4; }
+/* on the lists what is said lies low, clear of the buttons; over a song above the keys */
+dialog #says { top: calc(14px + env(safe-area-inset-top)); bottom: auto !important; } body:has(.home) #says { bottom: calc(20px + env(safe-area-inset-bottom)); }
+@media (max-width: 759px) and (min-height: 640px) { .lane .lh { height: 56px; } .ms { width: 44px; min-height: 44px; } }
