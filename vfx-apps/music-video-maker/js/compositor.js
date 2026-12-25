@@ -1,6 +1,6 @@
 /* Draws one finished frame: each clip fitted to the canvas with its own look, the transition,
    then the look of the whole video. Preview and render use this same code at different sizes. */
-import { HEAD, defOf, chain, settle, gone, ownSecond } from './effects.js';
+import { HEAD, defOf, chain, settle, gone, ownSecond, finishing } from './effects.js';
 import { period, pulseAt, transitionAt, LANES, zoomAt, placeOf, beatAt, clipStart } from './timeline.js';
 import { BLENDS, baseSize } from './layers.js';
 import { settled, SOUNDS, fractalFrame, shaderOf, kindOf, tell, UNIFORMS, EFFORT } from './fractal.js';
@@ -269,6 +269,7 @@ export class Compositor {
     }
     if (!plain) s = this.look(p.look, s, t, pulseOf, 'all', t, hear);
     for (const o of f.over) if (o.item.clear) s = this.over(s, o, t, pulseOf, plain, p);
+    if (!plain && finishing(p.finish)) s = this.look({ colour: p.finish, filter: null, fx: [], amount: 1 }, s, t, pulseOf, 'finish', t, hear); // over everything
     this.copy(s.tex, null);
     this.give(s);
   }

@@ -52,7 +52,7 @@ export function cleanProject(x, have) {
     if (o.kind === 'text') n.text = { say: text(t.say, '', 300), font: Object.hasOwn(FONTS, t.font) ? t.font : 'clean', colour: colour(t.colour, '#ffffff'), outline: t.outline === true, box: colour(t.box, '') };
     if (!p.over.some((q) => q.lane === n.lane && q.start < n.end - 1e-6 && q.end > n.start + 1e-6)) p.over.push(n);
   }
-  p.look = look(x.look) || p.look;
+  p.look = look(x.look) || p.look; p.finish = x.finish && typeof x.finish === 'object' ? cleanLook({ colour: x.finish }).colour : null;
   settle(p);
   return p;
 }

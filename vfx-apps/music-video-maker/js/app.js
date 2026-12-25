@@ -167,12 +167,12 @@ async function hearParts() {
   player.pause(); S.hearing = true;
   try { const got = await listen(song); if (S.feats === f) { f.bands = got.bands; f.moves = null; comp.heardId += 1; savedWords = ''; say(''); touch(); player.show(); ui(); } } catch (err) { say(`The song could not be listened to: ${err.message}`); } finally { S.hearing = false; }
 }
-const PARTS = ['bass', 'mid', 'high'], usesParts = () => { const p = S.project, own = [...p.clips, ...p.over]; return [...own.map((c) => c.fractal), ...[p, ...own].flatMap((c) => [c.look, ...parts(c.look)])].some((f) => f && [f.kick, ...Object.values(f.mod || {}).map((m) => m.src)].some((x) => PARTS.includes(x))); };
+const PARTS = ['bass', 'mid', 'high'], usesParts = () => { const p = S.project, own = [...p.clips, ...p.over]; return [p.finish, ...own.map((c) => c.fractal), ...[p, ...own].flatMap((c) => [c.look, ...parts(c.look)])].some((f) => f && [f.kick, ...Object.values(f.mod || {}).map((m) => m.src)].some((x) => PARTS.includes(x))); };
 comp.onbad = () => say('This device cannot draw that shape. Choose another one.');
 const fractalsIn = (p) => [...p.clips, ...p.over].filter((c) => c.fractal);
 /* After anything that changes the edit. */
 function changed(resettle) {
-  const p = S.project;
+  const p = S.project; p.finish ||= make('colour');
   while (p.trans.length < p.clips.length - 1) p.trans.push(newTransition());
   p.trans.length = Math.max(0, p.clips.length - 1);
   if (line.trans >= p.trans.length) line.trans = -1;
@@ -592,7 +592,7 @@ function sliders(e, remove, more = []) {
     el('div', { class: 'head' }, el('b', {}, d.name), ...more, d.kind === 'colour' ? null : favourite(e.id), btn('Reset', () => { wear(e, make(e.id)); done(); }), btn('Remove', remove, { class: 'takeoff' })),
     ...(d.hint ? [note(d.hint)] : []),
     ...(d.kick ? [seg('Kick with', FOLLOWS().map(([v, n]) => [v, v === 'off' ? 'Nothing' : n]), e.kick, (v) => { e.kick = v; if (PARTS.includes(v)) hearParts(); player.show(); })] : []),
-    ...Object.entries(d.params).map(([k, [label]]) => knob(e, k, label, d.kind === 'colour' && k !== 'vig' ? half : pct, 0, 1)),
+    ...Object.entries(d.params).map(([k, [label]]) => knob(e, k, label, d.kind === 'colour' && k !== 'vig' ? k === 'hue' ? (v) => degrees((v - 0.5) * 360) : half : pct, 0, 1)),
     knob(e, 'strength', 'Strength', pct, 0, 1)
   ];
 }
@@ -737,6 +737,7 @@ const ICON = {
   move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', fade: 'M3 19L9 6h6l6 13M3 19h18', up: 'M12 15V4M7 9l5-5 5 5M4 20h16', beat: 'M8 21h8l-2.5-17h-3zM12 15l6-9M7 15h10', bars: 'M5 4v16M19 4v16M10 8v8M14.5 8v8', flag: 'M6 21V4h12l-3 4 3 4H6', trans: 'M3 5h8v14H3zM21 5l-7 7 7 7z', play: 'M7 4l13 8-13 8z', all: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   speed: 'M4.5 18a9 9 0 1 1 15 0M12 14l4-5.5M12 14h.01',
   place: 'M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6M15 4a5 5 0 0 1 5 5M9 20a5 5 0 0 1-5-5', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3', down: 'M6 9l6 6 6-6',
+  finish: 'M4 7h10M18 7h2M16 5v4M4 12h3M11 12h9M9 10v4M4 17h8M16 17h4M14 15v4',
   snap: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4'
 };
 const stepText = () => { const s = line.step, k = S.project.triplets && s && s < 1 ? { 3: '⅓', 6: '⅙', 12: '1/12' }[Math.round(1 / s)] : { 0: 'bar', 1: '1', 0.5: '½', 0.25: '¼', 0.125: '⅛' }[s]; return { auto: k, beat: '1', bar: 'bar', hit: 'hit', off: 'off' }[S.project.snap]; };
@@ -772,7 +773,7 @@ function tools(c) {
   if (c === 'trans') { const t = p.trans[line.trans]; return [split, open('trans', 'Change', 'Transitions'), does('play', 'Try', playAround), does('lock', t.lock ? 'Locked' : 'Lock', () => { t.lock = !t.lock; say(t.lock ? 'Cut locked: it stays here, whatever is moved before it' : 'Cut unlocked'); line.draw(); acts(); }, { on: !!t.lock, say: t.lock ? 'Unlock this cut' : 'Lock this cut: ripple stops here' }), does('all', 'Use for all', () => { p.trans = p.trans.map((x) => ({ ...t, lock: x.lock })); settle(p); changed(); say('All transitions are now like this one'); })]; }
   if (c === 'gap') return [does('bin', 'Close', () => shutGap(line.hole), { say: 'Close the gap' })];
   if (c === 'song') return S.song ? [...(any ? [split] : []), open(p.songOff ? 'mute' : 'sound', 'Level', 'Song'), open('beat', 'Tempo'), open('bars', 'Bars', 'Bars', { say: 'Time signature and bars' }), open('flag', 'Start', 'Start', { say: 'Where in the song the video starts' }), does('song', 'Change', () => $('pickSong').click(), { say: 'Another song' })] : [does('song', 'Add song', () => $('pickSong').click())];
-  return [any ? open('add', 'Add') : does('add', 'Add', () => pickVideos('pickClips')), ...(any ? [split] : []), does('song', 'Song', () => { if (!S.song) { $('pickSong').click(); return; } pick('song'); S.tab = 'Song'; ui(); }), ...(any ? looks : []), open('canvas', 'Canvas'), ...(any ? [open('look', 'Looks'), ...(BIG.matches ? [] : [open('clips', 'Clips')]), open('snap', 'Grid', 'Grid', { say: 'Snapping and ripple' }), ...(p.trans.length ? [does('trans', 'Transitions', () => { pick('trans', nearestCut()); S.tab = 'Transitions'; showTrans(); ui(); })] : [])] : [])];
+  return [any ? open('add', 'Add') : does('add', 'Add', () => pickVideos('pickClips')), ...(any ? [split] : []), does('song', 'Song', () => { if (!S.song) { $('pickSong').click(); return; } pick('song'); S.tab = 'Song'; ui(); }), ...(any ? [...looks, open('finish', 'Finish', 'Finish', { say: 'Finish: brightness, contrast, hue and the rest, over everything' })] : []), open('canvas', 'Canvas'), ...(any ? [open('look', 'Looks'), ...(BIG.matches ? [] : [open('clips', 'Clips')]), open('snap', 'Grid', 'Grid', { say: 'Snapping and ripple' }), ...(p.trans.length ? [does('trans', 'Transitions', () => { pick('trans', nearestCut()); S.tab = 'Transitions'; showTrans(); ui(); })] : [])] : [])];
 }
 /* The panel for what is chosen when no tool has been opened: only where there is room for it, beside the picture. */
 const FIRST = { all: () => (BIG.matches && S.project.clips.length ? 'Filters' : 'Clips'), song: 'Song', trans: 'Transitions', gap: 'Gap', clip: () => { const a = S.assets[S.project.clips[line.selected].asset]; return a.id === FRACTAL ? 'Shape' : a.photo ? 'Movement' : a.sound ? 'Sound' : 'Filters'; }, layer: () => ({ text: 'Text', fx: 'Filters', fractal: 'Shape' }[line.item.kind] || 'Blend') };
@@ -1093,7 +1094,7 @@ function where(f) {
 const FRAME = 0.02, onKey = (k, s) => (k ? k.at.findIndex((q) => Math.abs(q[0] - s) < FRAME) : -1);
 let keyLane = null, keyTap = null;
 /* The panel may stand a moment longer than what it is about: is this still what is chosen? */
-const chosenIs = (f) => { const c = line.item || S.project.clips[line.selected]; if (f.shape) return !!c && c.fractal === f; const l = c ? c.look : S.project.look; return l === f || parts(l).includes(f); };
+const chosenIs = (f) => { const c = line.item || S.project.clips[line.selected]; if (f.shape) return !!c && c.fractal === f; if (f === S.project.finish) return true; const l = c ? c.look : S.project.look; return l === f || parts(l).includes(f); };
 /* A slider for a setting that can also change over time and with the music: the mark beside it opens how. */
 function knob(f, id, name, show, lo, hi) {
   const keys = () => f.keys && f.keys[id], here = () => secondOf(f), now = () => (keys() ? keyed(keys(), here()) : baseOf(f, id));
@@ -1380,13 +1381,19 @@ const TABS = {
     out.push(...sliders(e, () => { remember(e, l); l.fx.splice(S.fx, 1); done(); }, more));
     return out.concat(partOnly());
   },
+  /* Colour once more, over clips, lanes, filters and effects: the last thing done to the picture. */
+  Finish() {
+    const p = S.project, e = p.finish; if (!p.clips.length || !e) return [note('Add clips first, and then this sets the colours of all of them.')];
+    return [el('div', { class: 'head' }, el('b', {}, 'Over the whole video, last of all'), btn('Reset', () => { wear(e, make('colour')); done(); })),
+      ...Object.entries(defOf('colour').params).map(([k, [label]]) => knob(e, k, label, k === 'vig' ? pct : k === 'hue' ? (v) => degrees((v - 0.5) * 360) : half, 0, 1)), knob(e, 'strength', 'Strength', pct, 0, 1)];
+  },
   Looks() {
     const l = target(), out = [];
     if (!l) return [note('Add clips first, and then this is where they are given a look.')];
     const saved = store.looks, use = (x) => () => { wear(l, cleanLook(structuredClone(x))); S.fx = 0; S.open = null; done(); };
     const says = (x) => chain(x).map((e) => defOf(e.id).name).join(' + ') || 'empty';
     // what a look does, seen: the picture under the playhead wearing it, as the filters' tiles show theirs
-    const face = (x) => { const k = 'look ' + JSON.stringify(x); if (!faces.has(k)) faces.set(k, el('canvas', { width: TILE, height: TILE })); const c = faces.get(k); jobs.push({ c, job: () => ({ a: thumbNow(), look: x }) }); return c; };
+    const face = (x) => { const k = 'look ' + JSON.stringify(x); if (!faces.has(k)) faces.set(k, el('canvas', { width: TILE, height: TILE })); const c = faces.get(k), whole = cleanLook(structuredClone(x)); jobs.push({ c, job: () => ({ a: thumbNow(), look: whole }) }); /* one saved before a slider was added lacks it */ return c; };
     const name = el('input', { type: 'text', class: 'grow', placeholder: 'Name', maxLength: 40, 'aria-label': 'Name of the look' });
     out.push(knob(l, 'amount', 'Look strength', pct, 0, 1));
     out.push(isEmpty(l) ? note('A look is a set of colour, filter and FX. Make one in the other tabs and save it here, or start from one of these.') : note('Now: ' + says(l)));
@@ -1467,7 +1474,7 @@ function tap() {
 }
 
 function ui() {
-  if (!line.slide && !(player.loop && player.loop.tune && ['Combine', 'Form', 'Colours', 'Camera', 'Beat', 'Filters', 'FX', 'Looks'].includes(S.tab))) player.loop = null;
+  if (!line.slide && !(player.loop && player.loop.tune && ['Combine', 'Form', 'Colours', 'Camera', 'Beat', 'Filters', 'FX', 'Looks', 'Finish'].includes(S.tab))) player.loop = null;
   live.length = 0; keyLane = null;
   // Tiles keep their place in the row when the panel is made anew.
   const c = chosen();

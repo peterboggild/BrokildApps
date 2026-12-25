@@ -376,15 +376,18 @@ vec3 effect(vec2 uv,float x){ vec2 q=uv-.5; float e=x<.5?4.*x*x*x:1.-pow(2.-2.*x
 
 /* The colour sliders: always there beside the filter. .5 is "leave it". */
 export const COLOUR = { kind: 'colour', name: 'Colour',
-  params: { bright: ['Brightness', 0.5], contrast: ['Contrast', 0.5], sat: ['Saturation', 0.5], temp: ['Temperature', 0.5], shade: ['Shadows', 0.5], high: ['Highlights', 0.5], vig: ['Vignette', 0] },
+  params: { bright: ['Brightness', 0.5], contrast: ['Contrast', 0.5], sat: ['Saturation', 0.5], temp: ['Temperature', 0.5], hue: ['Hue', 0.5], shade: ['Shadows', 0.5], high: ['Highlights', 0.5], vig: ['Vignette', 0] },
   glsl: `vec3 effect(vec2 uv){ vec3 c=S(uv); c*=exp2((bright-.5)*2.4); float y=grey(c); float t=(temp-.5)*2.; c*=vec3(1.+.22*t,1.+.02*t,1.-.26*t);
   c+=(shade-.5)*.55*(1.-smoothstep(0.,.55,y))*(.25+c); c+=(high-.5)*.7*smoothstep(.45,1.,y)*c; c=(c-.45)*(contrast<.5?.4+contrast*1.2:1.+(contrast-.5)*2.4)+.45; y=grey(c); c=mix(vec3(y),c,sat*2.);
+  float a=(hue-.5)*6.28318; vec3 u=vec3(.57735); c=c*cos(a)+cross(u,c)*sin(a)+u*dot(u,c)*(1.-cos(a));
   vec2 q=(uv-.5)*1.414; return c*(1.-vig*smoothstep(.25,1.,dot(q,q))); }` };
 
 export const list = (kind) => Object.entries(EFFECTS).filter(([, e]) => e.kind === kind).map(([id]) => id);
 export const defOf = (id) => (id === 'colour' ? COLOUR : EFFECTS[id]);
 export const defaults = (id) => Object.fromEntries(Object.entries(defOf(id).params || {}).map(([k, v]) => [k, v[1]]));
 export const make = (id) => ({ id, strength: 1, kick: defOf(id).kick || 'off', p: defaults(id) });
+/* The finish: colour once more, after all the rest (project.finish). As it is made it changes nothing, and is then not drawn at all. */
+export const finishing = (e) => !!e && (!!e.keys || !!e.mod || (e.strength > 0 && Object.entries(defaults('colour')).some(([k, v]) => e.p[k] !== v)));
 export const emptyLook = () => ({ colour: null, filter: null, fx: [], amount: 1 });
 /* What it does, in a few words. */
 export const nameOf = (l) => chain(l).map((e) => defOf(e.id).name).join(' + ');

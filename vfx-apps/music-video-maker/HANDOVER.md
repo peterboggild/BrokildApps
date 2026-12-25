@@ -67,6 +67,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.27 | 189 | Combine: any two fractals in one, put together in six ways, swapped, and moved by markers and music; 14 pairs ready made |
 | 0.28 | | key markers on the timeline twice as large (20 px across on the PC, 16 on a phone), and moved by dragging them sideways: every setting with a key at that moment moves with it, on the grid (Alt free), never past its neighbours; the playhead follows; one undo step. Made on the PC |
 | 0.29 | | cut, copy and paste of clips and layers (Ctrl+X, C, V and the right-click menu; a layer goes back in at the playhead on a free lane, a clip after the clip under the playhead; one undo step each); the tool that only duplicates is called Duplicate now. "Only for a part of the video" moves what the whole video wears onto a lane (it used to add an empty lane, and the effect stayed on the whole video: "Effect: choose one" and Embers from the start). Every look in Looks has a picture: the frame under the playhead wearing it. Made on the PC |
+| 0.30 | | Finish (whole video): brightness, contrast, saturation, temperature, hue, shadows, highlights, vignette over everything, last of all, also over layers kept clear of effects; each with markers and music. It is `project.finish`, a colour effect; neutral = not drawn. Hue is new in every Colour too. Made on the PC |
 
 ## Speed, and the render that failed
 
@@ -123,7 +124,6 @@ His order: speed curves (done), then his choice among the rest. Ask him.
   is below 0 inside belongs there); and where only a part of A can change, B is not worked out far from A, which saves much. Camera, light and colours are A's.
   Ready-made pairs: `COMBOS`; after a change there, make `combos.jpg` anew: `node scripts/fractal-sheet.cjs . combos.jpg 128 combos`. The other way, chaining the steps of two recipes as Hybrid does,
   is not built: it works only for the folding and escape-time shapes.
-- **A Hue slider in Colour** (asked 25 December 2026): the colour sliders beside a filter (Brightness, Contrast, Saturation, Temperature, Shadows, Highlights, Vignette) have no hue; only a fractal's Colours and the Invert filter's Colour turn have one. Adding Hue to COLOUR in js/effects.js (a turn round the grey axis, 0.5 = none) gives it markers and music for free. Not built, waiting for his go.
 - **Zooming, moving the view and focus: his rules for Spor, Snit and Syn alike** (25 December 2026). All of it is in `js/time-view.js`; a new view with a time axis must use it, not copy it.
   - Wheel scrolls (up and down where there is something, else sideways); Shift + wheel or a sideways swipe scrolls sideways; Ctrl or Cmd + wheel or a trackpad pinch zooms round the **mouse**, `exp(-deltaY * 0.0022)` an event; the middle button drags the view; the wheel over a slider moves the slider.
   - `+` `-` zoom by 1.4 round the playhead. If it is not in view: round the middle of the view, in every view. The view never jumps to the playhead.

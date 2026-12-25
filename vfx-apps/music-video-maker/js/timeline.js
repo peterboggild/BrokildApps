@@ -22,7 +22,8 @@ export function newProject() {
        video begins. meters: from which bar each time signature holds; the first also holds before it.
        A beat is always a quarter note, so a bar of 7/8 is 3.5 beats. */
     song: { bpm: 120, offset: 0, barShift: 0, start: 0, hits: [], meters: [{ bar: 0, num: 4, den: 4 }] },
-    look: { colour: null, filter: null, fx: [], amount: 1 }   // of the whole video, on top of the clips' own
+    look: { colour: null, filter: null, fx: [], amount: 1 },  // of the whole video, on top of the clips' own
+    finish: null          // a colour (js/effects.js) over everything, last of all; its markers are in the video's own seconds
   };
 }
 export const newTransition = () => ({ type: 'crossfade', beats: 1 });
