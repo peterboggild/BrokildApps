@@ -110,10 +110,23 @@ player.onlag = (late) => {
 };
 function sizePreview() { const { w, h } = outputSize(S.project.canvas, S.preview); player.resize(w, h); fitView(); }
 /* The canvas keeps its shape and fills the space, whatever its real size. */
+const look = { k: 1, x: 0, y: 0, of: '' }; // how close one looks at the canvas, and how far its middle is moved, in parts of its size; never part of the video
 function fitView() {
-  const box = $('screen'), [a, b] = S.project.canvas.split(':').map(Number), s = Math.min(box.clientWidth / a, box.clientHeight / b);
-  $('view').style.width = a * s + 'px'; $('view').style.height = b * s + 'px'; if (S.ready) frame();
+  const box = $('screen'), W = box.clientWidth, H = box.clientHeight, [a, b] = S.project.canvas.split(':').map(Number), of = `${S.doc && S.doc.id} ${S.project.canvas}`;
+  if (look.of !== of) Object.assign(look, { k: 1, x: 0, y: 0, of }); // another project or shape is seen whole
+  const s = Math.min(W / a, H / b) * look.k, w = a * s, h = b * s, keep = (v, size, room) => { const m = Math.max(0, (size - room) / 2 / size) || 0; return Math.max(-m, Math.min(m, v)); };
+  look.x = keep(look.x, w, W); look.y = keep(look.y, h, H);
+  Object.assign($('view').style, { width: w + 'px', height: h + 'px', left: (W - w) / 2 + look.x * w + 'px', top: (H - h) / 2 + look.y * h + 'px' });
+  $('screen').classList.toggle('near', look.k !== 1); $('whole1').hidden = look.k === 1; $('whole1').textContent = Math.round(look.k * 100) + '%'; if (S.ready) frame();
 }
+/* Look closer or from further away: k times the whole canvas, so that the point that was at (x0, y0) on the screen when the look was `was` comes to (x, y). */
+function lookAt(k, was, [x0, y0], [x, y]) {
+  k = Math.max(0.4, Math.min(8, k)); if (Math.abs(k - 1) < 0.04) k = 1;
+  const r = $('screen').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, z = k / was.k;
+  Object.assign(look, { k, x: (x - cx - (x0 - cx - was.x * was.w) * z) / (was.w * z), y: (y - cy - (y0 - cy - was.y * was.h) * z) / (was.h * z) }); fitView();
+}
+const lookNow = () => ({ k: look.k, x: look.x, y: look.y, w: $('view').clientWidth, h: $('view').clientHeight });
+const lookWhole = () => { Object.assign(look, { k: 1, x: 0, y: 0 }); fitView(); };
 new ResizeObserver(fitView).observe($('screen'));
 
 /* After anything that changes the edit. */
@@ -760,10 +773,23 @@ function frame() {
 const near0 = (v, d) => (Math.abs(v) < d ? 0 : v);
 const turned = (a) => { const q = ((a + 180) % 360 + 360) % 360 - 180, r = Math.round(q / 90) * 90; return Math.abs(q - r) < 4 ? r : q; };
 const sized = (s) => Math.max(0.05, Math.min(8, s));
-/* One finger moves what is chosen, two move, size and turn it, the round grip sizes and turns with one. Two fingers on a clip that
-   is not chosen choose it. */
+/* What is chosen and seen (it has the frame) is moved by one finger, and moved, sized and turned by two; the round grip sizes and turns with
+   one. With nothing chosen two fingers zoom the canvas and one moves about in it. A tap chooses the clip seen, or lets go of what is chosen. */
 const hands = new Map();
-let hold = null, meant = -1;
+let hold = null, gaze = null, meant = null, poke = null, lastTap = null, tapWait = 0;
+const layerHere = () => line.item && player.time >= line.item.start && player.time < line.item.end;
+function stare() { const [a, b] = [...hands.values()]; gaze = a ? { was: lookNow(), a: { ...a }, b: b && { ...b } } : null; }
+function tapped(t) {
+  const twice = lastTap && t.at - lastTap.at < 350 && Math.hypot(t.x - lastTap.x, t.y - lastTap.y) < 40; lastTap = twice ? null : t; clearTimeout(tapWait);
+  if (twice && look.k !== 1) { lookWhole(); return; }
+  if (player.playing || t.layer) return;
+  const go = () => {
+    if (S.busy || player.playing) return;
+    if (['layer', 'clip'].includes(chosen())) { slipEnd(); pick('all'); } else { const v = $('view').getBoundingClientRect(), i = clipSeen(); if (i < 0 || t.x < v.left || t.x > v.right || t.y < v.top || t.y > v.bottom) return; pick('clip', i); }
+    ui(); line.draw(); frame();
+  };
+  if (look.k !== 1) tapWait = setTimeout(go, 360); else go(); // it may become a double tap
+}
 function under(x, y) {
   const v = $('view').getBoundingClientRect(), p = S.project;
   return [...p.over].filter((o) => player.time >= o.start && player.time < o.end).sort((a, b) => (b.clear - a.clear) || b.lane - a.lane).find((o) => {
@@ -775,30 +801,39 @@ function grasp() {
   const q = body(), [a, b] = [...hands.values()], o = q && q.at();
   hold = q && a ? { q, a: { ...a }, b: b && { ...b }, x: o.x, y: o.y, scale: o.scale, turn: o.turn } : null;
 }
-const chooseClip = (i) => { if (chosen() !== 'clip' || line.selected !== i) { pick('clip', i); ui(); } };
 $('screen').addEventListener('pointerdown', (e) => {
   if (S.busy || line.slide || e.target.closest('button') || !S.project.clips.length || hands.size > 1) return;
   const grip = e.target.id === 'grip', first = !hands.size;
   hands.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  poke = null; let free = false;
   if (first && !grip) {
-    meant = chosen() === 'clip' ? line.selected : -1; // two fingers mean the chosen clip, even where a layer lies over it
+    meant = { layer: line.layer, clip: chosen() === 'clip' ? line.selected : -1 }; // two fingers mean what was chosen, whatever the first of them landed on
     const o = player.playing ? null : under(e.clientX, e.clientY);
-    if (o) { if (o.id !== line.layer) { choose(o.id); ui(); } } else if (line.item && !player.playing) { line.layer = null; ui(); frame(); }
-  } else if (!first && !(hold && (hold.grip || hold.moved))) {
-    if (player.playing) player.pause();
-    if (!line.item || (meant >= 0 && clipSeen() === meant)) { const i = clipSeen(); if (i >= 0) chooseClip(i); }
+    if (o && o.id !== line.layer) { choose(o.id); ui(); } else if (!o && layerHere()) free = true;
+    if (e.button === 0) poke = { at: performance.now(), x: e.clientX, y: e.clientY, layer: !!o };
+  } else if (!first && meant && !(hold && (hold.grip || hold.moved)) && !(gaze && gaze.moved)) {
+    if (player.playing && body()) player.pause();
+    if (line.layer !== meant.layer) { if (meant.clip >= 0) pick('clip', meant.clip); else pick(meant.layer ? 'layer' : 'all', meant.layer); ui(); frame(); }
   }
   $('screen').setPointerCapture(e.pointerId);
-  if (player.playing) hold = null; else grasp();
+  if (player.playing || free || (gaze && gaze.moved)) hold = null; else grasp();
+  if (hold) gaze = null; else { const m = gaze && gaze.moved; stare(); gaze.moved = m; }
   if (hold) { hold.grip = grip; hold.loose = !grip && (e.pointerType !== 'touch' || hold.q.kind === 'layer'); }
 });
 $('screen').addEventListener('pointermove', (e) => {
   if (!hands.has(e.pointerId)) return;
   hands.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (poke && Math.hypot(e.clientX - poke.x, e.clientY - poke.y) > 10) poke = null;
+  if (gaze) {
+    const [a, b] = [...hands.values()], { was, a: a0, b: b0 } = gaze;
+    if (b && b0) { gaze.moved = true; lookAt(was.k * (Math.hypot(b.x - a.x, b.y - a.y) || 1) / (Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1), was, [(a0.x + b0.x) / 2, (a0.y + b0.y) / 2], [(a.x + b.x) / 2, (a.y + b.y) / 2]); }
+    else if (look.k > 1 && (gaze.moved || !poke)) { gaze.moved = true; lookAt(was.k, was, [a0.x, a0.y], [a.x, a.y]); }
+    return;
+  }
   if (!hold) return;
   const v = $('view').getBoundingClientRect(), [a, b] = [...hands.values()], { q } = hold, to = { x: hold.x, y: hold.y, scale: hold.scale, turn: hold.turn };
   const from = (p, q_) => [Math.hypot(q_.x - p.x, q_.y - p.y) || 1, Math.atan2(q_.y - p.y, q_.x - p.x) * 180 / Math.PI];
-  const near = (n, d) => near0(Math.max(-1.5, Math.min(1.5, n)), d), size = (n) => { const k = sized(n); return q.kind === 'clip' && Math.abs(k - 1) < 0.025 ? 1 : k; };
+  const near = (n, d) => near0(Math.max(-1.5, Math.min(1.5, n)), d / Math.max(1, look.k)), size = (n) => { const k = sized(n); return q.kind === 'clip' && Math.abs(k - 1) < 0.025 ? 1 : k; };
   // a finger resting on the picture is no wish to move the clip
   if (!b && !hold.grip && !hold.loose && !hold.moved) { if (Math.hypot(a.x - hold.a.x, a.y - hold.a.y) < 12) return; hold.a = { ...a }; }
   if (hold.grip || (b && hold.b)) {
@@ -812,8 +847,16 @@ $('screen').addEventListener('pointermove', (e) => {
   } else { to.x = near(hold.x + (a.x - hold.a.x) / v.width, 0.015); to.y = near(hold.y + (a.y - hold.a.y) / v.height, 0.012); }
   q.set(to); hold.moved = true; player.show(); frame();
 });
-for (const n of ['pointerup', 'pointercancel']) $('screen').addEventListener(n, (e) => { if (!hands.delete(e.pointerId)) return; const m = hold && hold.moved; grasp(); if (hold) hold.moved = m; if (!hands.size) { hold = null; if (m && S.tab === 'Place') ui(); } });
-$('screen').addEventListener('wheel', (e) => { const q = !$('frame').hidden && body(); if (!q) return; e.preventDefault(); const o = q.at(); if (e.shiftKey) q.set({ turn: turned(o.turn + (e.deltaY || e.deltaX) * 0.05) }); else q.set({ scale: sized(o.scale * Math.exp(-e.deltaY * 0.0015)) }); player.show(); frame(); clearTimeout(S.wheel); S.wheel = setTimeout(() => { keepHistory(); touch(); if (S.tab === 'Place') ui(); }, 300); }, { passive: false });
+for (const n of ['pointerup', 'pointercancel']) $('screen').addEventListener(n, (e) => { if (!hands.delete(e.pointerId)) return;
+  if (gaze) { const m = gaze.moved; stare(); if (gaze) gaze.moved = m; } else { const m = hold && hold.moved; grasp(); if (hold) hold.moved = m; if (!hands.size) { hold = null; if (m && S.tab === 'Place') ui(); } }
+  if (hands.size) poke = null; else if (poke) { const t = poke; poke = null; if (n === 'pointerup' && performance.now() - t.at < 400) tapped(t); }
+});
+$('whole1').onclick = lookWhole;
+$('screen').addEventListener('wheel', (e) => {
+  if (S.busy || line.slide || !S.project.clips.length || e.target.closest('#lost')) return;
+  e.preventDefault(); const q = !e.ctrlKey && !$('frame').hidden && body();
+  if (!q) { const at = [e.clientX, e.clientY]; lookAt(look.k * Math.exp(-Math.max(-30, Math.min(30, e.deltaY)) * (e.ctrlKey ? 0.01 : 0.005)), lookNow(), at, at); return; } // Ctrl is also what a pinch on a touchpad sends
+  const o = q.at(); if (e.shiftKey) q.set({ turn: turned(o.turn + (e.deltaY || e.deltaX) * 0.05) }); else q.set({ scale: sized(o.scale * Math.exp(-e.deltaY * 0.0015)) }); player.show(); frame(); clearTimeout(S.wheel); S.wheel = setTimeout(() => { keepHistory(); touch(); if (S.tab === 'Place') ui(); }, 300); }, { passive: false });
 
 /* A level and a mute, for the song (c = the project) and for the sound a clip was filmed with. */
 const LOUD = (v) => (v > 0.005 ? pct(v) : 'silent');
@@ -844,7 +887,7 @@ const LAYER = {
         !o && S.project.clips.length > 1 ? btn('All like this', () => { for (const c of S.project.clips) setPlace(c, placeOf(q.o)); done(); say('Every clip lies like this one'); }) : null),
       slide('Size', Math.sqrt(at.scale), Math.sqrt(8), (v) => pct(sized(v * v)), (v) => { q.set({ scale: sized(v * v) }); now(); }),
       slide('Turn', at.turn + 180, 360, (v) => Math.round(v - 180) + '°', (v) => { q.set({ turn: turned(v - 180) }); now(); }),
-      note(phone ? 'Or use two fingers on the picture: move, size and turn in one go. One finger moves it.' : 'Or drag it on the picture. The round grip or the wheel sizes it, the wheel with Shift turns it.')];
+      note(phone ? 'Or use two fingers on the picture: move, size and turn in one go. One finger moves it. Tap the picture to let go of it: then two fingers zoom the canvas.' : 'Or drag it on the picture. The round grip or the wheel sizes it, the wheel with Shift turns it, and the wheel with Ctrl zooms the canvas.')];
   },
   Blend(o) {
     const fade = (k, label) => slide(label, Math.min(4, o[k]), 4, (v) => (v ? `${+v.toFixed(1)} b` : 'none'), (v) => { o[k] = v; player.show(); });
@@ -1241,7 +1284,7 @@ function reportOf(file, s, p, hid) {
 for (const [id, t] of [['toRender', 'Render'], ['toProjects', 'Projects'], ['toKeys', 'Keys']]) $(id).onclick = () => { if (S.tab === t && !WIDE.matches) { shut(); return; } pick('all'); openTab(t); };
 
 // ---------- a large screen: the list on the left, the menu on the right mouse button, the height of the timeline ----------
-const KEYS = [['Space', 'Play and pause'], ['S', 'Split at the playhead, also while it plays'], ['← →', 'To the next beat; with Shift the next bar'], ['↑ ↓', 'To the next cut'], [', .', 'One picture back or on'], ['Home End', 'To the start, to the end'], ['Del', 'Delete what is chosen'], ['Ctrl+D', 'Copy what is chosen'], ['Ctrl+Z Ctrl+Y', 'Undo and redo'], ['+ −', 'Zoom in and out'], ['F', 'See the whole video on the timeline'], ['N', 'Snapping on and off'], ['R', 'Ripple on and off; hold Shift while dragging for the other way'], ['Esc', 'Choose nothing']];
+const KEYS = [['Space', 'Play and pause'], ['S', 'Split at the playhead, also while it plays'], ['← →', 'To the next beat; with Shift the next bar'], ['↑ ↓', 'To the next cut'], [', .', 'One picture back or on'], ['Home End', 'To the start, to the end'], ['Del', 'Delete what is chosen'], ['Ctrl+D', 'Copy what is chosen'], ['Ctrl+Z Ctrl+Y', 'Undo and redo'], ['+ −', 'Zoom the timeline in and out'], ['0', 'See the whole canvas'], ['F', 'See the whole video on the timeline'], ['N', 'Snapping on and off'], ['R', 'Ripple on and off; hold Shift while dragging for the other way'], ['Esc', 'Choose nothing']];
 let shelfWas = '', dragged = -1;
 const reorder = (from, to) => { const p = S.project, d = Math.sign(to - from); for (let i = from; i !== to; i += d) { const g = [gapOf(p, i), gapOf(p, i + d)]; [p.clips[i], p.clips[i + d]] = [p.clips[i + d], p.clips[i]]; setGap(p, i, g[0]); setGap(p, i + d, g[1]); } line.selected = to; changed(true); ui(); keepHistory(); touch(); };
 function shelf() {
@@ -1334,6 +1377,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === ',' || e.key === '.') { player.pause(); player.seek(Math.max(0, Math.min(duration(p), player.time + (e.key === '.' ? 1 : -1) / 30))); }
   else if (e.key === '+' || e.key === '=') $('zoomIn').click(); else if (e.key === '-') $('zoomOut').click();
   else if (e.key.toLowerCase() === 'f') seeAll(); else if (e.key.toLowerCase() === 'n') $('snap').click(); else if (e.key.toLowerCase() === 'r') $('ripple').click();
+  else if (e.key === '0') lookWhole();
   else if (e.key === '?') openTab('Keys');
   else if (e.key === 'Home') player.seek(0); else if (e.key === 'End') player.seek(duration(p));
 });

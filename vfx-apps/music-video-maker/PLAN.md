@@ -100,8 +100,10 @@ moves the whole clip between its neighbours. With nothing chosen, the white hand
 
 ### A clip's place in the frame
 
-His request: two fingers on the picture move, size and turn a clip in one go. Two fingers choose the clip seen, or keep the chosen one
-even under a layer; one finger moves what is chosen. What it leaves free is black, or blurred with Blurred edges. *All like this* copies it.
+His request: two fingers on the picture move, size and turn a clip in one go. What is chosen and seen has the amber
+frame: two fingers work on that, one moves it. With nothing chosen two fingers zoom the canvas (40% to 800%), one moves about in it, and
+a double tap shows it whole (test 14, after "How do i zoom in and out on the canvas now that pinch picks up clips"). A tap on the picture
+chooses the clip seen or lets go. The zoom is only a way of looking: it is not saved and never in the video. What it leaves free is black, or blurred with Blurred edges. *All like this* copies it.
 
 ### On the Home Screen
 
