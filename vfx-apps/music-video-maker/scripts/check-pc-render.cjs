@@ -43,7 +43,7 @@ const off = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.lengt
       await compare('clips, turned, crossfade and speed', 4);
       await page.evaluate(async () => { const { make } = await import('/js/effects.js'), { S } = __editor, p = S.project, l = (...x) => ({ colour: null, filter: null, fx: x.map(make), amount: 1 }); p.clips[0].look = l('trails', 'glitch'); p.clips[1].look = l('slowdeath'); });
       await page.setInputFiles('#pickTop', `${out}/p.png`); await idle(); await page.evaluate(() => { const o = __editor.S.project.over[0]; Object.assign(o, { start: 0.3, end: 2, x: 0.2, y: -0.1, scale: 0.5, turn: 20, blend: 'screen' }); }); await render().click(); await compare('effects with memory, and a photo', 5);
-      await page.evaluate(async () => { const { newFractal } = await import('/js/fractal.js'), E = __editor; E.S.project.over = []; E.S.project.trans[0].type = 'cut'; E.S.project.clips[1].fractal = newFractal(); }); await compare('a fractal', 6); await page.evaluate(async () => { const F = await import('/js/fractal.js'); __editor.S.project.clips[1].fractal = F.newFractal(F.COMBOS[0][1]); }); await compare('two fractals in one', 6);
+      await page.evaluate(async () => { const { newFractal } = await import('/js/fractal.js'), E = __editor; E.S.project.over = []; E.S.project.trans[0].type = 'cut'; E.S.project.clips[1].fractal = newFractal(); }); await compare('a fractal', 6); await page.evaluate(async () => { const F = await import('/js/fractal.js'); __editor.S.project.clips[1].fractal = F.newFractal(F.COMBOS.find(([n]) => n === 'Neon Shell')[1]); }); await compare('two fractals in one', 6);
       console.log('ok  the PC and the browser make the same pictures'); }
     }
     if (on('formats')) {
