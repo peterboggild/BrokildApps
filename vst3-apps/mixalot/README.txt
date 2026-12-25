@@ -1,7 +1,7 @@
-MIXALOT - a mixing suite in four plug-ins (VST3 + standalone)
+MIXALOT - a mixing suite in five plug-ins (VST3 + standalone)
 =============================================================
 
-Build 261224.2. Free.
+Build 261225.1 (Loud), 261224.2 (the other four). Free.
 
 Drum and guitar tracks, the group buses and the master, each with a plug-in
 that knows what it is on. Press LISTEN and they set themselves up from the
@@ -12,20 +12,21 @@ balance. Every automatic step can be kept, undone or locked out.
 INSTALL
 -------
 
-Copy the four folders
+Copy the five folders
 
     Mixalot Drum.vst3
     Mixalot Guitar.vst3
     Mixalot Bus.vst3
     Mixalot Mix Master.vst3
+    Mixalot Loud.vst3
 
 into
 
     C:\Program Files\Common Files\VST3\
 
 and rescan plug-ins in your DAW. They show up as effects (Brokild,
-Mixalot: Drum, Mixalot: Guitar, Mixalot: Bus, Mixalot: Mix Master). Each .exe
-is the same plug-in as a standalone application.
+Mixalot: Drum, Mixalot: Guitar, Mixalot: Bus, Mixalot: Mix Master,
+Mixalot: Loud). Each .exe is the same plug-in as a standalone application.
 
 
 WHAT IS IN HERE
@@ -39,6 +40,8 @@ WHAT IS IN HERE
     Mixalot Bus.exe       or NEUTRAL for anything else
     Mixalot Mix Master.vst3   the master: LISTEN ALL, the balance, mix files,
     Mixalot Mix Master.exe    the master chain and a true-peak limiter
+    Mixalot Loud.vst3     last on the master: Match EQ towards a reference song,
+    Mixalot Loud.exe      and a maximiser
     Mixalot-Manual.pdf    the manual
     README.txt            this file
 
@@ -58,6 +61,11 @@ QUICK START
    UNDO LISTEN ALL puts it all back in one step.
 5. SAVE MIX on the master stores every bus in one .mixalot file; LOAD MIX
    in the next song gives the same sound.
+6. Mixalot: Loud goes last. OPEN FILE and pick a finished song you like, press
+   LEARN and play your own, then turn AMOUNT. For level, start from a preset or
+   turn GAIN until GAIN REDUCTION reads 3-4 dB in the loud parts. Leave the
+   Mix Master's limiter off: Loud does that work. EXPORT CLEAN does not reach
+   Loud: press its BYPASS for stems.
 
 The plug-ins talk to each other inside one host process. Hosts that run each
 plug-in in its own sandbox keep them apart.
@@ -73,5 +81,6 @@ AGPLv3. The corresponding source for these binaries is at
     https://github.com/peterboggild/BrokildApps/tree/main/vst3-apps/drumeq/plugin
     https://github.com/peterboggild/BrokildApps/tree/main/vst3-apps/bus-strip/plugin
     https://github.com/peterboggild/BrokildApps/tree/main/vst3-apps/mix-master/plugin
+    https://github.com/peterboggild/BrokildApps/tree/main/vst3-apps/mixalot-loud/plugin
 
 and the full terms are in LICENSE and LICENSING.md at the repository root.

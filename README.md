@@ -37,7 +37,7 @@ files:
 
 | App | Folder | What it does |
 |-----|--------|--------------|
-| The Brokild Collection (all 16) | [`vst3-apps/collection`](vst3-apps/collection) | The instruments and effects that are finished and meant to be used. Nine instruments, six effects and a four-plug-in mixing suite for Windows, with… |
+| The Brokild Collection (all 16) | [`vst3-apps/collection`](vst3-apps/collection) | The instruments and effects that are finished and meant to be used. Nine instruments, six effects and a five-plug-in mixing suite for Windows, with… |
 | The Beetmachine Collection (all 5) | [`vst3-apps/beetmachine-collection`](vst3-apps/beetmachine-collection) | The drums: a kick, a snare, the hats and cymbals and the toms, every hit synthesised and no samples anywhere, and Beetmachine, the kit that plays all… |
 | Beetmachine (VST3) | [`vst3-apps/beetmachine`](vst3-apps/beetmachine) | The kit that plays the four drum synthesisers. Nine slots, each empty or holding a real Kickstart, Snare Tactics, Hats Off or ATom, and a click on a… |
 | Kickstart (VST3) | [`vst3-apps/kickstart`](vst3-apps/kickstart) | A kick drum synthesiser: no samples, every hit synthesised. Acoustic kicks, the classic drum machines, and gabber, hardstyle, dubstep, techno rumble… |
@@ -50,7 +50,7 @@ files:
 | Thirty Thousand Years (VST3) | [`vst3-apps/thirty-thousand-years`](vst3-apps/thirty-thousand-years) | Four ways of making sound, all running at once and exciting one another: analogue weight, a wavetable and phase-modulation voice, granular and… |
 | Thin Walls (VST3) | [`vst3-apps/thin-walls`](vst3-apps/thin-walls) | An apartment of three rooms and three doors that you put the sound inside and then walk around in. |
 | Magneto Transport (VST3) | [`vst3-apps/magneto-transport`](vst3-apps/magneto-transport) | A tape echo in which nothing is faked: no wow LFO, no saturation curve, no noise generator. |
-| Mixalot (VST3) | [`vst3-apps/mixalot`](vst3-apps/mixalot) | A mixing suite in four plug-ins that each know what they are on. Mixalot: Drum goes on every mic of an acoustic kit, Mixalot: Guitar on every guitar… |
+| Mixalot (VST3) | [`vst3-apps/mixalot`](vst3-apps/mixalot) | A mixing suite in five plug-ins that each know what they are on. Mixalot: Drum goes on every mic of an acoustic kit, Mixalot: Guitar on every guitar… |
 | Rite of Passage (VST3) | [`vst3-apps/rite-of-passage`](vst3-apps/rite-of-passage) | A transition processor: one slider is the journey, and the landing is a separate thing you fire. |
 | Rite of Passage 2 (VST3) | [`vst3-apps/rite-of-passage-2`](vst3-apps/rite-of-passage-2) | The simple transition plugin. The bars of your loop are the transition (in Spor: select the bars and press L), and the plugin shows the same bars. |
 | Battlestar Overdrive (VST3) | [`vst3-apps/battlestar-overdrive`](vst3-apps/battlestar-overdrive) | An overdrive, and a tribute: named after Max Christensen's Copenhagen solo project and built with his blessing. |

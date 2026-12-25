@@ -40,6 +40,7 @@ const DIRS = ["ArtefactB2311_1", "ArtefactB2311", "ArtefactB2311_67", "ArtefactB
     { name: "MixalotTracks",      root: SITE + "/vst3-apps/drumeq/plugin" },
     { name: "MixalotBus",         root: SITE + "/vst3-apps/bus-strip/plugin" },
     { name: "MixalotMixMaster",   root: SITE + "/vst3-apps/mix-master/plugin" },
+    { name: "MixalotLoud",        root: SITE + "/vst3-apps/mixalot-loud/plugin" },
   { name: "Beetmachine",        root: SITE + "/vst3-apps/beetmachine/plugin" }];
 
 let bad = 0;

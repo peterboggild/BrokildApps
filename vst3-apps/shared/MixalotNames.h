@@ -1,7 +1,7 @@
 #pragma once
 
-// MIXALOT - the names of the four plug-ins (MIXALOT-DESIGN.md section 12a):
-// Mixalot: Drum, Mixalot: Guitar, Mixalot: Bus and Mixalot: Mix Master.
+// MIXALOT - the names of the plug-ins (MIXALOT-DESIGN.md section 12a):
+// Mixalot: Drum, Mixalot: Guitar, Mixalot: Bus, Mixalot: Mix Master and Mixalot: Loud.
 //
 // Only NAMES live here: what the host shows, the title on the panel, the patch
 // folder. Patch folder names stay written out in the processors as well,
@@ -30,6 +30,10 @@
 #define MX_MASTER_TITLE        "MIXALOT: MIX MASTER"
 #define MX_MASTER_TITLE_WORD   "MIX MASTER"
 #define MX_MASTER_SUBTITLE     "MASTER BUS  "
+#define MX_LOUD_NAME           "Mixalot: Loud"
+#define MX_LOUD_FOLDER         "Mixalot Loud"
+#define MX_LOUD_TITLE_WORD     "LOUD"
+#define MX_LOUD_SUBTITLE       "LAST ON THE MASTER  "
 
 //  the track plug-in is built twice from one source: for drums and for guitars
 //  and basses (engine/de_family.h)
