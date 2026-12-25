@@ -75,6 +75,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.35 | | a camera under the picture, beside "Without the effects", there when the video has a fractal: lit, the mouse is the fractal's camera whatever tool is open (`S.eye`). Opening Camera lights it, Place puts it out |
 | 0.36 | | the timeline shows what the whole video wears (filter, FX, Finish) as a row above the lanes, with its key markers; press it for the settings, drop an effect on it. Up to eight lanes: one free on top once four are in use, and a + beside the names |
 | 0.37 | | Speed, Smoother (Windows): the used part of a slowed clip is sent to RIFE Slowmo on the PC (`js/slowmo.js`, 127.0.0.1:8097, the owner's own program in `00 VSCODE/RIFE Slowmo`, endpoints /api/hello, /api/slow, /api/job, /result), which makes 2, 4 or 8 times as many pictures; the clip then points to the new file with its speed curve times K, so the edit does not move |
+| 0.38 | | the phone gone through after the PC work: Filters, FX and Looks stand together and Delete is last in every row of tools; the tool for a text is Words (its back button is Text); the row of tools fades at its right edge while there is more (`moreTabs`); Render the video stays in sight in its panel (`.go`); a phone on its side has the tools beside the picture; "No song yet" is clear of the fold button |
 
 ## Speed, and the render that failed
 

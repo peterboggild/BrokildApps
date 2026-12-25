@@ -304,7 +304,7 @@ export class TimelineView {
         if (m) g.fillRect(x, mid - m * amp, 1.5, m * amp * 2);
       }
       if (p.snap === 'hit') { g.fillStyle = '#ffb454'; for (const s of song.hits) { const t = s - song.start; if (t >= from && t <= to && t >= 0) { g.beginPath(); g.arc(this.x(t), this.sy + 4, 2.5, 0, 7); g.fill(); } } }
-    } else { g.fillStyle = '#5c6c83'; g.font = '12px system-ui'; g.textAlign = 'left'; if (this.x(0) < w) g.fillText('No song yet', Math.max(this.left + 8, this.x(0) + 8), mid + 4); }
+    } else { g.fillStyle = '#5c6c83'; g.font = '12px system-ui'; g.textAlign = 'left'; if (this.x(0) < w) g.fillText('No song yet', Math.max(this.left + (this.tall ? 8 : 44), this.x(0) + 8), mid + 4); }
 
     if (this.song && this.selected < 0 && this.layer === null) { g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.strokeRect(Math.max(1, this.x(0)), this.sy + 1, Math.min(w - 1, this.x(end)) - Math.max(1, this.x(0)), h - this.sy - 2); }
     // clips
