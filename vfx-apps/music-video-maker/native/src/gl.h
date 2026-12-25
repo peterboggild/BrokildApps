@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <string>
+#include <filesystem>
 
 #ifdef _WIN32
 #define GLAPI_ __stdcall
@@ -32,7 +33,7 @@ enum : GLenum {
   X(void, GenBuffers, (GLsizei, GLuint*)) X(void, GenFramebuffers, (GLsizei, GLuint*)) X(void, GenTextures, (GLsizei, GLuint*)) X(void, GenVertexArrays, (GLsizei, GLuint*)) X(void, GenerateMipmap, (GLenum)) \
   X(GLenum, GetError, (void)) X(void, GetIntegerv, (GLenum, GLint*)) X(void, GetProgramInfoLog, (GLuint, GLsizei, GLsizei*, GLchar*)) X(void, GetProgramiv, (GLuint, GLenum, GLint*)) \
   X(void, GetShaderInfoLog, (GLuint, GLsizei, GLsizei*, GLchar*)) X(void, GetShaderiv, (GLuint, GLenum, GLint*)) X(const GLubyte*, GetString, (GLenum)) X(GLint, GetUniformLocation, (GLuint, const GLchar*)) \
-  X(void, LinkProgram, (GLuint)) X(void*, MapBufferRange, (GLenum, GLintptr, GLsizeiptr, GLbitfield)) X(void, PixelStorei, (GLenum, GLint)) X(void, ReadPixels, (GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*)) \
+  X(void, LinkProgram, (GLuint)) X(void, GetProgramBinary, (GLuint, GLsizei, GLsizei*, GLenum*, void*)) X(void, ProgramBinary, (GLuint, GLenum, const void*, GLsizei)) X(void, ProgramParameteri, (GLuint, GLenum, GLint)) X(void*, MapBufferRange, (GLenum, GLintptr, GLsizeiptr, GLbitfield)) X(void, PixelStorei, (GLenum, GLint)) X(void, ReadPixels, (GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*)) \
   X(void, Scissor, (GLint, GLint, GLsizei, GLsizei)) X(void, ShaderSource, (GLuint, GLsizei, const GLchar* const*, const GLint*)) X(void, TexImage2D, (GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void*)) \
   X(void, TexParameteri, (GLenum, GLenum, GLint)) X(void, TexSubImage2D, (GLenum, GLint, GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, const void*)) X(void, Uniform1f, (GLint, GLfloat)) X(void, Uniform1fv, (GLint, GLsizei, const GLfloat*)) X(void, Uniform1i, (GLint, GLint)) \
   X(void, Uniform2f, (GLint, GLfloat, GLfloat)) X(void, Uniform2i, (GLint, GLint, GLint)) X(void, Uniform3fv, (GLint, GLsizei, const GLfloat*)) X(void, UniformMatrix3fv, (GLint, GLsizei, GLboolean, const GLfloat*)) \
@@ -42,7 +43,7 @@ struct GL {
 #define X(r, n, a) r (GLAPI_ *n) a = nullptr;
   GL_LIST(X)
 #undef X
-  std::string renderer; bool software = false, deep = false; int most = 0;
+  std::string renderer; bool software = false, deep = false; int most = 0; std::filesystem::path kept; // finished effects from earlier renders
   void open();  // on the thread that will draw; throws std::runtime_error
   void close();
 private:

@@ -105,6 +105,7 @@ static void serve(httplib::Server& s) {
 /* The thread that owns the graphics chip: one video at a time. */
 static void work() {
   GL gl; try { gl.open(); lookForEncoders(); chip = gl.renderer; slow = gl.software; most = gl.most; } catch (std::exception& e) { trouble = e.what(); } ready = true; if (!trouble.empty()) return;
+  gl.kept = cache / "effects"; { std::error_code e; auto old = fs::file_time_type::clock::now() - std::chrono::hours(24 * 90); std::vector<fs::path> gone; for (auto& f : fs::directory_iterator(gl.kept, e)) if (f.is_regular_file(e) && f.last_write_time(e) < old) gone.push_back(f.path()); for (auto& p : gone) fs::remove(p, e); }
   std::shared_ptr<Job> last;
   while (!quit) {
     std::shared_ptr<Job> x; { std::unique_lock<std::mutex> l(jm); jcv.wait_for(l, std::chrono::milliseconds(200)); if (job && job != last && !job->finished) x = job; } if (!x) continue;

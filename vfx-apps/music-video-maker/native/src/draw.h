@@ -20,7 +20,7 @@ public:
   void fetch(const std::function<Pic()>& blank, const std::function<void(Pic)>& done, bool all = false);
 private:
   struct Plane { GLuint tex, fb; int w, h, at, comp, row; };
-  GLuint program(const std::string& vs, const std::string& fs); void film(const AVFrame* f, int turn, bool mirror, GLuint into, int unit); void check(const char* where);
+  GLuint program(const std::string& vs, const std::string& fs); void keep(GLuint p); std::map<GLuint, std::filesystem::path> fresh; void film(const AVFrame* f, int turn, bool mirror, GLuint into, int unit); void check(const char* where);
   GL& gl; int W, H; bool deep; AVPixelFormat out; Halt& halt;
   std::unordered_map<int, GLuint> tex, fb, prog; std::unordered_map<int, GLint> loc; GLuint outTex = 0, outFb = 0, filmFb = 0, filmProg = 0, packProg = 0, planes[3] = {}; int planeKey[3] = {};
   std::map<GLuint, std::pair<int, int>> filmSize; std::vector<Plane> pack; int bytes = 0; struct Wait { GLuint buf; bool full; }; std::vector<Wait> ring; size_t head = 0, tail = 0, flying = 0; GLuint bound[32] = {}, using_ = 0;

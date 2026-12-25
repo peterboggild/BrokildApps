@@ -1479,7 +1479,7 @@ async function followPC(j) {
   let misses = 0;
   while (!j.over) {
     await new Promise((r) => setTimeout(r, 500)); let s; try { s = await pcRender.how(j.id); misses = 0; } catch { if ((misses += 1) < 6) continue; s = { finished: true, error: 'Syn Render was closed' }; }
-    j.at = s.done / s.frames || 0; j.text = s.done < s.frames ? pct(j.at) : 'Finishing'; if (s.finished || s.error) { j.over = true; j.file = s.file; }
+    j.at = s.done / s.frames || 0; j.text = !s.done ? 'Getting the effects ready' : s.done < s.frames ? pct(j.at) : 'Finishing'; if (s.finished || s.error) { j.over = true; j.file = s.file; }
     if (s.file) { const len = j.frames / j.fps; j.report = `${j.w} × ${j.h}, ${j.kind.name} (${s.encoder}), ${mmss(len)} long, made in ${mmss(s.seconds)} (${(len / s.seconds).toFixed(1)}x real time)`; say('Your video is ready'); }
     else if (j.over) say(j.quiet || !s.error ? 'Render stopped' : 'The render failed: ' + s.error, !j.quiet);
     const now = $('pcNow'); if (j.over) { if (S.tab === 'Render' && !S.busy) ui(); } else if (now) { now.firstChild.value = j.at; now.children[1].textContent = j.text; }

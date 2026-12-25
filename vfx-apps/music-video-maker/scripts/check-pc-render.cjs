@@ -52,6 +52,7 @@ const off = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.lengt
       console.log('ok  every format: right kind, size, length, sound and colours');
     }
     if (on('big')) {
+      await page.evaluate(() => { for (const c of __editor.S.project.clips) c.fractal = null; }); // too much for a computer without a graphics card
       const f = await onPC('H.264', { short: 2160, fps: 30, high: false, range: 'all' }), v = probe(f).streams.find((s) => s.codec_type === 'video'); assert.deepEqual([v.width, v.height, +v.nb_read_frames], [3840, 2160, 78]); console.log('ok  4K');
       // stopping, and a page that is not Syn's
       await set({ short: 2160 }); await page.click('text=Render the video'); await page.waitForSelector('#pcNow'); await page.locator('#pcNow').getByRole('button', { name: 'Stop' }).click(); await page.waitForFunction(() => __editor.PC.job.over); assert.equal(fs.readdirSync(`${out}/videos`).filter((x) => /part$/.test(x)).length, 0); await page.evaluate(() => { __editor.PC.job = null; });

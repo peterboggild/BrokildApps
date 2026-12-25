@@ -1,6 +1,8 @@
 #include "draw.h"
 #include <cstring>
 #include <cmath>
+#include <fstream>
+#include <cstdio>
 using nlohmann::json;
 
 static const char* VERT = R"(#version 300 es
@@ -65,6 +67,7 @@ Draw::Draw(GL& g, int w, int h, bool d, AVPixelFormat px, Halt& ht) : gl(g), W(w
   check("getting ready");
 }
 Draw::~Draw() {
+  while (!fresh.empty()) keep(fresh.begin()->first);
   gl.Finish(); for (auto& [k, t] : tex) gl.DeleteTextures(1, &t); for (auto& [k, f] : fb) gl.DeleteFramebuffers(1, &f); for (auto& [k, p] : prog) gl.DeleteProgram(p);
   for (auto& p : pack) { gl.DeleteTextures(1, &p.tex); gl.DeleteFramebuffers(1, &p.fb); } for (auto& r : ring) gl.DeleteBuffers(1, &r.buf);
   gl.DeleteTextures(3, planes); gl.DeleteTextures(1, &outTex); gl.DeleteFramebuffers(1, &outFb); gl.DeleteFramebuffers(1, &filmFb); gl.DeleteProgram(filmProg); gl.DeleteProgram(packProg);
@@ -72,10 +75,26 @@ Draw::~Draw() {
 void Draw::check(const char* where) { if (GLenum e = gl.GetError()) throw std::runtime_error(e == GL_CONTEXT_LOST ? "The graphics driver started anew in the middle of the render" : e == GL_OUT_OF_MEMORY ? "The graphics chip ran out of memory: try a smaller size" : std::string("The graphics chip refused a step (") + where + ", " + std::to_string(e) + ")"); }
 
 GLuint Draw::program(const std::string& vs, const std::string& fs) {
-  GLuint p = gl.CreateProgram(); std::string log; char b[2000] = {};
+  // Windows can take half a minute to translate a fractal for the graphics chip, so what it made is kept for the next render
+  auto t0 = std::chrono::steady_clock::now(); uint64_t h1 = 14695981039346656037ull, h2 = 1099511628211ull; for (const std::string* x : { (const std::string*)&gl.renderer, &vs, &fs }) for (unsigned char c : *x + '\n') { h1 = (h1 ^ c) * 1099511628211ull; h2 = (h2 + c) * 6364136223846793005ull + 1442695040888963407ull; }
+  char id[40]; snprintf(id, sizeof id, "%016llx%016llx", (unsigned long long)h1, (unsigned long long)h2); auto file = gl.kept / id; GLuint p = gl.CreateProgram(); std::string log; char b[2000] = {}; std::error_code e;
+  if (!gl.kept.empty() && std::filesystem::exists(file, e)) {
+    std::ifstream in(file, std::ios::binary); std::string d((std::istreambuf_iterator<char>(in)), {}); GLenum kind = 0; GLint good = 0;
+    if (d.size() > sizeof kind) { memcpy(&kind, d.data(), sizeof kind); gl.ProgramBinary(p, kind, d.data() + sizeof kind, (GLsizei)(d.size() - sizeof kind)); gl.GetProgramiv(p, GL_LINK_STATUS, &good); while (gl.GetError()) { } }
+    if (good) { std::filesystem::last_write_time(file, std::filesystem::file_time_type::clock::now(), e); return p; }
+    gl.DeleteProgram(p); p = gl.CreateProgram(); // another driver since then: made anew
+  }
+  gl.ProgramParameteri(p, 0x8257, 1); // GL_PROGRAM_BINARY_RETRIEVABLE_HINT
   for (auto [type, src] : { std::pair{ GL_VERTEX_SHADER, &vs }, std::pair{ GL_FRAGMENT_SHADER, &fs } }) { GLuint s = gl.CreateShader(type); const char* c = src->c_str(); gl.ShaderSource(s, 1, &c, nullptr); gl.CompileShader(s); GLint ok; gl.GetShaderiv(s, GL_COMPILE_STATUS, &ok); if (!ok) { gl.GetShaderInfoLog(s, sizeof b, nullptr, b); log += b; } gl.AttachShader(p, s); gl.DeleteShader(s); }
   gl.LinkProgram(p); GLint ok; gl.GetProgramiv(p, GL_LINK_STATUS, &ok); if (!ok) { gl.GetProgramInfoLog(p, sizeof b, nullptr, b); throw std::runtime_error("An effect did not compile: " + log + b); }
-  return p;
+  double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); if (took > 1) fprintf(stderr, "    an effect was made ready in %.1f s\n", took);
+  if (!gl.kept.empty()) fresh[p] = file; return p;
+}
+/* Kept once it has been used, for some of the work is only done then. */
+void Draw::keep(GLuint p) {
+  auto it = fresh.find(p); if (it == fresh.end()) return; auto file = it->second; fresh.erase(it); GLint n = 0; gl.GetProgramiv(p, 0x8741 /* GL_PROGRAM_BINARY_LENGTH */, &n); if (n <= 0) { while (gl.GetError()) { } return; }
+  std::string d(sizeof(GLenum) + n, 0); GLenum kind = 0; GLsizei got = 0; gl.GetProgramBinary(p, n, &got, &kind, d.data() + sizeof kind); if (gl.GetError() || got <= 0) return;
+  memcpy(d.data(), &kind, sizeof kind); d.resize(sizeof kind + got); std::error_code e; std::filesystem::create_directories(gl.kept, e); auto part = file; part += ".part"; { std::ofstream o(part, std::ios::binary); o.write(d.data(), (std::streamsize)d.size()); if (!o) return; } std::filesystem::rename(part, file, e);
 }
 
 void Draw::film(const AVFrame* f, int turn, bool mirror, GLuint into, int unit) {
@@ -122,7 +141,7 @@ void Draw::frame(const json& steps, std::vector<std::pair<Reader*, std::shared_f
       gl.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, im.w, im.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, im.px.data());
     }
     else if (op == "v") { auto& [r, fut] = films.at(nth++); while (fut.wait_for(std::chrono::milliseconds(50)) != std::future_status::ready) halt.check(); Pic p = fut.get(); film(p.get(), r->turn, r->mirror, bound[unit], unit); }
-    else if (op == "P") prog[I(1)] = program(s.at(2).get<std::string>(), s.at(3).get<std::string>()); else if (op == "D") { if (using_ == prog.at(I(1))) using_ = 0; gl.DeleteProgram(prog.at(I(1))); prog.erase(I(1)); }
+    else if (op == "P") prog[I(1)] = program(s.at(2).get<std::string>(), s.at(3).get<std::string>()); else if (op == "D") { if (using_ == prog.at(I(1))) using_ = 0; keep(prog.at(I(1))); gl.DeleteProgram(prog.at(I(1))); prog.erase(I(1)); }
     else if (op == "l") loc[I(1)] = gl.GetUniformLocation(prog.at(I(2)), s.at(3).get<std::string>().c_str());
     else if (op == "c") gl.ClearColor(F(1), F(2), F(3), F(4)); else if (op == "C") gl.Clear(GL_COLOR_BUFFER_BIT); else if (op == "e") gl.Enable(I(1)); else if (op == "E") gl.Disable(I(1));
     else if (op == "x") gl.Scissor(I(1), I(2), I(3), I(4)); else if (op == "y") gl.BlendColor(F(1), F(2), F(3), F(4)); else if (op == "z") gl.BlendFunc(I(1), I(2)); else if (op == "g") { gl.Flush(); halt.check(); } else if (op == "q") { }
