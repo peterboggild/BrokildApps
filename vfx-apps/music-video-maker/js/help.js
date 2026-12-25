@@ -6,6 +6,7 @@ const BY_ID = {
   toKeys: ['Keys', 'All the keys that make work quicker.'],
   play: ['Play', 'Plays from the playhead. Split also works while it plays: tap along with the music.'],
   orig: ['Without the effects', 'Hold it down to see the picture as it was filmed.'],
+  cam: ['Camera', 'When it is lit, dragging on the picture turns the fractal and the wheel comes closer. When it is not, dragging moves the clip.'],
   clock: ['The time', 'Where the playhead is, and how long the video is. Press it to go to the start.'],
   home: ['To the start', 'Puts the playhead at the beginning.'],
   undo: ['Undo', 'Takes back the last thing you did, up to 100 steps.'], redo: ['Redo', 'Does again what you took back.'],

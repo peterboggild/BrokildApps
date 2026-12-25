@@ -141,3 +141,4 @@ input[type=color]{width:48px;height:40px;padding:3px;border:1px solid var(--line
 .card.won{border-color:var(--cyan)}.card.won b{color:var(--cyan)}.card.won b::after{content:" ✓"}
 .ask{display:flex;flex-direction:column;gap:6px}.ask p{margin:0 0 6px;color:var(--dim);font-size:13px}.ask label{margin:4px 0 0;font-size:13px;flex-wrap:nowrap}
 .asking #line,.asking #screen,.asking button:not(.help *){cursor:help!important}
+@media (max-width:599px){#cam{display:none}}

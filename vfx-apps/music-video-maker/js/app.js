@@ -779,12 +779,14 @@ function tools(c) {
 }
 /* The panel for what is chosen when no tool has been opened: only where there is room for it, beside the picture. */
 const FIRST = { all: () => (BIG.matches && S.project.clips.length ? 'Filters' : 'Clips'), song: 'Song', trans: 'Transitions', gap: 'Gap', clip: () => { const a = S.assets[S.project.clips[line.selected].asset]; return a.id === FRACTAL ? 'Shape' : a.photo ? 'Movement' : a.sound ? 'Sound' : 'Filters'; }, layer: () => ({ text: 'Text', fx: 'Filters', fractal: 'Shape' }[line.item.kind] || 'Blend') };
-function openTab(t) { if (t !== 'Slip') slipEnd(); S.tab = t; ui(); $('panel').scrollTop = 0; }
-function shut() { slipEnd(); S.tab = null; ui(); }
+const small = () => innerWidth < 600; // no room for the camera under the picture: there it is on only with its tool
+function openTab(t) { if (t !== 'Slip') slipEnd(); S.eye = t === 'Camera' || (S.eye && t !== 'Place' && !small()); S.tab = t; ui(); $('panel').scrollTop = 0; }
+function shut() { slipEnd(); if (small()) S.eye = false; S.tab = null; ui(); }
 const svg = (icon) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]}"/></svg>`;
 let actsWere = '', ctxWas = '';
 function acts() {
   if (!line) return;
+  $('cam').hidden = !fractalsIn(S.project).length; $('cam').setAttribute('aria-pressed', !!(S.eye && ['clip', 'layer'].includes(chosen()) && curF()));
   const p = S.project, c = chosen(), list_ = tools(c), was = $('tabs').scrollLeft;
   const now = [c, NAMES[c](), S.tab, line.layer, p.ripple, p.snap, stepText(), ...list_.map((t) => t.icon + t.name + !!t.on)].join();
   if (now === actsWere) return;
@@ -798,7 +800,7 @@ function acts() {
 }
 $('ripple').onclick = () => { const p = S.project; p.ripple = p.ripple === 'off' ? S.rippleKind : 'off'; say(p.ripple === 'off' ? 'Each clip moves by itself. Deleting one leaves a gap' : p.ripple === 'bars' ? 'Everything after follows, in whole bars' : 'Everything after follows'); ui(); };
 $('snap').onclick = () => { const p = S.project; if (p.snap === 'off') p.snap = S.snapWas || 'auto'; else { S.snapWas = p.snap; p.snap = 'off'; } ui(); };
-for (const [id, i] of [['ripple', 'chain'], ['snap', 'snap'], ['orig', 'eye'], ['undo', 'undo'], ['redo', 'redo']]) $(id).insertAdjacentHTML('afterbegin', svg(ICON[i] ? i : 'snap'));
+for (const [id, i] of [['ripple', 'chain'], ['snap', 'snap'], ['orig', 'eye'], ['cam', 'camera'], ['undo', 'undo'], ['redo', 'redo']]) $(id).insertAdjacentHTML('afterbegin', svg(ICON[i] ? i : 'snap'));
 
 // ---------- layers ----------
 function choose(id) { pick('layer', id); }
@@ -934,11 +936,11 @@ function grasp() {
   hold = q && a ? { q, a: { ...a }, b: b && { ...b }, x: o.x, y: o.y, scale: o.scale, turn: o.turn } : null;
 }
 $('screen').addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
-/* While the Camera tool of a fractal is open, the picture is its camera: a drag turns it, the wheel or two fingers come closer, on a planet Shift
+/* While the camera under the picture is lit (S.eye; opening the Camera tool lights it, Place puts it out), the picture is the chosen fractal's camera: a drag turns it, the wheel or two fingers come closer, on a planet Shift
    and the wheel fly in. As with a slider, a setting that has markers gets one at the playhead; with "Set markers" on, all of them do. */
 const eye = { hands: new Map(), from: null };
 function eyed() {
-  if (S.tab !== 'Camera' || S.busy || line.slide || !['clip', 'layer'].includes(chosen())) return null;
+  if (!S.eye || S.busy || line.slide || !['clip', 'layer'].includes(chosen())) return null;
   const f = curF(); if (!f) return null; const { a, b } = where(f); return player.time >= a - 1e-6 && player.time < b + 1e-6 ? f : null;
 }
 const eyeNow = (f) => { const s = secondOf(f), k = f.keys || {}; return Object.fromEntries(['land', 'near', 'tilt', 'angle'].map((id) => [id, k[id] ? keyed(k[id], s) : f[id]])); };
@@ -952,6 +954,15 @@ function eyeTo(f, to) {
   player.show(); line.draw(); if (keyLane) keyLane.draw();
 }
 const eyeStep = (f, now, d) => ({ near: now.near + d / (isPlanet(f) && now.near + d / 13 > 0.5 ? 13 : 4) }); // d: how many times twice as close
+/* Lit or not. With no fractal chosen it chooses the one that is seen. */
+$('cam').onclick = () => {
+  const f = eyed(); if (f) { S.eye = false; ui(); return; }
+  if (!['clip', 'layer'].includes(chosen()) || !curF()) {
+    const o = [...S.project.over].filter((x) => x.fractal && player.time >= x.start && player.time < x.end).sort((a, b) => b.lane - a.lane)[0], i = clipSeen();
+    if (i >= 0 && S.project.clips[i].fractal) pick('clip', i); else if (o) pick('layer', o.id); else { say('Put the playhead on a fractal first'); return; }
+  }
+  S.eye = true; ui(); if (!eyed()) say('Put the playhead on the fractal'); else say(phone ? 'Drag to turn the fractal, two fingers for closer' : 'Drag to turn the fractal, the wheel for closer');
+};
 function eyeGrab(f) { eye.from = { f, now: eyeNow(f), at: [...eye.hands.values()].map((h) => ({ ...h })) }; }
 $('screen').addEventListener('pointerdown', (e) => {
   const f = eyed(); if (!f || (e.button !== 0 && e.pointerType === 'mouse') || e.target.id === 'grip' || e.target.closest('button') || eye.hands.size > 1) return;
@@ -1244,7 +1255,7 @@ const FRACTALS = {
     return [seg('Moves', MOVES.filter(([m]) => m !== 'fly' || canFly(f)), f.move, (v) => { const was = f.move; f.move = v; if ((was === 'orbit') !== (v === 'orbit')) f.pace = ownPace(v); else if (v !== 'orbit') f.pace = Math.min(1, f.pace); if (v === 'fly' && isPlanet(f) && f.land < 0.3 && !(f.keys && f.keys.land)) f.land = 0.8; if (v === 'orbit') f.pace = 8 / turns.reduce((a, b) => (Math.abs(8 / b - f.pace) < Math.abs(8 / a - f.pace) ? b : a)); done(); }),
       f.move === 'orbit' ? seg('One turn in, bars', turns.map((n) => [n, String(n)]), f.keys && f.keys.pace ? null : bars, (v) => { setKeys(f, 'pace', []); f.pace = 8 / v; done(); }) : null, f.move === 'still' ? null : dial(f, 'pace', ['fly', 'orbit'].includes(f.move) ? 'Speed' : 'How much', pct, 0, ['fly', 'orbit'].includes(f.move) ? 2 : 1), isPlanet(f) ? dial(f, 'land', 'Fly-in') : null, dial(f, 'near', 'Closeness', half), dial(f, 'tilt', 'From above', degrees, -90, 90), dial(f, 'angle', 'Turned', degrees, -round, round),
       seg('Set markers', [[false, 'Off'], [true, 'On']], !!S.marks, (v) => { S.marks = v; if (v && f.move !== 'still') { f.move = 'still'; say('Moves is now Still, so that only your markers move it'); } done(); }),
-      note(S.marks ? 'Put the playhead somewhere and move the camera with the mouse: each time leaves a marker there.' : `On the picture: drag to turn it, ${phone ? 'two fingers' : 'the wheel'} for closer.${isPlanet(f) && !phone ? ' Shift and the wheel: Fly-in.' : ''} A setting with markers gets one at the playhead.`)];
+      note(!S.eye ? 'The camera under the picture is off: dragging moves the clip.' : S.marks ? 'Put the playhead somewhere and move the camera with the mouse: each time leaves a marker there.' : `On the picture: drag to turn it, ${phone ? 'two fingers' : 'the wheel'} for closer.${isPlanet(f) && !phone ? ' Shift and the wheel: Fly-in.' : ''} A setting with markers gets one at the playhead.`)];
   },
   Beat() {
     const f = curF();
