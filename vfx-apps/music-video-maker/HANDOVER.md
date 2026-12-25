@@ -1,6 +1,6 @@
 # Syn: handover
 
-Written 25 December 2026, at 0.22, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
+Written 25 December 2026, at 0.23, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
 wants, and why) and `README.md` (what it does). Where they differ, this file is newer.
 
 ## Where things stand
@@ -60,6 +60,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.20 | 182 | the same for every setting of filters, effects and colour, their strength, and the strength of a look; "Kick with" can be level, bass, mids or highs. The page no longer zooms or slides under the fingers |
 | 0.21 | 183 | on the PC, zoom, focus and moving the view by the rules shared with Spor and Snit (below), also in the lanes of markers and speed; the part clicked last has the keys; a tap on the phone moves the playhead; two taps, not one, make a speed point |
 | 0.22 | 185 | the render can be made by the PC itself with Syn Render, a C++ program for Windows; the choice is grey where it does not answer |
+| 0.23 | 186 | the ? button: a tour done with one's own hands, "What is this?", and a word on whatever the mouse rests on |
 
 ## Speed, and the render that failed
 
@@ -118,7 +119,7 @@ His order: speed curves (done), then his choice among the rest. Ask him.
   - Touch: one finger swipes, two zoom round the point between them, a tap moves the playhead.
   - Never an undo step, never a change of the project. Always `preventDefault` on Ctrl + wheel.
 - Other keys still differ from Spor: the arrow keys (Spor nudges the clip, Syn moves the playhead) and the grid on Ctrl+1 to 4, which a browser keeps for its tabs.
-- He wants short answers, and perhaps a tooltip or tutorial mode in the app instead of explanations.
+- He wants short answers. The explanations are in the app instead (0.23): all texts and the tour are in `js/help.js`. A new button, slider or panel needs its sentence there; `check-browser.cjs help` fails and names it when it has none.
 - He found the finished video a little softer than the original, "not bad though". Offered, not asked for yet: a High quality choice
   (about twice the data) and 4K. `bitrate` in `js/render.js` is 0.2 bit per pixel now.
 - What he thinks of the Dark suite. Judge new effects on photographs, never on test patterns, and compare how heavy they are with Glow.

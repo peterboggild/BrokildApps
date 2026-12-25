@@ -13,6 +13,7 @@ import { TimelineView } from './timeline-view.js';
 import { openPhoto, sizeOf, stillPicture, BLENDS, FONTS } from './layers.js';
 import { render, bitsFor } from './render.js';
 import { list, defOf, make, defaults, emptyLook, isEmpty, chain, nameOf, STARTERS, cleanLook, parts, still } from './effects.js';
+import { helper } from './help.js';
 import { exampleClip, exampleSong, wavFile } from './example.js';
 import { FRACTAL, newShelf, matter, newFractal, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, surprise, scenesIn, SOUNDS, rangeOf, baseOf, setBase, setKeys, setMod, keyed, valueAt, loose } from './fractal.js';
 import { cleanProject, usedBy, topId } from './project.js';
@@ -1723,5 +1724,6 @@ addEventListener('pagehide', () => { if (S.saved === 'waiting') save(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.saved === 'waiting') save(); });
 addEventListener('beforeunload', (e) => { if (['waiting', 'saving', 'failed'].includes(S.saved)) e.preventDefault(); });
 await busy(boot);
-window.__editor = { S, PC, askPC, player, comp, line, disk, save, source: (i, t) => sourceTime(S.project, i, t) }; // for the automatic checks
+const help = helper({ S, line, player, chosen, free: () => { slipEnd(); pick('all'); S.tab = null; ui(); }, newDoc: () => busy(newDoc) });
+window.__editor = { S, PC, askPC, help, player, comp, line, disk, save, source: (i, t) => sourceTime(S.project, i, t) }; // for the automatic checks
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // opens without internet
