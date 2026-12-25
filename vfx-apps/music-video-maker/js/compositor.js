@@ -206,9 +206,10 @@ export class Compositor {
     const def = defOf(e.id), { w, h } = from, unit = Math.min(w, h), out = this.take(w, h);
     const u = { ...e.p, src: from.tex, size: [w, h], unit, time, pulse, drive: e.kick === 'off' ? 1 : pulse, strength: e.strength };
     let tape, past;
+    if (def.mips) this.filter(from.tex, true);
     if (def.before) {
       // The tape has the same number of lines whatever size is drawn, so preview and render look alike.
-      const k = 480 / unit; u.tape = [Math.round(w * k), Math.round(h * k)];
+      const k = (def.lines || 480) / unit; u.tape = [Math.round(w * k), Math.round(h * k)];
       tape = this.take(...u.tape);
       this.pass(this.program(e.id + ' before', () => beforeSource(def)), tape, u); u.tex = tape.tex;
     }
@@ -218,7 +219,6 @@ export class Compositor {
       if (!past) { past = { t: this.take(w, h), time: -9 }; this.history.set(key, past); }
       const dt = time - past.time; u.prev = past.t.tex; u.dt = dt > 0 && dt < 0.25 ? dt : 0;
     }
-    if (def.mips) this.filter(from.tex, true);
     this.pass(this.program(e.id, () => source(def)), out, u);
     if (def.mips) this.filter(from.tex, false);
     if (tape) this.give(tape);

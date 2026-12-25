@@ -24,7 +24,7 @@ file moves between them; the original clips must be on both.
 | 2f | The clips' own sound with level and mute; a photo as a clip in the bottom row; menus that follow what is chosen | built 24 December 2026 (test 5) |
 | 2e | Fill up to 20+ of each effect, once he has judged the first six | |
 | 3 | **Music and motion**: speed curves (built, test 8), automation, sound-reactive effects | |
-| 4 | **Looks**: the full Age series, saved looks | Age series built 24 December 2026 (test 6), with 15 filters, 15 FX and 16 transitions in all; the goal is 20+ of each |
+| 4 | **Looks**: the full Age series, saved looks | Age series built 24 December 2026 (test 6), with 15 filters, 15 FX and 16 transitions in all. The Dark suite (test 13) brought it to 25, 27 and 22, past the goal of 20+ of each |
 | 5 | **Fractal clips** from Fractal Video | |
 
 The numbers from the phone decide preview size, layer count and export limits; ask for the report again.
@@ -171,6 +171,16 @@ Each has one *Age* slider, fresh to ruined, plus separate wear controls.
 - **Film**: silent 1910s, Super 8, 16mm, faded 70s print, burnt or damaged film
 - **Tape and TV**: 50s black-and-white TV, VHS (in the test), worn VHS copy, 90s camcorder
 - **Digital**: early webcam, old phone video, CCTV, corrupted file
+
+### The Dark suite (his request: dystopian, sci-fi, apocalyptic and gritty, for doom and metal)
+
+His measure: "Tasteful, quality is better than over the top and cartoonish." So each is built on what film, lenses, weather or broken
+machines really do, starts restrained, and was judged on photographs of a face, a night scene, a garage and a figure outdoors.
+
+- **Filters**: Ash and iron, Black metal, Tintype, Furnace, Wasteland, Fallout, Corroded, Cold future, Night vision, Machine eye
+- **FX**: Smoke, Falling ash, Embers, Hard rain, Lens streaks, Searchlight, Scanner, Interference, Dark trails, Tremor, Closing dark, Cracked glass
+- **Transitions**: To ash, Power failure, Through smoke, Shockwave, Fracture, Scan
+- **Looks**: Funeral doom, Forest tape 1993, After the bomb, Dead colony, The forge, Last transmission
 
 ### Fractal clips (his idea)
 

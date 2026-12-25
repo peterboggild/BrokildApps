@@ -12,8 +12,11 @@
    uv runs 0..1 with y upwards. Measure in parts of the picture, never in pixels, or the preview
    and the render will differ.
    kick    what it kicks with to begin with: off | bar | beat | hit (absent = no such choice)
-   mips    ask for blurred copies of the picture (textureLod)      before   a pass of its own first
+   mips    ask for blurred copies of the picture (textureLod)      before   a pass of its own first, on a sheet called tex
+   lines   how fine that sheet is (absent = 480 lines)
    history also gets the last finished picture, as last(uv), with dt  hint     shown under the sliders */
+
+import { dark, darkLooks } from './effects-dark.js';
 
 export const HEAD = `#version 300 es
 precision highp float; precision highp int; in vec2 uv; out vec4 o;
@@ -365,7 +368,9 @@ vec3 effect(vec2 uv,float x){ vec2 q=uv-.5; float e=x<.5?4.*x*x*x:1.-pow(2.-2.*x
     glsl: `vec3 effect(vec2 uv,float x){ vec2 g=floor(size/unit*4.+.5),c=floor(uv*g),f=fract(uv*g)-.5; float late=(c.x+(g.y-1.-c.y))/(g.x+g.y-2.)*.75+rnd(ivec3(ivec2(c),241))*.25,t=clamp(x*2.-late,0.,1.); t=t*t*(3.-2.*t); float k=cos(3.14159*t),s=abs(k); if(abs(f.x)>.5*s) return vec3(.015,.018,.028); float fx=f.x/max(s,.001); fx*=1.+(1.-s)*.10*f.y; vec2 q=(c+vec2(clamp(fx,-.5,.5),f.y)+.5)/g; return (t<.5?A(q):B(q))*(.35+.65*s); }` },
   tape: { kind: 'transition', group: 'Broken', name: 'Tape jump',
     glsl: `vec3 effect(vec2 uv,float x){ float w=sin(3.14159*clamp(x,0.,1.)); int fr=int(floor(time*30.+.001)),L=int(uv.y*240.); float roll=smoothstep(0.,1.,x); vec2 p=uv; float y=uv.y+roll*3.; bool b=x>.5; p.y=fract(y); p.x+=(wave(uv.y*5.+time*9.,251,0)*.10+(rnd(ivec3(L,fr,252))-.5)*.07)*w*w; float seam=smoothstep(.05,0.,min(p.y,1.-p.y))*w;
-  p=mir(p); float s=.012*w; vec3 c=b?vec3(B(mir(p+vec2(s,0.))).r,B(p).g,B(mir(p-vec2(s,0.))).b):vec3(A(mir(p+vec2(s,0.))).r,A(p).g,A(mir(p-vec2(s,0.))).b); float sn=rnd(ivec3(int(uv.x*size.x/unit*150.),L,fr)),a=smoothstep(.25,.95,w); a*=a; c=mix(c,vec3(sn*sn),a*.8*step(.25,rnd(ivec3(L/9,fr,253)))); return mix(c,vec3(.04),seam*.8); }` }
+  p=mir(p); float s=.012*w; vec3 c=b?vec3(B(mir(p+vec2(s,0.))).r,B(p).g,B(mir(p-vec2(s,0.))).b):vec3(A(mir(p+vec2(s,0.))).r,A(p).g,A(mir(p-vec2(s,0.))).b); float sn=rnd(ivec3(int(uv.x*size.x/unit*150.),L,fr)),a=smoothstep(.25,.95,w); a*=a; c=mix(c,vec3(sn*sn),a*.8*step(.25,rnd(ivec3(L/9,fr,253)))); return mix(c,vec3(.04),seam*.8); }` },
+
+  ...dark(FILM) // Dark: effects-dark.js
 };
 
 /* The colour sliders: always there beside the filter. .5 is "leave it". */
@@ -393,7 +398,8 @@ export const STARTERS = [
   ['Rented tape', look(['vhs', { age: 0.55, bleed: 0.6 }, 'bar'], [['rgb', { amount: 0.25, edges: 0.7 }, 'beat']])],
   ['Home movie 1974', look(['super8', { age: 0.7, leak: 0.6 }], [], { sat: 0.55, temp: 0.6 })],
   ['Club', look(null, [['glow', { amount: 0.7, tint: 0.3 }, 'beat'], ['punch', { amount: 0.35 }, 'beat'], ['trails', { keepOn: 0.45 }]], { contrast: 0.65, sat: 0.65 })],
-  ['Broken broadcast', look(['tv50', { age: 0.7, roll: 0.6 }, 'bar'], [['glitch', { amount: 0.45 }, 'beat']])]
+  ['Broken broadcast', look(['tv50', { age: 0.7, roll: 0.6 }, 'bar'], [['glitch', { amount: 0.45 }, 'beat']])],
+  ...darkLooks.map(([name, ...parts]) => [name, look(...parts)])
 ];
 
 /* A look from a file or an older version: keep what is known, fill in what is missing. */

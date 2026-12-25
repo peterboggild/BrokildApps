@@ -1,13 +1,13 @@
 # Music Video Maker: handover
 
-Written 24 December 2026, at test 12. Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
+Written 24 December 2026, at test 13. Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
 Where they differ, this file is newer.
 
 ## Where things stand
 
 - A beat-synced music video editor in the browser: iPhone first, PC too. No build step, no server; everything stays on the device.
 - Live at `https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/`. The label at the top says which test it is.
-- **Test 12 is live** (he asked for it to be published when done). Play and the 1080p render work on his iPhone since test 11.
+- **Test 12 is live** (he asked for it to be published when done). Test 13, the Dark suite, waits for his yes unless the table's pull request is merged. Play and the 1080p render work on his iPhone since test 11.
 
 | Test | Pull request | What came |
 |---|---|---|
@@ -19,6 +19,7 @@ Where they differ, this file is newer.
 | 10 | 173 | Play always gets going; less memory |
 | 11 | 174 | pictures go straight from the decoder to the graphics chip; a render survives lost graphics |
 | 12 | 175 | two fingers move, size and turn a clip in the frame; the full-size layout for the PC |
+| 13 | 176 | the Dark suite: 10 filters, 12 FX, 6 transitions and 6 looks for doom and metal (`js/effects-dark.js`) |
 
 ## Start here: speed and the failed render
 
@@ -69,7 +70,7 @@ His order: speed curves (done), then his choice among the rest. Ask him.
 - What he thinks of the PC layout (test 12), which was built while he slept, from the proposal in `PLAN.md`.
 - He found the finished video a little softer than the original, "not bad though". Offered, not asked for yet: a High quality choice
   (about twice the data) and 4K. `bitrate` in `js/render.js` is 0.2 bit per pixel now.
-- More effects, to 20+ of each kind.
+- What he thinks of the Dark suite. Judge new effects on photographs, never on test patterns, and compare how heavy they are with Glow.
 - The curve lane for other settings, and effects that react to the sound. Running backwards.
 - Fractal clips, from Fractal Video.
 - A real iPhone app was mentioned to him as the only way to find clips in Photos by itself (needs a Mac with Xcode and a developer
