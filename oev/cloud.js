@@ -1,4 +1,4 @@
-// Øv: the band's songs at Cloudflare (ov/server/worker.js, storage R2; owner, entries 1087-1096). The band's password gives a
+// Øv: the band's songs at Cloudflare (oev/server/worker.js, storage R2; owner, entries 1087-1096). The band's password gives a
 // ticket, kept here; the password itself is not. Songs can come as files too.
 export const BASE = 'https://ov.kvantespor.workers.dev';
 const KEY = 'ov.ticket';
