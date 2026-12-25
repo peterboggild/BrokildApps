@@ -10,14 +10,15 @@ import { openPhoto, sizeOf, stillPicture, BLENDS, FONTS } from './layers.js';
 import { render, bitsFor } from './render.js';
 import { list, defOf, make, defaults, emptyLook, isEmpty, chain, nameOf, STARTERS, cleanLook } from './effects.js';
 import { exampleClip, exampleSong, wavFile } from './example.js';
+import { FRACTAL, newShelf, matter, newFractal, SHAPES, COLOURS, MOVES, canFly, shapeFace, faceReady, wornBy, shapeSliders, setShape, surprise, scenesIn } from './fractal.js';
 import { cleanProject, usedBy, topId } from './project.js';
 import * as disk from './storage.js';
 
 const $ = (id) => document.getElementById(id);
 const phone = matchMedia('(pointer: coarse)').matches;
 const S = {
-  project: newProject(), doc: null, saved: 'new', assets: {}, song: null, feats: null, tab: null, rippleKind: 'bars', meterFrom: 'all',
-  preview: phone ? 360 : 540, auto: !phone, out: { short: 1080, fps: 30, high: false, range: 'all' }, result: null, busy: null, taps: [],
+  project: newProject(), doc: null, saved: 'new', assets: newShelf(), song: null, feats: null, tab: null, rippleKind: 'bars', meterFrom: 'all',
+  preview: phone ? 360 : 540, auto: !phone, out: { short: 1080, fps: 30, high: false, range: 'all', fine: !phone }, result: null, busy: null, taps: [],
   fx: 0, open: null   // which look is being edited, which FX of its stack, and which of filter/colour shows its sliders
 };
 /* A phone has neither the memory nor the need for more than 1080p. */
@@ -109,7 +110,7 @@ player.onsilent = () => say('The phone or browser stopped the sound. Press Play 
 const STEPS = [180, 270, 360, 540, 720, 1080];
 let room = 1080;
 const strong = !phone && !/swiftshader|llvmpipe|software|basic render/i.test(graphics()) && (navigator.hardwareConcurrency || 4) >= 6 && (navigator.deviceMemory || 8) >= 8;
-if (strong) { Object.assign(power, { ahead: 1.5, queue: 4, most: 6 }); S.preview = 720; }
+if (strong) { Object.assign(power, { ahead: 1.5, queue: 4, most: 6 }); S.preview = 720; comp.gap = 0.012; } else comp.ease = 0.75;
 function graphics() { const gl = comp.gl, info = gl.getExtension('WEBGL_debug_renderer_info'); return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''; }
 function sharper() {
   if (!S.auto || player.playing || player.busy || !(player.smooth >= 2)) return;
@@ -119,6 +120,7 @@ function sharper() {
 }
 player.onlag = (late) => {
   if (rate.gap < 0.02) { rate.gap = 0.028; return; } // first half as many pictures: that is hardly seen
+  if (comp.frame - comp.part < 9 && comp.ease > 0.45) { comp.ease *= 0.75; return; } // a fractal is drawn smaller before everything else is
   if (!late) return;
   const i = STEPS.indexOf(S.preview);
   if (i > 0) { room = STEPS[i - 1]; S.preview = room; sizePreview(); say('Preview made lighter to keep up. The render is not affected.'); if (S.tab === 'Canvas') ui(); }
@@ -144,6 +146,9 @@ const lookNow = () => ({ k: look.k, x: look.x, y: look.y, w: $('view').clientWid
 const lookWhole = () => { Object.assign(look, { k: 1, x: 0, y: 0 }); fitView(); };
 new ResizeObserver(fitView).observe($('screen'));
 
+comp.onready = () => { if (S.tab === 'Colours') ui(); if (!player.playing) player.show(); };
+comp.onbad = () => say('This device cannot draw that shape. Choose another one.');
+const fractalsIn = (p) => [...p.clips, ...p.over].filter((c) => c.fractal);
 /* After anything that changes the edit. */
 function changed(resettle) {
   const p = S.project;
@@ -154,6 +159,8 @@ function changed(resettle) {
   player.time = Math.min(player.time, duration(S.project));
   $('empty').hidden = S.project.clips.length > 0;
   document.body.classList.toggle('bare', !S.project.clips.length);
+  for (const id of [...new Set(fractalsIn(p).map((c) => c.fractal.shape))].slice(0, 6)) comp.shape(id); // made ready before they are played
+  if (!S.faces && fractalsIn(p).length) faceReady().then(() => { S.faces = true; line.draw(); shelfWas = ''; shelf(); });
   player.show(); acts();
 }
 
@@ -203,6 +210,7 @@ async function useSong(song, file) {
 async function busy(fn) { if (S.busy) return; S.busy = true; try { await fn(); } catch (err) { say(err.message || String(err), true); console.error(err); } finally { S.busy = null; keepHistory(); touch(); } }
 $('pickClips').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) busy(() => addClips(f)); };
 $('pickSong').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) busy(async () => { player.pause(); say('Opening the song', true); await useSong(await openSong(f), f); }); };
+$('addFractal').onclick = () => { if (!S.busy) addFractal(); };
 $('demo').onclick = () => busy(async () => {
   $('demo').disabled = true;
   try {
@@ -326,7 +334,7 @@ function clearDesk() {
   if (S.song) S.song.dispose();
   if (S.result) { URL.revokeObjectURL(S.result.url); S.result = null; }
   player.stills.clear(); comp.forgetTrails(); comp.slots.forEach((s) => { s.key = null; });
-  Object.assign(S, { project: newProject(), assets: {}, song: null, feats: null, fx: 0, open: null, saved: 'new', savedAt: 0, leave: false, copies: undefined });
+  Object.assign(S, { project: newProject(), assets: newShelf(), song: null, feats: null, fx: 0, open: null, saved: 'new', savedAt: 0, leave: false, copies: undefined });
   pick('all'); line.slide = false; player.time = 0; savedWords = null; forget();
 }
 async function freshName() { const names = new Set((S.disk ? await disk.projects() : []).map((r) => r.name)); let n = 1; while (names.has('Video ' + n)) n += 1; return 'Video ' + n; }
@@ -352,10 +360,10 @@ async function openDoc(r) {
     }
   } catch (err) { for (const a of Object.values(assets)) if (a.input) a.input.dispose(); if (song) song.dispose(); await claim(S.doc.id); throw err; }
   clearDesk();
-  S.assets = assets; S.song = song; S.doc = { id: r.id, name: String(r.name || 'Video').slice(0, 60) };
+  Object.assign(S.assets, assets); S.song = song; S.doc = { id: r.id, name: String(r.name || 'Video').slice(0, 60) };
   S.project = cleanProject(r.project, new Set(Object.keys(assets)));
   // a clip can never be longer than its file, whatever is written
-  for (const c of [...S.project.clips, ...S.project.over]) if (c.asset && c.kind !== 'photo') { c.len = Math.min(c.len, assets[c.asset].duration); c.in = Math.min(c.in, Math.max(0, c.len - 0.05)); }
+  for (const c of [...S.project.clips, ...S.project.over]) if (c.asset && c.kind !== 'photo' && c.asset !== FRACTAL) { c.len = Math.min(c.len, assets[c.asset].duration); c.in = Math.min(c.in, Math.max(0, c.len - 0.05)); }
   S.feats = song && Array.isArray(r.heard) ? { env: Float32Array.from(r.heard, (v) => v / 255), hits: S.project.song.hits } : null;
   if (r.out) { if (SIZES.some(([v]) => v === r.out.short)) S.out.short = r.out.short; S.out.high = r.out.high === true; if ([24, 30, 60].includes(r.out.fps)) S.out.fps = r.out.fps; }
   S.rippleKind = r.rippleKind === 'free' ? 'free' : 'bars'; S.copies = r.copies === true ? true : r.copies === 'no' ? false : undefined; // a plain false is from before there was a choice
@@ -670,6 +678,7 @@ function slipPanel() {
 
 // ---------- the row of tools over the timeline ----------
 const ICON = {
+  shape: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 3v18M4 7.5l16 9M20 7.5l-16 9', form: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', hue: 'M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.500-2.500S13.500 16 15 16h2.500A3.500 3.500 0 0 0 21 12.500C21 7 17 3 12 3zM7.500 11h.01M10.500 7h.01M15 7.500h.01', camera: 'M3 7h11v10H3zM14 11l7-4v10l-7-4',
   add: 'M12 5v14M5 12h14', split: 'M12 3v18M8 7H4v10h4M16 7h4v10h-4', slip: 'M4 6v12M20 6v12M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', chain: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2',
   sound: 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5', filter: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11zM9 14a3 3 0 0 0 3 3', fx: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16v5M16.5 18.5h5M5 16v3M3.5 17.5h3',
@@ -694,7 +703,7 @@ function chosen() {
   const n = S.project.clips.length;
   return line.item ? 'layer' : line.selected >= 0 && line.selected < n ? 'clip' : line.trans >= 0 && line.trans < n - 1 ? 'trans' : line.hole >= 0 ? 'gap' : line.song ? 'song' : 'all';
 }
-const NAMES = { layer: () => (line.item.kind === 'text' ? 'Text' : line.item.kind === 'photo' ? 'Photo' : line.item.kind === 'fx' ? 'Effect' : 'Layer'), clip: () => `Clip ${line.selected + 1}`, trans: () => `${line.trans + 1} to ${line.trans + 2}`, gap: () => 'Gap', song: () => 'Song', all: () => 'Whole video' };
+const NAMES = { layer: () => (line.item.kind === 'text' ? 'Text' : line.item.kind === 'photo' ? 'Photo' : line.item.fractal ? 'Fractal' : line.item.kind === 'fx' ? 'Effect' : 'Layer'), clip: () => `${S.project.clips[line.selected].fractal ? 'Fractal' : 'Clip'} ${line.selected + 1}`, trans: () => `${line.trans + 1} to ${line.trans + 2}`, gap: () => 'Gap', song: () => 'Song', all: () => 'Whole video' };
 /* A tool: icon, name, and either the panel it opens or what it does. say: its longer name. */
 const open = (icon, name, tab = name, o = {}) => ({ icon, name, tab, ...o }), does = (icon, name, fn, o = {}) => ({ icon, name, fn, ...o });
 function tools(c) {
@@ -702,19 +711,20 @@ function tools(c) {
   const split = does('split', 'Split', doSplit, { say: 'Split at the playhead (S). While it plays: tap to cut' }), looks = [open('filter', 'Filters'), open('fx', 'FX')];
   const slipping_ = does('slip', 'Slip', () => { if (line.slide) { slipEnd(); S.tab = null; ui(); } else slipStart(); }, { on: !!line.slide, say: 'Slip: another part of the footage, same place and length' });
   const copy = does('copy', 'Copy', doDuplicate, { say: 'Duplicate the clip' }), bin = does('bin', 'Delete', doDelete, { say: 'Delete the clip' }), sound = (x) => open(x.sound ? 'sound' : 'mute', 'Sound');
+  const shaping = [open('shape', 'Shape'), open('form', 'Form'), open('hue', 'Colours'), open('camera', 'Camera'), open('beat', 'Beat')];
   if (c === 'clip') {
     const x = p.clips[i], photo = !!S.assets[x.asset].photo;
-    return [split, ...(photo ? [open('move', 'Movement')] : [open('speed', 'Speed'), slipping_, sound(x)]), open('place', 'Place'), ...looks, bin, copy, does('up', 'Lift', () => { if (lifted(i)) line.draw(); }, { say: 'Lift it onto a lane above' }), open('look', 'Looks')];
+    return [...(x.fractal ? shaping : []), split, ...(x.fractal ? [] : photo ? [open('move', 'Movement')] : [open('speed', 'Speed'), slipping_, sound(x)]), open('place', 'Place'), ...looks, bin, copy, does('up', 'Lift', () => { if (lifted(i)) line.draw(); }, { say: 'Lift it onto a lane above' }), open('look', 'Looks')];
   }
   if (it && it.kind === 'fx') return [...looks, open('look', 'Looks'), open('fade', 'Fades'), bin, split, copy];
-  if (c === 'layer') return [...(it.kind === 'text' ? [open('text', 'Text')] : []), open('blend', 'Blend'), open('place', 'Place'), ...(it.kind === 'video' ? [open('speed', 'Speed'), slipping_, sound(it)] : []), ...looks, bin, split, copy, open('look', 'Looks')];
+  if (c === 'layer') return [...(it.kind === 'text' ? [open('text', 'Text')] : it.fractal ? shaping : []), open('blend', 'Blend'), open('place', 'Place'), ...(it.kind === 'video' ? [open('speed', 'Speed'), slipping_, sound(it)] : []), ...looks, bin, split, copy, open('look', 'Looks')];
   if (c === 'trans') { const t = p.trans[line.trans]; return [split, open('trans', 'Change', 'Transitions'), does('play', 'Try', playAround), does('lock', t.lock ? 'Locked' : 'Lock', () => { t.lock = !t.lock; say(t.lock ? 'Cut locked: it stays here, whatever is moved before it' : 'Cut unlocked'); line.draw(); acts(); }, { on: !!t.lock, say: t.lock ? 'Unlock this cut' : 'Lock this cut: ripple stops here' }), does('all', 'Use for all', () => { p.trans = p.trans.map((x) => ({ ...t, lock: x.lock })); settle(p); changed(); say('All transitions are now like this one'); })]; }
   if (c === 'gap') return [does('bin', 'Close', () => shutGap(line.hole), { say: 'Close the gap' })];
   if (c === 'song') return S.song ? [...(any ? [split] : []), open(p.songOff ? 'mute' : 'sound', 'Level', 'Song'), open('beat', 'Tempo'), open('bars', 'Bars', 'Bars', { say: 'Time signature and bars' }), open('flag', 'Start', 'Start', { say: 'Where in the song the video starts' }), does('song', 'Change', () => $('pickSong').click(), { say: 'Another song' })] : [does('song', 'Add song', () => $('pickSong').click())];
   return [any ? open('add', 'Add') : does('add', 'Add', () => pickVideos('pickClips')), ...(any ? [split] : []), does('song', 'Song', () => { if (!S.song) { $('pickSong').click(); return; } pick('song'); S.tab = 'Song'; ui(); }), ...(any ? looks : []), open('canvas', 'Canvas'), ...(any ? [open('look', 'Looks'), ...(BIG.matches ? [] : [open('clips', 'Clips')]), open('snap', 'Grid', 'Grid', { say: 'Snapping and ripple' }), ...(p.trans.length ? [does('trans', 'Transitions', () => { pick('trans', nearestCut()); S.tab = 'Transitions'; showTrans(); ui(); })] : [])] : [])];
 }
 /* The panel for what is chosen when no tool has been opened: only where there is room for it, beside the picture. */
-const FIRST = { all: () => (BIG.matches && S.project.clips.length ? 'Filters' : 'Clips'), song: 'Song', trans: 'Transitions', gap: 'Gap', clip: () => { const a = S.assets[S.project.clips[line.selected].asset]; return a.photo ? 'Movement' : a.sound ? 'Sound' : 'Filters'; }, layer: () => ({ text: 'Text', fx: 'Filters' }[line.item.kind] || 'Blend') };
+const FIRST = { all: () => (BIG.matches && S.project.clips.length ? 'Filters' : 'Clips'), song: 'Song', trans: 'Transitions', gap: 'Gap', clip: () => { const a = S.assets[S.project.clips[line.selected].asset]; return a.id === FRACTAL ? 'Shape' : a.photo ? 'Movement' : a.sound ? 'Sound' : 'Filters'; }, layer: () => ({ text: 'Text', fx: 'Filters', fractal: 'Shape' }[line.item.kind] || 'Blend') };
 function openTab(t) { if (t !== 'Slip') slipEnd(); S.tab = t; ui(); $('panel').scrollTop = 0; }
 function shut() { slipEnd(); S.tab = null; ui(); }
 const svg = (icon) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]}"/></svg>`;
@@ -743,7 +753,7 @@ function laid(o, n, t = player.time, lane = -1) {
   player.pause(); slipEnd();
   if (!addOver(S.project, o, snapTime(S.project.song, t, S.project.snap, line.step), n)) { say(`All ${LANES} lanes are taken here`); return; }
   if (lane >= 0 && laneFree(S.project, lane, o.start, o.end, o.id)) o.lane = lane;
-  choose(o.id); if (o.kind === 'text') S.tab = 'Text'; if (o.kind === 'fx' && !['Filters', 'FX', 'Looks'].includes(S.tab)) S.tab = 'Filters'; if (phone) foldSong(true);
+  choose(o.id); if (o.kind === 'text') S.tab = 'Text'; if (o.fractal) S.tab = 'Shape'; if (o.kind === 'fx' && !['Filters', 'FX', 'Looks'].includes(S.tab)) S.tab = 'Filters'; if (phone) foldSong(true);
   player.seek(Math.min(o.start + 0.1, o.end)); changed(); ui();
 }
 const twoBars = (t = player.time) => barAt(S.project.song, beatAt(S.project.song, t)).len * 2 * period(S.project.song);
@@ -755,6 +765,14 @@ async function addTop(f) {
   laid(newOver({ id, kind: film ? 'video' : 'photo', asset: a.id, len: film ? a.duration : 1e6 }), film ? a.duration : twoBars());
 }
 function addText() { laid(newOver({ id: nextClip++, kind: 'text', text: { say: 'Your text', font: 'clean', colour: '#ffffff', outline: false, box: '' } }), twoBars()); }
+/* A fractal needs no file. After the last clip it is a picture of its own; on top only the shape is seen, with the clips behind it. */
+function addFractal(top, f) {
+  const p = S.project;
+  if (top) { laid(newOver({ id: nextClip++, kind: 'fractal', asset: FRACTAL, fractal: newFractal({ clear: true, shape: 'kaleidoscopic', ...f }) }), twoBars() * 2); return; }
+  player.pause(); slipEnd();
+  append(p, { id: nextClip++, asset: FRACTAL, ...PHOTO, fractal: newFractal(f) }, twoBars(duration(p)) * 2);
+  pick('clip', p.clips.length - 1); S.tab = 'Shape'; player.seek(clipStart(p, p.clips.length - 1) + 0.05); changed(); ui();
+}
 /* An effect of its own on a lane: it works on everything below it, for as long as it lasts. */
 function addEffect() { laid(newOver({ id: nextClip++, kind: 'fx', look: emptyLook() }), twoBars()); }
 /* An effect dragged from the panel to the timeline: onto a clip, a layer or a cut it belongs to that; anywhere else it becomes a block. */
@@ -787,7 +805,7 @@ $('line').addEventListener('dragleave', () => { line.drop = null; line.draw(); }
 $('line').addEventListener('drop', (e) => { if (!carried) return; e.preventDefault(); e.stopPropagation(); const at = S.busy ? null : landing(e), id = carried; carried = null; line.drop = null; if (at) landed(at, id); else line.draw(); });
 const partOnly = () => (scope() === 'all' ? [row(btn('For a part of the video only', addEffect, { title: 'Lays an effect on a lane, with a beginning and an end of its own' }))] : []);
 const fxThumb = () => { const c = el('canvas', { width: 128, height: 128 }), g = c.getContext('2d'); g.fillStyle = '#1d4f7a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '72px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('✦', 64, 68); return c; };
-const topThumb = (o) => (o.kind === 'fx' ? fxThumb() : o.kind === 'text' ? textThumb(o) : S.assets[o.asset].thumb), topName = (o) => (o.kind === 'fx' ? nameOf(o.look) || 'Effect' : o.kind === 'text' ? o.text.say || 'Text' : niceName(S.assets[o.asset].name));
+const topThumb = (o) => (o.kind === 'fx' ? fxThumb() : o.kind === 'text' ? textThumb(o) : matter(o, S.assets).thumb), topName = (o) => (o.kind === 'fx' ? nameOf(o.look) || 'Effect' : o.kind === 'text' ? o.text.say || 'Text' : niceName(matter(o, S.assets).name));
 const thumbs = new Map();
 function textThumb(o) {
   const s = stillPicture(o, S.assets);
@@ -797,8 +815,8 @@ function textThumb(o) {
 /* What can be moved on the picture: a layer, or a main clip, with its size at 100% inside a picture W x H. set() writes the place down. */
 const layerBody = (o) => ({ kind: 'layer', o, at: () => o, box: (W, H) => sizeOf(o, S.assets, W, H), set: (v) => Object.assign(o, v) });
 function clipBody(i) {
-  const c = S.project.clips[i], a = S.assets[c.asset];
-  return { kind: 'clip', o: c, i, at: () => placeOf(c), box: (W, H) => { const k = Math[S.project.fit === 'fill' ? 'max' : 'min'](W / a.w, H / a.h); return [a.w * k, a.h * k]; }, set: (v) => setPlace(c, { ...placeOf(c), ...v }) };
+  const c = S.project.clips[i], a = c.fractal ? null : S.assets[c.asset];
+  return { kind: 'clip', o: c, i, at: () => placeOf(c), box: (W, H) => { if (!a) return [W, H]; const k = Math[S.project.fit === 'fill' ? 'max' : 'min'](W / a.w, H / a.h); return [a.w * k, a.h * k]; }, set: (v) => setPlace(c, { ...placeOf(c), ...v }) };
 }
 /* The clip seen now: the chosen one if it is, or the one there is most of. */
 function clipSeen() { const { layers, x } = layersAt(S.project, player.time); return layers.length ? (layers.find((l) => l.clip === line.selected) || layers[layers.length > 1 && x > 0.5 ? 1 : 0]).clip : -1; }
@@ -993,11 +1011,62 @@ function speedPanel() {
   }, { class: 'land' }), ...CURVES.map(([name], k) => btn(name, () => { player.pause(); lane.point = -1; if (pace(curveOf(k, n, on, mid))) { changed(); ui(); go(); } })))];
 }
 
+// ---------- fractals ----------
+const curF = () => (line.item || S.project.clips[line.selected]).fractal;
+const half = (v) => (v === 0.5 ? '0' : (v > 0.5 ? '+' : '−') + Math.round(Math.abs(v - 0.5) * 200)), degrees = (v) => Math.round(v) + '°';
+/* A slider for one setting f[k] from lo to hi. */
+const dial = (f, k, name, show = pct, lo = 0, hi = 1) => slide(name, f[k] - lo, hi - lo, (v) => show(v + lo), (v) => { v += lo; f[k] = show === half && Math.abs(v - 0.5) < 0.012 ? 0.5 : v; player.show(); });
+const memo = new Map(); // the small pictures of the colours, by shape
+function colourFaces(f) {
+  const key = JSON.stringify([f.shape, f.p, f.iter, f.scene]), had = memo.get(key);
+  if (had) return had;
+  if (player.playing || player.busy) return null;
+  const got = comp.minis(COLOURS.map((c) => ({ ...f, colours: c.id, scene: undefined, hue: 0, glow: 0.5, haze: 0.5, light: 0.5, move: 'still', near: Math.max(0.5, f.near), tilt: 0, angle: 0 })), TILE, 0);
+  if (got) { if (memo.size > 5) memo.delete(memo.keys().next().value); memo.set(key, got); }
+  return got;
+}
+const face = (name, on, draw, onclick) => { const c = el('canvas', { width: TILE, height: TILE }); draw(c.getContext('2d')); return el('button', { type: 'button', class: 'tile' + (on ? ' sel' : ''), 'aria-pressed': on, title: name, onclick }, c, name); };
+/* What changes the shape or how it is made; the clip's own settings stay. */
+const reshape = (fn) => { const o = line.item || S.project.clips[line.selected]; o.fractal = newFractal(fn({ ...o.fractal })); comp.shape(o.fractal.shape); line.draw(); done(); };
+$('pickScene').onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  let got; try { got = scenesIn(await file.text()); } catch (err) { say(`That file could not be used: ${err instanceof SyntaxError ? 'it is no Fractal Video project' : err.message}`); return; }
+  if (!['layer', 'clip'].includes(chosen()) || !curF()) return;
+  S.scenes = got; if (got.length === 1) reshape((f) => ({ ...got[0].f, clear: f.clear, kick: f.kick })); else ui(); say(`${got.length} scene${got.length > 1 ? 's' : ''} found in ${file.name}`);
+};
+const FRACTALS = {
+  Shape() {
+    const f = curF(), groups = [...new Set(SHAPES.map((s) => s.group))];
+    return [el('div', { class: 'tiles' }, ...groups.flatMap((g) => [el('span', { class: 'grp' }, g), ...SHAPES.filter((s) => s.group === g).map((s) => face(s.name, f.shape === s.id, (c) => { const at = shapeFace(s.id), put = () => c.drawImage(at, 0, 0, TILE, TILE); put(); if (!S.faces) faceReady().then(put); }, () => { if (f.shape !== s.id) reshape((x) => ({ ...x, shape: s.id, colours: x.colours === wornBy(x.shape) ? wornBy(s.id) : x.colours, p: {}, iter: undefined, scene: undefined })); }))])),
+      row(btn('Surprise me', () => { surprise(f); done(); }), btn('As it was', () => { f.p = {}; delete f.iter; done(); }), btn('From Fractal Video…', () => $('pickScene').click(), { title: 'A project file saved in Fractal Video' })),
+      ...(S.scenes && S.scenes.length > 1 ? [row(lab('Its scenes'), ...S.scenes.map((s) => btn(s.name, () => reshape((x) => ({ ...s.f, clear: x.clear, kick: x.kick })))))] : [])];
+  },
+  Form() {
+    const f = curF(), all = shapeSliders(f), few = S.more ? all : [...all.slice(0, 4), all[all.length - 1]];
+    return [dial(f, 'morph', 'Drifts by itself'), ...few.map((s) => slide(s.name, s.value - s.lo, s.hi - s.lo, (v) => (s.whole ? String(Math.round(v + s.lo)) : (v + s.lo).toFixed(s.unit ? 0 : 2)) + s.unit, (v) => { setShape(f, s.key, s.whole ? Math.round(v + s.lo) : v + s.lo); player.show(); })),
+      row(btn('Surprise me', () => { surprise(f); done(); }), btn('As it was', () => { f.p = {}; delete f.iter; done(); }), all.length > few.length || S.more ? btn(S.more ? 'Fewer' : `${all.length - few.length} more`, () => { S.more = !S.more; ui(); }) : null)];
+  },
+  Colours() {
+    const f = curF(), pics = colourFaces(f);
+    return [el('div', { class: 'tiles' }, ...COLOURS.map((c, i) => face(c.name, !f.scene && f.colours === c.id, (g) => { if (pics) g.putImageData(pics[i], 0, 0); }, () => { if (f.scene) reshape((x) => ({ ...x, colours: c.id, scene: undefined })); else { f.colours = c.id; done(); } }))),
+      seg('Behind it', [[false, 'Its own sky'], [true, line.item ? 'See through' : 'Black']], f.clear, (v) => { f.clear = v; player.show(); }),
+      dial(f, 'hue', 'Hue', degrees, -180, 180), dial(f, 'light', 'Light', half), dial(f, 'glow', 'Glow', half), dial(f, 'haze', 'Haze', half), dial(f, 'flow', 'Colours flow')];
+  },
+  Camera() {
+    const f = curF();
+    return [seg('Moves', MOVES.filter(([m]) => m !== 'fly' || canFly(f)), f.move, (v) => { f.move = v; player.show(); }), dial(f, 'pace', 'How much'), dial(f, 'near', 'Closeness', half), dial(f, 'tilt', 'From above', degrees, -90, 90), dial(f, 'angle', 'Turned', degrees, -180, 180)];
+  },
+  Beat() {
+    const f = curF();
+    return [seg('Moves with', [['off', 'Nothing'], ['bar', 'Bar'], ['beat', 'Beat'], ['hit', 'Hit']], f.kick, (v) => { f.kick = v; player.show(); }), dial(f, 'zoom', 'Jumps closer'), dial(f, 'flash', 'Lights up'), dial(f, 'bend', 'Shape gives'), dial(f, 'shift', 'Colours jump')];
+  }
+};
+
 // ---------- live tiles ----------
 const TILE = 96;
 let jobs = [];
-const thumbOf = (i) => S.assets[S.project.clips[i].asset].thumb;
-const thumbNow = () => (line.item && line.item.kind !== 'fx' ? (line.item.kind === 'text' ? textThumb(line.item) : S.assets[line.item.asset].thumb) : thumbOf(clipNow()));
+const thumbOf = (i) => matter(S.project.clips[i], S.assets).thumb;
+const thumbNow = () => (line.item && line.item.kind !== 'fx' ? (line.item.kind === 'text' ? textThumb(line.item) : matter(line.item, S.assets).thumb) : thumbOf(clipNow()));
 const tileX = () => { const t = performance.now() / 1000 % 2.2; return Math.min(1, Math.max(0, (t - 0.4) / 1.2)); };
 const faces = new Map(); // a tile keeps its picture when the panel is built again
 function tile(id, o) {
@@ -1047,16 +1116,17 @@ function liveTrans() { if ($('lengths')) $('lengths').replaceChildren(...lengths
 const barHere = () => { const s = S.project.song; return Math.max(0, barAt(s, beatAt(s, player.time) + 1e-3).n); };
 const METERS = ['2/4', '3/4', '4/4', '5/4', '6/4', '7/4', '3/8', '5/8', '6/8', '7/8', '9/8', '10/8', '11/8', '12/8', '13/8', '15/8'];
 const TABS = {
+  ...FRACTALS,
   Clips() {
     const p = S.project;
     if (!p.clips.length) return [note('Your clips are listed here. Tap a clip on the timeline to work on it, and a white handle to choose its transition.')];
     const out = [];
     p.clips.forEach((c, i) => {
-      const a = S.assets[c.asset], on = line.selected === i;
+      const a = matter(c, S.assets), on = line.selected === i;
       const th = el('canvas', { width: 128, height: 128 }); th.getContext('2d').drawImage(a.thumb, 0, 0);
       const swap = (j) => { const g = [gapOf(p, i), gapOf(p, j)]; [p.clips[i], p.clips[j]] = [p.clips[j], p.clips[i]]; setGap(p, i, g[0]); setGap(p, j, g[1]); changed(true); ui(); };
       out.push(el('div', { class: 'clip' + (on ? ' on' : ''), onclick: (e) => { if (e.target.closest('button') || on) return; pick('clip', i); player.seek(clipStart(p, i)); ui(); } },
-        th, el('div', { class: 'name' }, el('b', {}, `${i + 1}  ${niceName(a.name)}`), el('small', {}, `${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s ${a.photo ? 'photo' : `of ${a.duration.toFixed(1)}`} · ${a.w}×${a.h}${c.sound ? ' · ♪' : ''}${a.hdr ? ' HDR' : ''}${a.lost ? ' · pick it again' : ''}`)),
+        th, el('div', { class: 'name' }, el('b', {}, `${i + 1}  ${niceName(a.name)}`), el('small', {}, `${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s ${a.fractal ? 'fractal' : `${a.photo ? 'photo' : `of ${a.duration.toFixed(1)}`} · ${a.w}×${a.h}`}${c.sound ? ' · ♪' : ''}${a.hdr ? ' HDR' : ''}${a.lost ? ' · pick it again' : ''}`)),
         btn('↑', () => swap(i - 1), { disabled: i === 0, 'aria-label': 'Earlier' }), btn('↓', () => swap(i + 1), { disabled: i === p.clips.length - 1, 'aria-label': 'Later' })));
     });
     return out;
@@ -1081,7 +1151,7 @@ const TABS = {
   Add() {
     const top = (t, fn) => btn(t, fn);
     return [
-      el('div', { class: 'adds' }, top('Clips or photos, after the last', () => pickVideos('pickClips')), top('Video or photo on top', () => $('pickTop').click()), top('Text on top', addText), ...(S.project.clips.length ? [top('Effect on top', addEffect)] : []), top(S.song ? 'Another song' : 'Song', () => $('pickSong').click())),
+      el('div', { class: 'adds' }, top('Clips or photos, after the last', () => pickVideos('pickClips')), top('Fractal, after the last', () => addFractal()), top('Video or photo on top', () => $('pickTop').click()), top('Text on top', addText), ...(S.project.clips.length ? [top('Fractal on top', () => addFractal(true)), top('Effect on top', addEffect)] : []), top(S.song ? 'Another song' : 'Song', () => $('pickSong').click())),
       note('What goes on top is laid where the playhead is. An effect on top works on everything below it, for as long as it lasts. You can also drag a clip up from the bottom row, and down again.')
     ];
   },
@@ -1209,6 +1279,7 @@ const TABS = {
       ...(phone ? [] : [seg('Quality', [[false, 'Normal'], [true, 'High']], o.high, (v) => { o.high = v; upd(); })]),
       seg('Frames a second', [[24, '24'], [30, '30'], [60, '60']], o.fps, (v) => { o.fps = v; upd(); }),
       seg('How much', [['all', 'All of it'], ['test', '10 s speed test']], o.range, (v) => { o.range = v; upd(); }),
+      ...(fractalsIn(S.project).length ? [seg('Fractals', [[false, 'Quicker'], [true, 'Finer']], !!o.fine, (v) => { o.fine = v; })] : []),
       size, row(btn('Render the video', () => busy(doRender), { class: 'main', disabled: !d }))
     ];
     if (S.result) {
@@ -1283,7 +1354,7 @@ async function doRender() {
   await keep();
   try {
     const { file, stats } = await render({
-      project: p, assets: S.assets, song: S.song, compositor: comp, w: size.w, h: size.h, fps: o.fps, high: o.high, strong, from: 0, to: o.range === 'all' ? end : Math.min(10, end), signal: abort.signal,
+      project: p, assets: S.assets, song: S.song, compositor: comp, w: size.w, h: size.h, fps: o.fps, high: o.high, fine: o.fine, strong, from: 0, to: o.range === 'all' ? end : Math.min(10, end), signal: abort.signal,
       onProgress: (x) => { $('bar').value = x.done; $('coverText').textContent = `Rendering ${pct(x.done)}`; $('coverSub').textContent = x.spent > 1.5 ? `about ${mmss(x.left).replace(/\.\d$/, '')} left` : ''; }
     });
     S.result = { file, url: URL.createObjectURL(file), report: reportOf(file, stats, p, hid) };
@@ -1327,7 +1398,7 @@ document.addEventListener('visibilitychange', newer); setTimeout(newer, 4000);
 
 function reportOf(file, s, p, hid) {
   const gl = comp.gl, info = gl.getExtension('WEBGL_debug_renderer_info');
-  const used = [...new Set([...p.clips, ...p.over].map((c) => c.asset).filter(Boolean))].map((id) => S.assets[id]);
+  const used = [...usedBy(p)].map((id) => S.assets[id]);
   return [
     `Rendered ${s.length.toFixed(1)} s in ${s.seconds.toFixed(1)} s (${(s.length / s.seconds).toFixed(2)}x real time)`,
     `${s.w}x${s.h}, ${s.fps} fps, ${(file.size / 1e6).toFixed(1)} MB, ${s.videoCodec} + ${s.audioCodec || 'no sound'}, via ${s.where}${s.rescued ? `, graphics lost ${s.rescued} times` : ''}`,
@@ -1348,20 +1419,20 @@ let shelfWas = '', dragged = -1;
 const reorder = (from, to) => { const p = S.project, d = Math.sign(to - from); for (let i = from; i !== to; i += d) { const g = [gapOf(p, i), gapOf(p, i + d)]; [p.clips[i], p.clips[i + d]] = [p.clips[i + d], p.clips[i]]; setGap(p, i, g[0]); setGap(p, i + d, g[1]); } line.selected = to; changed(true); ui(); keepHistory(); touch(); };
 function shelf() {
   if (!BIG.matches) return;
-  const p = S.project, mark = JSON.stringify([!!S.song, p.cuts, line.selected, line.layer, p.clips.map((c) => [c.id, c.gap, c.sound, S.assets[c.asset].name, S.assets[c.asset].lost]), p.over.map((o) => [o.id, o.start, o.end, o.lane, o.text && o.text.say, o.kind === 'fx' && nameOf(o.look)])]);
+  const p = S.project, mark = JSON.stringify([!!S.song, p.cuts, line.selected, line.layer, p.clips.map((c) => [c.id, c.gap, c.sound, matter(c, S.assets).name, S.assets[c.asset].lost]), p.over.map((o) => [o.id, o.start, o.end, o.lane, o.text && o.text.say, o.kind === 'fx' && nameOf(o.look)])]);
   if (mark === shelfWas) return;
   shelfWas = mark;
   const pic = (t) => { const c = el('canvas', { width: 128, height: 128 }); c.getContext('2d').drawImage(t, 0, 0); return c; }, was = $('shelf').querySelector('.list'), top = was ? was.scrollTop : 0;
   const clips = p.clips.map((c, i) => {
-    const a = S.assets[c.asset], go = () => { pick('clip', i); player.seek(clipStart(p, i)); ui(); };
+    const a = matter(c, S.assets), go = () => { pick('clip', i); player.seek(clipStart(p, i)); ui(); };
     return el('div', { class: 'clip' + (line.selected === i ? ' on' : ''), draggable: true, tabIndex: 0, title: niceName(a.name), onclick: (e) => { if (!e.target.closest('button')) go(); }, onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) go(); }, oncontextmenu: (e) => { e.preventDefault(); if (S.busy) return; go(); menu(e.clientX, e.clientY); },
       ondragstart: (e) => { if (S.busy) { e.preventDefault(); return; } dragged = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', niceName(a.name)); e.currentTarget.classList.add('dragged'); }, ondragend: (e) => { dragged = -1; e.currentTarget.classList.remove('dragged'); },
       ondragover: (e) => { if (dragged >= 0) { e.preventDefault(); e.currentTarget.classList.toggle('over', dragged !== i); } }, ondragleave: (e) => e.currentTarget.classList.remove('over'), ondrop: (e) => { if (dragged < 0) return; e.preventDefault(); e.stopPropagation(); const from = dragged; dragged = -1; e.currentTarget.classList.remove('over'); if (from !== i) reorder(from, i); } },
-      pic(a.thumb), el('div', { class: 'name' }, el('b', {}, `${i + 1}  ${niceName(a.name)}`), el('small', {}, `${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s · ${a.photo ? 'photo' : `${a.w}×${a.h}`}${c.sound ? ' · ♪' : ''}${a.lost ? ' · pick again' : ''}`)),
+      pic(a.thumb), el('div', { class: 'name' }, el('b', {}, `${i + 1}  ${niceName(a.name)}`), el('small', {}, `${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s · ${a.fractal ? 'fractal' : a.photo ? 'photo' : `${a.w}×${a.h}`}${c.sound ? ' · ♪' : ''}${a.lost ? ' · pick again' : ''}`)),
       btn('↑', () => reorder(i, i - 1), { disabled: i === 0, class: 'up', 'aria-label': 'Earlier' }), btn('↓', () => reorder(i, i + 1), { disabled: i === p.clips.length - 1, class: 'dn', 'aria-label': 'Later' }));
   });
   const tops = [...p.over].sort((a, b) => a.start - b.start).map((o) => el('div', { class: 'clip' + (o.id === line.layer ? ' on' : ''), onclick: () => line.on.layer(o.id), oncontextmenu: (e) => { e.preventDefault(); if (S.busy) return; line.on.layer(o.id); menu(e.clientX, e.clientY); } }, pic(topThumb(o)), el('div', { class: 'name' }, el('b', {}, topName(o)), el('small', {}, `${(o.end - o.start).toFixed(2)} s · lane ${o.lane + 1}`))));
-  $('shelf').replaceChildren(el('div', { class: 'adds' }, btn('Add clips', () => pickVideos('pickClips'), { class: 'main' }), btn(S.song ? 'Change song' : 'Add song', () => $('pickSong').click()), ...(p.clips.length ? [btn('Clip on top', () => $('pickTop').click()), btn('Text on top', addText), btn('Effect on top', addEffect)] : [])),
+  $('shelf').replaceChildren(el('div', { class: 'adds' }, btn('Add clips', () => pickVideos('pickClips'), { class: 'main' }), btn(S.song ? 'Change song' : 'Add song', () => $('pickSong').click()), btn('Add a fractal', () => addFractal()), ...(p.clips.length ? [btn('Clip on top', () => $('pickTop').click()), btn('Text on top', addText), btn('Effect on top', addEffect), btn('Fractal on top', () => addFractal(true))]  : [])),
     el('div', { class: 'list' }, ...(clips.length ? [el('h2', {}, `Clips, in order · ${clips.length}`), ...clips] : [note('Your clips are listed here. You can also drag files from a folder into the window.')]), ...(tops.length ? [el('h2', {}, `On top · ${tops.length}`), ...tops] : [])));
   $('shelf').querySelector('.list').scrollTop = top; nowInShelf(true);
 }

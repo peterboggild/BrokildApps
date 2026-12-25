@@ -1,11 +1,12 @@
 import { sounds, openAt, Mix } from '../js/sound.js';
 /* Checks of the parts that need no browser: node scripts/check.js */
 import fs from 'node:fs';
-import { cleanProject, topId } from '../js/project.js';
+import { cleanProject, topId, usedBy } from '../js/project.js';
 import assert from 'node:assert/strict';
 import * as T from '../js/timeline.js';
 import * as V from '../js/speed.js';
 import * as E from '../js/effects.js';
+import * as F from '../js/fractal.js';
 import { Analyser, tapTempo } from '../js/beat.js';
 
 let n = 0;
@@ -263,6 +264,15 @@ test('looks from a file are checked', () => {
   const l = E.cleanLook({ filter: { id: 'vhs', p: { age: 9, hiss: 0.2 }, kick: 'nonsense' }, fx: [{ id: 'glitch' }, { id: 'vhs' }, { id: 'constructor' }, null, 7], colour: 'x' });
   assert.equal(l.filter.p.age, 0.5); assert.equal(l.filter.p.hiss, 0.2); assert.equal(l.filter.kick, 'bar'); assert.deepEqual(l.fx.map((e) => e.id), ['glitch']); assert.equal(l.colour, null);
   for (const [n, x] of E.STARTERS) assert.deepEqual(E.cleanLook(structuredClone(x)), x, n);
+});
+test('fractals: made whole, kept, moved between lanes, and the same picture for the same moment', () => {
+  const bad = F.cleanFractal({ shape: 'nothing', colours: 7, near: 99, hue: 'x', p: { power: 1e9, evil: 3 }, iter: 1e9, move: 'fly', kick: {} }); assert.equal(bad.shape, 'mandelbulb'); assert.equal(bad.near, 1); assert.equal(bad.hue, 0); assert.deepEqual(bad.p, { power: 16 }); assert.equal(bad.iter, 16); assert.equal(bad.move, 'orbit');
+  const p = make(['a']), f = F.newFractal({ shape: 'skyline', move: 'fly', p: { height: 1 } }); assert.equal(f.move, 'fly'); T.append(p, { id: 5, asset: F.FRACTAL, ...T.PHOTO, fractal: f }, 4); assert.ok(T.split(p, p.cuts[0] + 2, 6)); assert.notEqual(p.clips[1].fractal, p.clips[2].fractal); assert.deepEqual(p.clips[1].fractal, p.clips[2].fractal);
+  const o = T.lift(p, 2, true); assert.equal(o.kind, 'fractal'); const back = cleanProject(JSON.parse(JSON.stringify(p)), new Set(['a'])); assert.deepEqual(back.clips[1].fractal, f); assert.deepEqual(back.over[0].fractal, f); assert.equal(back.over[0].asset, F.FRACTAL); assert.deepEqual([...usedBy(back)], ['a']); T.lower(p, o, 99); assert.deepEqual(p.clips[2].fractal, f); assert.equal(p.clips[2].in, T.PHOTO.in);
+  for (const s of F.SHAPES) for (const move of ['orbit', 'sway', 'in', 'out', 'still']) { const g = F.newFractal({ shape: s.id, move, kick: 'beat' }), at = { beats: 1234.5, x: 0.7, pulse: 0.6 }, a = F.fractalFrame(g, at); assert.deepEqual(a, F.fractalFrame(structuredClone(g), at)); assert.ok([...a.gpu.camPos, ...a.gpu.p, ...a.gpu.rotA, a.gpu.fog, a.gpu.palOffset, a.post.exposure].every(Number.isFinite), s.id); }
+  assert.deepEqual(F.fractalFrame(F.newFractal({ move: 'still', morph: 0, flow: 0, kick: 'off' }), { beats: 3 }), F.fractalFrame(F.newFractal({ move: 'still', morph: 0, flow: 0 }), { beats: 90 }));
+  const [x] = F.scenesIn(JSON.stringify({ version: 2, scenes: [{ name: 'Drop', formula: 'julia', iter: 9, params: { cx: 0.1 }, camera: { orbit: -9, dist: 4 }, look: { glow: 2, palette: { stops: [{ p: 0, c: '#000000' }, { p: 1, c: '#ff0000' }] } } }] })); assert.equal(x.name, 'Drop'); assert.equal(x.f.shape, 'julia'); assert.equal(x.f.scene.look.glow, 2); near(x.f.pace, 0.2, 1e-9); assert.deepEqual(F.cleanFractal(JSON.parse(JSON.stringify(x.f))), x.f);
+  assert.throws(() => F.scenesIn('{"scenes":[]}'));
 });
 test('output sizes', () => { assert.deepEqual(T.outputSize('9:16', 1080), { w: 1080, h: 1920 }); assert.deepEqual(T.outputSize('16:9', 720), { w: 1280, h: 720 }); assert.deepEqual(T.outputSize('4:5', 1080), { w: 1080, h: 1350 }); });
 console.log(`\n${n} checks passed`);

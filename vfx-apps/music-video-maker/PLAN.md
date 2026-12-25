@@ -25,7 +25,7 @@ file moves between them; the original clips must be on both.
 | 2e | Fill up to 20+ of each effect, once he has judged the first six | |
 | 3 | **Music and motion**: speed curves (built, test 8), automation, sound-reactive effects | |
 | 4 | **Looks**: the full Age series, saved looks | Age series built 24 December 2026 (test 6), with 15 filters, 15 FX and 16 transitions in all. The Dark suite (test 13) brought it to 25, 27 and 22, past the goal of 20+ of each |
-| 5 | **Fractal clips** from Fractal Video | |
+| 5 | **Fractal clips** from Fractal Video | built in test 17 |
 
 The numbers from the phone decide preview size, layer count and export limits; ask for the report again.
 
@@ -200,8 +200,14 @@ machines really do, starts restrained, and was judged on photographs of a face, 
 
 "Add fractal" is a clip type, not a section of the app: trimmed, layered, blended and aged like any clip, on the same
 beat grid. Fractal Video's evaluator works a frame out purely from the time in the song, which is what a clip needs.
-Rough preview while editing, a **Freeze** button that renders it once to an ordinary clip, best quality on the PC. Only
+Rough preview while editing, best quality in the render (Quicker or Finer; a phone begins with Quicker). Only
 shape, colours, camera and what it reacts to are shown here; Fractal Video stays its own app and its scenes open here. No VR.
+
+Built in test 17. How it stays within a phone's means: it is drawn by the same graphics context straight into one sheet of the preview's size,
+so it takes a few megabytes and no decoder; 30 pictures a second; smaller while playing when the phone cannot keep up, before anything else is
+made smaller; in strips of 180,000 points, so that no piece of work is long enough for the phone to take the graphics away; one shader per shape,
+made in the background, at most eight kept; the pictures of the shapes are made beforehand (`fractals.jpg`). Freeze was left out: not needed as
+far as can be seen here. Take it up if a real phone struggles. Not brought along: pictures behind the scene, keyframes, the auto-flight.
 
 So the timeline must, from step 2, treat a clip as *something that gives a picture at time t*, not as a file.
 

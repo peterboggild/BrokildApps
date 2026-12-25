@@ -11,7 +11,7 @@ export function newProject() {
     clips: [],            // { id, asset, in, len, look, gap, speed }  speed: see speed.js  gap = seconds of nothing before it (absent = none), in = seconds into the source where the clip begins, len = the source's length
     cuts: [],             // cuts[i] = the time clip i ends (the last one ends the video)
     trans: [],            // trans[i] = { type, beats, lock }: how clip i gives way to clip i + 1; type 'cut' = at once
-    /* layers over the clips: { id, kind: video|photo|text|fx (a look for all that lies below it), asset, in, len, look, text, lane (0 lies lowest), start, end,
+    /* layers over the clips: { id, kind: video|photo|fractal|text|fx (a look for all that lies below it), asset, in, len, look, text, lane (0 lies lowest), start, end,
        x, y (centre, parts of the canvas from its middle, y downwards), scale, turn (degrees), opacity, blend,
        fadeIn, fadeOut (beats), clear (true = the look of the whole video does not touch it) } */
     over: [],
@@ -176,7 +176,7 @@ export function layersAt(p, t) {
 export const LANES = 4;
 /* A photo has no beginning: it starts in the middle of a million seconds, so either edge can be dragged as far as one likes. */
 export const PHOTO = { in: 5e5, len: 1e6 };
-const asClip = (o) => ({ id: o.id, asset: o.asset, ...(o.kind === 'photo' ? PHOTO : { in: o.in, len: o.len }), look: o.look, ...(o.speed ? { speed: o.speed } : {}), ...(o.sound ? { sound: true } : {}), ...(o.level === undefined ? {} : { level: o.level }) });
+const asClip = (o) => ({ id: o.id, asset: o.asset, ...(o.fractal ? { fractal: o.fractal } : {}), ...(['photo', 'fractal'].includes(o.kind) ? PHOTO : { in: o.in, len: o.len }), look: o.look, ...(o.speed ? { speed: o.speed } : {}), ...(o.sound ? { sound: true } : {}), ...(o.level === undefined ? {} : { level: o.level }) });
 /* How loud a clip is heard. Its own sound is off until it is turned on; the level is remembered while it is off. */
 export const LOUDEST = 2;
 export const volOf = (c) => (c.sound ? c.level ?? 1 : 0);
@@ -236,7 +236,7 @@ export function splitOver(p, o, t, id, step) {
 /* Take main clip i up over the others. What it leaves is filled as when a clip is deleted. */
 export function lift(p, i, photo) {
   if (p.clips.length < 2) return null;
-  const { gap, ...c } = p.clips[i], start = clipStart(p, i), end = p.cuts[i], { move, place: at, ...rest } = c, o = newOver({ ...rest, ...(at || {}), ...(photo ? { kind: 'photo', in: 0 } : { kind: 'video', in: sourceTime(p, i, start) }) });
+  const { gap, ...c } = p.clips[i], start = clipStart(p, i), end = p.cuts[i], { move, place: at, ...rest } = c, o = newOver({ ...rest, ...(at || {}), ...(photo ? { kind: c.fractal ? 'fractal' : 'photo', in: 0 } : { kind: 'video', in: sourceTime(p, i, start) }) });
   const was = keepAll(p);
   removeClip(p, i);
   if (addOver(p, o, start, end - start)) return o;
