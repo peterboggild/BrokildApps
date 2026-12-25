@@ -21,8 +21,8 @@ export const newShelf = () => Object.create({ [FRACTAL]: fractalAsset() });
 export const SHAPES = Formulas.grouped().map(({ formula: f, group }) => ({ id: f.id, name: f.name, group }));
 export const COLOURS = Schema.LOOK_PRESETS.map((l) => ({ id: l.id, name: l.name }));
 /* The colours a shape has on its small picture, and is given until others are chosen. */
-const WORN = { mandelbulb: 'doomsday', mandelbox: 'rustteal', amazingBox: 'golden', kaleidoscopic: 'neon', hybrid: 'aurora', julia: 'deepsea', apollonian: 'nocturne', sierpinski: 'golden', fractalSkyline: 'nocturne', icosahedral: 'hellfire', kifsMenger: 'nocturne' },
-  WORN_BY = { Architecture: ['nocturne', 'rustteal', 'deepsea'], Machines: ['bunker', 'rustteal', 'doomsday'], Landscapes: ['wasteland', 'nuclearwinter', 'arctic'], Nature: ['aurora', 'ember', 'pastel'], Mixed: ['neon', 'infrared', 'golden'] };
+const WORN = { mandelbulb: 'doomsday', mandelbox: 'rustteal', amazingBox: 'golden', kaleidoscopic: 'neon', hybrid: 'aurora', julia: 'deepsea', apollonian: 'nocturne', sierpinski: 'golden', fractalSkyline: 'nocturne', cityWorld: 'nocturne', highWorld: 'aurora', machineWorld: 'bunker', moonWorld: 'noir', hollowWorld: 'ember', brokenWorld: 'rustteal', icosahedral: 'hellfire', kifsMenger: 'nocturne' },
+  WORN_BY = { Architecture: ['nocturne', 'rustteal', 'deepsea'], Machines: ['bunker', 'rustteal', 'doomsday'], Landscapes: ['wasteland', 'nuclearwinter', 'arctic'], Nature: ['aurora', 'ember', 'pastel'], Mixed: ['neon', 'infrared', 'golden'], Planets: ['nocturne', 'aurora', 'ember'] };
 export const wornBy = (id) => { const i = SHAPES.findIndex((s) => s.id === id); return WORN[id] || WORN_BY[SHAPES[i].group][i % 3]; };
 /* Pairs that go well together, ready made. */
 export const COMBOS = [
@@ -45,7 +45,8 @@ export const comboOf = (f) => (f.b ? COMBOS.findIndex(([, c]) => c.shape === f.s
 export const calledShape = (id) => Formulas.get(id).name, shapeName = (f) => (comboOf(f) >= 0 ? COMBOS[comboOf(f)][0] : f.b ? `${calledShape(f.shape)} + ${calledShape(f.b.shape)}` : calledShape(f.shape));
 export const MOVES = [['orbit', 'Orbit'], ['sway', 'Sway'], ['in', 'In'], ['out', 'Out'], ['fly', 'Fly'], ['still', 'Still']];
 /* Flying needs a landscape without an end; a single thing would soon be behind the camera. */
-const wide = (id) => { const s = Formulas.get(id); return !!s.unbounded && ['skyline', 'fractalSkyline', 'pistons', 'terrain', 'kaliPlain', 'ridges', 'amazingSurf'].includes(s.id); };
+/* A planet is flown round, near the ground. */
+const wide = (id) => !!Formulas.get(id).planet || endlessLand(id), endlessLand = (id) => { const s = Formulas.get(id); return !!s.unbounded && ['skyline', 'fractalSkyline', 'pistons', 'terrain', 'kaliPlain', 'ridges', 'amazingSurf'].includes(s.id); };
 export const canFly = (f) => wide(f.shape);
 
 /* How it answers the music, ready made: [name, { how far it jumps closer, lights up, gives, how far its colours jump, how long a kick lasts }] */
@@ -189,6 +190,14 @@ export function surprise(f, dice = Math.random) {
 
 const PROJECT = { bpm: 120, beatsPerBar: 4, offset: 0, sections: [{ id: 's', length: 1e9, sceneId: 'a', transition: 0 }], mod: [], keys: [] };
 const VIEW = { sceneId: 'a', animate: false, modulate: false, keys: false, flight: false };
+/* Over a planet: from far away one looks at it, and on the way down the eyes are raised until the horizon lies above the middle of the picture.
+   Flying, the way one goes is up in the picture. */
+function lookOut(g, high, flying) {
+  const ease = (a, b) => { const k = Math.min(1, Math.max(0, (Math.log(high) - Math.log(a)) / (Math.log(b) - Math.log(a)))); return k * k * (3 - 2 * k); };
+  const r = Math.hypot(...g.camPos), turn = (a, b, by) => { const c = Math.cos(by), s = Math.sin(by); return [a.map((v, i) => v * c + b[i] * s), b.map((v, i) => v * c - a[i] * s)]; };
+  if (flying) [g.camUp, g.camRight] = turn(g.camUp, g.camRight, Math.PI / 2 * ease(2.2, 0.5));
+  [g.camFwd, g.camUp] = turn(g.camFwd, g.camUp, Math.max(0, Math.asin(Math.min(1, 1 / r)) - 0.2) * ease(1.1, 0.12));
+}
 /* Everything the shader is told for one picture. beats: the beat of the song (it runs on across a split); x: how far through the clip, 0 to 1;
    pulse: how fresh the last beat or hit is, 1 to 0. Nothing else goes in, so preview, a second look and the render are the same. */
 export function fractalFrame(f, { beats = 0, x = 0, pulse: raw = 0 }) {
@@ -200,15 +209,19 @@ export function fractalFrame(f, { beats = 0, x = 0, pulse: raw = 0 }) {
   // the shape breathes slowly, and gives a little with the beat
   const breathe = (s, scene) => s.params.filter((p) => p.calm && p.step < 1).slice(-3).forEach((p, i) => { scene.params[p.key] += (p.calm[1] - p.calm[0]) / 2 * (f.morph * Math.sin(TAU * (bars / (16 + 6 * i) + i / 3)) * 0.9 + (i ? 0 : f.bend * pulse * 0.5)); });
   breathe(s, scene);
-  c.dist *= 2 ** ((0.5 - f.near) * 4) * (1 - 0.35 * f.zoom * pulse); c.pitch += f.tilt; c.yaw += f.angle;
+  // over a planet it is the height above the ground that shrinks and grows, not the way to its middle: one comes down, and never runs into it
+  const ground = s.planet && !f.scene ? s.planet({ ...Formulas.defaults(s.id), ...scene.params }) : 0, high = c.dist - ground;
+  c.dist = ground + high * 2 ** ((0.5 - f.near) * (ground && f.near > 0.5 ? 13 : 4)) * (1 - 0.35 * f.zoom * pulse); c.pitch += f.tilt; c.yaw += f.angle;
   if (f.move === 'orbit') c.yaw += turn * (bars * f.pace + (far.pace || 0)) * 45; // a half is one turn in 16 bars
   if (f.move === 'sway') { c.yaw += Math.sin(TAU * bars / 8) * 60 * Math.min(1, f.pace); c.pitch += Math.sin(TAU * bars / 16) * 20 * Math.min(1, f.pace); }
-  if (f.move === 'in' || f.move === 'out') c.dist *= 2 ** (-Math.min(1, f.pace) * 3 * (f.move === 'in' ? x : 1 - x));
-  if (f.move === 'fly') { const a = c.yaw * Math.PI / 180, d = (bars * f.pace + (far.pace || 0)) * s.size; c.tx -= Math.sin(a) * d; c.tz -= Math.cos(a) * d; }
+  if (f.move === 'in' || f.move === 'out') c.dist = ground + (c.dist - ground) * 2 ** (-Math.min(1, f.pace) * (ground ? 8 : 3) * (f.move === 'in' ? x : 1 - x));
+  if (ground) { c.dist = Math.max(ground + 0.012, c.dist); if (f.move === 'fly') c.yaw += (bars * f.pace + (far.pace || 0)) * 8; } // round it, forwards
+  else if (f.move === 'fly') { const a = c.yaw * Math.PI / 180, d = (bars * f.pace + (far.pace || 0)) * s.size; c.tx -= Math.sin(a) * d; c.tz -= Math.cos(a) * d; }
   c.yaw = ((c.yaw + 180) % 360 + 360) % 360 - 180; c.dist = Math.max(0.02, c.dist);
   l.hue += f.hue; l.glow = l.glow * f.glow * 2 + f.flash * pulse * 0.6; l.fog *= f.haze <= 0 ? 0 : 2 ** ((f.haze - 0.5) * 6);
   l.exposure += (f.light - 0.5) * 4 + f.flash * pulse * 0.9; l.palOffset += (f.flow * bars + (far.flow || 0)) / 8 + f.shift * pulse * 0.35;
   const { gpu, post } = Evaluator.evaluate({ ...PROJECT, scenes: [scene] }, null, 0, VIEW);
+  if (ground) lookOut(gpu, c.dist - ground, f.move === 'fly');
   if (!f.b) return { shape: s.id, gpu, post, clear: f.clear };
   const B = f.b, t = Formulas.get(B.shape), other = Schema.makeScene(t.id, '', f.colours); other.id = 'a'; other.iter = B.iter ?? t.iter.def; Object.assign(other.params, B.p); breathe(t, other);
   const g = Evaluator.evaluate({ ...PROJECT, scenes: [other] }, null, 0, VIEW).gpu, n = gpu.size, a = B.turn * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), k = B.amount;
@@ -324,7 +337,7 @@ void main(){
 }`;
 /* Two shapes in one shader. Every shape is a distance made of the same four inputs, so B is the same text with its names changed, and what is left is
    to put two distances together. Many shapes are 0 inside, not less, and cannot tell how deep in a point lies: only the ones in DEEP can (measured). */
-const DEEP = ['skyline', 'fractalSkyline', 'pistons', 'ziggurat', 'greeble', 'turbine', 'pipeworks', 'clockwork', 'truss', 'reactor', 'terrain', 'kaliPlain', 'ridges', 'tree', 'dendrite', 'neuron', 'root', 'mycelium', 'coral'];
+const DEEP = ['skyline', 'fractalSkyline', 'pistons', 'ziggurat', 'greeble', 'turbine', 'pipeworks', 'clockwork', 'truss', 'reactor', 'terrain', 'kaliPlain', 'ridges', 'cityWorld', 'highWorld', 'machineWorld', 'moonWorld', 'tree', 'dendrite', 'neuron', 'root', 'mycelium', 'coral'];
 const HEAD_B = `
 uniform float uPb[8],uScaleB; uniform int uIterB,uHow; uniform mat3 uRotAb,uRotBb,uTurnB; uniform vec3 uAtB,uMixB; uniform vec2 uStepB,uCellB;
 float gB=0.0;

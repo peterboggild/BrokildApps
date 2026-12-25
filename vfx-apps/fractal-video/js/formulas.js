@@ -143,6 +143,27 @@ float fde(vec3 p, out vec4 trap, out float it) {
   return d;
 }`;
 
+  /* Shared by the planets: noise on a ball, and a ball laid out as the six faces of a cube (evened out, so that squares stay about as large). */
+  const PLANET_GLSL = `
+float plHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float plNoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(mix(plHash(i), plHash(i + vec3(1, 0, 0)), f.x), mix(plHash(i + vec3(0, 1, 0)), plHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(plHash(i + vec3(0, 0, 1)), plHash(i + vec3(1, 0, 1)), f.x), mix(plHash(i + vec3(0, 1, 1)), plHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float plFbm(vec3 x, int n) { float a = 0.5, s = 0.0, w = 0.0; for (int i = 0; i < 8; i++) { if (i >= n) break; s += a * plNoise(x); w += a; a *= 0.5; x = x.yzx * 2.03 + 3.7; } return s / w; }
+float plFace(vec3 n, out vec2 t) {
+  vec3 a = abs(n); float f;
+  if (a.x >= a.y && a.x >= a.z) { f = n.x > 0.0 ? 0.0 : 1.0; t = n.yz / a.x; } else if (a.y >= a.z) { f = n.y > 0.0 ? 2.0 : 3.0; t = n.xz / a.y; } else { f = n.z > 0.0 ? 4.0 : 5.0; t = n.xy / a.z; }
+  t = atan(t) * 1.2732395; return f;
+}
+vec3 plDir(float f, vec2 t) {
+  t = tan(t * 0.7853982); float s = mod(f, 2.0) < 0.5 ? 1.0 : -1.0;
+  return normalize(f < 1.5 ? vec3(s, t) : f < 3.5 ? vec3(t.x, s, t.y) : vec3(t, s));
+}
+float plEven(vec2 t) { return clamp(1.0 - 0.5 * dot(t, t), 0.0, 1.0); }
+`;
+
   const FORMULAS = [
     {
       id: 'mandelbulb', name: 'Mandelbulb', blurb: 'Classic power-n bulb. Julia mix morphs it into a Julia bulb.',
@@ -1581,12 +1602,244 @@ float fde(vec3 p, out vec4 trap, out float it) {
   if (shine >= 0.0) it = shine;
   return min(d, bnd);
 }`
+    },
+    // ---------- planets ----------
+    // Round things to land on. planet(v) = how high the highest thing on it can reach (from the centre, ground at 1), so that a camera
+    // can come down to it without running into anything; detail goes on as deep as Iterations says, and is left out where it is finer than a pixel.
+    {
+      id: 'cityWorld', name: 'City World', cat: 'planet', planet: (v) => 1.03 + v.height,
+      blurb: 'A planet with seas, land and cities: towers standing straight out from the ground, streets and lit windows. Made to be landed on.',
+      size: 1, step: 0.75, iter: { min: 1, max: 4, def: 3 }, camera: { dist: 3.1, pitch: 18, yaw: 30 },
+      params: [
+        P('cities', 'Cities', 0, 1, 0.005, 0.6, { calm: [0.45, 0.8], hint: 'Share of the land that is built on. Iterations = tiers of a tower.' }),
+        P('sea', 'Sea', 0, 1, 0.005, 0.45, { calm: [0.3, 0.55] }),
+        P('blocks', 'Blocks', 20, 140, 1, 64, { hint: 'Blocks along a quarter of the way round. More = smaller buildings.' }),
+        P('lights', 'Lights', 0, 1, 0.005, 0.55, { calm: [0.35, 0.8] }),
+        P('height', 'Tower height', 0.01, 0.25, 0.001, 0.08, { calm: [0.05, 0.12] }),
+        P('seed', 'Seed', 0, 100, 1, 3)
+      ],
+      pack: (v) => ({ p: [v.cities, 0.3 + 0.4 * v.sea, Math.round(v.blocks), v.lights, v.height, v.seed * 3.7, 0, 0] }),
+      glsl: `${PLANET_GLSL}
+float cwBox(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0); }
+float fde(vec3 p, out vec4 trap, out float it) {
+  float r = length(p), top = uP[4], d;
+  trap = vec4(abs(p), 0.1); it = 0.0;
+  if (r > 1.13 + top) return r - 1.03 - top;
+  vec3 n = p / max(r, 1e-6);
+  float a = plFbm(n * 1.7 + uP[5], r > 1.03 ? 3 : 6), land = smoothstep(uP[1] - 0.005, uP[1] + 0.02, a);
+  d = (r - 1.0 - 0.012 * land) * 0.9;
+  float v = mix(0.03, 0.13 + 0.45 * (a - uP[1]), land), far = length(p - uCamPos);
+  if (d < top + 0.03) {
+    vec2 t; float f = plFace(n, t), N = uP[2], s = 1.5708 * r / N;
+    vec2 g = (t * 0.5 + 0.5) * N, id0 = floor(g - 0.5);
+    float near = 0.42 * s + max(0.0, r - 1.03 - top);
+    float here = 0.0;
+    for (int k = 0; k < 4; k++) {
+      vec2 id = id0 + vec2(k & 1, k >> 1);
+      float fo = f; vec2 at = t; vec3 up = plDir(f, (id + 0.5) / N * 2.0 - 1.0);
+      if (min(id.x, id.y) < 0.0 || max(id.x, id.y) >= N) { fo = plFace(up, at); id = floor((at * 0.5 + 0.5) * N); up = plDir(fo, (id + 0.5) / N * 2.0 - 1.0); } // over the edge: a block of the next face
+      vec3 key = vec3(id, fo * 7.0 + uP[5]);
+      float town = smoothstep(0.75 - 0.6 * uP[0], 1.0 - 0.6 * uP[0], plNoise(up * 5.0 + uP[5]) * 0.6 + plNoise(up * 13.0 + uP[5]) * 0.4);
+      if (town > 0.04) town *= smoothstep(uP[1] + 0.03, uP[1] + 0.07, plFbm(up * 1.7 + uP[5], 3));
+      bool own = fo == f && all(lessThan(abs(g - id - 0.5), vec2(0.5))); if (own) here = town;
+      if (town < 0.04) continue;
+      float h1 = plHash(key), h2 = plHash(key + 41.7), h3 = plHash(key + 83.1);
+      vec3 e = normalize(cross(abs(up.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), up)), o = plDir(fo, (id + vec2(1.0, 0.5)) / N * 2.0 - 1.0);
+      e = normalize(o - up * dot(o, up)); vec3 w = cross(up, e);
+      vec3 l = vec3(dot(p, e), dot(p, up) - 1.0, dot(p, w));
+      float H = top * town * (0.12 + 0.88 * h1 * h1 * h1) + 0.012, wide = s * 0.36 * mix(0.72, 1.0, plEven(at));
+      vec2 b = wide * vec2(0.65 + 0.35 * h2, 0.65 + 0.35 * h3); float y0 = 0.0;
+      for (int j = 0; j < 4; j++) {
+        if (j >= uIter) break;
+        float th = j == uIter - 1 ? H - y0 : H * 0.5 * (0.7 + 0.6 * h2) * pow(0.5, float(j)), c = pow(0.74, float(j));
+        vec3 q = l - vec3(0.0, y0 + 0.5 * th, 0.0), hb = vec3(b.x * c, 0.5 * th, b.y * c); float bd = cwBox(q, hb);
+        if (bd < d) {
+          d = bd; it = h1; bool side = hb.x - abs(q.x) < hb.z - abs(q.z);
+          float fl = s * 0.075, un = side ? l.z : l.x, fade = smoothstep(0.12, 0.5, far * 0.0016 / fl); vec2 wq = vec2(un, l.y) / fl, wf = abs(fract(wq) - 0.5);
+          float roof = step(hb.y - abs(q.y), min(hb.x - abs(q.x), hb.z - abs(q.z)));
+          float lit = step(plHash(vec3(floor(wq), h1 * 50.0 + (side ? 9.0 : 0.0))), uP[3]) * step(max(wf.x, wf.y), 0.32);
+          v = mix(mix(0.16 + 0.12 * h2, 0.97, mix(lit, 0.38 * uP[3], fade)), 0.24 + 0.14 * h3, roof);
+        }
+        y0 += th; if (y0 >= H) break;
+      }
+    }
+    // the streets: lines of light between the blocks, seen from far away as well
+    if (d >= (r - 1.0 - 0.012 * land) * 0.9 - 1e-7) { vec2 q = abs(fract(g) - 0.5); float line = max(q.x, q.y), px = far * 0.0016 / s; v = mix(v, 0.85, here * uP[3] * mix(smoothstep(0.455, 0.48, line), 0.5, smoothstep(0.1, 0.5, px))); }
+    d = min(d, near);
+  }
+  trap = vec4(abs(p), v * v); return d;
+}`
+    },
+    {
+      id: 'highWorld', name: 'Mountain World', cat: 'planet', planet: (v) => 1.005 + v.relief,
+      blurb: 'Mountain chains, coasts and seas on a globe, from folded noise. Snow on the heights; the closer you come, the finer the rock.',
+      size: 1, step: 0.55, iter: { min: 3, max: 14, def: 10 }, camera: { dist: 3.1, pitch: 18, yaw: 30 },
+      params: [
+        P('relief', 'Mountains', 0.01, 0.35, 0.001, 0.11, { calm: [0.07, 0.17] }),
+        P('sea', 'Sea', 0, 1, 0.005, 0.5, { calm: [0.35, 0.65] }),
+        P('freq', 'Feature size', 1.5, 9, 0.005, 4.2, { calm: [3.4, 5.2], hint: 'Larger = smaller mountains. Iterations = noise octaves.' }),
+        P('rough', 'Roughness', 0.35, 0.65, 0.002, 0.52, { calm: [0.48, 0.56] }),
+        P('snow', 'Snow', 0, 1, 0.005, 0.5, { calm: [0.3, 0.7] }),
+        P('seed', 'Seed', 0, 100, 1, 8)
+      ],
+      pack: (v) => ({ p: [v.relief, 0.36 + 0.24 * v.sea, v.freq, v.rough, v.snow, v.seed * 3.7, 0, 0] }),
+      glsl: `${PLANET_GLSL}
+float fde(vec3 p, out vec4 trap, out float it) {
+  float r = length(p), R = uP[0]; trap = vec4(abs(p), 0.1); it = 0.0;
+  if (r > 1.1 + R) return r - 1.0 - R;
+  vec3 n = p / max(r, 1e-6), q = n * uP[2] + uP[5];
+  float land = smoothstep(uP[1], uP[1] + 0.16, plFbm(n * 1.6 + uP[5] * 1.3, 8)), a = 0.5, h = 0.0, last = 1.0, pix = length(p - uCamPos) * 0.0006;
+  for (int i = 0; i < 14; i++) {
+    if (i >= uIter || a * R < pix) break;
+    float w = 1.0 - abs(2.0 * plNoise(q) - 1.0); w *= w; h += w * a * last; last = clamp(w * 1.6, 0.0, 1.0);
+    q = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64) * q * 2.03 + 7.1; a *= uP[3];
+    float rest = r - 1.0 - R * (h + 2.0 * a) * land; if (rest > 2.0 * R * a + 40.0 * pix) return rest; // nothing finer can reach here
+  }
+  float g = land * h, d = r - 1.0 - R * g; it = g;
+  float line = 1.02 - 0.75 * uP[4] - 0.2 * abs(n.y), G = clamp(g * 2.4, 0.0, 1.0), v = 0.27 + 0.6 * G;
+  v = mix(v, 0.97, smoothstep(line, line + 0.12, G)); v = mix(0.04, v, smoothstep(0.0, 0.012, land));
+  trap = vec4(abs(p), v * v); return d;
+}`
+    },
+    {
+      id: 'machineWorld', name: 'Machine World', cat: 'planet', planet: () => 1.075,
+      blurb: 'A planet that was built: plates on plates on plates, light in the seams, and a great rotor at each pole. Spin turns the rotors.',
+      size: 1, step: 0.42, iter: { min: 1, max: 7, def: 5 }, camera: { dist: 3.1, pitch: 28, yaw: 30 },
+      params: [
+        P('plates', 'Plates', 2, 14, 1, 5, { hint: 'Plates along a quarter of the way round. Iterations = plates on plates.' }),
+        P('depth', 'Depth', 0, 2, 0.005, 1, { calm: [0.7, 1.3] }),
+        P('lights', 'Light in the seams', 0, 1, 0.005, 0.45, { calm: [0.25, 0.7] }),
+        P('rotor', 'Rotors', 0, 1, 0.005, 0.5, { calm: [0.4, 0.6] }),
+        P('blades', 'Blades', 3, 48, 1, 18),
+        P('spin', 'Spin', -180, 180, 0.5, 0, { unit: '°', hint: 'Turns the rotors. Animate it.' }),
+        P('seed', 'Seed', 0, 100, 1, 5)
+      ],
+      pack: (v) => ({ p: [Math.round(v.plates), v.depth, v.lights, v.rotor * 1.1, Math.round(v.blades), rad(v.spin), v.seed * 3.7, 0] }),
+      glsl: `${PLANET_GLSL}
+float fde(vec3 p, out vec4 trap, out float it) {
+  float r = length(p); trap = vec4(abs(p), 0.1); it = 0.0;
+  if (r > 1.2) return r - 1.075;
+  vec3 n = p / max(r, 1e-6); vec2 t; float f = plFace(n, t), h = 0.0, v = 0.3, pix = length(p - uCamPos) * 0.0009, N = uP[0], pole = acos(clamp(abs(n.y), 0.0, 1.0)), seam = 0.0;
+  if (pole < uP[3]) { // the rotor: a rim, blades, a hub of rings
+    float x = pole / uP[3], ang = atan(n.z, n.x) + uP[5] * sign(n.y), b = abs(fract(ang * uP[4] / 6.2831853) - 0.5) * 2.0, w = 6.2831853 * pole / uP[4];
+    float blade = smoothstep(0.35, 0.6, b) * smoothstep(0.93, 0.9, x) * smoothstep(0.3, 0.33, x), ring = smoothstep(0.93, 0.96, x), hub = smoothstep(0.31, 0.28, x);
+    float rings = 0.5 + 0.5 * smoothstep(0.25, 0.75, abs(fract(x * 14.0) - 0.5) * 2.0);
+    h = -0.05 + 0.04 * blade * min(1.0, w * 12.0) + 0.085 * ring + hub * (0.05 + 0.025 * rings); h *= uP[1];
+    v = mix(mix(0.12, 0.5, blade), mix(0.35, 0.62, rings), max(ring, hub)); seam = (1.0 - blade) * (1.0 - ring) * (1.0 - hub) * 0.8; it = blade;
+  } else {
+    for (int i = 0; i < 7; i++) {
+      float s = 1.5708 / N; if (i >= uIter || s < pix * 2.0) break;
+      vec2 g = (t * 0.5 + 0.5) * N, id = floor(g), q = abs(g - id - 0.5); vec3 key = vec3(id, f * 7.0 + float(i) * 31.0 + uP[6]);
+      float h1 = plHash(key), h2 = plHash(key + 17.3), gap = 0.03 + 0.05 * h2, in_ = smoothstep(0.5 - gap * 0.4, 0.42 - gap, max(q.x, q.y));
+      float slats = h2 > 0.72 ? smoothstep(0.3, 0.7, abs(fract((h1 > 0.5 ? g.x : g.y) * 7.0) - 0.5) * 2.0) : 1.0;
+      h += uP[1] * s * (0.17 * h1 * in_ + 0.02 * (slats - 1.0) * in_);
+      if (i < 4) seam = max(seam * mix(1.0, 0.0, in_ * step(0.001, h1)), (1.0 - in_) * step(1.0 - 0.75 * uP[2], plHash(vec3(floor(g * 0.5 + 0.25), f + float(i) * 5.0))));
+      v = mix(v, 0.2 + 0.42 * h2, in_ * (i == 0 ? 1.0 : 0.45)); if (h1 < 0.18) { it = float(i) / 7.0; if (i > 0) break; }
+      N *= 3.0;
+    }
+    h *= smoothstep(uP[3], uP[3] + 0.02, pole);
+  }
+  v = mix(v, 0.98, seam * smoothstep(0.0, 0.25, uP[2]));
+  trap = vec4(abs(p), v * v); return r - 1.0 - h;
+}`
+    },
+    {
+      id: 'moonWorld', name: 'Cratered Moon', cat: 'planet', planet: (v) => 1.02 + 0.03 * v.depth,
+      blurb: 'Craters in craters in craters, with bright rays round the youngest. Every level is as detailed as the one before.',
+      size: 1, step: 0.7, iter: { min: 2, max: 14, def: 10 }, camera: { dist: 3.1, pitch: 12, yaw: 30 },
+      params: [
+        P('depth', 'Depth', 0, 2.5, 0.005, 1.1, { calm: [0.8, 1.5] }),
+        P('many', 'Craters', 0, 1, 0.005, 0.75, { calm: [0.55, 0.95], hint: 'How crowded each size is. Iterations = sizes.' }),
+        P('rays', 'Bright rays', 0, 1, 0.005, 0.5, { calm: [0.3, 0.8] }),
+        P('plains', 'Dark plains', 0, 1, 0.005, 0.5, { calm: [0.35, 0.7] }),
+        P('seed', 'Seed', 0, 100, 1, 4)
+      ],
+      pack: (v) => ({ p: [v.depth, v.many, v.rays, v.plains, v.seed * 3.7, 0, 0, 0] }),
+      glsl: `${PLANET_GLSL}
+float fde(vec3 p, out vec4 trap, out float it) {
+  float r = length(p); trap = vec4(abs(p), 0.2); it = 0.0; float hi = 1.02 + 0.03 * uP[0];
+  if (r > hi + 0.08) return r - hi;
+  vec3 n = p / max(r, 1e-6), q = n; float f = 1.25, h = 0.0, v = 0.42, pix = length(p - uCamPos) * 0.0008;
+  float sea = smoothstep(0.62 - 0.3 * uP[3], 0.75 - 0.3 * uP[3], plFbm(n * 1.3 + uP[4], 4)); v -= 0.2 * sea * step(0.001, uP[3]);
+  h += 0.012 * (plFbm(n * 4.0 + uP[4], 5) - 0.5) * uP[0];
+  for (int i = 0; i < 14; i++) {
+    if (i >= uIter || 0.25 / f < pix * 2.0) break;
+    q = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64) * q; vec3 x = q * f + uP[4] + float(i) * 3.3, id = floor(x);
+    float h1 = plHash(id), h2 = plHash(id + 19.7); 
+    if (h1 < uP[1] * (i < 2 ? 0.8 : 1.0) * (1.0 - 0.5 * sea)) {
+      vec3 c = id + 0.5 + 0.28 * (vec3(h2, plHash(id + 5.1), plHash(id + 9.4)) - 0.5); float R = 0.16 + 0.09 * h2, e = length(x - c) / R, s = R / f;
+      if (e < 1.42) {
+        float bowl = min(0.0, (e * e - 1.0) * 0.32), floor_ = max(bowl, -0.2 - 0.06 * h1), rim = 0.13 * exp(-28.0 * (e - 1.0) * (e - 1.0)) * smoothstep(1.42, 1.2, e);
+        h += uP[0] * s * (floor_ + rim); it = max(it, 1.0 - e); v += 0.07 * (smoothstep(1.3, 1.0, e) - 0.8 * smoothstep(1.0, 0.6, e));
+      }
+      if (h1 < 0.12 && i > 1) { float ray = plNoise(normalize(x - c) * 7.0 + h2 * 40.0), fall = smoothstep(1.95, 0.9, e); v += uP[2] * 0.6 * fall * mix(smoothstep(0.5, 0.75, ray), 1.0, smoothstep(1.15, 0.8, e)); }
+    }
+    f *= 1.62;
+  }
+  v = clamp(v, 0.03, 0.98); trap = vec4(abs(p), v * v); return r - 1.0 - h;
+}`
+    },
+    {
+      id: 'hollowWorld', name: 'Hollow World', cat: 'planet', planet: () => 1.0,
+      blurb: 'A round world eaten through by a sponge, with a glowing core inside. Turn it at each step for tunnels that never line up. Fly in.',
+      size: 1, step: 0.85, iter: { min: 1, max: 9, def: 5 }, camera: { dist: 3.0, pitch: 22, yaw: 35 },
+      params: [
+        P('holes', 'Hole size', 0.6, 1.3, 0.002, 1, { calm: [0.9, 1.1] }),
+        P('first', 'Largest hole', 0.6, 3, 0.005, 1.5, { calm: [1.2, 1.9], hint: 'Larger = more and smaller tunnels.' }),
+        P('hollow', 'Hollow', 0, 0.95, 0.002, 0.62, { calm: [0.5, 0.75], hint: 'How much of the inside is empty.' }),
+        P('core', 'Core', 0, 0.8, 0.002, 0.34, { calm: [0.25, 0.42] }),
+        ...rot('rot', 'Turn', [0, 0, 0])
+      ],
+      pack: (v) => ({ p: [v.holes, v.first, v.hollow, v.core, 0, 0, 0, 0], rotA: [v.rotX, v.rotY, v.rotZ] }),
+      glsl: `
+float fde(vec3 p, out vec4 trap, out float it) {
+  float r = length(p), d = max(r - 1.0, uP[2] - r), s = uP[1], v = 0.24; vec3 q = p; it = 0.0;
+  if (r > 1.1) { trap = vec4(abs(p), 0.1); return r - 1.0; }
+  if (uP[2] - r > r - 1.0) v = 0.62;
+  for (int i = 0; i < 9; i++) {
+    if (i >= uIter) break;
+    q = uRotA * q; vec3 a = mod(q * s, 2.0) - 1.0; s *= 3.0; vec3 w = abs(1.0 - 3.0 * abs(a)) * uP[0];
+    float c = (min(max(w.x, w.y), min(max(w.y, w.z), max(w.z, w.x))) - 1.0) / (s * max(uP[0], 1.0));
+    if (c > d) { d = c; it = float(i + 1) / float(uIter); v = 0.34 + 0.34 * it + 0.3 * smoothstep(1.0, uP[2], r); }
+  }
+  float core = r - uP[3]; if (uP[3] > 0.0 && core < d) { d = core; v = 1.0; it = 1.0; }
+  trap = vec4(abs(p), v * v); return d;
+}`
+    },
+    {
+      id: 'brokenWorld', name: 'Broken World', cat: 'planet', planet: (v) => 0.9 + 1.75 * v.spread,
+      blurb: 'A planet coming apart: great pieces drifting off a molten core, each cracked again and again. Animate Apart to blow it up or put it together.',
+      size: 1, step: 0.6, iter: { min: 0, max: 7, def: 3 }, camera: { dist: 3.4, pitch: 20, yaw: 30 },
+      params: [
+        P('crack', 'Cracks', 0, 1, 0.005, 0.4, { calm: [0.25, 0.6], hint: 'Iterations = how many times it cracked.' }),
+        P('core', 'Core', 0, 0.8, 0.002, 0.42, { calm: [0.34, 0.5] }),
+        P('rough', 'Rock', 0, 1, 0.005, 0.5, { calm: [0.35, 0.7] }),
+        P('spread', 'Apart', 0, 0.5, 0.001, 0.05, { calm: [0.02, 0.12] }),
+        ...rot('rot', 'Break', [24, 31, 12])
+      ],
+      pack: (v) => ({ p: [v.crack * 0.06, v.core, v.rough * 0.075, v.spread, 0, 0, 0, 0], rotA: [v.rotX, v.rotY, v.rotZ], rotB: [v.rotY + 17, v.rotZ + 38, v.rotX + 9] }),
+      glsl: `${PLANET_GLSL}
+float fde(vec3 p, out vec4 trap, out float it) {
+  float r = length(p), core = r - uP[1], hi = 0.9 + 1.75 * uP[3]; it = 0.0; trap = vec4(abs(p), 0.1);
+  if (r > hi + 0.12) return r - hi;
+  vec3 q = uRotA * p, a = abs(q) - uP[3]; float R = length(a), wall = -min(a.x, min(a.y, a.z)), d = max(R - 0.86, wall);
+  if (d < 0.12) {
+    vec3 z = a - 0.42; float g = uP[0], o = 0.26;
+    for (int i = 0; i < 7; i++) { if (i >= uIter) break; z = abs(uRotB * z); float c = g - min(z.x, min(z.y, z.z)); if (c > d) { d = c; it = float(i + 1) / float(uIter); } z -= o; g *= 0.62; o *= 0.62; }
+    float pix = length(p - uCamPos) * 0.0008, w = uP[2], f = 3.0; vec3 x = q + sign(q) * 0.7;
+    for (int i = 0; i < 8; i++) { if (w < pix) break; d += (plNoise(x * f) - 0.35) * w; f *= 2.1; w *= 0.46; }
+  } else d -= 0.06 * step(0.001, uP[2]);
+  float skin = smoothstep(0.7, 0.84, R), v = mix(0.93 - 0.3 * smoothstep(uP[1], 0.75, r), 0.3 + 0.35 * plFbm(q * 3.0, 4), skin);
+  if (uP[1] > 0.0) { core = core - 0.02 * plNoise(p * 9.0); if (core * 0.9 < d) { d = core * 0.9; v = 0.9 + 0.1 * plNoise(p * 14.0); it = 1.0; } }
+  trap = vec4(abs(p), v * v); return d;
+}`
     }
   ];
 
   // Style groups for the Formula menu. A formula without its own cat is placed here; anything not clearly
   // leaning one way is Mixed.
   const CATEGORIES = [
+    { id: 'planet', label: 'Planets' },
     { id: 'arch', label: 'Architecture' },
     { id: 'machine', label: 'Machines' },
     { id: 'land', label: 'Landscapes' },
