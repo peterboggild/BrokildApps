@@ -39,6 +39,15 @@
         "audio/ogg": [
           ".ogg",
           ".opus"
+        ],
+        "audio/mp4": [
+          ".m4a"
+        ],
+        "audio/x-m4a": [
+          ".m4a"
+        ],
+        "audio/aac": [
+          ".aac"
         ]
       },
       "icons": [
