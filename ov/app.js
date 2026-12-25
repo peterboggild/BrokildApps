@@ -72,6 +72,7 @@ async function signIn() { const p = await ask('The band’s songs', 'The band’
 /** the band's list and shared sets, when there is a connection; without one, what is here goes on working */
 async function sync() {
   if (!cloud.signedIn()) return;
+  cloud.renew().catch(() => {}); navigator.storage?.persist?.().catch(() => {});
   try { far = await cloud.list(); store.put('kept', 'far', far); const m = await cloud.sets(sets); if (m) { sets = m; keepSets(); } drawSoon(); } catch (e) { if (e.signedOut) { say(e.message); drawSoon(); } }
 }
 const touchSet = s => { s.stamp = Date.now(); keepSets(); if (cloud.signedIn()) cloud.sets(sets).then(m => { if (m) { sets = m; keepSets(); } }).catch(() => {}); };

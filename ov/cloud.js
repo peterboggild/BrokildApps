@@ -15,6 +15,8 @@ async function call(path, { method = 'GET', body, type } = {}) {
 }
 const json = (path, o) => call(path, o).then(r => r.json());
 export async function signIn(password) { keep(null); keep(await json('/login', { method: 'POST', type: 'application/json', body: JSON.stringify({ password }) })); }
+/** signed in for a year, and from now again each week the app is used: nobody who uses it is signed out (owner, entry 1105) */
+export async function renew() { if (signedIn() && +ticket.t.split('.')[0] - Date.now() < 358 * 864e5) keep(await json('/renew', { method: 'POST' })); }
 /** every song: {id, name, stamp, frames, rate, bytes, groups: [{id, name, bytes}]} */
 export const list = () => json('/songs');
 export const head = x => json(`/songs/${x.id}/${x.stamp}/head`);
