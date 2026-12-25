@@ -1266,7 +1266,7 @@ const faces = new Map(); // a tile keeps its picture when the panel is built aga
 function tile(id, o) {
   if (!faces.has(id)) faces.set(id, el('canvas', { width: TILE, height: TILE }));
   const c = faces.get(id);
-  const b = el('button', { type: 'button', class: 'tile' + (o.sel ? ' sel' : ''), 'aria-pressed': o.on, onclick: o.pick, title: BIG.matches ? `${defOf(id).name}: click to use it, or drag it to the timeline` : defOf(id).name, draggable: BIG.matches, ondragstart: (e) => { if (S.busy) { e.preventDefault(); return; } carried = id; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', defOf(id).name); }, ondragend: () => { carried = null; line.drop = null; line.draw(); } }, c, defOf(id).name, o.no ? el('span', { class: 'no' }, String(o.no)) : null, store.favs.includes(id) ? el('span', { class: 'fav' }, '★') : null);
+  const b = el('button', { type: 'button', class: 'tile' + (o.sel ? ' sel' : ''), 'aria-pressed': o.on, onclick: o.pick, title: BIG.matches ? `${defOf(id).name}: click to use it, twice to take it off, or drag it to the timeline` : defOf(id).name, draggable: BIG.matches, ondragstart: (e) => { if (S.busy) { e.preventDefault(); return; } carried = id; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', defOf(id).name); }, ondragend: () => { carried = null; line.drop = null; line.draw(); } }, c, defOf(id).name, o.no ? el('span', { class: 'no' }, String(o.no)) : null, store.favs.includes(id) ? el('span', { class: 'fav' }, '★') : null);
   jobs.push({ c, job: o.job });
   return b;
 }
@@ -1275,6 +1275,9 @@ const grouped = (kind, draw) => {
   const ids = list(kind), favs = ids.filter((id) => store.favs.includes(id)), rest = ids.filter((id) => !favs.includes(id)), names = [...new Set(rest.map((id) => defOf(id).group))];
   return [['Favourites', favs], ...names.map((n) => [n, rest.filter((id) => defOf(id).group === n)])].filter(([, l]) => l.length).flatMap(([n, l]) => [el('span', { class: 'grp' }, n), ...l.map(draw)]);
 };
+/* Two clicks on the picture of something in use take it off. on: whether it was in use; what the first click of the two has just put on stays. */
+let clicked = null;
+function again(id, on) { const was = clicked, now = performance.now(); clicked = { id, on, now }; if (!was || was.id !== id || now - was.now > 400) return false; clicked = null; return was.on && on; }
 const noneTile = (text, sign, on, pick) => el('button', { type: 'button', class: 'tile' + (on ? ' sel' : ''), 'aria-pressed': on, onclick: pick }, el('span', { class: 'none' }, sign), text);
 function drawTiles() {
   if (!jobs.length || document.hidden || player.playing || player.busy || player.showing || S.busy) return;
@@ -1400,9 +1403,9 @@ const TABS = {
     if (!l) return [note('Add clips first, and then this is where they are given a look.')];
     if (S.open === null || (S.open === 'filter' && !l.filter) || (S.open === 'colour' && !l.colour)) S.open = l.filter ? 'filter' : l.colour ? 'colour' : null;
     const t = [
-      tile('colour', { on: !!l.colour, sel: S.open === 'colour', pick: () => { l.colour = l.colour || make('colour'); S.open = 'colour'; done(); }, job: () => ({ a: thumbNow(), effect: l.colour || { ...make('colour'), p: { ...defaults('colour'), sat: 0.8, contrast: 0.65 } } }) }),
+      tile('colour', { on: !!l.colour, sel: S.open === 'colour', pick: () => { if (again('colour', !!l.colour)) { remember(l.colour, l); l.colour = null; S.open = null; } else { l.colour = l.colour || make('colour'); S.open = 'colour'; } done(); }, job: () => ({ a: thumbNow(), effect: l.colour || { ...make('colour'), p: { ...defaults('colour'), sat: 0.8, contrast: 0.65 } } }) }),
       noneTile('No filter', '∅', !l.filter, () => { l.filter = null; S.open = null; done(); }),
-      ...grouped('filter', (id) => tile(id, { on: !!l.filter && l.filter.id === id, sel: S.open === 'filter' && l.filter.id === id, pick: () => { if (!l.filter || l.filter.id !== id) l.filter = recall(id); S.open = 'filter'; done(); }, job: () => ({ a: thumbNow(), effect: l.filter && l.filter.id === id ? l.filter : make(id) }) }))
+      ...grouped('filter', (id) => tile(id, { on: !!l.filter && l.filter.id === id, sel: S.open === 'filter' && l.filter.id === id, pick: () => { const on = !!l.filter && l.filter.id === id; if (again(id, on)) { remember(l.filter, l); l.filter = null; S.open = null; } else { if (!on) l.filter = recall(id); S.open = 'filter'; } done(); }, job: () => ({ a: thumbNow(), effect: l.filter && l.filter.id === id ? l.filter : make(id) }) }))
     ];
     out.push(el('div', { class: 'tiles' }, ...t));
     if (S.open) out.push(...sliders(l[S.open], () => { remember(l[S.open], l); l[S.open] = null; S.open = null; done(); }));
@@ -1416,10 +1419,10 @@ const TABS = {
     if (S.fx < 0 && l.fx.length) S.fx = 0;
     out.push(el('div', { class: 'tiles' }, ...grouped('fx', (id) => {
       const at = l.fx.findIndex((e) => e.id === id);
-      return tile(id, { on: at >= 0, sel: at >= 0 && at === S.fx, no: at >= 0 && l.fx.length > 1 ? at + 1 : null, pick: () => { if (at < 0) { l.fx.push(recall(id)); S.fx = l.fx.length - 1; } else S.fx = at; done(); }, job: () => ({ a: thumbNow(), effect: at >= 0 ? l.fx[at] : make(id) }) });
+      return tile(id, { on: at >= 0, sel: at >= 0 && at === S.fx, no: at >= 0 && l.fx.length > 1 ? at + 1 : null, pick: () => { if (again(id, at >= 0)) { remember(l.fx[at], l); l.fx.splice(at, 1); S.fx = Math.min(at, l.fx.length - 1); } else if (at < 0) { l.fx.push(recall(id)); S.fx = l.fx.length - 1; } else S.fx = at; done(); }, job: () => ({ a: thumbNow(), effect: at >= 0 ? l.fx[at] : make(id) }) });
     })));
     const e = l.fx[S.fx];
-    if (!e) { out.push(note('Tap one to add it. Several can work at once, in the order you add them.')); return out.concat(partOnly()); }
+    if (!e) { out.push(note('Tap one to add it. Several can work at once, in the order you add them. Two quick clicks on one take it off.')); return out.concat(partOnly()); }
     const swap = (d) => () => { [l.fx[S.fx], l.fx[S.fx + d]] = [l.fx[S.fx + d], l.fx[S.fx]]; S.fx += d; done(); };
     const more = l.fx.length > 1 ? [btn('◀', swap(-1), { disabled: S.fx === 0, 'aria-label': 'Earlier in the stack' }), btn('▶', swap(1), { disabled: S.fx === l.fx.length - 1, 'aria-label': 'Later in the stack' })] : [];
     out.push(...sliders(e, () => { remember(e, l); l.fx.splice(S.fx, 1); done(); }, more));
