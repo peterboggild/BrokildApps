@@ -4,7 +4,7 @@ import { matter } from './fractal.js';
 import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, sourceTime, fadeInto, duration, gapOf, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, LANES } from './timeline.js';
 import { speedAt } from './speed.js';
 import { RATE } from './beat.js';
-import { isEmpty, nameOf } from './effects.js';
+import { isEmpty, nameOf, parts } from './effects.js';
 
 const RULER = 20, CLIP_H = 54, LANE = 28, GRAB = 24, HOLD = 320, NAMES_W = 58, BAR = 12;
 
@@ -28,6 +28,8 @@ export class TimelineView {
     }, { passive: false });
   }
 
+  /* How far apart two fingers are, whichever way they lie. Close together they count as further apart, or a small move would be a leap. */
+  spread() { const [a, b] = [...this.pointers.values()]; return Math.max(60, Math.hypot(a[0] - b[0], a[1] - b[1])); }
   /* What is under x stays there; without x the playhead does, if it can be seen. */
   setZoom(z, x) {
     const p = this.x(this.player.time), at = x ?? (p >= this.left && p <= this.w ? p : (this.left + this.w) / 2), t = this.t(at);
@@ -91,11 +93,11 @@ export class TimelineView {
     const a = this.x(o.start), b = this.x(o.end), g = Math.min(18, (b - a) / 3);
     return { o, edge: o.id !== this.layer ? 0 : x < a + g ? -1 : x > b - g ? 1 : 0 };
   }
-  /* Where the settings of a fractal have their key markers. off: how far its own seconds are from the video's. */
-  marks(g, f, off, y, x0, x1) {
-    if (!f.keys) return;
+  /* Where the settings of a fractal, or of the effects on something, have their key markers. off: how far their own seconds are from the video's. */
+  marks(g, all, off, y, x0, x1) {
+    all = all.filter((f) => f && f.keys); if (!all.length) return;
     g.save(); g.shadowBlur = 0; g.fillStyle = '#fff'; g.strokeStyle = '#04060b'; g.lineWidth = 1;
-    for (const s of new Set(Object.values(f.keys).flatMap((k) => k.at.map((q) => q[0])))) { const x = this.x(s - off); if (x < x0 || x > x1 || x < this.left || x > this.w) continue; g.beginPath(); g.moveTo(x, y - 4.5); g.lineTo(x + 4.5, y); g.lineTo(x, y + 4.5); g.lineTo(x - 4.5, y); g.closePath(); g.fill(); g.stroke(); }
+    for (const s of new Set(all.flatMap((f) => Object.values(f.keys)).flatMap((k) => k.at.map((q) => q[0])))) { const x = this.x(s - off); if (x < x0 || x > x1 || x < this.left || x > this.w) continue; g.beginPath(); g.moveTo(x, y - 4.5); g.lineTo(x + 4.5, y); g.lineTo(x, y + 4.5); g.lineTo(x - 4.5, y); g.closePath(); g.fill(); g.stroke(); }
     g.restore();
   }
   get step() { const { project: p } = this.get(); return gridStep(p.song, this.zoom, p.triplets); }
@@ -135,8 +137,8 @@ export class TimelineView {
     const r = this.c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (e.button === 2) return; // the menu
     this.c.setPointerCapture(e.pointerId);
-    this.pointers.set(e.pointerId, x);
-    if (this.pointers.size === 2) { const [a, b] = [...this.pointers.values()]; this.pinch = { d: Math.abs(a - b) || 1, z: this.zoom }; this.drag = null; return; }
+    this.pointers.set(e.pointerId, [x, e.clientY]);
+    if (this.pointers.size === 2) { this.pinch = { d: this.spread(), z: this.zoom }; this.drag = null; return; }
     if (this.pointers.size > 2) return;
     if (this.tall && y > this.c.clientHeight - BAR - 2) { this.drag = { bar: true, x0: x, v0: this.view, moved: true }; return; }
     if (this.tall && y < 23) { this.player.pause(); this.drag = { scrub: true, x0: x, y0: y, moved: true }; this.scrub(x); return; }
@@ -166,8 +168,8 @@ export class TimelineView {
   move(e) {
     const r = this.c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (!this.pointers.has(e.pointerId)) { this.c.style.cursor = (this.edgeNear(x, e.clientY - r.top) || this.cutNear(x, e.clientY - r.top) || (this.itemAt(x, e.clientY - r.top) || {}).edge) ? 'ew-resize' : this.tall && (y < 23 || y > this.c.clientHeight - BAR || !['clip', 'layer'].includes(this.what(x, y)[0])) ? 'default' : 'grab'; return; }
-    this.pointers.set(e.pointerId, x);
-    if (this.pinch && this.pointers.size === 2) { const [a, b] = [...this.pointers.values()]; this.setZoom(this.pinch.z * Math.max(8, Math.abs(a - b)) / this.pinch.d, this.tall ? (a + b) / 2 : undefined); return; }
+    this.pointers.set(e.pointerId, [x, e.clientY]);
+    if (this.pinch && this.pointers.size === 2) { const [a, b] = [...this.pointers.values()]; this.setZoom(this.pinch.z * this.spread() / this.pinch.d, this.tall ? (a[0] + b[0]) / 2 : undefined); return; }
     const d = this.drag;
     if (!d) return;
     if (this.tall) this.pull(e);
@@ -277,7 +279,8 @@ export class TimelineView {
         for (let x = Math.max(this.left, x0); x <= Math.min(w, x1); x += 2) { const v = speedAt(clip, (this.t(x) - s) / T); g.lineTo(x, this.cy + this.ch * (v < 1 ? 0.92 - 0.37 * v : 0.55 - 0.12 * Math.log2(v))); }
         g.strokeStyle = '#5ef0da'; g.lineWidth = 2; g.shadowBlur = 0; g.stroke(); g.shadowBlur = 3;
       }
-      if (clip.fractal) this.marks(g, clip.fractal, sourceTime(p, i, clipStart(p, i)) - clipStart(p, i), this.cy + this.ch - 7, x0, x1);
+      if (clip.fractal) this.marks(g, [clip.fractal], sourceTime(p, i, clipStart(p, i)) - clipStart(p, i), this.cy + this.ch - 7, x0, x1);
+      this.marks(g, [clip.look, ...parts(clip.look)], (clip.mark || 0) - clipStart(p, i), this.cy + this.ch - 7, x0, x1);
       if (clip.sound) { g.fillStyle = '#5ef0da'; g.fillText('♪', Math.max(x0, this.left) + (isEmpty(clip.look) ? 8 : 22), this.cy + this.ch - 7); }
       if (i === this.selected && x1 - x0 > 90) { g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(`${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s`, Math.min(x1, w) - 18, this.cy + this.ch - 7); g.textAlign = 'left'; }
       if (!isEmpty(clip.look)) { g.fillStyle = '#5ef0da'; g.fillText('✦', Math.max(x0, this.left) + 8, this.cy + this.ch - 7); }
@@ -303,7 +306,8 @@ export class TimelineView {
       if (a && a.lost) { g.fillStyle = 'rgba(120,20,20,.55)'; g.fillRect(x0, y, x1 - x0, H); g.fillStyle = '#ffb454'; }
       g.fillText((a && a.lost ? 'pick again: ' : '') + (o.sound ? '♪ ' : '') + (isEmpty(o.look) && o.kind !== 'fx' ? '' : '✦ ') + (o.kind === 'fx' ? nameOf(o.look) || 'Effect: choose one' : o.kind === 'text' ? `“${o.text.say.replace(/\n/g, ' ')}”` : niceName(a.name)), Math.max(x0, this.left) + (sel ? 16 : 7), y + H / 2 + 4.5);
       g.restore();
-      if (o.fractal) this.marks(g, o.fractal, o.in - o.start, y + H - 5, x0, x1);
+      if (o.fractal) this.marks(g, [o.fractal], o.in - o.start, y + H - 5, x0, x1);
+      this.marks(g, [o.look, ...parts(o.look)], (o.mark || 0) - o.start, y + H - 5, x0, x1);
       if (sel) {
         g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.beginPath(); g.roundRect(x0 + 1, y + 1, x1 - x0 - 2, H - 2, 5); g.stroke();
         if (this.slide) { g.fillStyle = 'rgba(255,180,84,.35)'; g.fillRect(x0, y, x1 - x0, H); }

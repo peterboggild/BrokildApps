@@ -42,14 +42,16 @@ const NUM = {
    keys: { id: { how: smooth|straight|jump, at: [[source second, value]] } }: they belong to the picture as footage does, so cutting, trimming and moving a
    clip leaves them where they are in it. mod: { id: { src, by (-1 to 1 of the slider's length), slow } } */
 export const SOUNDS = ['loud', 'bass', 'mid', 'high'], SOURCES = ['bar', 'beat', 'hit', ...SOUNDS], START = 5e5;
+/* An effect or a look (js/effects.js) moves by the same rules: it has no shape, and all its settings go from 0 to 1. */
 export function rangeOf(f, id) {
+  if (!f.shape) return id === (f.p ? 'strength' : 'amount') || (f.p && Object.hasOwn(f.p, id)) ? [0, 1] : null;
   if (NUM[id]) return NUM[id].slice(1);
   const s = Formulas.get(f.shape); if (id === 'iter') return [s.iter.min, Math.min(s.iter.max, s.iter.def + 4)];
   const p = id.startsWith('p:') && s.params.find((q) => q.key === id.slice(2)); return p ? reachOf(p) : null;
 }
-const wholeOf = (f, id) => id === 'iter' || (id.startsWith('p:') && Formulas.get(f.shape).params.find((q) => q.key === id.slice(2))?.step >= 1);
-export function baseOf(f, id) { if (NUM[id]) return f[id]; const s = Formulas.get(f.shape); return id === 'iter' ? f.iter ?? s.iter.def : f.p[id.slice(2)] ?? s.params.find((q) => q.key === id.slice(2)).def; }
-export function setBase(f, id, v) { if (wholeOf(f, id)) v = Math.round(v); if (NUM[id]) f[id] = v; else if (id === 'iter') f.iter = v; else f.p[id.slice(2)] = v; }
+const wholeOf = (f, id) => !!f.shape && (id === 'iter' || (id.startsWith('p:') && Formulas.get(f.shape).params.find((q) => q.key === id.slice(2))?.step >= 1));
+export function baseOf(f, id) { if (!f.shape) return f.p && Object.hasOwn(f.p, id) ? f.p[id] : f[id]; if (NUM[id]) return f[id]; const s = Formulas.get(f.shape); return id === 'iter' ? f.iter ?? s.iter.def : f.p[id.slice(2)] ?? s.params.find((q) => q.key === id.slice(2)).def; }
+export function setBase(f, id, v) { if (!f.shape) { if (f.p && Object.hasOwn(f.p, id)) f.p[id] = v; else f[id] = v; return; } if (wholeOf(f, id)) v = Math.round(v); if (NUM[id]) f[id] = v; else if (id === 'iter') f.iter = v; else f.p[id.slice(2)] = v; }
 const tidy = (o, k) => { if (o[k] && !Object.keys(o[k]).length) delete o[k]; };
 /* Give a setting these markers; none = it stands still again, where the last one left it. */
 export function setKeys(f, id, at, how) {
@@ -71,7 +73,7 @@ export function keyed({ how, at }, s) {
 export function valueAt(f, id, s, t, hear) {
   const k = f.keys && f.keys[id], m = f.mod && f.mod[id], [lo, hi] = rangeOf(f, id); let v = k ? keyed(k, s) : baseOf(f, id);
   if (m) v += m.by * (hi - lo) * hear(m.src, m.slow, t);
-  return id === 'hue' || id === 'angle' ? v : Math.min(Math.max(hi, baseOf(f, id)), Math.max(Math.min(lo, baseOf(f, id)), v));
+  return f.shape && (id === 'hue' || id === 'angle') ? v : Math.min(Math.max(hi, baseOf(f, id)), Math.max(Math.min(lo, baseOf(f, id)), v));
 }
 /* A speed that changes has to be added up, or the picture would leap: how much further it has come by second s than at its own steady pace. */
 const sums = new Map(), STEP = 0.04;
@@ -89,6 +91,13 @@ export function settled(f, s, t, hear) {
   for (const id of ids) if (id === 'flow' || (id === 'pace' && (f.move === 'orbit' || f.move === 'fly'))) g.more[id] = gone(f, id, s, t, hear); else setBase(g, id, valueAt(f, id, s, t, hear));
   return g;
 }
+/* The markers and what is followed, from a file into f. least: the earliest second a marker can lie at */
+export function cleanMoves(f, x, least = 0) {
+  const of = (o) => Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => id !== 'last' && v && typeof v === 'object' && rangeOf(f, id));
+  for (const [id, k] of of(x.keys)) { const seen = new Set(), at = (Array.isArray(k.at) ? k.at : []).slice(0, 500).filter((q) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite) && q[0] >= least && q[0] <= 1e6 && !seen.has(q[0]) && seen.add(q[0])).map(([s, v]) => { const [lo, hi] = rangeOf(f, id); return [s, Math.min(hi, Math.max(lo, v))]; }); if (at.length) setKeys(f, id, at, ['smooth', 'straight', 'jump'].includes(k.how) ? k.how : 'smooth'); }
+  for (const [id, m] of of(x.mod)) if (SOURCES.includes(m.src)) setMod(f, id, { src: m.src, by: num(m.by, [0.3, -1, 1]), slow: m.slow === true });
+  return f;
+}
 const num = (v, [d, lo, hi]) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 /* Whatever comes from a file, made whole. */
 export function cleanFractal(x) {
@@ -99,10 +108,7 @@ export function cleanFractal(x) {
   for (const p of shape.params) if (x.p && typeof x.p[p.key] === 'number') f.p[p.key] = Formulas.clampParam(p, x.p[p.key]);
   if (typeof x.iter === 'number' && Number.isFinite(x.iter)) f.iter = Math.round(Math.min(shape.iter.max, Math.max(shape.iter.min, x.iter)));
   if (x.scene && typeof x.scene === 'object') f.scene = ownScene(x.scene, shape.id);
-  const of = (o) => Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => id !== 'last' && v && typeof v === 'object' && rangeOf(f, id));
-  for (const [id, k] of of(x.keys)) { const seen = new Set(), at = (Array.isArray(k.at) ? k.at : []).slice(0, 500).filter((q) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite) && q[0] >= 0 && q[0] <= 1e6 && !seen.has(q[0]) && seen.add(q[0])).map(([s, v]) => { const [lo, hi] = rangeOf(f, id); return [s, Math.min(hi, Math.max(lo, v))]; }); if (at.length) setKeys(f, id, at, ['smooth', 'straight', 'jump'].includes(k.how) ? k.how : 'smooth'); }
-  for (const [id, m] of of(x.mod)) if (SOURCES.includes(m.src)) setMod(f, id, { src: m.src, by: num(m.by, [0.3, -1, 1]), slow: m.slow === true });
-  return f;
+  return cleanMoves(f, x);
 }
 export const newFractal = (o) => cleanFractal({ shape: 'mandelbulb', ...o });
 /* A scene made in Fractal Video keeps its own colours, light, space and camera. Pictures behind it stay there. */

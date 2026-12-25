@@ -176,7 +176,7 @@ export function layersAt(p, t) {
 export const LANES = 4;
 /* A photo has no beginning: it starts in the middle of a million seconds, so either edge can be dragged as far as one likes. */
 export const PHOTO = { in: 5e5, len: 1e6 };
-const asClip = (o) => ({ id: o.id, asset: o.asset, ...(o.fractal ? { fractal: o.fractal } : {}), ...(o.kind === 'photo' ? PHOTO : { in: o.in, len: o.len }), look: o.look, ...(o.speed ? { speed: o.speed } : {}), ...(o.sound ? { sound: true } : {}), ...(o.level === undefined ? {} : { level: o.level }) });
+const asClip = (o) => ({ id: o.id, asset: o.asset, ...(o.fractal ? { fractal: o.fractal } : {}), ...(o.kind === 'photo' ? PHOTO : { in: o.in, len: o.len }), look: o.look, ...(o.mark ? { mark: o.mark } : {}), ...(o.speed ? { speed: o.speed } : {}), ...(o.sound ? { sound: true } : {}), ...(o.level === undefined ? {} : { level: o.level }) });
 /* How loud a clip is heard. Its own sound is off until it is turned on; the level is remembered while it is off. */
 export const LOUDEST = 2;
 export const volOf = (c) => (c.sound ? c.level ?? 1 : 0);
@@ -216,7 +216,8 @@ export function trimOver(p, o, side, t, step) {
   if (side < 0) {
     const low = Math.max(0, film ? o.start + reachBack(o, T, 0, o.in) : 0, ...same.filter((x) => x.end <= o.start + 1e-6).map((x) => x.end)), s = Math.max(low, Math.min(at, o.end - MIN_CLIP));
     if (Math.abs(s - o.start) < 1e-9) return false;
-    if (film) { o.in = Math.max(0, o.in + travel(o, T, 0, s - o.start)); shiftCurve(o, T, s - o.start); }
+    if (film) o.in = Math.max(0, o.in + travel(o, T, 0, s - o.start));
+    shiftCurve(o, T, s - o.start);
     o.start = s;
   } else {
     const high = Math.min(o.start + reach(o, T, 0, o.len - o.in), ...same.filter((x) => x.start >= o.end - 1e-6).map((x) => x.start)), e = Math.min(high, Math.max(at, o.start + MIN_CLIP));
@@ -273,7 +274,7 @@ export function lower(p, o, t) {
 }
 
 /* Gives back a way to undo what follows. */
-function keepAll(p) { const c = p.clips.map((x) => ({ ...x })), all = p.clips.slice(), cuts = p.cuts.slice(), trans = p.trans.slice(); return () => { all.forEach((x, i) => { delete x.gap; Object.assign(x, c[i]); }); p.clips = all; p.cuts = cuts; p.trans = trans; }; }
+function keepAll(p) { const c = p.clips.map((x) => ({ ...x })), all = p.clips.slice(), cuts = p.cuts.slice(), trans = p.trans.slice(); return () => { all.forEach((x, i) => { delete x.gap; delete x.mark; Object.assign(x, c[i]); }); p.clips = all; p.cuts = cuts; p.trans = trans; }; }
 
 const room = (p, i) => p.clips[i].len - p.clips[i].in;
 
@@ -295,8 +296,8 @@ function shiftAfter(p, i, by) {
 }
 
 /* What a drag of an edge needs to start from, so that dragging back brings everything back. */
-export const edgeState = (p) => ({ cuts: p.cuts.slice(), ins: p.clips.map((c) => c.in), speeds: p.clips.map((c) => c.speed), gaps: p.clips.map((_, i) => gapOf(p, i)) });
-const putState = (p, s) => { p.cuts = s.cuts.slice(); p.clips.forEach((c, k) => { c.in = s.ins[k]; if (s.speeds[k]) c.speed = s.speeds[k]; else delete c.speed; setGap(p, k, s.gaps[k]); }); };
+export const edgeState = (p) => ({ cuts: p.cuts.slice(), ins: p.clips.map((c) => c.in), speeds: p.clips.map((c) => c.speed), marks: p.clips.map((c) => c.mark), gaps: p.clips.map((_, i) => gapOf(p, i)) });
+const putState = (p, s) => { p.cuts = s.cuts.slice(); p.clips.forEach((c, k) => { c.in = s.ins[k]; if (s.speeds[k]) c.speed = s.speeds[k]; else delete c.speed; if (s.marks[k]) c.mark = s.marks[k]; else delete c.mark; setGap(p, k, s.gaps[k]); }); };
 const differs = (p, s) => p.cuts.some((c, k) => Math.abs(c - s.cuts[k]) > 1e-9) || p.clips.some((c, k) => Math.abs(c.in - s.ins[k]) > 1e-9 || Math.abs(gapOf(p, k) - s.gaps[k]) > 1e-9);
 /* The grid comes first. A place off the grid is only gone back to when the finger is as good as there again. */
 const backTo = (to, was, t) => (Math.abs(t - was) < Math.abs(to - was) / 4 ? was : to);

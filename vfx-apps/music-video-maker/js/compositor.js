@@ -1,6 +1,6 @@
 /* Draws one finished frame: each clip fitted to the canvas with its own look, the transition,
    then the look of the whole video. Preview and render use this same code at different sizes. */
-import { HEAD, defOf, chain } from './effects.js';
+import { HEAD, defOf, chain, settle, gone, ownSecond } from './effects.js';
 import { period, pulseAt, transitionAt, LANES, zoomAt, placeOf, beatAt, clipStart } from './timeline.js';
 import { BLENDS, baseSize } from './layers.js';
 import { settled, SOUNDS, fractalFrame, shaderOf, tell, UNIFORMS, EFFORT } from './fractal.js';
@@ -57,7 +57,7 @@ void main(){
 /* No larger than it is seen, in few steps so that pinching does not make it anew all the time. */
 const sizeFor = (scale, W, H) => { const k = scale > 1 ? 1 : scale > 0.7 ? scale > 0.99 ? 1 : 0.85 : scale > 0.4 ? 0.6 : 0.35; return [W * k, H * k]; };
 function source(def) {
-  const own = Object.keys(def.params || {}).map((k) => `uniform float ${k};`).join('');
+  const own = [...Object.keys(def.params || {}), ...Object.keys(def.go || {})].map((k) => `uniform float ${k};`).join('');
   const common = `uniform vec2 size; uniform float time,pulse,drive,strength,unit; ${own}\n`;
   if (def.kind === 'transition') return HEAD + common + `uniform sampler2D a,b; uniform float x; vec3 A(vec2 p){return texture(a,p).rgb;} vec3 B(vec2 p){return texture(b,p).rgb;}\n${def.glsl}\nvoid main(){ o=vec4(clamp(effect(uv,x),0.,1.),1.); }`;
   return HEAD + common + `uniform sampler2D src; vec3 S(vec2 p){return texture(src,p).rgb;}\n${def.glsl}\nvoid main(){ o=vec4(mix(S(uv),clamp(effect(uv),0.,1.),strength),1.); }`;
@@ -208,9 +208,9 @@ export class Compositor {
   copy(tex, target, view, shift, scale) { this.pass(this.program('copy', () => COPY), target, { src: tex, shift, scale: scale || 1 }, view); }
 
   /* Put one effect on a sheet; returns a new sheet and frees the old. */
-  effect(e, from, time, pulse, key) {
+  effect(e, from, time, pulse, key, ran = gone(e, time)) {
     const def = defOf(e.id), { w, h } = from, unit = Math.min(w, h), out = this.take(w, h);
-    const u = { ...e.p, src: from.tex, size: [w, h], unit, time, pulse, drive: e.kick === 'off' ? 1 : pulse, strength: e.strength };
+    const u = { ...e.p, ...ran, src: from.tex, size: [w, h], unit, time, pulse, drive: e.kick === 'off' ? 1 : pulse, strength: e.strength };
     let tape, past;
     if (def.mips) this.filter(from.tex, true);
     if (def.before) {
@@ -233,18 +233,19 @@ export class Compositor {
     return out;
   }
 
-  look(l, from, time, pulseOf, key) {
-    const list = chain(l);
-    if (!list.length) return from;
-    let clean = null, s = from;
-    if (l.amount < 1) { clean = this.take(from.w, from.h); this.copy(from.tex, clean); }
-    list.forEach((e, i) => { s = this.effect(e, s, time, pulseOf(e.kick), `${key} ${i} ${e.id}`); });
+  /* s: the look's own second, where its markers lie. alpha: how much of it there is just now, beside its own strength */
+  look(l, from, time, pulseOf, key, s, hear, alpha = 1) {
+    const list = chain(l), amount = list.length ? settle(l, s, time, hear).amount * alpha : 0;
+    if (amount <= 0) return from;
+    let clean = null, pic = from;
+    if (amount < 1) { clean = this.take(from.w, from.h); this.copy(from.tex, clean); }
+    list.forEach((e, i) => { const now = settle(e, s, time, hear); if (now.strength > 0) pic = this.effect(now, pic, time, pulseOf(e.kick), `${key} ${i} ${e.id}`, gone(e, time, s, hear)); });
     if (clean) {
-      const out = this.take(s.w, s.h);
-      this.pass(this.program('blend', () => BLEND), out, { src: s.tex, clean: clean.tex, strength: l.amount });
-      this.give(s); this.give(clean); s = out;
+      const out = this.take(pic.w, pic.h);
+      this.pass(this.program('blend', () => BLEND), out, { src: pic.tex, clean: clean.tex, strength: amount });
+      this.give(pic); this.give(clean); pic = out;
     }
-    return s;
+    return pic;
   }
 
   /* Draw time t of project p. f = layersAt(p, t); the pictures are already in the slots. */
@@ -252,21 +253,21 @@ export class Compositor {
     if (this.lost) return;
     this.sweep();
     const W = this.canvas.width, H = this.canvas.height, fitMode = { fill: 0, fit: 1, blur: 2 }[p.fit];
-    const pulses = {}, pulseOf = (m) => (pulses[m] ??= this.hearing(p)(m, false, t));
+    const pulses = {}, hear = this.hearing(p), pulseOf = (m) => (pulses[m] ??= hear(m, false, t));
     const sheets = f.layers.map((l, i) => {
       const clip = p.clips[l.clip], own = clip.fractal && this.fractal(clip, p, t, clipStart(p, l.clip), p.cuts[l.clip], W, H, pulseOf, l.src), s = own || this.slots[i], at = placeOf(clip), sheet = this.take(W, H);
       this.filter(s.tex, fitMode === 2);
       this.pass(this.program('fit', () => FIT), sheet, { a: s.tex, sa: [s.w, s.h], size: [W, H], fitMode, zoom: zoomAt(p, l.clip, t) * at.scale, placed: clip.place ? 1 : 0, shift: [at.x, -at.y], turn: at.turn * Math.PI / 180 });
-      return plain ? sheet : this.look(clip.look, sheet, t, pulseOf, 'clip' + clip.id);
+      return plain ? sheet : this.look(clip.look, sheet, t, pulseOf, 'clip' + clip.id, ownSecond(clip, clipStart(p, l.clip), t), hear);
     });
     let s = sheets[0];
     if (!s) { s = this.take(W, H); const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, s.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } // a gap between clips
     if (sheets[1]) { s = this.transition(transitionAt(p, f.layers[0].clip).type, sheets[0], sheets[1], f.x, t); this.give(sheets[0]); this.give(sheets[1]); }
     for (const o of f.over) {
-      if (o.item.kind === 'fx') { const l = o.item.look; if (!plain && l && o.alpha > 0) s = this.look({ ...l, amount: l.amount * o.alpha }, s, t, pulseOf, 'over' + o.item.id); } // an effect on all that is drawn so far
+      if (o.item.kind === 'fx') { const l = o.item.look; if (!plain && l && o.alpha > 0) s = this.look(l, s, t, pulseOf, 'over' + o.item.id, ownSecond(o.item, o.item.start, t), hear, o.alpha); } // an effect on all that is drawn so far
       else if (!o.item.clear) s = this.over(s, o, t, pulseOf, plain, p);
     }
-    if (!plain) s = this.look(p.look, s, t, pulseOf, 'all');
+    if (!plain) s = this.look(p.look, s, t, pulseOf, 'all', t, hear);
     for (const o of f.over) if (o.item.clear) s = this.over(s, o, t, pulseOf, plain, p);
     this.copy(s.tex, null);
     this.give(s);
@@ -280,7 +281,7 @@ export class Compositor {
     // Drawn no larger than it is seen, in few sizes so that pinching does not fill the memory.
     const q = (i.scale > 1 ? 2 : i.scale > 0.5 ? 1 : 0.5) * Math.min(1, 2048 / Math.max(w, h) / 2), sheet = this.take(Math.max(2, Math.round(w * q)), Math.max(2, Math.round(h * q)));
     this.pass(this.program('fit', () => FIT), sheet, { a: slot.tex, sa: [sheet.w, sheet.h], size: [sheet.w, sheet.h], fitMode: 0, zoom: 1 });
-    const pic = plain ? sheet : this.look(i.look, sheet, time, pulseOf, 'over' + i.id), out = this.take(W, H);
+    const pic = plain ? sheet : this.look(i.look, sheet, time, pulseOf, 'over' + i.id, ownSecond(i, i.start, time), this.hearing(p)), out = this.take(W, H);
     this.pass(this.program('over', () => OVER), out, { base: base.tex, pic: pic.tex, mask: slot.tex, size: [W, H], centre: [(0.5 + i.x) * W, (0.5 - i.y) * H], half_: [Math.max(0.5, w * i.scale / 2), Math.max(0.5, h * i.scale / 2)], turn: i.turn * Math.PI / 180, alpha, mode: Math.max(0, BLENDS.findIndex(([b]) => b === i.blend)), masked: slot.alpha ? 1 : 0 });
     this.give(pic); this.give(base);
     return out;

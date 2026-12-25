@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Syn — a music video editor</title>
 <meta name="description" content="Syn, a beat-synced music video editor with layers, film and tape filters and effects that runs entirely in the browser, on iPhone and PC.">
 <meta name="robots" content="noindex">
@@ -17,7 +17,7 @@
 </head>
 <body class="bare">
 <header>
-  <strong>Syn</strong><button id="toProjects" aria-label="Projects"><b id="docName">Video 1</b><small id="docState">projects</small></button><span class="tag">0.19</span>
+  <strong>Syn</strong><button id="toProjects" aria-label="Projects"><b id="docName">Video 1</b><small id="docState">projects</small></button><span class="tag">0.20</span>
   <button id="toKeys">Keys</button><button id="toRender">Render</button>
 </header>
 <main>
@@ -55,7 +55,8 @@
     </div>
     <div id="sizer" role="separator" aria-orientation="horizontal" aria-label="Height of the timeline" tabindex="0" title="Drag to make the timeline higher or lower"></div>
     <div id="strip"><canvas id="line" aria-label="Timeline: drag to move, pinch to zoom, drag the white handles to move the cuts, tap one to choose its transition"></canvas>
-      <button id="fold" aria-label="Fold the song lane" aria-expanded="true">▾</button></div>
+      <button id="fold" aria-label="Fold the song lane" aria-expanded="true">▾</button>
+      <button id="zoom1" hidden aria-label="The timeline in its ordinary size" title="The timeline in its ordinary size"></button></div>
   </section>
   <section id="tools">
     <div id="wider" role="separator" aria-orientation="vertical" aria-label="Width of the tools" tabindex="0" title="Drag to make the tools wider or narrower"></div>

@@ -3,6 +3,8 @@
    Before the first point and after the last it goes on as there; two points at the same beat are a jump.
    The points are never changed in place, only replaced, so a copy of a clip may share them. T = seconds a beat. */
 
+import { moving } from './effects.js';
+
 export const FASTEST = 8;
 
 /* How far from one point to the next it has come, and the area under that. */
@@ -51,7 +53,8 @@ export function reachBack(c, T, z, have) {
   return hi;
 }
 /* The clip now begins `by` seconds later: the curve stays where it lies in the music. */
-export function shiftCurve(c, T, by) { if (c.speed && by) c.speed = { ...c.speed, points: c.speed.points.map(({ b, v }) => ({ b: b - by / T, v })) }; }
+/* The beginning of a clip or layer moves by `by` seconds: its speed curve and the markers of its effects stay where they are in the music. */
+export function shiftCurve(c, T, by) { if (by && moving(c.look)) c.mark = (c.mark || 0) + by; if (c.speed && by) c.speed = { ...c.speed, points: c.speed.points.map(({ b, v }) => ({ b: b - by / T, v })) }; }
 
 /* What is seen at beat t is to be seen at beat b instead: what lies before it is stretched or squeezed, what comes after goes on as it was.
    null if that cannot be done. */
