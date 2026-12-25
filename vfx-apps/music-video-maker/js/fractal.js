@@ -161,7 +161,9 @@ export function cleanFractal(x) {
   }
   return cleanMoves(f, x);
 }
-export const newFractal = (o) => cleanFractal({ shape: 'mandelbulb', ...o });
+/* A new one turns slowly, once in 64 bars, and leaves the beat alone until it is asked to follow. */
+export const ownPace = (move) => (move === 'orbit' ? 0.125 : 0.5);
+export const newFractal = (o) => cleanFractal({ shape: 'mandelbulb', pace: ownPace(o?.move || 'orbit'), kick: 'off', ...o });
 /* A scene made in Fractal Video keeps its own colours, light, space and camera. Pictures behind it stay there. */
 function ownScene(raw, shape) {
   const { params, iter, id, name, backdrop, ...s } = Schema.normalizeProject({ version: 2, scenes: [{ ...raw, formula: shape }] }).scenes[0];

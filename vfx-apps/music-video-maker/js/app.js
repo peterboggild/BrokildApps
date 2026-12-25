@@ -15,7 +15,7 @@ import { render, bitsFor } from './render.js';
 import { list, defOf, make, defaults, emptyLook, isEmpty, chain, nameOf, STARTERS, cleanLook, parts, still } from './effects.js';
 import { helper } from './help.js';
 import { exampleClip, exampleSong, wavFile } from './example.js';
-import { FRACTAL, newShelf, matter, newFractal, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, surprise, scenesIn, SOUNDS, rangeOf, baseOf, setBase, setKeys, setMod, keyed, valueAt, loose, COMBOS, comboOf, comboFace, HOWS, TILES, endless, withB, swapped, kindOf, calledShape } from './fractal.js';
+import { FRACTAL, newShelf, matter, newFractal, ownPace, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, surprise, scenesIn, SOUNDS, rangeOf, baseOf, setBase, setKeys, setMod, keyed, valueAt, loose, COMBOS, comboOf, comboFace, HOWS, TILES, endless, withB, swapped, kindOf, calledShape } from './fractal.js';
 import { cleanProject, usedBy, topId } from './project.js';
 import * as disk from './storage.js';
 
@@ -1168,7 +1168,7 @@ const plain = (f, of, at) => { const o = loose(f, new RegExp(`^${at}(p:|iter$)`)
 const FRACTALS = {
   Shape() {
     const f = curF(), ready = comboOf(f);
-    return [el('div', { class: 'tiles' }, el('span', { class: 'grp' }, 'Combined'), ...COMBOS.map(([name, c], i) => face(name, ready === i, (g) => { const at = comboFace(i), put = () => g.drawImage(at, 0, 0, TILE, TILE); put(); at.ready.then(put); }, () => { if (ready !== i) reshape((x) => ({ ...withB(loose(x), null), move: 'orbit', p: {}, iter: undefined, scene: undefined, near: 0.5, tilt: 0, ...structuredClone(c) })); })),
+    return [el('div', { class: 'tiles' }, el('span', { class: 'grp' }, 'Combined'), ...COMBOS.map(([name, c], i) => face(name, ready === i, (g) => { const at = comboFace(i), put = () => g.drawImage(at, 0, 0, TILE, TILE); put(); at.ready.then(put); }, () => { if (ready !== i) reshape((x) => ({ ...withB(loose(x), null), move: 'orbit', p: {}, iter: undefined, scene: undefined, near: 0.5, tilt: 0, pace: ownPace(c.move || 'orbit'), ...structuredClone(c) })); })),
       ...shapeTiles(ready < 0 ? f.shape : '', (s) => { if (ready >= 0 || f.shape !== s.id) reshape((x) => ({ ...loose(ready >= 0 ? withB(x, null) : x), shape: s.id, colours: x.colours === wornBy(x.shape) ? wornBy(s.id) : x.colours, p: {}, iter: undefined, scene: undefined })); })),
       row(btn('Surprise me', () => { surprise(f); done(); }), btn('As it was', () => { plain(f, f, ''); if (f.b) plain(f, f.b, 'b:'); done(); }), btn('From Fractal Video…', () => $('pickScene').click(), { title: 'A project file saved in Fractal Video' })),
       ...(S.scenes && S.scenes.length > 1 ? [row(lab('Its scenes'), ...S.scenes.map((s) => btn(s.name, () => reshape((x) => ({ ...s.f, clear: x.clear, kick: x.kick })))))] : [])];
@@ -1199,7 +1199,7 @@ const FRACTALS = {
   Camera() {
     const f = curF();
     const turns = [4, 8, 16, 32, 64], bars = turns.reduce((a, b) => (Math.abs(8 / b - f.pace) < Math.abs(8 / a - f.pace) ? b : a));
-    return [seg('Moves', MOVES.filter(([m]) => m !== 'fly' || canFly(f)), f.move, (v) => { f.move = v; if (v !== 'orbit') f.pace = Math.min(1, f.pace); else f.pace = 8 / turns.reduce((a, b) => (Math.abs(8 / b - f.pace) < Math.abs(8 / a - f.pace) ? b : a)); done(); }),
+    return [seg('Moves', MOVES.filter(([m]) => m !== 'fly' || canFly(f)), f.move, (v) => { const was = f.move; f.move = v; if ((was === 'orbit') !== (v === 'orbit')) f.pace = ownPace(v); else if (v !== 'orbit') f.pace = Math.min(1, f.pace); else f.pace = 8 / turns.reduce((a, b) => (Math.abs(8 / b - f.pace) < Math.abs(8 / a - f.pace) ? b : a)); done(); }),
       f.move === 'orbit' ? seg('One turn in, bars', turns.map((n) => [n, String(n)]), f.keys && f.keys.pace ? null : bars, (v) => { setKeys(f, 'pace', []); f.pace = 8 / v; done(); }) : null, f.move === 'still' ? null : dial(f, 'pace', ['fly', 'orbit'].includes(f.move) ? 'Speed' : 'How much', pct, 0, ['fly', 'orbit'].includes(f.move) ? 2 : 1), dial(f, 'near', 'Closeness', half), dial(f, 'tilt', 'From above', degrees, -90, 90), dial(f, 'angle', 'Turned', degrees, -180, 180)];
   },
   Beat() {
