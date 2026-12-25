@@ -1,4 +1,4 @@
-# Syn 0.21
+# Syn 0.22
 
 Syn (until test 17: Music Video Maker) is a beat-synced music video editor in the browser, beside Spor, Sigt and Snit, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). What was planned, and what is built of it,
 stands in `PLAN.md`.
@@ -13,6 +13,7 @@ clips (`js/fractal.js`; the shapes, colours and light are plain copies from `../
 Every setting of a fractal, a filter, an effect, the colour and a whole look can change over time with key markers and follow the bar, beat, hits, level, bass, mids or highs of the song (`js/key-view.js`).
 The keys and the mouse zoom, focus and move the view as in Spor and Snit (Ctrl + wheel, the middle button, + − and Z, in the part that was clicked last), listed under Keys.
 On a large screen the timeline stands still and the playhead moves, effects are dragged from the panel onto a clip, a lane or a cut, and a render can be up to 4K.
+On Windows the render can be made by the PC itself instead of the browser, with the program Syn Render (`native/`): H.264, HEVC, AV1, ProRes and DNxHR.
 A clip or video layer can have a speed curve, drawn on the beat grid from standing still to 8 times as fast; its sound follows like a tape (`js/speed.js`).
 
 Files stay on the device. A saved project holds the edit, the song and the photos, and points to the video clips. Chrome and

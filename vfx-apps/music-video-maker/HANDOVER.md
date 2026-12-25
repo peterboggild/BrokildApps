@@ -1,6 +1,6 @@
 # Syn: handover
 
-Written 25 December 2026, at 0.21, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
+Written 25 December 2026, at 0.22, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
 wants, and why) and `README.md` (what it does). Where they differ, this file is newer.
 
 ## Where things stand
@@ -59,6 +59,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.19 | 181 | every setting of a fractal can have key markers, and follow bar, beat, hit, level, bass, mids or highs |
 | 0.20 | 182 | the same for every setting of filters, effects and colour, their strength, and the strength of a look; "Kick with" can be level, bass, mids or highs. The page no longer zooms or slides under the fingers |
 | 0.21 | 183 | on the PC, zoom, focus and moving the view by the rules shared with Spor and Snit (below), also in the lanes of markers and speed; the part clicked last has the keys; a tap on the phone moves the playhead; two taps, not one, make a speed point |
+| 0.22 | 184 | the render can be made by the PC itself with Syn Render, a C++ program for Windows; the choice is grey where it does not answer |
 
 ## Speed, and the render that failed
 
@@ -209,3 +210,19 @@ From the root of the repository also `node tools/check-links.js` and `node tools
 - Asking him to restart the app when a restart was what lost the clips.
 - A new error handler that itself failed on an edited project (test 9).
 - Trusting a faked slow decoder that was itself wrong. Check the fake first.
+
+## Syn Render: the PC makes the video (`native/`, 0.22)
+
+- **What goes where.** The page works out what to draw and the program draws. `js/native.js` gives the ordinary `Compositor` a pretended graphics chip (`Tape`) that
+  writes its steps down; the program plays them on the real chip through ANGLE (the browser's own translator to Direct3D), reads the clips itself with FFmpeg, and
+  encodes with the graphics card's encoder (NVENC, AMF, QuickSync), or x264, x265 and SVT-AV1 where there is none. So **a new effect needs no new Syn Render**. Only a new kind of
+  graphics call does: then add it to `Tape` and `Draw::frame`, raise `SPEAKS` in both `js/native.js` and `src/main.cpp`, and raise `version.txt`.
+- **How the page knows it is there.** It asks `http://127.0.0.1:47810/hello`, an address only the same computer has. No answer: "This PC" is grey. Chrome and Edge ask the person before
+  a page may look on its own computer, so the first time waits for "Look for Syn Render"; after that it looks every time Render is open.
+- **Safety.** It listens on 127.0.0.1 only, answers only pages from peterboggild.github.io (Origin and Host are both checked), and writes only to `Videos\Syn` and its own folder of clip
+  copies (`%LOCALAPPDATA%\SynRender\clips`, cleared after three days or over 60 GB). `--origin http://localhost:8000` lets a local copy of the page in, for work on it.
+- **Sound** is mixed in the page and sent finished, so it is the same in both.
+- **Building and publishing.** `.github/workflows/syn-render.yml` builds it on Windows, renders the same edits both ways and compares, installs and removes it, and from `main` puts
+  `Syn-Render-Setup.exe` on the release `syn-render`. On Linux: `cmake -S native -B build && cmake --build build` (FFmpeg's dev packages), then
+  `node scripts/check-pc-render.cjs build/SynRender look|every|formats|big`.
+- **Not tried yet:** a real graphics card (speed, NVENC, AMF, QuickSync, decoding by the card), HDR clips from an iPhone, clips of many GB. The installer is not signed, so Windows warns the first time.

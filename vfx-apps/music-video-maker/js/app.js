@@ -2,6 +2,7 @@ import { CURVES, curveOf, landOn, travel as footage } from './speed.js';
 import { SpeedView } from './speed-view.js';
 import { KeyView } from './key-view.js';
 import { standStill } from './touch.js';
+import * as pcRender from './native.js';
 import { zoomStep, fill, wheelZoom, wheelWay } from './time-view.js';
 import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { stalls, openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
@@ -45,10 +46,10 @@ const row = (...k) => el('div', { class: 'row' }, ...k);
 const lab = (t) => el('span', { class: 'lab' }, t);
 const btn = (t, onclick, props = {}) => el('button', { type: 'button', onclick, ...props }, t);
 const note = (t) => el('p', { class: 'note' }, t);
-function seg(label, options, value, onpick) {
+function seg(label, options, value, onpick, off = {}) { // off: { an option that cannot be chosen now: why not }
   const box = el('div', { class: 'seg' + (options.length > 6 ? ' many' : ''), role: 'group', 'aria-label': label });
   for (const [v, text] of options) box.append(btn(text, () => { for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.v === String(v)); onpick(v); }, { 'aria-pressed': v === value }));
-  options.forEach(([v], i) => { box.children[i].dataset.v = v; });
+  options.forEach(([v], i) => { box.children[i].dataset.v = v; if (off[v]) { box.children[i].disabled = true; box.children[i].title = off[v]; } });
   return row(lab(label), box);
 }
 function slide(label, value, max, show, oninput, onchange) {
@@ -1366,17 +1367,20 @@ const TABS = {
     ];
   },
   Render() {
-    const o = S.out, d = duration(S.project), { w, h } = outputSize(S.project.canvas, o.short);
+    const o = S.out, d = duration(S.project), { w, h } = outputSize(S.project.canvas, o.short), pc = PC.on && !!PC.has, kind = pc ? PC.has.formats.find((x) => x.id === PC.format) || PC.has.formats[0] : null;
+    askPC();
     const size = el('p', { class: 'note' });
-    const upd = () => { const q = outputSize(S.project.canvas, o.short), len = o.range === 'all' ? d : Math.min(10, d); size.textContent = `${q.w} × ${q.h}, ${mmss(len)} long, about ${Math.max(1, Math.round(len * (bitsFor(q.w, q.h, o.fps, o.high) + 256e3) / 8e6))} MB. Keep this page open and the screen on.`; };
+    const upd = () => { const q = outputSize(S.project.canvas, o.short), len = o.range === 'all' ? d : Math.min(10, d); const bits = pc && !kind.rate ? q.w * q.h * o.fps * 3.5 : bitsFor(q.w, q.h, o.fps, o.high); size.textContent = `${q.w} × ${q.h}, ${mmss(len)} long, about ${Math.max(1, Math.round(len * (bits + 256e3) / 8e6)).toLocaleString('en')} MB. ${pc ? 'You can go on editing while the PC makes it.' : 'Keep this page open and the screen on.'}`; };
     upd();
     const out = [
+      seg('Made by', [[false, 'The browser'], [true, 'This PC']], pc, (v) => { PC.on = v; PC.keep(); ui(); }, PC.has ? {} : { true: 'Needs Syn Render, a small program for Windows' }), ...pcRows(),
+      ...(pc ? [seg('Format', PC.has.formats.map((x) => [x.id, x.name]), kind.id, (v) => { PC.format = v; PC.keep(); ui(); })] : []),
       seg('Size', SIZES, o.short, (v) => { o.short = v; upd(); }),
-      ...(phone ? [] : [seg('Quality', [[false, 'Normal'], [true, 'High']], o.high, (v) => { o.high = v; upd(); })]),
+      ...(phone || (pc && !kind.rate) ? [] : [seg('Quality', [[false, 'Normal'], [true, 'High']], o.high, (v) => { o.high = v; upd(); })]),
       seg('Frames a second', [[24, '24'], [30, '30'], [60, '60']], o.fps, (v) => { o.fps = v; upd(); }),
       seg('How much', [['all', 'All of it'], ['test', '10 s speed test']], o.range, (v) => { o.range = v; upd(); }),
       ...(fractalsIn(S.project).length ? [seg('Fractals', [[false, 'Quicker'], [true, 'Finer']], !!o.fine, (v) => { o.fine = v; })] : []),
-      size, row(btn('Render the video', () => busy(doRender), { class: 'main', disabled: !d }))
+      size, row(btn('Render the video', () => busy(pc ? () => doPC(kind) : doRender), { class: 'main', disabled: !d || (pc && !!PC.job && !PC.job.over) }))
     ];
     if (S.result) {
       const { file, url, report } = S.result, can = navigator.canShare && navigator.canShare({ files: [file] });
@@ -1432,6 +1436,56 @@ function ui() {
 }
 
 // ---------- render ----------
+/* The PC's own render (js/native.js). It can be chosen only where the program Syn Render answers. The browser asks the person before a page may
+   look on its own computer, so the first time that waits for a button; after that it is looked for each time Render is open. */
+const PC = { has: null, on: false, format: 'h264', known: false, job: null, asking: false, looked: 0,
+  keep() { try { localStorage.setItem('mv-pc-render', JSON.stringify({ on: this.on, format: this.format, known: this.known })); } catch { /* not allowed to remember */ } } };
+try { const k = JSON.parse(localStorage.getItem('mv-pc-render')); if (k) { PC.on = k.on === true; PC.known = k.known === true; if (typeof k.format === 'string') PC.format = k.format; } } catch { /* never used */ }
+async function askPC(now) {
+  if (PC.asking || S.tab !== 'Render' && !now || !now && performance.now() - PC.looked < 2500) return;
+  PC.asking = true;
+  try {
+    if (!now && !PC.known && (await pcRender.mayAsk()) !== 'granted') return;
+    const had = JSON.stringify(PC.has), got = await pcRender.lookFor(now ? 60000 : 1500); // the browser's question may take the person a while
+    PC.has = got && !got.old && !got.tooNew && !got.trouble && got.ready && got.formats.length ? got : null; PC.why = got && !PC.has ? got.trouble || (got.ready ? 'Syn Render and this page do not fit together: get the new Syn Render' : 'Syn Render is getting ready') : '';
+    if (got && !PC.known) { PC.known = true; if (now) PC.on = true; PC.keep(); }
+    if (now && !got) say('Syn Render was not found. Is it open, and did the browser get leave to look?');
+    if (JSON.stringify(PC.has) !== had && S.tab === 'Render' && !S.busy) ui();
+  } finally { PC.asking = false; PC.looked = performance.now(); }
+}
+setInterval(() => { if (S.tab === 'Render' && !document.hidden && !S.busy) askPC(); }, 3000);
+function pcRows() {
+  if (PC.has) return [...(PC.on && PC.has.slow ? [note('No graphics chip was found on this PC, so it will be slow.')] : []), ...pcJob()];
+  if (!pcRender.canHave) return [];
+  return [row(btn('Look for Syn Render', () => askPC(true)), el('a', { href: pcRender.GET }, btn('Get it for Windows', () => {}, { tabIndex: -1 }))), note(PC.why || (PC.known ? 'Syn Render is not open. Start it from the Start menu.' : 'Syn Render makes the video with the PC itself: 4K, HEVC, AV1, ProRes and DNxHR.'))];
+}
+function pcJob() {
+  const j = PC.job; if (!j) return [];
+  if (!j.over) return [el('div', { class: 'row', id: 'pcNow' }, el('progress', { max: 1, value: j.at || 0, class: 'grow' }), el('span', { class: 'lab' }, j.text), btn('Stop', () => { pcRender.drop(j.id); j.quiet = true; }))];
+  if (!j.file) return [];
+  return [el('div', { id: 'pcDone' }, row(el('b', { class: 'grow' }, 'Saved: ' + j.file.split(/[\\/]/).pop()), btn('Show it', () => pcRender.reveal(j.id).catch((e) => say(e.message, true)), { class: 'main' })), note(`${j.file}. ${j.report}`))];
+}
+async function doPC(kind) {
+  slipEnd(); player.pause(); if (player.showing) await player.showing;
+  if (lost().length) { showLost(); say('Pick the missing clips first'); return; }
+  const p = structuredClone(S.project), o = S.out, size = outputSize(p.canvas, o.short), end = duration(p); abort = new AbortController();
+  $('cover').hidden = false; $('coverText').textContent = 'Starting'; $('coverSub').textContent = ''; $('bar').value = 0; const shutOff = ['tools', 'transport', 'strip', 'toRender', 'toProjects']; for (const id of shutOff) $(id).inert = true;
+  try {
+    const job = await pcRender.send({ project: p, assets: S.assets, song: S.song, compositor: comp, w: size.w, h: size.h, fps: o.fps, from: 0, to: o.range === 'all' ? end : Math.min(10, end), fine: o.fine, format: kind.id, bitrate: bitsFor(size.w, size.h, o.fps, o.high), name: S.doc.name, signal: abort.signal, onProgress: (t, x) => { $('coverText').textContent = t; $('bar').value = x; } });
+    PC.job = { ...job, at: 0, text: '0 %', kind }; followPC(PC.job); say('The PC is making your video. You can go on editing');
+  } catch (err) { if (err.name === 'AbortError') say('Render stopped'); else { say('The render failed: ' + err.message, true); console.error(err); } } finally { abort = null; $('cover').hidden = true; for (const id of shutOff) $(id).inert = false; ui(); }
+}
+async function followPC(j) {
+  let misses = 0;
+  while (!j.over) {
+    await new Promise((r) => setTimeout(r, 500)); let s; try { s = await pcRender.how(j.id); misses = 0; } catch { if ((misses += 1) < 6) continue; s = { finished: true, error: 'Syn Render was closed' }; }
+    j.at = s.done / s.frames || 0; j.text = s.done < s.frames ? pct(j.at) : 'Finishing'; if (s.finished || s.error) { j.over = true; j.file = s.file; }
+    if (s.file) { const len = j.frames / j.fps; j.report = `${j.w} × ${j.h}, ${j.kind.name} (${s.encoder}), ${mmss(len)} long, made in ${mmss(s.seconds)} (${(len / s.seconds).toFixed(1)}x real time)`; say('Your video is ready'); }
+    else if (j.over) say(j.quiet || !s.error ? 'Render stopped' : 'The render failed: ' + s.error, !j.quiet);
+    const now = $('pcNow'); if (j.over) { if (S.tab === 'Render' && !S.busy) ui(); } else if (now) { now.firstChild.value = j.at; now.children[1].textContent = j.text; }
+    $('toRender').textContent = j.over ? 'Render' : j.text === 'Finishing' ? 'Render 100%' : 'Render ' + j.text;
+  }
+}
 let abort = null;
 $('stop').onclick = () => abort && abort.abort();
 async function doRender() {
@@ -1669,5 +1723,5 @@ addEventListener('pagehide', () => { if (S.saved === 'waiting') save(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.saved === 'waiting') save(); });
 addEventListener('beforeunload', (e) => { if (['waiting', 'saving', 'failed'].includes(S.saved)) e.preventDefault(); });
 await busy(boot);
-window.__editor = { S, player, comp, line, disk, save, source: (i, t) => sourceTime(S.project, i, t) }; // for the automatic checks
+window.__editor = { S, PC, askPC, player, comp, line, disk, save, source: (i, t) => sourceTime(S.project, i, t) }; // for the automatic checks
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // opens without internet
