@@ -1,0 +1,177 @@
+/* Syn Render: makes Syn's videos with this PC instead of the browser. It waits on this computer only (127.0.0.1), answers only Syn's own page,
+   and writes only finished videos to Videos\Syn and the clips it was sent to a folder of its own. */
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include "httplib.h" // before windows.h
+#include "job.h"
+#include <fstream>
+#include <iostream>
+#include <random>
+#include <set>
+#ifdef _WIN32
+#include <windows.h>
+#include <shlobj.h>
+#include <shellapi.h>
+#include <commctrl.h>
+#endif
+namespace fs = std::filesystem; using nlohmann::json;
+#ifndef VERSION
+#define VERSION "0"
+#endif
+static const int PORT = 47810, SPEAKS = 1; // SPEAKS: goes up when the page and this can no longer understand each other
+
+static std::set<std::string> origins = { "https://peterboggild.github.io" };
+static fs::path videos, cache; static std::mutex jm; static std::shared_ptr<Job> job; static std::condition_variable jcv; static std::atomic<bool> quit{ false }, ready{ false }; static std::string trouble, chip; static bool slow = false; static int most = 0;
+static int64_t now() { return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+
+static void places() {
+#ifdef _WIN32
+  auto known = [](REFKNOWNFOLDERID k) { PWSTR p = nullptr; fs::path r; if (SUCCEEDED(SHGetKnownFolderPath(k, 0, nullptr, &p))) r = p; CoTaskMemFree(p); return r; };
+  videos = known(FOLDERID_Videos) / "Syn"; cache = known(FOLDERID_LocalAppData) / "SynRender" / "clips";
+#else
+  fs::path home = getenv("HOME") ? getenv("HOME") : "."; videos = home / "Videos" / "Syn"; cache = home / ".cache" / "syn-render" / "clips";
+#endif
+}
+static bool plain(const std::string& s, size_t n) { return !s.empty() && s.size() <= n && s.find_first_not_of("0123456789abcdef") == std::string::npos; }
+/* The copies of clips go when they were not used for three days, and the oldest when they fill more than 60 GB. Only files this program made. */
+static void tidy(uint64_t room = 60ull << 30) {
+  std::error_code e; fs::create_directories(cache, e); std::vector<std::pair<fs::file_time_type, fs::path>> all; uint64_t sum = 0;
+  for (auto& f : fs::directory_iterator(cache, e)) { if (!f.is_regular_file(e) || !plain(f.path().stem().string(), 64)) continue; all.push_back({ f.last_write_time(e), f.path() }); sum += f.file_size(e); }
+  std::sort(all.begin(), all.end()); auto old = fs::file_time_type::clock::now() - std::chrono::hours(72);
+  for (auto& [t, p] : all) if (t < old || sum > room) { uint64_t n = fs::file_size(p, e); if (fs::remove(p, e)) sum -= n; }
+}
+static std::string clean(std::string s) {
+  std::string o; for (unsigned char c : s) if (c >= 32 && !strchr("<>:\"/\\|?*", c)) o += (char)c; while (!o.empty() && (o.back() == '.' || o.back() == ' ')) o.pop_back(); while (!o.empty() && (o[0] == '.' || o[0] == ' ')) o.erase(0, 1);
+  size_t n = std::min<size_t>(o.size(), 120); while (n && n < o.size() && ((unsigned char)o[n] & 0xC0) == 0x80) n--; o.resize(n); return o.empty() ? "Video" : "Syn " + o; // "Syn ": no name Windows keeps for itself
+}
+static std::shared_ptr<Job> find(const httplib::Request& q) { std::lock_guard<std::mutex> l(jm); if (!job || job->id != q.matches[1].str()) return nullptr; job->touched = now(); return job; }
+static void say(httplib::Response& r, const json& j, int status = 200) { r.status = status; r.set_content(j.dump(-1, ' ', false, json::error_handler_t::replace), "application/json"); }
+static void no(httplib::Response& r, int status, const std::string& why) { say(r, { { "error", why } }, status); }
+
+static void serve(httplib::Server& s) {
+  s.set_payload_max_length(std::numeric_limits<size_t>::max()); s.set_read_timeout(60); s.set_write_timeout(60); s.set_tcp_nodelay(true); s.new_task_queue = [] { return new httplib::ThreadPool(12); };
+  s.set_pre_routing_handler([](const httplib::Request& q, httplib::Response& r) {
+    std::string host = q.get_header_value("Host"), from = q.get_header_value("Origin"), port = ":" + std::to_string(PORT); r.set_header("Vary", "Origin");
+    if ((host != "127.0.0.1" + port && host != "localhost" + port) || !origins.count(from)) { no(r, 403, "This render module only works for Syn"); return httplib::Server::HandlerResponse::Handled; }
+    r.set_header("Access-Control-Allow-Origin", from); r.set_header("Cache-Control", "no-store");
+    if (q.method == "OPTIONS") { r.set_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE"); r.set_header("Access-Control-Allow-Headers", "Content-Type"); r.set_header("Access-Control-Allow-Private-Network", "true"); r.set_header("Access-Control-Allow-Local-Network", "true"); r.set_header("Access-Control-Max-Age", "600"); r.status = 204; return httplib::Server::HandlerResponse::Handled; }
+    return httplib::Server::HandlerResponse::Unhandled;
+  });
+  s.set_exception_handler([](const httplib::Request&, httplib::Response& r, std::exception_ptr e) { std::string w = "went wrong"; try { std::rethrow_exception(e); } catch (std::exception& x) { w = x.what(); } catch (...) { } no(r, 500, w); });
+
+  s.Get("/hello", [](const httplib::Request&, httplib::Response& r) {
+    json f = json::array(); if (ready) for (auto& x : formats()) if (x.found) f.push_back({ { "id", x.id }, { "name", x.name }, { "ext", x.ext }, { "encoder", x.found->encoder }, { "rate", x.rate } });
+    say(r, { { "app", "syn-render" }, { "version", VERSION }, { "speaks", SPEAKS }, { "ready", (bool)ready }, { "trouble", trouble }, { "chip", chip }, { "slow", slow }, { "most", most }, { "folder", utf8(videos) }, { "formats", f } });
+  });
+  s.Get(R"(/clip/([0-9a-f]{64}))", [](const httplib::Request& q, httplib::Response& r) { std::error_code e; auto p = cache / q.matches[1].str(); bool have = fs::exists(p, e); if (have) fs::last_write_time(p, fs::file_time_type::clock::now(), e); say(r, { { "have", have } }); });
+  s.Put(R"(/clip/([0-9a-f]{64}))", [](const httplib::Request& q, httplib::Response& r, const httplib::ContentReader& read) {
+    static std::atomic<int> n{ 0 }; std::error_code e; fs::create_directories(cache, e); auto to = cache / q.matches[1].str(), part = to; part += "." + std::to_string(++n); uint64_t size = strtoull(q.get_header_value("Content-Length").c_str(), nullptr, 10);
+    tidy(); if (auto sp = fs::space(cache, e); !e && sp.available < size + (4ull << 30)) { no(r, 507, "There is not enough room on the disk for a copy of the clips"); return; }
+    uint64_t got = 0; bool ok; { std::ofstream f(part, std::ios::binary); ok = f && read([&](const char* d, size_t k) { got += k; f.write(d, k); return (bool)f; }); f.close(); ok = ok && f; }
+    if (!ok || got != size) { fs::remove(part, e); no(r, 500, "A clip could not be copied"); return; }
+    fs::rename(part, to, e); if (e) { fs::remove(part, e); if (!fs::exists(to)) { no(r, 500, "A clip could not be copied"); return; } } say(r, { { "have", true } });
+  });
+  s.Post("/job", [](const httplib::Request& q, httplib::Response& r) {
+    json j = json::parse(q.body); auto x = std::make_shared<Job>(); std::random_device d; char b[33]; snprintf(b, sizeof b, "%08x%08x%08x%08x", d(), d(), d(), d()); x->id = b;
+    x->w = j.at("w"); x->h = j.at("h"); x->fps = j.at("fps"); x->frames = j.at("frames"); x->bitrate = j.at("bitrate"); x->format = j.at("format"); x->name = clean(j.at("name")); x->sound.rate = j.at("rate"); x->sound.done = !x->sound.rate;
+    if (x->w < 16 || x->h < 16 || x->w > 8192 || x->h > 8192 || x->w % 2 || x->h % 2 || x->fps < 1 || x->fps > 240 || x->frames < 1 || x->bitrate < 100000 || x->bitrate > 1000000000 || (x->sound.rate && (x->sound.rate < 8000 || x->sound.rate > 192000))) { no(r, 400, "This size cannot be made"); return; }
+    for (auto& [k, v] : j.at("clips").items()) { std::string key = v; if (!plain(key, 64) || !fs::exists(cache / key)) { no(r, 409, "A clip is missing"); return; } x->files[k] = cache / key; }
+    x->touched = now(); std::lock_guard<std::mutex> l(jm); if (job && !job->finished) { no(r, 423, "The render module is busy with another video"); return; } job = x; jcv.notify_all(); say(r, { { "id", x->id } });
+  });
+  s.Put(R"(/job/([0-9a-f]{32})/sound)", [](const httplib::Request& q, httplib::Response& r) {
+    auto x = find(q); if (!x) { no(r, 404, "gone"); return; } { std::lock_guard<std::mutex> l(x->sound.m); size_t n = q.body.size() / 8 * 2, at = x->sound.data.size(); x->sound.data.resize(at + n); memcpy(x->sound.data.data() + at, q.body.data(), n * 4); if (q.has_param("end")) x->sound.done = true; } x->sound.cv.notify_all(); say(r, json::object());
+  });
+  s.Put(R"(/job/([0-9a-f]{32})/image)", [](const httplib::Request& q, httplib::Response& r) {
+    auto x = find(q); if (!x) { no(r, 404, "gone"); return; } Image i; i.w = std::stoi(q.get_param_value("w")); i.h = std::stoi(q.get_param_value("h")); if (i.w < 1 || i.h < 1 || i.w > 16384 || i.h > 16384 || q.body.size() != (size_t)i.w * i.h * 4) { no(r, 400, "bad picture"); return; }
+    i.px.assign(q.body.begin(), q.body.end()); std::lock_guard<std::mutex> l(x->m); x->images[std::stoi(q.get_param_value("n"))] = std::move(i); say(r, json::object());
+  });
+  s.Post(R"(/job/([0-9a-f]{32})/frames)", [](const httplib::Request& q, httplib::Response& r) { auto x = find(q); if (!x) { no(r, 404, "gone"); return; } { std::lock_guard<std::mutex> l(x->m); if (!q.body.empty()) x->batches.push_back(q.body); if (q.has_param("end")) x->ended = true; } x->cv.notify_all(); say(r, json::object()); });
+  s.Get(R"(/job/([0-9a-f]{32}))", [](const httplib::Request& q, httplib::Response& r) {
+    auto x = find(q); if (!x) { no(r, 404, "gone"); return; } std::string why; if (x->halt.on) { std::lock_guard<std::mutex> l(x->halt.m); why = x->halt.why; } std::lock_guard<std::mutex> l(x->m);
+    say(r, { { "done", (int64_t)x->done }, { "frames", x->frames }, { "finished", (bool)x->finished }, { "error", why }, { "stopped", (bool)x->halt.on }, { "file", utf8(x->out) }, { "seconds", (double)x->seconds }, { "encoder", x->encoder } });
+  });
+  s.Delete(R"(/job/([0-9a-f]{32}))", [](const httplib::Request& q, httplib::Response& r) { auto x = find(q); if (!x) { no(r, 404, "gone"); return; } if (!x->finished) x->halt.fail(""); say(r, json::object()); });
+  s.Post(R"(/job/([0-9a-f]{32})/show)", [](const httplib::Request& q, httplib::Response& r) {
+    auto x = find(q); fs::path p; if (x) { std::lock_guard<std::mutex> l(x->m); p = x->out; } if (p.empty()) { no(r, 404, "gone"); return; }
+#ifdef _WIN32
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); if (auto* i = ILCreateFromPathW(p.c_str())) { SHOpenFolderAndSelectItems(i, 0, nullptr, 0); ILFree(i); } CoUninitialize();
+#endif
+    say(r, json::object());
+  });
+}
+
+/* The thread that owns the graphics chip: one video at a time. */
+static void work() {
+  GL gl; try { gl.open(); lookForEncoders(); chip = gl.renderer; slow = gl.software; most = gl.most; } catch (std::exception& e) { trouble = e.what(); } ready = true; if (!trouble.empty()) return;
+  gl.kept = cache / "effects"; { std::error_code e; auto old = fs::file_time_type::clock::now() - std::chrono::hours(24 * 90); std::vector<fs::path> gone; for (auto& f : fs::directory_iterator(gl.kept, e)) if (f.is_regular_file(e) && f.last_write_time(e) < old) gone.push_back(f.path()); for (auto& p : gone) fs::remove(p, e); }
+  std::shared_ptr<Job> last;
+  while (!quit) {
+    std::shared_ptr<Job> x; { std::unique_lock<std::mutex> l(jm); jcv.wait_for(l, std::chrono::milliseconds(200)); if (job && job != last && !job->finished) x = job; } if (!x) continue;
+    std::atomic<bool> over{ false }; std::thread watch([&] { while (!over) { if (quit) x->halt.fail(""); bool all; { std::lock_guard<std::mutex> l(x->m); std::lock_guard<std::mutex> k(x->sound.m); all = x->ended && x->sound.done; } if (!all && now() - x->touched > 120) x->halt.fail("Syn's page was closed before everything was sent"); std::this_thread::sleep_for(std::chrono::milliseconds(200)); } });
+#ifdef _WIN32
+    SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED);
+#endif
+    x->run(gl, videos); over = true; watch.join(); last = x;
+#ifdef _WIN32
+    SetThreadExecutionState(ES_CONTINUOUS);
+#endif
+    // after a fault in the driver nothing drawn with it is right any more
+    if (x->halt.why.find("driver") != std::string::npos) try { gl.close(); gl = GL(); gl.open(); } catch (std::exception& e) { trouble = e.what(); return; }
+  }
+  gl.close();
+}
+
+static httplib::Server server;
+#ifdef _WIN32
+static HWND win, line1, line2, bar, folder;
+static std::wstring wide(const std::string& s) { int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0); std::wstring w(n, 0); MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), w.data(), n); return w; }
+static void put(HWND h, const std::wstring& s) { wchar_t b[1000]; GetWindowTextW(h, b, 1000); if (s != b) SetWindowTextW(h, s.c_str()); }
+static bool working() { std::lock_guard<std::mutex> l(jm); return job && !job->finished; }
+static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
+  if (m == WM_TIMER) {
+    std::shared_ptr<Job> x; { std::lock_guard<std::mutex> g(jm); x = job; } int at = 0; std::wstring a, b;
+    if (!ready) a = L"Getting ready"; else if (!trouble.empty()) { a = L"The render module cannot work"; b = wide(trouble); }
+    else if (x && !x->finished) { at = (int)(1000 * x->done / x->frames); a = L"Rendering " + std::to_wstring(at / 10) + L" %"; b = wide(x->name); }
+    else { a = L"Ready. Choose \"This PC\" in Syn's Render."; if (x) { std::lock_guard<std::mutex> g(x->m); b = !x->out.empty() ? L"Done: " + x->out.filename().wstring() : wide("Stopped. " + x->halt.why); } else b = slow ? L"No graphics chip found: it works, but slowly" : wide(chip); }
+    put(line1, a); put(line2, b); SendMessageW(bar, PBM_SETPOS, at, 0); return 0;
+  }
+  if (m == WM_COMMAND && (HWND)l == folder) { std::error_code e; fs::create_directories(videos, e); ShellExecuteW(h, L"open", videos.c_str(), nullptr, nullptr, SW_SHOWNORMAL); return 0; }
+  if (m == WM_CLOSE) { if (working() && MessageBoxW(h, L"A video is being made. Stop it?", L"Syn Render", MB_YESNO | MB_ICONQUESTION) != IDYES) return 0; DestroyWindow(h); return 0; }
+  if (m == WM_DESTROY) { PostQuitMessage(0); return 0; }
+  return DefWindowProcW(h, m, w, l);
+}
+static void window() {
+  INITCOMMONCONTROLSEX i{ sizeof i, ICC_PROGRESS_CLASS }; InitCommonControlsEx(&i); SetProcessDPIAware(); HINSTANCE me = GetModuleHandleW(nullptr); int dpi = GetDpiForSystem(); auto d = [&](int v) { return MulDiv(v, dpi, 96); };
+  WNDCLASSW c{}; c.lpfnWndProc = proc; c.hInstance = me; c.lpszClassName = L"SynRender"; c.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1); c.hCursor = LoadCursor(nullptr, IDC_ARROW); c.hIcon = LoadIconW(me, MAKEINTRESOURCEW(1)); RegisterClassW(&c);
+  RECT r{ 0, 0, d(420), d(142) }; DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX; AdjustWindowRect(&r, style, FALSE);
+  win = CreateWindowW(L"SynRender", L"Syn Render " VERSION, style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, me, nullptr);
+  auto kid = [&](const wchar_t* k, const wchar_t* t, DWORD s, int x, int y, int w, int h) { return CreateWindowW(k, t, WS_CHILD | WS_VISIBLE | s, d(x), d(y), d(w), d(h), win, nullptr, me, nullptr); };
+  line1 = kid(L"STATIC", L"", SS_NOPREFIX, 16, 14, 388, 20); line2 = kid(L"STATIC", L"", SS_NOPREFIX | SS_ENDELLIPSIS, 16, 36, 388, 20); bar = kid(PROGRESS_CLASSW, L"", 0, 16, 66, 388, 14); folder = kid(L"BUTTON", L"Open the folder", WS_TABSTOP, 16, 98, 130, 28);
+  HFONT f = CreateFontW(-d(13), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI"); for (HWND h : { line1, line2, folder }) SendMessageW(h, WM_SETFONT, (WPARAM)f, TRUE); SendMessageW(bar, PBM_SETRANGE32, 0, 1000);
+  SetTimer(win, 1, 250, nullptr); ShowWindow(win, SW_SHOW); MSG g; while (GetMessageW(&g, nullptr, 0, 0) > 0) if (!IsDialogMessageW(win, &g)) { TranslateMessage(&g); DispatchMessageW(&g); }
+}
+#endif
+
+int main(int argc, char** argv) {
+  bool bare = false; places(); av_log_set_level(AV_LOG_ERROR);
+  for (int i = 1; i < argc; i++) { std::string a = argv[i]; auto next = [&] { return i + 1 < argc ? std::string(argv[++i]) : ""; }; if (a == "--headless") bare = true; else if (a == "--origin") origins.insert(next()); else if (a == "--videos") videos = path8(next()); else if (a == "--cache") cache = path8(next()); }
+#ifdef _WIN32
+  if (!bare) { CreateMutexW(nullptr, FALSE, L"SynRenderRunning"); if (GetLastError() == ERROR_ALREADY_EXISTS) { if (HWND h = FindWindowW(L"SynRender", nullptr)) { ShowWindow(h, SW_RESTORE); SetForegroundWindow(h); } return 0; } }
+#endif
+  serve(server); if (!server.bind_to_port("127.0.0.1", PORT)) {
+#ifdef _WIN32
+    if (!bare) MessageBoxW(nullptr, L"Another program uses the connection Syn Render needs. Close it, or start the PC again.", L"Syn Render", MB_ICONERROR);
+#endif
+    std::cerr << "port " << PORT << " is taken\n"; return 1; }
+  tidy(); std::thread worker(work), net([] { server.listen_after_bind(); });
+#ifdef _WIN32
+  if (!bare) { window(); quit = true; server.stop(); }
+#endif
+  if (bare) { while (!ready) std::this_thread::sleep_for(std::chrono::milliseconds(20)); std::cout << "ready: " << (trouble.empty() ? chip : trouble) << std::endl; for (auto& f : formats()) std::cout << "  " << f.name << ": " << (f.found ? f.found->encoder : "-") << std::endl; }
+  net.join(); quit = true; worker.join(); return 0;
+}
+#ifdef _WIN32
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) { int n; LPWSTR* w = CommandLineToArgvW(GetCommandLineW(), &n); std::vector<std::string> s; std::vector<char*> v; for (int i = 0; i < n; i++) { s.push_back(utf8(fs::path(w[i]))); } for (auto& x : s) v.push_back(x.data()); return main(n, v.data()); }
+#endif

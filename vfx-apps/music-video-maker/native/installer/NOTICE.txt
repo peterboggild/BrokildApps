@@ -1,0 +1,7 @@
+Syn Render - Copyright (C) 2026 Peter Bøggild. AGPLv3 (LICENSE.txt).
+Source: https://github.com/peterboggild/BrokildApps, folder vfx-apps/music-video-maker/native
+
+It contains, unchanged:
+- FFmpeg 7.1.1, GPLv3 (LICENSE-FFmpeg.txt), built by gyan.dev. Source: https://github.com/FFmpeg/FFmpeg/tree/n7.1.1 and https://github.com/GyanD/codexffmpeg/releases/tag/7.1.1
+- ANGLE (libEGL.dll, libGLESv2.dll), Copyright The ANGLE Project Authors, BSD, as built for Electron 33.2.1 (LICENSE-Electron-ANGLE.txt). Source: https://github.com/google/angle
+- cpp-httplib, Copyright (c) Yuji Hirose, MIT. nlohmann/json, Copyright (c) Niels Lohmann, MIT.
