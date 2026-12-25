@@ -1285,6 +1285,12 @@ async function save(as,selOnly){
   let name=selOnly?`${base}_sel${ext}`:base+ext;
   let handle=(!as&&!selOnly&&S.handle&&S.handle.name.toLowerCase().endsWith(ext))?S.handle:null;
   let useDownload=false;
+  // A file opened from Explorer (launchQueue) comes with leave to read it only. Leave to write must be asked for while the click or key
+  // that saves is fresh, so it is asked here, before the encoding; if it is refused, Save as is offered instead.
+  if(handle&&handle.queryPermission){
+    try{ let p=await handle.queryPermission({mode:'readwrite'}); if(p!=='granted') p=await handle.requestPermission({mode:'readwrite'}); if(p!=='granted') handle=null; }
+    catch(e){ handle=null; }
+  }
   if(!handle){
     if(window.showSaveFilePicker){
       try{ handle=await showSaveFilePicker({suggestedName:name,types:[mp3?{description:'MP3 audio',accept:{'audio/mpeg':['.mp3']}}:{description:'WAV audio',accept:{'audio/wav':['.wav']}}]}); }
