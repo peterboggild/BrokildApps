@@ -59,7 +59,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.19 | 181 | every setting of a fractal can have key markers, and follow bar, beat, hit, level, bass, mids or highs |
 | 0.20 | 182 | the same for every setting of filters, effects and colour, their strength, and the strength of a look; "Kick with" can be level, bass, mids or highs. The page no longer zooms or slides under the fingers |
 | 0.21 | 183 | on the PC, zoom, focus and moving the view by the rules shared with Spor and Snit (below), also in the lanes of markers and speed; the part clicked last has the keys; a tap on the phone moves the playhead; two taps, not one, make a speed point |
-| 0.22 | 184 | the render can be made by the PC itself with Syn Render, a C++ program for Windows; the choice is grey where it does not answer |
+| 0.22 | 185 | the render can be made by the PC itself with Syn Render, a C++ program for Windows; the choice is grey where it does not answer |
 
 ## Speed, and the render that failed
 

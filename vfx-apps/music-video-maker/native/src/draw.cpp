@@ -75,7 +75,7 @@ Draw::~Draw() {
 void Draw::check(const char* where) { if (GLenum e = gl.GetError()) throw std::runtime_error(e == GL_CONTEXT_LOST ? "The graphics driver started anew in the middle of the render" : e == GL_OUT_OF_MEMORY ? "The graphics chip ran out of memory: try a smaller size" : std::string("The graphics chip refused a step (") + where + ", " + std::to_string(e) + ")"); }
 
 GLuint Draw::program(const std::string& vs, const std::string& fs) {
-  // Windows can take half a minute to translate a fractal for the graphics chip, so what it made is kept for the next render
+  // what the graphics driver made of an effect is kept, so that the next render need not wait for it
   auto t0 = std::chrono::steady_clock::now(); uint64_t h1 = 14695981039346656037ull, h2 = 1099511628211ull; for (const std::string* x : { (const std::string*)&gl.renderer, &vs, &fs }) for (unsigned char c : *x + '\n') { h1 = (h1 ^ c) * 1099511628211ull; h2 = (h2 + c) * 6364136223846793005ull + 1442695040888963407ull; }
   char id[40]; snprintf(id, sizeof id, "%016llx%016llx", (unsigned long long)h1, (unsigned long long)h2); auto file = gl.kept / id; GLuint p = gl.CreateProgram(); std::string log; char b[2000] = {}; std::error_code e;
   if (!gl.kept.empty() && std::filesystem::exists(file, e)) {
