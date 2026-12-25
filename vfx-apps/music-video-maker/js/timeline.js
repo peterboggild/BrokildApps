@@ -11,7 +11,7 @@ export function newProject() {
     clips: [],            // { id, asset, in, len, look, gap, speed }  speed: see speed.js  gap = seconds of nothing before it (absent = none), in = seconds into the source where the clip begins, len = the source's length
     cuts: [],             // cuts[i] = the time clip i ends (the last one ends the video)
     trans: [],            // trans[i] = { type, beats, lock }: how clip i gives way to clip i + 1; type 'cut' = at once
-    /* layers over the clips: { id, kind: video|photo|text, asset, in, len, look, text, lane (0 lies lowest), start, end,
+    /* layers over the clips: { id, kind: video|photo|text|fx (a look for all that lies below it), asset, in, len, look, text, lane (0 lies lowest), start, end,
        x, y (centre, parts of the canvas from its middle, y downwards), scale, turn (degrees), opacity, blend,
        fadeIn, fadeOut (beats), clear (true = the look of the whole video does not touch it) } */
     over: [],
@@ -196,7 +196,9 @@ export function addOver(p, o, t, n) {
   const end = duration(p), long = Math.min(n, reach(o, period(p.song), 0, o.len - o.in), Math.max(MIN_CLIP, end));
   const start = Math.max(0, Math.min(t, end - Math.min(long, 1)));
   const to = Math.min(start + long, Math.max(end, start + MIN_CLIP));
-  for (let lane = 0; lane < LANES; lane += 1) if (laneFree(p, lane, start, to, o.id)) { p.over.push(Object.assign(o, { lane, start, end: to })); return true; }
+  // an effect covers what is below it, so it goes above what is there already; anything else as low as there is room
+  const top = o.kind === 'fx' ? Math.max(-1, ...p.over.filter((x) => x !== o && x.start < to - 1e-6 && x.end > start + 1e-6).map((x) => x.lane)) + 1 : 0;
+  for (const lane of Array.from({ length: LANES }, (_, i) => (i + top) % LANES)) if (laneFree(p, lane, start, to, o.id)) { p.over.push(Object.assign(o, { lane, start, end: to })); return true; }
   return false;
 }
 /* Move it, keeping its length. It never lies on top of another in its own lane. */
@@ -244,6 +246,7 @@ export function lift(p, i, photo) {
 /* Put a layer in among the main clips: into a gap that has room for it, or else at the cut nearest to t, and then
    everything after moves along. */
 export function lower(p, o, t) {
+  if (!o.asset) return false; // a text or an effect is no clip
   const n = o.end - o.start, back = keepAll(p), hole = p.clips.findIndex((c, i) => gapOf(p, i) >= n - 1e-6 && t < clipStart(p, i) && t >= clipStart(p, i) - gapOf(p, i));
   if (hole >= 0) {
     const to = clipStart(p, hole), from = to - gapOf(p, hole), at = Math.max(from, Math.min(o.start, to - n));

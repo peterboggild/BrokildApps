@@ -98,6 +98,13 @@ His rule, 24 December 2026: every clip has its own beginning and end. Moving the
 stretches the clip before it. A gap is stored on the clip after it (`gap`, in seconds) and is black in the video. Hold and drag
 moves the whole clip between its neighbours. With nothing chosen, the white handle moves the border between two clips.
 
+### Effect blocks
+
+Test 15, after "How do i select which parts of the video fx or filters apply to?". *Add > Effect on top*, or *For a part of the video only* in Filters and
+FX, lays an effect on a lane at the playhead, two bars long. It is moved, trimmed, split, copied and snapped like any layer, and has
+fades and a strength. It works on the clips and the lanes below its own, across cuts; a new one goes above what is there. A
+look is still for a whole clip or the whole video. The order is: clip, lanes from the bottom up, whole video, and then what is set to stay clean.
+
 ### A clip's place in the frame
 
 His request: two fingers on the picture move, size and turn a clip in one go. What is chosen and seen has the amber

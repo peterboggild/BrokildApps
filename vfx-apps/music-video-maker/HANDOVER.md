@@ -1,13 +1,13 @@
 # Music Video Maker: handover
 
-Written 24 December 2026, at test 14. Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
+Written 24 December 2026, at test 15. Read this first, then `PLAN.md` (what the owner wants, and why) and `README.md` (what it does).
 Where they differ, this file is newer.
 
 ## Where things stand
 
 - A beat-synced music video editor in the browser: iPhone first, PC too. No build step, no server; everything stays on the device.
 - Live at `https://peterboggild.github.io/BrokildApps/vfx-apps/music-video-maker/`. The label at the top says which test it is.
-- **Test 12 is live** (he asked for it to be published when done). Test 13, the Dark suite, is live too. Test 14 waits for his yes unless the table's pull request is merged. Play and the 1080p render work on his iPhone since test 11.
+- **Test 12 is live** (he asked for it to be published when done). Test 13, the Dark suite, is live too. So is test 14. Test 15 waits for his yes unless the table's pull request is merged. Play and the 1080p render work on his iPhone since test 11.
 
 | Test | Pull request | What came |
 |---|---|---|
@@ -21,6 +21,7 @@ Where they differ, this file is newer.
 | 12 | 175 | two fingers move, size and turn a clip in the frame; the full-size layout for the PC |
 | 13 | 176 | the Dark suite: 10 filters, 12 FX, 6 transitions and 6 looks for doom and metal (`js/effects-dark.js`) |
 | 14 | 177 | two fingers zoom the canvas when nothing is chosen; a tap on the picture chooses the clip or lets go |
+| 15 | 178 | effect blocks: an effect on a lane, with its own beginning, end and fades |
 
 ## Start here: speed and the failed render
 
@@ -111,6 +112,7 @@ What must stay true:
 - **Play never waits without an end** for anything: not a picture, a decoder or the sound.
 - A slow decoder is not restarted unless decoding can begin further ahead; restarting made pictures stand still for seconds.
 - A clip's place in the frame is `clip.place` = { x, y, scale, turn }, left out when ordinary, on top of Fill/Fit/Blur. On the picture
+  An effect on a lane (`kind: 'fx'` in `p.over`) has no picture: `Compositor.draw` gives its look to all that is drawn so far, and its fades scale the look's `amount`.
   `body()` in `js/app.js` treats a clip and a layer alike. A larger clip gets a finer picture (`fitSize`).
 - The large layout is one CSS block (`min-width:1100px`) and the part "a large screen" in `js/app.js`; the timeline's rows then follow
   its height (`tall`, `ch`, `lh`). Three layouts in all: under 900 px, 900 to 1100, and above.

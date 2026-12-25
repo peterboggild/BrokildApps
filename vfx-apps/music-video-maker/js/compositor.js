@@ -256,7 +256,10 @@ export class Compositor {
     let s = sheets[0];
     if (!s) { s = this.take(W, H); const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, s.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } // a gap between clips
     if (sheets[1]) { s = this.transition(transitionAt(p, f.layers[0].clip).type, sheets[0], sheets[1], f.x, t); this.give(sheets[0]); this.give(sheets[1]); }
-    for (const o of f.over) if (!o.item.clear) s = this.over(s, o, t, pulseOf, plain);
+    for (const o of f.over) {
+      if (o.item.kind === 'fx') { const l = o.item.look; if (!plain && l && o.alpha > 0) s = this.look({ ...l, amount: l.amount * o.alpha }, s, t, pulseOf, 'over' + o.item.id); } // an effect on all that is drawn so far
+      else if (!o.item.clear) s = this.over(s, o, t, pulseOf, plain);
+    }
     if (!plain) s = this.look(p.look, s, t, pulseOf, 'all');
     for (const o of f.over) if (o.item.clear) s = this.over(s, o, t, pulseOf, plain);
     this.copy(s.tex, null);
