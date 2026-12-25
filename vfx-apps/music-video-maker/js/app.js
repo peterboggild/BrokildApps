@@ -15,7 +15,7 @@ import { render, bitsFor } from './render.js';
 import { list, defOf, make, defaults, emptyLook, isEmpty, chain, nameOf, STARTERS, cleanLook, parts, still } from './effects.js';
 import { helper } from './help.js';
 import { exampleClip, exampleSong, wavFile } from './example.js';
-import { FRACTAL, newShelf, matter, newFractal, ownPace, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, surprise, scenesIn, SOUNDS, rangeOf, baseOf, setBase, setKeys, setMod, keyed, valueAt, loose, COMBOS, comboOf, comboFace, HOWS, TILES, endless, withB, swapped, kindOf, calledShape } from './fractal.js';
+import { FRACTAL, newShelf, matter, newFractal, ownPace, isPlanet, heightOf, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, surprise, scenesIn, SOUNDS, rangeOf, baseOf, setBase, setKeys, setMod, keyed, valueAt, loose, COMBOS, comboOf, comboFace, HOWS, TILES, endless, withB, swapped, kindOf, calledShape } from './fractal.js';
 import { cleanProject, usedBy, topId } from './project.js';
 import * as disk from './storage.js';
 
@@ -659,9 +659,11 @@ function undoKeys() { $('undo').disabled = past.at < 1; $('redo').disabled = pas
 function travel(d) {
   if (S.busy || !past.list[past.at + d]) return;
   player.pause(); slipEnd(); past.at += d;
-  const p = S.project, { hits } = p.song, shape = p.canvas;
+  const p = S.project, { hits } = p.song, shape = p.canvas, held_ = line.item ? line.layer : null, clip = line.selected >= 0 ? p.clips[line.selected]?.id : null, tab = S.tab;
   delete p.songLevel; delete p.songOff; Object.assign(p, JSON.parse(past.list[past.at])); p.song.hits = hits;
-  pick('all'); S.fx = 0; S.open = null;
+  // what was chosen stays chosen, with its tool open, if it is still there
+  const i = clip === null ? -1 : p.clips.findIndex((c) => c.id === clip); if (held_ !== null && p.over.some((o) => o.id === held_)) pick('layer', held_); else if (i >= 0) pick('clip', i); else pick('all');
+  if (held_ !== null || clip !== null || line.trans < 0) S.tab = tab; S.fx = 0; S.open = null;
   if (p.canvas !== shape) sizePreview();
   changed(); ui(); undoKeys();
 }
@@ -932,6 +934,42 @@ function grasp() {
   hold = q && a ? { q, a: { ...a }, b: b && { ...b }, x: o.x, y: o.y, scale: o.scale, turn: o.turn } : null;
 }
 $('screen').addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+/* While the Camera tool of a fractal is open, the picture is its camera: a drag turns it, the wheel or two fingers come closer, on a planet Shift
+   and the wheel fly in. As with a slider, a setting that has markers gets one at the playhead; with "Set markers" on, all of them do. */
+const eye = { hands: new Map(), from: null };
+function eyed() {
+  if (S.tab !== 'Camera' || S.busy || line.slide || !['clip', 'layer'].includes(chosen())) return null;
+  const f = curF(); if (!f) return null; const { a, b } = where(f); return player.time >= a - 1e-6 && player.time < b + 1e-6 ? f : null;
+}
+const eyeNow = (f) => { const s = secondOf(f), k = f.keys || {}; return Object.fromEntries(['land', 'near', 'tilt', 'angle'].map((id) => [id, k[id] ? keyed(k[id], s) : f[id]])); };
+function eyeTo(f, to) {
+  const s = secondOf(f), was = eyeNow(f), ids = S.marks ? ['near', 'tilt', 'angle', ...(isPlanet(f) ? ['land'] : [])] : Object.keys(to);
+  if (player.playing && (S.marks || ids.some((id) => f.keys && f.keys[id]))) player.pause();
+  for (const id of ids) {
+    let v = to[id] ?? was[id]; const k = f.keys && f.keys[id]; v = id === 'tilt' ? Math.max(-90, Math.min(90, v)) : id === 'angle' ? v : Math.max(0, Math.min(1, v));
+    if (k || S.marks) { const i = onKey(k, s); setKeys(f, id, i < 0 ? [...(k ? k.at : []), [s, v]] : k.at.map((q, n) => (n === i ? [q[0], v] : q))); } else f[id] = id === 'angle' ? ((v + 180) % 360 + 360) % 360 - 180 : v;
+  }
+  player.show(); line.draw(); if (keyLane) keyLane.draw();
+}
+const eyeStep = (f, now, d) => ({ near: now.near + d / (isPlanet(f) && now.near + d / 13 > 0.5 ? 13 : 4) }); // d: how many times twice as close
+function eyeGrab(f) { eye.from = { f, now: eyeNow(f), at: [...eye.hands.values()].map((h) => ({ ...h })) }; }
+$('screen').addEventListener('pointerdown', (e) => {
+  const f = eyed(); if (!f || (e.button !== 0 && e.pointerType === 'mouse') || e.target.id === 'grip' || e.target.closest('button') || eye.hands.size > 1) return;
+  e.stopImmediatePropagation(); e.preventDefault(); $('screen').setPointerCapture(e.pointerId); eye.hands.set(e.pointerId, { x: e.clientX, y: e.clientY }); eyeGrab(f);
+});
+$('screen').addEventListener('pointermove', (e) => {
+  if (!eye.hands.has(e.pointerId)) { if (!eye.hands.size) $('screen').style.cursor = eyed() ? 'grab' : ''; return; }
+  e.stopImmediatePropagation(); eye.hands.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const { f, now, at } = eye.from, [a, b] = [...eye.hands.values()]; if (eyed() !== f) return;
+  if (b && at[1]) { eyeTo(f, eyeStep(f, now, Math.log2(Math.max(30, Math.hypot(a.x - b.x, a.y - b.y)) / Math.max(30, Math.hypot(at[0].x - at[1].x, at[0].y - at[1].y))))); eye.moved = true; return; }
+  const dx = a.x - at[0].x, dy = a.y - at[0].y; if (!eye.moved && Math.hypot(dx, dy) < 4) return;
+  eye.moved = true; $('screen').style.cursor = 'grabbing'; const k = 0.35 * (isPlanet(f) ? Math.max(0.015, Math.min(1, heightOf({ ...f, ...now }) / 1.4)) : 1); // near the ground a drag moves the ground, not the globe
+  eyeTo(f, { angle: now.angle - dx * k, tilt: now.tilt + dy * k });
+});
+for (const n of ['pointerup', 'pointercancel']) $('screen').addEventListener(n, (e) => {
+  if (!eye.hands.delete(e.pointerId)) return; e.stopImmediatePropagation(); $('screen').style.cursor = '';
+  if (eye.hands.size) { eyeGrab(eye.from.f); return; } if (eye.moved) ui(); eye.moved = false; eye.from = null;
+});
 $('screen').addEventListener('pointerdown', (e) => {
   if (S.busy || line.slide || e.target.closest('button') || !S.project.clips.length || hands.size > 1) return;
   if (!hands.size && e.button === 1) { // the view is dragged, whatever lies under the mouse
@@ -992,6 +1030,8 @@ $('screen').addEventListener('wheel', (e) => {
   if (S.busy || line.slide || !S.project.clips.length || e.target.closest('#lost')) return;
   e.preventDefault(); const at = [e.clientX, e.clientY], [dx, dy] = wheelWay(e);
   if (e.ctrlKey || e.metaKey) { lookAt(look.k * wheelZoom(e), lookNow(), at, at); return; }
+  const f = !e.altKey && eyed(); // a fractal's camera
+  if (f) { const d = -(e.deltaY || e.deltaX) * (e.deltaMode ? 40 : 1) * 0.0025, now = eyeNow(f); eyeTo(f, e.shiftKey && isPlanet(f) ? { land: now.land + d / 6.5 } : eyeStep(f, now, d)); clearTimeout(S.wheel); S.wheel = setTimeout(() => { keepHistory(); touch(); if (S.tab === 'Camera') ui(); }, 300); return; }
   if (!e.altKey) { lookAt(look.k, lookNow(), at, [at[0] - dx, at[1] - dy]); return; }
   const q = !$('frame').hidden && body(); if (!q) return;
   const o = q.at(); if (e.shiftKey) q.set({ turn: turned(o.turn + (e.deltaY || e.deltaX) * 0.05) }); else q.set({ scale: sized(o.scale * Math.exp(-e.deltaY * 0.0015)) }); player.show(); frame(); clearTimeout(S.wheel); S.wheel = setTimeout(() => { keepHistory(); touch(); if (S.tab === 'Place') ui(); }, 300); }, { passive: false });
@@ -1168,7 +1208,8 @@ const plain = (f, of, at) => { const o = loose(f, new RegExp(`^${at}(p:|iter$)`)
 const FRACTALS = {
   Shape() {
     const f = curF(), ready = comboOf(f);
-    return [el('div', { class: 'tiles' }, el('span', { class: 'grp' }, 'Combined'), ...COMBOS.map(([name, c], i) => face(name, ready === i, (g) => { const at = comboFace(i), put = () => g.drawImage(at, 0, 0, TILE, TILE); put(); at.ready.then(put); }, () => { if (ready !== i) reshape((x) => ({ ...withB(loose(x), null), move: 'orbit', p: {}, iter: undefined, scene: undefined, near: 0.5, tilt: 0, pace: ownPace(c.move || 'orbit'), ...structuredClone(c) })); })),
+    const second = f.b && ready < 0 ? [row(note(`With ${calledShape(f.b.shape)} in it as well (${HOWS.find(([h]) => h === f.b.how)[1].toLowerCase()}, see Combine). It stays when you choose another shape here.`), btn('Take it out', () => reshape((x) => withB(x, null)), { class: 'main' }))] : [];
+    return [...second, el('div', { class: 'tiles' }, el('span', { class: 'grp' }, 'Combined'), ...COMBOS.map(([name, c], i) => face(name, ready === i, (g) => { const at = comboFace(i), put = () => g.drawImage(at, 0, 0, TILE, TILE); put(); at.ready.then(put); }, () => { if (ready !== i) reshape((x) => ({ ...withB(loose(x), null), move: 'orbit', p: {}, iter: undefined, scene: undefined, near: 0.5, tilt: 0, pace: ownPace(c.move || 'orbit'), ...structuredClone(c) })); })),
       ...shapeTiles(ready < 0 ? f.shape : '', (s) => { if (ready >= 0 || f.shape !== s.id) reshape((x) => ({ ...loose(ready >= 0 ? withB(x, null) : x), shape: s.id, colours: x.colours === wornBy(x.shape) ? wornBy(s.id) : x.colours, p: {}, iter: undefined, scene: undefined })); })),
       row(btn('Surprise me', () => { surprise(f); done(); }), btn('As it was', () => { plain(f, f, ''); if (f.b) plain(f, f.b, 'b:'); done(); }), btn('From Fractal Video…', () => $('pickScene').click(), { title: 'A project file saved in Fractal Video' })),
       ...(S.scenes && S.scenes.length > 1 ? [row(lab('Its scenes'), ...S.scenes.map((s) => btn(s.name, () => reshape((x) => ({ ...s.f, clear: x.clear, kick: x.kick })))))] : [])];
@@ -1198,9 +1239,12 @@ const FRACTALS = {
   },
   Camera() {
     const f = curF();
+    const round = Math.max(180, ...(f.keys && f.keys.angle ? f.keys.angle.at.map((q) => Math.ceil(Math.abs(q[1]) / 180) * 180) : [])); // turned further than once round by hand
     const turns = [4, 8, 16, 32, 64], bars = turns.reduce((a, b) => (Math.abs(8 / b - f.pace) < Math.abs(8 / a - f.pace) ? b : a));
-    return [seg('Moves', MOVES.filter(([m]) => m !== 'fly' || canFly(f)), f.move, (v) => { const was = f.move; f.move = v; if ((was === 'orbit') !== (v === 'orbit')) f.pace = ownPace(v); else if (v !== 'orbit') f.pace = Math.min(1, f.pace); else f.pace = 8 / turns.reduce((a, b) => (Math.abs(8 / b - f.pace) < Math.abs(8 / a - f.pace) ? b : a)); done(); }),
-      f.move === 'orbit' ? seg('One turn in, bars', turns.map((n) => [n, String(n)]), f.keys && f.keys.pace ? null : bars, (v) => { setKeys(f, 'pace', []); f.pace = 8 / v; done(); }) : null, f.move === 'still' ? null : dial(f, 'pace', ['fly', 'orbit'].includes(f.move) ? 'Speed' : 'How much', pct, 0, ['fly', 'orbit'].includes(f.move) ? 2 : 1), dial(f, 'near', 'Closeness', half), dial(f, 'tilt', 'From above', degrees, -90, 90), dial(f, 'angle', 'Turned', degrees, -180, 180)];
+    return [seg('Moves', MOVES.filter(([m]) => m !== 'fly' || canFly(f)), f.move, (v) => { const was = f.move; f.move = v; if ((was === 'orbit') !== (v === 'orbit')) f.pace = ownPace(v); else if (v !== 'orbit') f.pace = Math.min(1, f.pace); if (v === 'fly' && isPlanet(f) && f.land < 0.3 && !(f.keys && f.keys.land)) f.land = 0.8; if (v === 'orbit') f.pace = 8 / turns.reduce((a, b) => (Math.abs(8 / b - f.pace) < Math.abs(8 / a - f.pace) ? b : a)); done(); }),
+      f.move === 'orbit' ? seg('One turn in, bars', turns.map((n) => [n, String(n)]), f.keys && f.keys.pace ? null : bars, (v) => { setKeys(f, 'pace', []); f.pace = 8 / v; done(); }) : null, f.move === 'still' ? null : dial(f, 'pace', ['fly', 'orbit'].includes(f.move) ? 'Speed' : 'How much', pct, 0, ['fly', 'orbit'].includes(f.move) ? 2 : 1), isPlanet(f) ? dial(f, 'land', 'Fly-in') : null, dial(f, 'near', 'Closeness', half), dial(f, 'tilt', 'From above', degrees, -90, 90), dial(f, 'angle', 'Turned', degrees, -round, round),
+      seg('Set markers', [[false, 'Off'], [true, 'On']], !!S.marks, (v) => { S.marks = v; if (v && f.move !== 'still') { f.move = 'still'; say('Moves is now Still, so that only your markers move it'); } done(); }),
+      note(S.marks ? 'Put the playhead somewhere and move the camera with the mouse: each time leaves a marker there.' : `On the picture: drag to turn it, ${phone ? 'two fingers' : 'the wheel'} for closer.${isPlanet(f) && !phone ? ' Shift and the wheel: Fly-in.' : ''} A setting with markers gets one at the playhead.`)];
   },
   Beat() {
     const f = curF();
@@ -1631,7 +1675,7 @@ function reportOf(file, s, p, hid) {
 for (const [id, t] of [['toRender', 'Render'], ['toProjects', 'Projects'], ['toKeys', 'Keys']]) $(id).onclick = () => { if (S.tab === t && !WIDE.matches) { shut(); return; } pick('all'); openTab(t); };
 
 // ---------- a large screen: the list on the left, the menu on the right mouse button, the height of the timeline ----------
-const KEYS = [['Space', 'Play and pause'], ['S Ctrl+E', 'Split at the playhead, also while it plays'], ['← →', 'To the next beat; with Shift the next bar'], ['↑ ↓', 'To the next cut'], [', .', 'One picture back or on'], ['Home End', 'To the start, to the end'], ['Del', 'Delete what is chosen where you clicked last'], ['Ctrl+X Ctrl+C', 'Cut or copy the chosen clip or layer'], ['Ctrl+V', 'Paste at the playhead: a layer on a free lane, a clip after the one under the playhead'], ['Ctrl+D', 'Duplicate what is chosen'], ['Ctrl+Z Ctrl+Y', 'Undo and redo'], ['+ −', 'Zoom in and out where you clicked last'], ['Z', 'Zoom to what is chosen there, or to everything; again: back'], ['Ctrl+Wheel', 'Zoom round the mouse'], ['Wheel', 'Along the timeline; with Shift always sideways. Over a slider it moves the slider'], ['Middle_button', 'Drag the view'], ['F', 'See the whole video on the timeline'], ['Alt+= Alt+−', 'The timeline taller or lower'], ['0', 'See the whole canvas'], ['Alt+Wheel', 'Size the chosen clip on the picture; with Shift turn it'], ['N', 'Snapping on and off'], ['R', 'Ripple on and off; hold Shift while dragging for the other way'], ['Esc', 'Choose nothing']];
+const KEYS = [['Space', 'Play and pause'], ['S Ctrl+E', 'Split at the playhead, also while it plays'], ['← →', 'To the next beat; with Shift the next bar'], ['↑ ↓', 'To the next cut'], [', .', 'One picture back or on'], ['Home End', 'To the start, to the end'], ['Del', 'Delete what is chosen where you clicked last'], ['Ctrl+X Ctrl+C', 'Cut or copy the chosen clip or layer'], ['Ctrl+V', 'Paste at the playhead: a layer on a free lane, a clip after the one under the playhead'], ['Ctrl+D', 'Duplicate what is chosen'], ['Ctrl+Z Ctrl+Y', 'Undo and redo'], ['+ −', 'Zoom in and out where you clicked last'], ['Z', 'Zoom to what is chosen there, or to everything; again: back'], ['Ctrl+Wheel', 'Zoom round the mouse'], ['Wheel', 'Along the timeline; with Shift always sideways. Over a slider it moves the slider'], ['Middle_button', 'Drag the view'], ['F', 'See the whole video on the timeline'], ['Alt+= Alt+−', 'The timeline taller or lower'], ['0', 'See the whole canvas'], ['Camera_tool', 'With a fractal chosen: drag the picture to turn it, the wheel for closer, Shift and the wheel to fly in to a planet'], ['Alt+Wheel', 'Size the chosen clip on the picture; with Shift turn it'], ['N', 'Snapping on and off'], ['R', 'Ripple on and off; hold Shift while dragging for the other way'], ['Esc', 'Choose nothing']];
 let shelfWas = '', dragged = -1;
 const reorder = (from, to) => { const p = S.project, d = Math.sign(to - from); for (let i = from; i !== to; i += d) { const g = [gapOf(p, i), gapOf(p, i + d)]; [p.clips[i], p.clips[i + d]] = [p.clips[i + d], p.clips[i]]; setGap(p, i, g[0]); setGap(p, i + d, g[1]); } line.selected = to; changed(true); ui(); keepHistory(); touch(); };
 function shelf() {

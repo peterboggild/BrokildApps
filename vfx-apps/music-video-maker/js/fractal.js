@@ -47,13 +47,16 @@ export const MOVES = [['orbit', 'Orbit'], ['sway', 'Sway'], ['in', 'In'], ['out'
 /* Flying needs a landscape without an end; a single thing would soon be behind the camera. */
 /* A planet is flown round, near the ground. */
 const wide = (id) => !!Formulas.get(id).planet || endlessLand(id), endlessLand = (id) => { const s = Formulas.get(id); return !!s.unbounded && ['skyline', 'fractalSkyline', 'pistons', 'terrain', 'kaliPlain', 'ridges', 'amazingSurf'].includes(s.id); };
+/* A planet can be come down to; how high above its ground the camera is now decides how far a drag turns it. */
+export const isPlanet = (f) => !!f && !f.scene && !!Formulas.get(f.shape).planet;
+export const heightOf = (f) => 2.1 * 2 ** ((0.5 - f.near) * (f.near > 0.5 ? 13 : 4) - 6.5 * f.land);
 export const canFly = (f) => wide(f.shape);
 
 /* How it answers the music, ready made: [name, { how far it jumps closer, lights up, gives, how far its colours jump, how long a kick lasts }] */
 export const FEELS = [['Calm', { zoom: 0.08, flash: 0.1, bend: 0.1, shift: 0, last: 0.8 }], ['Pulse', { zoom: 0.3, flash: 0.2, bend: 0.25, shift: 0, last: 0.5 }], ['Punch', { zoom: 0.6, flash: 0.45, bend: 0.3, shift: 0.15, last: 0.3 }], ['Wild', { zoom: 0.9, flash: 0.7, bend: 0.8, shift: 0.5, last: 0.5 }]];
 /* All settings with what they are to begin with: [value, least, most]. A half is "as it is made". */
 const NUM = {
-  morph: [0.25, 0, 1], pace: [0.5, 0, 2], last: [0.5, 0, 1], near: [0.5, 0, 1], tilt: [0, -90, 90], angle: [0, -180, 180],
+  morph: [0.25, 0, 1], pace: [0.5, 0, 2], last: [0.5, 0, 1], near: [0.5, 0, 1], land: [0, 0, 1], tilt: [0, -90, 90], angle: [0, -180, 180],
   hue: [0, -180, 180], glow: [0.5, 0, 1], haze: [0.5, 0, 1], light: [0.5, 0, 1], flow: [0.15, 0, 1],
   zoom: [0.3, 0, 1], flash: [0.2, 0, 1], bend: [0.25, 0, 1], shift: [0, 0, 1]
 };
@@ -84,7 +87,7 @@ const tidy = (o, k) => { if (o[k] && !Object.keys(o[k]).length) delete o[k]; };
 /* Give a setting these markers; none = it stands still again, where the last one left it. */
 export function setKeys(f, id, at, how) {
   const old = f.keys && f.keys[id];
-  if (!at.length) { if (old) { if (old.at.length) setBase(f, id, old.at[old.at.length - 1][1]); delete f.keys[id]; tidy(f, 'keys'); } return; }
+  if (!at.length) { if (old) { if (old.at.length) { const v = old.at[old.at.length - 1][1]; setBase(f, id, id === 'angle' ? ((v + 180) % 360 + 360) % 360 - 180 : v); } delete f.keys[id]; tidy(f, 'keys'); } return; }
   (f.keys ||= {})[id] = { how: how || (old && old.how) || 'smooth', at: at.map((k) => [...k]).sort((a, b) => a[0] - b[0]) };
 }
 export function setMod(f, id, m) { if (m && m.src !== 'off') (f.mod ||= {})[id] = m; else if (f.mod) { delete f.mod[id]; tidy(f, 'mod'); } }
@@ -139,14 +142,23 @@ export function settled(f, s, t, hear) {
 /* The markers and what is followed, from a file into f. least: the earliest second a marker can lie at */
 export function cleanMoves(f, x, least = 0) {
   const of = (o) => Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => id !== 'last' && v && typeof v === 'object' && rangeOf(f, id));
-  for (const [id, k] of of(x.keys)) { const seen = new Set(), at = (Array.isArray(k.at) ? k.at : []).slice(0, 500).filter((q) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite) && q[0] >= least && q[0] <= 1e6 && !seen.has(q[0]) && seen.add(q[0])).map(([s, v]) => { const [lo, hi] = rangeOf(f, id); return [s, Math.min(hi, Math.max(lo, v))]; }); if (at.length) setKeys(f, id, at, ['smooth', 'straight', 'jump'].includes(k.how) ? k.how : 'smooth'); }
+  for (const [id, k] of of(x.keys)) { const seen = new Set(), at = (Array.isArray(k.at) ? k.at : []).slice(0, 500).filter((q) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite) && q[0] >= least && q[0] <= 1e6 && !seen.has(q[0]) && seen.add(q[0])).map(([s, v]) => { const [lo, hi] = id === 'angle' && f.shape ? [-7200, 7200] : rangeOf(f, id); return [s, Math.min(hi, Math.max(lo, v))]; }); if (at.length) setKeys(f, id, at, ['smooth', 'straight', 'jump'].includes(k.how) ? k.how : 'smooth'); }
   for (const [id, m] of of(x.mod)) if (SOURCES.includes(m.src)) setMod(f, id, { src: m.src, by: num(m.by, [0.3, -1, 1]), slow: m.slow === true });
   return f;
 }
 const num = (v, [d, lo, hi]) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+/* In 0.31 and 0.32 a planet's Closeness did what its Fly-in does now. */
+function landing(x) {
+  if (x.land !== undefined || !Formulas.get(x.shape).planet || x.scene) return x;
+  const g = structuredClone(x), to = (v) => Math.max(0, (v - 0.5) * 2);
+  if (typeof g.near === 'number' && g.near > 0.5) { g.land = to(g.near); g.near = 0.5; } else g.land = 0;
+  if (g.keys?.near?.at?.some?.((q) => q[1] > 0.5)) { g.keys.land = { ...g.keys.near, at: g.keys.near.at.map(([s, v]) => [s, to(v)]) }; delete g.keys.near; }
+  if (g.mod?.near && (g.land || g.keys?.land)) { g.mod.land = { ...g.mod.near, by: Math.max(-1, Math.min(1, g.mod.near.by * 2)) }; delete g.mod.near; }
+  return g;
+}
 /* Whatever comes from a file, made whole. */
 export function cleanFractal(x) {
-  x = x && typeof x === 'object' ? x : {};
+  x = landing(x && typeof x === 'object' ? x : {});
   const shape = Formulas.get(x.shape), f = { shape: shape.id, colours: COLOURS.some((c) => c.id === x.colours) ? x.colours : wornBy(shape.id), p: {}, move: MOVES.some(([m]) => m === x.move) ? x.move : 'orbit', kick: ['off', ...SOURCES].includes(x.kick) ? x.kick : 'beat', clear: x.clear === true };
   for (const [k, range] of Object.entries(NUM)) f[k] = num(x[k], range);
   if (f.move === 'fly' && !wide(shape.id)) f.move = 'orbit';
@@ -187,14 +199,14 @@ export function setShape(f, key, v) { if (key === 'iter') f.iter = v; else f.p[k
 /* Another one of the same kind: every setting somewhere in its good stretch. */
 export function surprise(f, dice = Math.random) {
   if (f.b) surprise(f.b, dice);
-  for (const p of Formulas.get(f.shape).params) if (p.calm) { const v = p.calm[0] + dice() * (p.calm[1] - p.calm[0]); f.p[p.key] = p.step >= 1 ? Math.round(v) : Math.round(v * 1000) / 1000; }
+  for (const p of Formulas.get(f.shape).params) if (p.key === 'seed') f.p.seed = Math.round(dice() * p.max); else if (p.calm) { const v = p.calm[0] + dice() * (p.calm[1] - p.calm[0]); f.p[p.key] = p.step >= 1 ? Math.round(v) : Math.round(v * 1000) / 1000; }
 }
 
 const PROJECT = { bpm: 120, beatsPerBar: 4, offset: 0, sections: [{ id: 's', length: 1e9, sceneId: 'a', transition: 0 }], mod: [], keys: [] };
 const VIEW = { sceneId: 'a', animate: false, modulate: false, keys: false, flight: false };
 /* Over a planet: from far away one looks at it, and on the way down the eyes are raised until the horizon lies above the middle of the picture.
    Flying, the way one goes is up in the picture. */
-function lookOut(g, high, flying) {
+function lookOut(g, high, flying) { // high: how far down the landing itself has come, whatever Closeness does
   const ease = (a, b) => { const k = Math.min(1, Math.max(0, (Math.log(high) - Math.log(a)) / (Math.log(b) - Math.log(a)))); return k * k * (3 - 2 * k); };
   const r = Math.hypot(...g.camPos), turn = (a, b, by) => { const c = Math.cos(by), s = Math.sin(by); return [a.map((v, i) => v * c + b[i] * s), b.map((v, i) => v * c - a[i] * s)]; };
   if (flying) [g.camUp, g.camRight] = turn(g.camUp, g.camRight, Math.PI / 2 * ease(2.2, 0.5));
@@ -213,17 +225,18 @@ export function fractalFrame(f, { beats = 0, x = 0, pulse: raw = 0 }) {
   breathe(s, scene);
   // over a planet it is the height above the ground that shrinks and grows, not the way to its middle: one comes down, and never runs into it
   const ground = s.planet && !f.scene ? s.planet({ ...Formulas.defaults(s.id), ...scene.params }) : 0, high = c.dist - ground;
-  c.dist = ground + high * 2 ** ((0.5 - f.near) * (ground && f.near > 0.5 ? 13 : 4)) * (1 - 0.35 * f.zoom * pulse); c.pitch += f.tilt; c.yaw += f.angle;
+  c.dist = ground + high * 2 ** ((0.5 - f.near) * (ground && f.near > 0.5 ? 13 : 4) - (ground ? 6.5 * f.land : 0)) * (1 - 0.35 * f.zoom * pulse); c.pitch += f.tilt; c.yaw += f.angle;
   if (f.move === 'orbit') c.yaw += turn * (bars * f.pace + (far.pace || 0)) * 45; // a half is one turn in 16 bars
   if (f.move === 'sway') { c.yaw += Math.sin(TAU * bars / 8) * 60 * Math.min(1, f.pace); c.pitch += Math.sin(TAU * bars / 16) * 20 * Math.min(1, f.pace); }
   if (f.move === 'in' || f.move === 'out') c.dist = ground + (c.dist - ground) * 2 ** (-Math.min(1, f.pace) * (ground ? 8 : 3) * (f.move === 'in' ? x : 1 - x));
+  const down = high * 2 ** (-6.5 * f.land - (f.move === 'in' ? 8 * Math.min(1, f.pace) * x : f.move === 'out' ? 8 * Math.min(1, f.pace) * (1 - x) : 0));
   if (ground) { c.dist = Math.max(ground + 0.012, c.dist); if (f.move === 'fly') c.yaw += (bars * f.pace + (far.pace || 0)) * 8; } // round it, forwards
   else if (f.move === 'fly') { const a = c.yaw * Math.PI / 180, d = (bars * f.pace + (far.pace || 0)) * s.size; c.tx -= Math.sin(a) * d; c.tz -= Math.cos(a) * d; }
   c.yaw = ((c.yaw + 180) % 360 + 360) % 360 - 180; c.dist = Math.max(0.02, c.dist);
   l.hue += f.hue; l.glow = l.glow * f.glow * 2 + f.flash * pulse * 0.6; l.fog *= f.haze <= 0 ? 0 : 2 ** ((f.haze - 0.5) * 6);
   l.exposure += (f.light - 0.5) * 4 + f.flash * pulse * 0.9; l.palOffset += (f.flow * bars + (far.flow || 0)) / 8 + f.shift * pulse * 0.35;
   const { gpu, post } = Evaluator.evaluate({ ...PROJECT, scenes: [scene] }, null, 0, VIEW);
-  if (ground) lookOut(gpu, c.dist - ground, f.move === 'fly');
+  if (ground) lookOut(gpu, down, f.move === 'fly');
   if (!f.b) return { shape: s.id, gpu, post, clear: f.clear };
   const B = f.b, t = Formulas.get(B.shape), other = Schema.makeScene(t.id, '', f.colours); other.id = 'a'; other.iter = B.iter ?? t.iter.def; Object.assign(other.params, B.p); breathe(t, other);
   const g = Evaluator.evaluate({ ...PROJECT, scenes: [other] }, null, 0, VIEW).gpu, n = gpu.size, a = B.turn * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), k = B.amount;

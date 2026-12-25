@@ -1607,21 +1607,23 @@ float fde(vec3 p, out vec4 trap, out float it) {
     // Round things to land on. planet(v) = how high the highest thing on it can reach (from the centre, ground at 1), so that a camera
     // can come down to it without running into anything; detail goes on as deep as Iterations says, and is left out where it is finer than a pixel.
     {
-      id: 'cityWorld', name: 'City World', cat: 'planet', planet: (v) => 1.03 + v.height,
+      id: 'cityWorld', name: 'City World', cat: 'planet', planet: (v) => (1.03 + v.height) * (1 + 0.4 * v.lumps),
       blurb: 'A planet with seas, land and cities: towers standing straight out from the ground, streets and lit windows. Made to be landed on.',
-      size: 1, step: 0.75, iter: { min: 1, max: 4, def: 3 }, camera: { dist: 3.1, pitch: 18, yaw: 30 },
+      size: 1, step: 0.88, iter: { min: 1, max: 4, def: 3 }, camera: { dist: 3.1, pitch: 18, yaw: 30 },
       params: [
+        P('seed', 'Another one', 0, 100, 1, 3, { hint: 'Every number is another planet of its kind.' }),
+        P('lumps', 'Lumpy', 0, 1, 0.005, 0, { calm: [0, 0.35], hint: 'From a ball to a potato.' }),
+        P('flat', 'Flattened', 0, 0.7, 0.005, 0, { calm: [0, 0.2] }),
         P('cities', 'Cities', 0, 1, 0.005, 0.6, { calm: [0.45, 0.8], hint: 'Share of the land that is built on. Iterations = tiers of a tower.' }),
         P('sea', 'Sea', 0, 1, 0.005, 0.45, { calm: [0.3, 0.55] }),
         P('blocks', 'Blocks', 20, 140, 1, 64, { hint: 'Blocks along a quarter of the way round. More = smaller buildings.' }),
         P('lights', 'Lights', 0, 1, 0.005, 0.55, { calm: [0.35, 0.8] }),
-        P('height', 'Tower height', 0.01, 0.25, 0.001, 0.08, { calm: [0.05, 0.12] }),
-        P('seed', 'Seed', 0, 100, 1, 3)
+        P('height', 'Tower height', 0.01, 0.25, 0.001, 0.08, { calm: [0.05, 0.12] })
       ],
-      pack: (v) => ({ p: [v.cities, 0.3 + 0.4 * v.sea, Math.round(v.blocks), v.lights, v.height, v.seed * 3.7, 0, 0] }),
+      pack: (v) => ({ p: [v.cities, 0.3 + 0.4 * v.sea, Math.round(v.blocks), v.lights, v.height, v.seed * 3.7, v.lumps, v.flat] }),
       glsl: `${PLANET_GLSL}
 float cwBox(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0); }
-float fde(vec3 p, out vec4 trap, out float it) {
+float plBall(vec3 p, out vec4 trap, out float it) {
   float r = length(p), top = uP[4], d;
   trap = vec4(abs(p), 0.1); it = 0.0;
   if (r > 1.13 + top) return r - 1.03 - top;
@@ -1632,9 +1634,12 @@ float fde(vec3 p, out vec4 trap, out float it) {
   if (d < top + 0.03) {
     vec2 t; float f = plFace(n, t), N = uP[2], s = 1.5708 * r / N;
     vec2 g = (t * 0.5 + 0.5) * N, id0 = floor(g - 0.5);
-    float near = 0.42 * s + max(0.0, r - 1.03 - top);
+    // no nearer than this is there a town: the land has to rise out of the sea first, and be built on
+    float away = max((uP[1] + 0.03 - a) / 9.0, (0.75 - 0.6 * uP[0] - plNoise(n * 5.0 + uP[5]) * 0.6 - plNoise(n * 13.0 + uP[5]) * 0.4) / 13.0);
+    float near = max(0.6 * s, away) + max(0.0, r - 1.03 - top);
     float here = 0.0;
     for (int k = 0; k < 4; k++) {
+      if (away > 1.2 * s) break;
       vec2 id = id0 + vec2(k & 1, k >> 1);
       float fo = f; vec2 at = t; vec3 up = plDir(f, (id + 0.5) / N * 2.0 - 1.0);
       if (min(id.x, id.y) < 0.0 || max(id.x, id.y) >= N) { fo = plFace(up, at); id = floor((at * 0.5 + 0.5) * N); up = plDir(fo, (id + 0.5) / N * 2.0 - 1.0); } // over the edge: a block of the next face
@@ -1668,23 +1673,34 @@ float fde(vec3 p, out vec4 trap, out float it) {
     d = min(d, near);
   }
   trap = vec4(abs(p), v * v); return d;
+}
+// the ball bent out of shape: flattened at the poles, and lumpy
+float fde(vec3 p, out vec4 trap, out float it) {
+  vec3 q = p; float g = 1.0, k = 1.0;
+  if (uP[6] + uP[7] > 0.001) {
+    k = 1.0 - uP[7]; q.y /= k; vec3 n = q / max(length(q), 1e-6);
+    g = 1.0 + uP[6] * (0.8 * plNoise(n * 1.25 + uP[5] + 11.3) + 0.35 * plNoise(n * 3.1 + uP[5]) - 0.72); k *= g * (1.0 - 0.45 * uP[6]);
+  }
+  return plBall(q / g, trap, it) * k;
 }`
     },
     {
-      id: 'highWorld', name: 'Mountain World', cat: 'planet', planet: (v) => 1.005 + v.relief,
+      id: 'highWorld', name: 'Mountain World', cat: 'planet', planet: (v) => (1.005 + v.relief) * (1 + 0.4 * v.lumps),
       blurb: 'Mountain chains, coasts and seas on a globe, from folded noise. Snow on the heights; the closer you come, the finer the rock.',
       size: 1, step: 0.55, iter: { min: 3, max: 14, def: 10 }, camera: { dist: 3.1, pitch: 18, yaw: 30 },
       params: [
+        P('seed', 'Another one', 0, 100, 1, 8, { hint: 'Every number is another planet of its kind.' }),
+        P('lumps', 'Lumpy', 0, 1, 0.005, 0, { calm: [0, 0.35], hint: 'From a ball to a potato.' }),
+        P('flat', 'Flattened', 0, 0.7, 0.005, 0, { calm: [0, 0.2] }),
         P('relief', 'Mountains', 0.01, 0.35, 0.001, 0.11, { calm: [0.07, 0.17] }),
         P('sea', 'Sea', 0, 1, 0.005, 0.5, { calm: [0.35, 0.65] }),
         P('freq', 'Feature size', 1.5, 9, 0.005, 4.2, { calm: [3.4, 5.2], hint: 'Larger = smaller mountains. Iterations = noise octaves.' }),
         P('rough', 'Roughness', 0.35, 0.65, 0.002, 0.52, { calm: [0.48, 0.56] }),
-        P('snow', 'Snow', 0, 1, 0.005, 0.5, { calm: [0.3, 0.7] }),
-        P('seed', 'Seed', 0, 100, 1, 8)
+        P('snow', 'Snow', 0, 1, 0.005, 0.5, { calm: [0.3, 0.7] })
       ],
-      pack: (v) => ({ p: [v.relief, 0.36 + 0.24 * v.sea, v.freq, v.rough, v.snow, v.seed * 3.7, 0, 0] }),
+      pack: (v) => ({ p: [v.relief, 0.36 + 0.24 * v.sea, v.freq, v.rough, v.snow, v.seed * 3.7, v.lumps, v.flat] }),
       glsl: `${PLANET_GLSL}
-float fde(vec3 p, out vec4 trap, out float it) {
+float plBall(vec3 p, out vec4 trap, out float it) {
   float r = length(p), R = uP[0]; trap = vec4(abs(p), 0.1); it = 0.0;
   if (r > 1.1 + R) return r - 1.0 - R;
   vec3 n = p / max(r, 1e-6), q = n * uP[2] + uP[5];
@@ -1699,27 +1715,38 @@ float fde(vec3 p, out vec4 trap, out float it) {
   float line = 1.02 - 0.75 * uP[4] - 0.2 * abs(n.y), G = clamp(g * 2.4, 0.0, 1.0), v = 0.27 + 0.6 * G;
   v = mix(v, 0.97, smoothstep(line, line + 0.12, G)); v = mix(0.04, v, smoothstep(0.0, 0.012, land));
   trap = vec4(abs(p), v * v); return d;
+}
+// the ball bent out of shape: flattened at the poles, and lumpy
+float fde(vec3 p, out vec4 trap, out float it) {
+  vec3 q = p; float g = 1.0, k = 1.0;
+  if (uP[6] + uP[7] > 0.001) {
+    k = 1.0 - uP[7]; q.y /= k; vec3 n = q / max(length(q), 1e-6);
+    g = 1.0 + uP[6] * (0.8 * plNoise(n * 1.25 + uP[5] + 11.3) + 0.35 * plNoise(n * 3.1 + uP[5]) - 0.72); k *= g * (1.0 - 0.45 * uP[6]);
+  }
+  return plBall(q / g, trap, it) * k;
 }`
     },
     {
-      id: 'machineWorld', name: 'Machine World', cat: 'planet', planet: () => 1.075,
+      id: 'machineWorld', name: 'Machine World', cat: 'planet', planet: (v) => 1.075 * (1 + 0.4 * v.lumps),
       blurb: 'A planet that was built: plates on plates on plates, light in the seams, and a great rotor at each pole. Spin turns the rotors.',
       size: 1, step: 0.42, iter: { min: 1, max: 7, def: 5 }, camera: { dist: 3.1, pitch: 28, yaw: 30 },
       params: [
+        P('seed', 'Another one', 0, 100, 1, 5, { hint: 'Every number is another planet of its kind.' }),
+        P('lumps', 'Lumpy', 0, 1, 0.005, 0, { calm: [0, 0.35], hint: 'From a ball to a potato.' }),
+        P('flat', 'Flattened', 0, 0.7, 0.005, 0, { calm: [0, 0.2] }),
         P('plates', 'Plates', 2, 14, 1, 5, { hint: 'Plates along a quarter of the way round. Iterations = plates on plates.' }),
         P('depth', 'Depth', 0, 2, 0.005, 1, { calm: [0.7, 1.3] }),
         P('lights', 'Light in the seams', 0, 1, 0.005, 0.45, { calm: [0.25, 0.7] }),
         P('rotor', 'Rotors', 0, 1, 0.005, 0.5, { calm: [0.4, 0.6] }),
         P('blades', 'Blades', 3, 48, 1, 18),
-        P('spin', 'Spin', -180, 180, 0.5, 0, { unit: '°', hint: 'Turns the rotors. Animate it.' }),
-        P('seed', 'Seed', 0, 100, 1, 5)
+        P('spin', 'Spin', -180, 180, 0.5, 0, { unit: '°', hint: 'Turns the rotors. Animate it.' })
       ],
-      pack: (v) => ({ p: [Math.round(v.plates), v.depth, v.lights, v.rotor * 1.1, Math.round(v.blades), rad(v.spin), v.seed * 3.7, 0] }),
+      pack: (v) => ({ p: [Math.round(v.plates) + 32 * Math.round(v.seed), v.depth, v.lights, v.rotor * 1.1, Math.round(v.blades), rad(v.spin), v.lumps, v.flat] }),
       glsl: `${PLANET_GLSL}
-float fde(vec3 p, out vec4 trap, out float it) {
+float plBall(vec3 p, out vec4 trap, out float it) {
   float r = length(p); trap = vec4(abs(p), 0.1); it = 0.0;
   if (r > 1.2) return r - 1.075;
-  vec3 n = p / max(r, 1e-6); vec2 t; float f = plFace(n, t), h = 0.0, v = 0.3, pix = length(p - uCamPos) * 0.0009, N = uP[0], pole = acos(clamp(abs(n.y), 0.0, 1.0)), seam = 0.0;
+  vec3 n = p / max(r, 1e-6); vec2 t; float f = plFace(n, t), h = 0.0, v = 0.3, pix = length(p - uCamPos) * 0.0009, N = mod(uP[0], 32.0), pole = acos(clamp(abs(n.y), 0.0, 1.0)), seam = 0.0;
   if (pole < uP[3]) { // the rotor: a rim, blades, a hub of rings
     float x = pole / uP[3], ang = atan(n.z, n.x) + uP[5] * sign(n.y), b = abs(fract(ang * uP[4] / 6.2831853) - 0.5) * 2.0, w = 6.2831853 * pole / uP[4];
     float blade = smoothstep(0.35, 0.6, b) * smoothstep(0.93, 0.9, x) * smoothstep(0.3, 0.33, x), ring = smoothstep(0.93, 0.96, x), hub = smoothstep(0.31, 0.28, x);
@@ -1729,7 +1756,7 @@ float fde(vec3 p, out vec4 trap, out float it) {
   } else {
     for (int i = 0; i < 7; i++) {
       float s = 1.5708 / N; if (i >= uIter || s < pix * 2.0) break;
-      vec2 g = (t * 0.5 + 0.5) * N, id = floor(g), q = abs(g - id - 0.5); vec3 key = vec3(id, f * 7.0 + float(i) * 31.0 + uP[6]);
+      vec2 g = (t * 0.5 + 0.5) * N, id = floor(g), q = abs(g - id - 0.5); vec3 key = vec3(id, f * 7.0 + float(i) * 31.0 + floor(uP[0] / 32.0) * 3.7);
       float h1 = plHash(key), h2 = plHash(key + 17.3), gap = 0.03 + 0.05 * h2, in_ = smoothstep(0.5 - gap * 0.4, 0.42 - gap, max(q.x, q.y));
       float slats = h2 > 0.72 ? smoothstep(0.3, 0.7, abs(fract((h1 > 0.5 ? g.x : g.y) * 7.0) - 0.5) * 2.0) : 1.0;
       h += uP[1] * s * (0.17 * h1 * in_ + 0.02 * (slats - 1.0) * in_);
@@ -1741,22 +1768,33 @@ float fde(vec3 p, out vec4 trap, out float it) {
   }
   v = mix(v, 0.98, seam * smoothstep(0.0, 0.25, uP[2]));
   trap = vec4(abs(p), v * v); return r - 1.0 - h;
+}
+// the ball bent out of shape: flattened at the poles, and lumpy
+float fde(vec3 p, out vec4 trap, out float it) {
+  vec3 q = p; float g = 1.0, k = 1.0;
+  if (uP[6] + uP[7] > 0.001) {
+    k = 1.0 - uP[7]; q.y /= k; vec3 n = q / max(length(q), 1e-6);
+    g = 1.0 + uP[6] * (0.8 * plNoise(n * 1.25 + floor(uP[0] / 32.0) * 3.7 + 11.3) + 0.35 * plNoise(n * 3.1 + floor(uP[0] / 32.0) * 3.7) - 0.72); k *= g * (1.0 - 0.45 * uP[6]);
+  }
+  return plBall(q / g, trap, it) * k;
 }`
     },
     {
-      id: 'moonWorld', name: 'Cratered Moon', cat: 'planet', planet: (v) => 1.02 + 0.03 * v.depth,
+      id: 'moonWorld', name: 'Cratered Moon', cat: 'planet', planet: (v) => (1.02 + 0.03 * v.depth) * (1 + 0.4 * v.lumps),
       blurb: 'Craters in craters in craters, with bright rays round the youngest. Every level is as detailed as the one before.',
       size: 1, step: 0.7, iter: { min: 2, max: 14, def: 10 }, camera: { dist: 3.1, pitch: 12, yaw: 30 },
       params: [
+        P('seed', 'Another one', 0, 100, 1, 4, { hint: 'Every number is another planet of its kind.' }),
+        P('lumps', 'Lumpy', 0, 1, 0.005, 0, { calm: [0, 0.35], hint: 'From a ball to a potato.' }),
+        P('flat', 'Flattened', 0, 0.7, 0.005, 0, { calm: [0, 0.2] }),
         P('depth', 'Depth', 0, 2.5, 0.005, 1.1, { calm: [0.8, 1.5] }),
         P('many', 'Craters', 0, 1, 0.005, 0.75, { calm: [0.55, 0.95], hint: 'How crowded each size is. Iterations = sizes.' }),
         P('rays', 'Bright rays', 0, 1, 0.005, 0.5, { calm: [0.3, 0.8] }),
-        P('plains', 'Dark plains', 0, 1, 0.005, 0.5, { calm: [0.35, 0.7] }),
-        P('seed', 'Seed', 0, 100, 1, 4)
+        P('plains', 'Dark plains', 0, 1, 0.005, 0.5, { calm: [0.35, 0.7] })
       ],
-      pack: (v) => ({ p: [v.depth, v.many, v.rays, v.plains, v.seed * 3.7, 0, 0, 0] }),
+      pack: (v) => ({ p: [v.depth, v.many, v.rays, v.plains, v.seed * 3.7, 0, v.lumps, v.flat] }),
       glsl: `${PLANET_GLSL}
-float fde(vec3 p, out vec4 trap, out float it) {
+float plBall(vec3 p, out vec4 trap, out float it) {
   float r = length(p); trap = vec4(abs(p), 0.2); it = 0.0; float hi = 1.02 + 0.03 * uP[0];
   if (r > hi + 0.08) return r - hi;
   vec3 n = p / max(r, 1e-6), q = n; float f = 1.25, h = 0.0, v = 0.42, pix = length(p - uCamPos) * 0.0008;
@@ -1777,49 +1815,73 @@ float fde(vec3 p, out vec4 trap, out float it) {
     f *= 1.62;
   }
   v = clamp(v, 0.03, 0.98); trap = vec4(abs(p), v * v); return r - 1.0 - h;
+}
+// the ball bent out of shape: flattened at the poles, and lumpy
+float fde(vec3 p, out vec4 trap, out float it) {
+  vec3 q = p; float g = 1.0, k = 1.0;
+  if (uP[6] + uP[7] > 0.001) {
+    k = 1.0 - uP[7]; q.y /= k; vec3 n = q / max(length(q), 1e-6);
+    g = 1.0 + uP[6] * (0.8 * plNoise(n * 1.25 + uP[4] + 11.3) + 0.35 * plNoise(n * 3.1 + uP[4]) - 0.72); k *= g * (1.0 - 0.45 * uP[6]);
+  }
+  return plBall(q / g, trap, it) * k;
 }`
     },
     {
-      id: 'hollowWorld', name: 'Hollow World', cat: 'planet', planet: () => 1.0,
+      id: 'hollowWorld', name: 'Hollow World', cat: 'planet', planet: (v) => 1.0 * (1 + 0.4 * v.lumps),
       blurb: 'A round world eaten through by a sponge, with a glowing core inside. Turn it at each step for tunnels that never line up. Fly in.',
       size: 1, step: 0.85, iter: { min: 1, max: 9, def: 5 }, camera: { dist: 3.0, pitch: 22, yaw: 35 },
       params: [
+        P('seed', 'Another one', 0, 100, 1, 0, { hint: 'Every number is another planet of its kind.' }),
+        P('lumps', 'Lumpy', 0, 1, 0.005, 0, { calm: [0, 0.35], hint: 'From a ball to a potato.' }),
+        P('flat', 'Flattened', 0, 0.7, 0.005, 0, { calm: [0, 0.2] }),
         P('holes', 'Hole size', 0.6, 1.3, 0.002, 1, { calm: [0.9, 1.1] }),
         P('first', 'Largest hole', 0.6, 3, 0.005, 1.5, { calm: [1.2, 1.9], hint: 'Larger = more and smaller tunnels.' }),
         P('hollow', 'Hollow', 0, 0.95, 0.002, 0.62, { calm: [0.5, 0.75], hint: 'How much of the inside is empty.' }),
         P('core', 'Core', 0, 0.8, 0.002, 0.34, { calm: [0.25, 0.42] }),
         ...rot('rot', 'Turn', [0, 0, 0])
       ],
-      pack: (v) => ({ p: [v.holes, v.first, v.hollow, v.core, 0, 0, 0, 0], rotA: [v.rotX, v.rotY, v.rotZ] }),
-      glsl: `
-float fde(vec3 p, out vec4 trap, out float it) {
-  float r = length(p), d = max(r - 1.0, uP[2] - r), s = uP[1], v = 0.24; vec3 q = p; it = 0.0;
+      pack: (v) => ({ p: [v.holes, v.first, v.hollow, v.core, v.seed, 0, v.lumps, v.flat], rotA: [v.rotX + (v.seed * 47) % 180, v.rotY + (v.seed * 29) % 180, v.rotZ + (v.seed * 71) % 180] }),
+      glsl: `${PLANET_GLSL}
+float plBall(vec3 p, out vec4 trap, out float it) {
+  float r = length(p), d = max(r - 1.0, uP[2] - r), s = uP[1], v = 0.24; vec3 q = p; it = 0.0; if (uP[4] > 0.5) q = uRotA * q + 0.13 * uP[4];
   if (r > 1.1) { trap = vec4(abs(p), 0.1); return r - 1.0; }
   if (uP[2] - r > r - 1.0) v = 0.62;
   for (int i = 0; i < 9; i++) {
     if (i >= uIter) break;
-    q = uRotA * q; vec3 a = mod(q * s, 2.0) - 1.0; s *= 3.0; vec3 w = abs(1.0 - 3.0 * abs(a)) * uP[0];
+    if (uP[4] < 0.5) q = uRotA * q; vec3 a = mod(q * s, 2.0) - 1.0; s *= 3.0; vec3 w = abs(1.0 - 3.0 * abs(a)) * uP[0];
     float c = (min(max(w.x, w.y), min(max(w.y, w.z), max(w.z, w.x))) - 1.0) / (s * max(uP[0], 1.0));
     if (c > d) { d = c; it = float(i + 1) / float(uIter); v = 0.34 + 0.34 * it + 0.3 * smoothstep(1.0, uP[2], r); }
   }
   float core = r - uP[3]; if (uP[3] > 0.0 && core < d) { d = core; v = 1.0; it = 1.0; }
   trap = vec4(abs(p), v * v); return d;
+}
+// the ball bent out of shape: flattened at the poles, and lumpy
+float fde(vec3 p, out vec4 trap, out float it) {
+  vec3 q = p; float g = 1.0, k = 1.0;
+  if (uP[6] + uP[7] > 0.001) {
+    k = 1.0 - uP[7]; q.y /= k; vec3 n = q / max(length(q), 1e-6);
+    g = 1.0 + uP[6] * (0.8 * plNoise(n * 1.25 + uP[4] * 3.7 + 11.3) + 0.35 * plNoise(n * 3.1 + uP[4] * 3.7) - 0.72); k *= g * (1.0 - 0.45 * uP[6]);
+  }
+  return plBall(q / g, trap, it) * k;
 }`
     },
     {
-      id: 'brokenWorld', name: 'Broken World', cat: 'planet', planet: (v) => 0.9 + 1.75 * v.spread,
+      id: 'brokenWorld', name: 'Broken World', cat: 'planet', planet: (v) => (0.9 + 1.75 * v.spread) * (1 + 0.4 * v.lumps),
       blurb: 'A planet coming apart: great pieces drifting off a molten core, each cracked again and again. Animate Apart to blow it up or put it together.',
       size: 1, step: 0.6, iter: { min: 0, max: 7, def: 3 }, camera: { dist: 3.4, pitch: 20, yaw: 30 },
       params: [
+        P('seed', 'Another one', 0, 100, 1, 0, { hint: 'Every number is another planet of its kind.' }),
+        P('lumps', 'Lumpy', 0, 1, 0.005, 0, { calm: [0, 0.35], hint: 'From a ball to a potato.' }),
+        P('flat', 'Flattened', 0, 0.7, 0.005, 0, { calm: [0, 0.2] }),
         P('crack', 'Cracks', 0, 1, 0.005, 0.4, { calm: [0.25, 0.6], hint: 'Iterations = how many times it cracked.' }),
         P('core', 'Core', 0, 0.8, 0.002, 0.42, { calm: [0.34, 0.5] }),
         P('rough', 'Rock', 0, 1, 0.005, 0.5, { calm: [0.35, 0.7] }),
         P('spread', 'Apart', 0, 0.5, 0.001, 0.05, { calm: [0.02, 0.12] }),
         ...rot('rot', 'Break', [24, 31, 12])
       ],
-      pack: (v) => ({ p: [v.crack * 0.06, v.core, v.rough * 0.075, v.spread, 0, 0, 0, 0], rotA: [v.rotX, v.rotY, v.rotZ], rotB: [v.rotY + 17, v.rotZ + 38, v.rotX + 9] }),
+      pack: (v) => ({ p: [v.crack * 0.06, v.core, v.rough * 0.075, v.spread, v.seed, 0, v.lumps, v.flat], rotA: [v.rotX + v.seed * 47, v.rotY + v.seed * 29, v.rotZ + v.seed * 71], rotB: [v.rotY + 17 + v.seed * 13, v.rotZ + 38 + v.seed * 31, v.rotX + 9 + v.seed * 53] }),
       glsl: `${PLANET_GLSL}
-float fde(vec3 p, out vec4 trap, out float it) {
+float plBall(vec3 p, out vec4 trap, out float it) {
   float r = length(p), core = r - uP[1], hi = 0.9 + 1.75 * uP[3]; it = 0.0; trap = vec4(abs(p), 0.1);
   if (r > hi + 0.12) return r - hi;
   vec3 q = uRotA * p, a = abs(q) - uP[3]; float R = length(a), wall = -min(a.x, min(a.y, a.z)), d = max(R - 0.86, wall);
@@ -1832,6 +1894,15 @@ float fde(vec3 p, out vec4 trap, out float it) {
   float skin = smoothstep(0.7, 0.84, R), v = mix(0.93 - 0.3 * smoothstep(uP[1], 0.75, r), 0.3 + 0.35 * plFbm(q * 3.0, 4), skin);
   if (uP[1] > 0.0) { core = core - 0.02 * plNoise(p * 9.0); if (core * 0.9 < d) { d = core * 0.9; v = 0.9 + 0.1 * plNoise(p * 14.0); it = 1.0; } }
   trap = vec4(abs(p), v * v); return d;
+}
+// the ball bent out of shape: flattened at the poles, and lumpy
+float fde(vec3 p, out vec4 trap, out float it) {
+  vec3 q = p; float g = 1.0, k = 1.0;
+  if (uP[6] + uP[7] > 0.001) {
+    k = 1.0 - uP[7]; q.y /= k; vec3 n = q / max(length(q), 1e-6);
+    g = 1.0 + uP[6] * (0.8 * plNoise(n * 1.25 + uP[4] * 3.7 + 11.3) + 0.35 * plNoise(n * 3.1 + uP[4] * 3.7) - 0.72); k *= g * (1.0 - 0.45 * uP[6]);
+  }
+  return plBall(q / g, trap, it) * k;
 }`
     }
   ];
