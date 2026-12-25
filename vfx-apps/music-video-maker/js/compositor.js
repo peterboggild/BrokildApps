@@ -1,9 +1,9 @@
 /* Draws one finished frame: each clip fitted to the canvas with its own look, the transition,
    then the look of the whole video. Preview and render use this same code at different sizes. */
 import { HEAD, defOf, chain } from './effects.js';
-import { pulseAt, transitionAt, LANES, zoomAt, placeOf, beatAt, clipStart } from './timeline.js';
+import { period, pulseAt, transitionAt, LANES, zoomAt, placeOf, beatAt, clipStart } from './timeline.js';
 import { BLENDS, baseSize } from './layers.js';
-import { fractalFrame, shaderOf, tell, UNIFORMS, EFFORT } from './fractal.js';
+import { settled, SOUNDS, fractalFrame, shaderOf, tell, UNIFORMS, EFFORT } from './fractal.js';
 
 const VERT = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
@@ -68,7 +68,7 @@ export class Compositor {
   constructor(canvas) {
     this.canvas = canvas; this.lost = false;
     /* How hard fractals are worked on (EFFORT), and how much smaller they are drawn while playing when the device cannot keep up. */
-    this.effort = 'still'; this.loud = null; /* (project, time) -> how loud the song is there, 0 to 1 */ this.ease = 1; this.gap = 0.028; this.part = -99;
+    this.effort = 'still'; this.heard = null; /* (project, time, loud|bass|mid|high, slow) -> how much of it there is, 0 to 1 */ this.heardId = 0; this.ease = 1; this.gap = 0.028; this.part = -99;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => { this.init(); this.lost = false; if (this.onrestore) this.onrestore(); });
     this.init();
@@ -252,9 +252,9 @@ export class Compositor {
     if (this.lost) return;
     this.sweep();
     const W = this.canvas.width, H = this.canvas.height, fitMode = { fill: 0, fit: 1, blur: 2 }[p.fit];
-    const pulses = {}, pulseOf = (m) => (pulses[m] ??= m === 'loud' ? (this.loud ? this.loud(p, t) : 0) : pulseAt(p.song, t, m));
+    const pulses = {}, pulseOf = (m) => (pulses[m] ??= this.hearing(p)(m, false, t));
     const sheets = f.layers.map((l, i) => {
-      const clip = p.clips[l.clip], own = clip.fractal && this.fractal(clip, p, t, clipStart(p, l.clip), p.cuts[l.clip], W, H, pulseOf), s = own || this.slots[i], at = placeOf(clip), sheet = this.take(W, H);
+      const clip = p.clips[l.clip], own = clip.fractal && this.fractal(clip, p, t, clipStart(p, l.clip), p.cuts[l.clip], W, H, pulseOf, l.src), s = own || this.slots[i], at = placeOf(clip), sheet = this.take(W, H);
       this.filter(s.tex, fitMode === 2);
       this.pass(this.program('fit', () => FIT), sheet, { a: s.tex, sa: [s.w, s.h], size: [W, H], fitMode, zoom: zoomAt(p, l.clip, t) * at.scale, placed: clip.place ? 1 : 0, shift: [at.x, -at.y], turn: at.turn * Math.PI / 180 });
       return plain ? sheet : this.look(clip.look, sheet, t, pulseOf, 'clip' + clip.id);
@@ -273,8 +273,8 @@ export class Compositor {
   }
 
   /* One layer on top of a sheet; returns a new sheet and frees the old. */
-  over(base, { item: i, alpha }, time, pulseOf, plain, p) {
-    const own = i.fractal && this.fractal(i, p, time, i.start, i.end, ...sizeFor(i.scale, base.w, base.h), pulseOf), slot = i.fractal ? own || {} : this.slots[2 + i.lane];
+  over(base, { item: i, alpha, src }, time, pulseOf, plain, p) {
+    const own = i.fractal && this.fractal(i, p, time, i.start, i.end, ...sizeFor(i.scale, base.w, base.h), pulseOf, src), slot = i.fractal ? own || {} : this.slots[2 + i.lane];
     if (!slot.key || slot.item !== i.id || alpha <= 0) return base; // its picture is not here yet
     const { w: W, h: H } = base, [w, h] = own ? [W, H] : baseSize(i.kind, slot.w, slot.h, slot.k, W, H);
     // Drawn no larger than it is seen, in few sizes so that pinching does not fill the memory.
@@ -310,13 +310,17 @@ export class Compositor {
   }
   /* A fractal clip or layer as a picture of about w x h, kept for as long as it stays the same. It is drawn in strips, so that no single
      piece of work is so long that a phone takes the graphics away. */
-  fractal(item, p, t, from, to, w, h, pulseOf) {
+  hearing(p) {
+    const hear = (src, slow, t) => { if (SOUNDS.includes(src)) return this.heard ? this.heard(p, t, src, slow) : 0; const v = pulseAt(p.song, t, src); return slow ? v ** 0.4 : v; };
+    hear.bar = 4 * period(p.song); hear.id = [this.heardId, p.song.bpm, p.song.offset, p.song.barShift, p.song.start, JSON.stringify(p.song.meters || 0)].join(); return hear;
+  }
+  fractal(item, p, t, from, to, w, h, pulseOf, src) {
     const f = item.fractal, live = this.effort === 'play', key = 'fractal ' + item.id, e = EFFORT[this.effort], k = live ? this.ease : 1, had = this.history.get(key);
     this.part = this.frame; // seen just now
     const W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k)), give = (x) => { x.used = this.frame; return { tex: x.t.tex, w: x.t.w, h: x.t.h, alpha: x.alpha, k: 1, key, item: item.id }; };
     // 30 pictures a second are enough for something this heavy
     if (live && had && had.t.w === W && had.t.h === H && t >= had.time && t - had.time < this.gap && had.f === f) return give(had);
-    const shot = fractalFrame(f, { beats: beatAt(p.song, t), x: Math.min(1, Math.max(0, (t - from) / (to - from))), pulse: pulseOf(f.kick) }), is = JSON.stringify([shot, W, H, e]);
+    const shot = fractalFrame(settled(f, src, t, this.hearing(p)), { beats: beatAt(p.song, t), x: Math.min(1, Math.max(0, (t - from) / (to - from))), pulse: pulseOf(f.kick) }), is = JSON.stringify([shot, W, H, e]);
     if (had && had.is === is) return give(had);
     const s = this.shape(shot.shape, this.effort === 'quick' || this.effort === 'fine');
     if (!s) return had ? give(had) : null;

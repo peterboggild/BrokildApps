@@ -38,16 +38,70 @@ const NUM = {
   hue: [0, -180, 180], glow: [0.5, 0, 1], haze: [0.5, 0, 1], light: [0.5, 0, 1], flow: [0.15, 0, 1],
   zoom: [0.3, 0, 1], flash: [0.2, 0, 1], bend: [0.25, 0, 1], shift: [0, 0, 1]
 };
+/* Every setting can change over time (key markers) and move with the music. Its id is its name above, 'iter', or 'p:' and a setting of the shape.
+   keys: { id: { how: smooth|straight|jump, at: [[source second, value]] } }: they belong to the picture as footage does, so cutting, trimming and moving a
+   clip leaves them where they are in it. mod: { id: { src, by (-1 to 1 of the slider's length), slow } } */
+export const SOUNDS = ['loud', 'bass', 'mid', 'high'], SOURCES = ['bar', 'beat', 'hit', ...SOUNDS], START = 5e5;
+export function rangeOf(f, id) {
+  if (NUM[id]) return NUM[id].slice(1);
+  const s = Formulas.get(f.shape); if (id === 'iter') return [s.iter.min, Math.min(s.iter.max, s.iter.def + 4)];
+  const p = id.startsWith('p:') && s.params.find((q) => q.key === id.slice(2)); return p ? reachOf(p) : null;
+}
+const wholeOf = (f, id) => id === 'iter' || (id.startsWith('p:') && Formulas.get(f.shape).params.find((q) => q.key === id.slice(2))?.step >= 1);
+export function baseOf(f, id) { if (NUM[id]) return f[id]; const s = Formulas.get(f.shape); return id === 'iter' ? f.iter ?? s.iter.def : f.p[id.slice(2)] ?? s.params.find((q) => q.key === id.slice(2)).def; }
+export function setBase(f, id, v) { if (wholeOf(f, id)) v = Math.round(v); if (NUM[id]) f[id] = v; else if (id === 'iter') f.iter = v; else f.p[id.slice(2)] = v; }
+const tidy = (o, k) => { if (o[k] && !Object.keys(o[k]).length) delete o[k]; };
+/* Give a setting these markers; none = it stands still again, where the last one left it. */
+export function setKeys(f, id, at, how) {
+  const old = f.keys && f.keys[id];
+  if (!at.length) { if (old) { if (old.at.length) setBase(f, id, old.at[old.at.length - 1][1]); delete f.keys[id]; tidy(f, 'keys'); } return; }
+  (f.keys ||= {})[id] = { how: how || (old && old.how) || 'smooth', at: at.map((k) => [...k]).sort((a, b) => a[0] - b[0]) };
+}
+export function setMod(f, id, m) { if (m && m.src !== 'off') (f.mod ||= {})[id] = m; else if (f.mod) { delete f.mod[id]; tidy(f, 'mod'); } }
+/* Without what belongs to the settings of its shape, for when it becomes another. */
+export function loose(f) { const g = { ...f }; for (const k of ['keys', 'mod']) if (g[k]) { g[k] = Object.fromEntries(Object.entries(g[k]).filter(([id]) => !/^p:|^iter$/.test(id))); tidy(g, k); } return g; }
+export function keyed({ how, at }, s) {
+  if (s <= at[0][0]) return at[0][1];
+  let i = at.length - 1; while (at[i][0] > s) i -= 1;
+  if (i === at.length - 1 || how === 'jump') return at[i][1];
+  let k = (s - at[i][0]) / (at[i + 1][0] - at[i][0]); if (how === 'smooth') k = k * k * (3 - 2 * k);
+  return at[i][1] + (at[i + 1][1] - at[i][1]) * k;
+}
+/* What a setting is at source second s and song time t. hear: (source, slow, t) -> 0 to 1; hear.bar = seconds in four beats, hear.id = another for every song and tempo */
+export function valueAt(f, id, s, t, hear) {
+  const k = f.keys && f.keys[id], m = f.mod && f.mod[id], [lo, hi] = rangeOf(f, id); let v = k ? keyed(k, s) : baseOf(f, id);
+  if (m) v += m.by * (hi - lo) * hear(m.src, m.slow, t);
+  return id === 'hue' || id === 'angle' ? v : Math.min(Math.max(hi, baseOf(f, id)), Math.max(Math.min(lo, baseOf(f, id)), v));
+}
+/* A speed that changes has to be added up, or the picture would leap: how much further it has come by second s than at its own steady pace. */
+const sums = new Map(), STEP = 0.04;
+function gone(f, id, s, t, hear) {
+  const off = t - s, name = JSON.stringify([f.keys && f.keys[id], f.mod && f.mod[id], baseOf(f, id), rangeOf(f, id), off.toFixed(4), hear.id, s < START]), way = s < START ? -1 : 1;
+  let a = sums.get(name); if (!a) { if (sums.size > 40) sums.delete(sums.keys().next().value); sums.set(name, a = [0]); }
+  const n = Math.abs(s - START) / STEP, i = Math.floor(n), base = baseOf(f, id);
+  while (a.length < i + 2) { const q = START + way * (a.length - 0.5) * STEP; a.push(a[a.length - 1] + way * STEP * (valueAt(f, id, q, q + off, hear) - base) / hear.bar); }
+  return a[i] + (a[i + 1] - a[i]) * (n - i);
+}
+/* The fractal as it is at one moment: all that moves put in its place. */
+export function settled(f, s, t, hear) {
+  const ids = new Set([...Object.keys(f.keys || {}), ...Object.keys(f.mod || {})]); if (!ids.size || s === undefined) return f;
+  const g = { ...f, p: { ...f.p }, more: {} };
+  for (const id of ids) if (id === 'flow' || (id === 'pace' && (f.move === 'orbit' || f.move === 'fly'))) g.more[id] = gone(f, id, s, t, hear); else setBase(g, id, valueAt(f, id, s, t, hear));
+  return g;
+}
 const num = (v, [d, lo, hi]) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 /* Whatever comes from a file, made whole. */
 export function cleanFractal(x) {
   x = x && typeof x === 'object' ? x : {};
-  const shape = Formulas.get(x.shape), f = { shape: shape.id, colours: COLOURS.some((c) => c.id === x.colours) ? x.colours : wornBy(shape.id), p: {}, move: MOVES.some(([m]) => m === x.move) ? x.move : 'orbit', kick: ['off', 'bar', 'beat', 'hit', 'loud'].includes(x.kick) ? x.kick : 'beat', clear: x.clear === true };
+  const shape = Formulas.get(x.shape), f = { shape: shape.id, colours: COLOURS.some((c) => c.id === x.colours) ? x.colours : wornBy(shape.id), p: {}, move: MOVES.some(([m]) => m === x.move) ? x.move : 'orbit', kick: ['off', ...SOURCES].includes(x.kick) ? x.kick : 'beat', clear: x.clear === true };
   for (const [k, range] of Object.entries(NUM)) f[k] = num(x[k], range);
   if (f.move === 'fly' && !wide(shape.id)) f.move = 'orbit';
   for (const p of shape.params) if (x.p && typeof x.p[p.key] === 'number') f.p[p.key] = Formulas.clampParam(p, x.p[p.key]);
   if (typeof x.iter === 'number' && Number.isFinite(x.iter)) f.iter = Math.round(Math.min(shape.iter.max, Math.max(shape.iter.min, x.iter)));
   if (x.scene && typeof x.scene === 'object') f.scene = ownScene(x.scene, shape.id);
+  const of = (o) => Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => id !== 'last' && v && typeof v === 'object' && rangeOf(f, id));
+  for (const [id, k] of of(x.keys)) { const seen = new Set(), at = (Array.isArray(k.at) ? k.at : []).slice(0, 500).filter((q) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite) && q[0] >= 0 && q[0] <= 1e6 && !seen.has(q[0]) && seen.add(q[0])).map(([s, v]) => { const [lo, hi] = rangeOf(f, id); return [s, Math.min(hi, Math.max(lo, v))]; }); if (at.length) setKeys(f, id, at, ['smooth', 'straight', 'jump'].includes(k.how) ? k.how : 'smooth'); }
+  for (const [id, m] of of(x.mod)) if (SOURCES.includes(m.src)) setMod(f, id, { src: m.src, by: num(m.by, [0.3, -1, 1]), slow: m.slow === true });
   return f;
 }
 export const newFractal = (o) => cleanFractal({ shape: 'mandelbulb', ...o });
@@ -81,22 +135,22 @@ const VIEW = { sceneId: 'a', animate: false, modulate: false, keys: false, fligh
 /* Everything the shader is told for one picture. beats: the beat of the song (it runs on across a split); x: how far through the clip, 0 to 1;
    pulse: how fresh the last beat or hit is, 1 to 0. Nothing else goes in, so preview, a second look and the render are the same. */
 export function fractalFrame(f, { beats = 0, x = 0, pulse: raw = 0 }) {
-  const pulse = f.kick === 'loud' ? raw : raw ** (2 ** ((0.5 - f.last) * 4)); // a kick that is over at once, or one that hangs on
+  const pulse = SOUNDS.includes(f.kick) ? raw : raw ** (2 ** ((0.5 - f.last) * 4)); // a kick that is over at once, or one that hangs on
   const s = Formulas.get(f.shape), scene = Schema.makeScene(s.id, '', f.colours);
   if (f.scene) { scene.look = { ...f.scene.look }; scene.space = { ...f.scene.space }; scene.camera = { ...f.scene.camera, orbit: 0 }; }
   scene.id = 'a'; scene.iter = f.iter ?? s.iter.def; Object.assign(scene.params, f.p);
-  const bars = beats / 4, c = scene.camera, l = scene.look, TAU = 2 * Math.PI, turn = f.scene && f.scene.camera.orbit < 0 ? -1 : 1;
+  const bars = beats / 4, far = f.more || {}, c = scene.camera, l = scene.look, TAU = 2 * Math.PI, turn = f.scene && f.scene.camera.orbit < 0 ? -1 : 1;
   // the shape breathes slowly, and gives a little with the beat
   const soft = s.params.filter((p) => p.calm && p.step < 1);
   soft.slice(-3).forEach((p, i) => { scene.params[p.key] += (p.calm[1] - p.calm[0]) / 2 * (f.morph * Math.sin(TAU * (bars / (16 + 6 * i) + i / 3)) * 0.9 + (i ? 0 : f.bend * pulse * 0.5)); });
   c.dist *= 2 ** ((0.5 - f.near) * 4) * (1 - 0.35 * f.zoom * pulse); c.pitch += f.tilt; c.yaw += f.angle;
-  if (f.move === 'orbit') c.yaw += turn * bars * f.pace * 45; // a half is one turn in 16 bars
+  if (f.move === 'orbit') c.yaw += turn * (bars * f.pace + (far.pace || 0)) * 45; // a half is one turn in 16 bars
   if (f.move === 'sway') { c.yaw += Math.sin(TAU * bars / 8) * 60 * Math.min(1, f.pace); c.pitch += Math.sin(TAU * bars / 16) * 20 * Math.min(1, f.pace); }
   if (f.move === 'in' || f.move === 'out') c.dist *= 2 ** (-Math.min(1, f.pace) * 3 * (f.move === 'in' ? x : 1 - x));
-  if (f.move === 'fly') { const a = c.yaw * Math.PI / 180, d = bars * f.pace * s.size; c.tx -= Math.sin(a) * d; c.tz -= Math.cos(a) * d; }
+  if (f.move === 'fly') { const a = c.yaw * Math.PI / 180, d = (bars * f.pace + (far.pace || 0)) * s.size; c.tx -= Math.sin(a) * d; c.tz -= Math.cos(a) * d; }
   c.yaw = ((c.yaw + 180) % 360 + 360) % 360 - 180; c.dist = Math.max(0.02, c.dist);
   l.hue += f.hue; l.glow = l.glow * f.glow * 2 + f.flash * pulse * 0.6; l.fog *= f.haze <= 0 ? 0 : 2 ** ((f.haze - 0.5) * 6);
-  l.exposure += (f.light - 0.5) * 4 + f.flash * pulse * 0.9; l.palOffset += f.flow * bars / 8 + f.shift * pulse * 0.35;
+  l.exposure += (f.light - 0.5) * 4 + f.flash * pulse * 0.9; l.palOffset += (f.flow * bars + (far.flow || 0)) / 8 + f.shift * pulse * 0.35;
   const { gpu, post } = Evaluator.evaluate({ ...PROJECT, scenes: [scene] }, null, 0, VIEW);
   return { shape: s.id, gpu, post, clear: f.clear };
 }

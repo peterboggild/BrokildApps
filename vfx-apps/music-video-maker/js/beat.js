@@ -15,6 +15,18 @@ const percentile = (arr, q) => {
   return c.length ? c[Math.min(c.length - 1, Math.floor(q * c.length))] : 1;
 };
 
+const run = (q, x) => { const y = q.b0 * x + q.b1 * q.x1 + q.b2 * q.x2 - q.a1 * q.y1 - q.a2 * q.y2; q.x2 = q.x1; q.x1 = x; q.y2 = q.y1; q.y1 = y; return y; };
+/* One part of the sound from 0, as in the song's quiet moments, to 1, as when it is loudest. */
+const spread = (v) => { const top = percentile(v, 0.98), low = Math.min(percentile(v, 0.15), top * 0.5); return Float32Array.from(v, (x) => Math.min(1, Math.max(0, (x - low) / (top - low)))); };
+
+/* What a picture can follow: the loudness of a part of the song over time, made to move well. Quick jumps up and falls in a tenth of a second; slow
+   swells and sinks. Worked out once for the whole song, so that the same moment always gives the same. */
+export function followed(env, slow) {
+  const up = 1 - Math.exp(-1 / (RATE * (slow ? 0.3 : 0.012))), down = 1 - Math.exp(-1 / (RATE * (slow ? 0.9 : 0.12))), out = new Float32Array(env.length);
+  let s = 0; for (let i = 0; i < env.length; i += 1) { const v = env[i] ** 1.4; s += (v - s) * (v > s ? up : down); out[i] = s; }
+  return out;
+}
+
 export class Analyser {
   constructor(duration, sampleRate) {
     this.sr = sampleRate;
@@ -23,11 +35,13 @@ export class Analyser {
     this.low = new Float64Array(this.n);
     this.count = new Uint32Array(this.n);
     this.lp = biquad('lp', 150, sampleRate);
+    this.mid = new Float64Array(this.n); this.high = new Float64Array(this.n);
+    this.m1 = biquad('hp', 300, sampleRate); this.m2 = biquad('lp', 3000, sampleRate); this.hp = biquad('hp', Math.min(5000, sampleRate * 0.4), sampleRate);
   }
 
   /* channels: Float32Array[]; t0: the song time of the first sample */
   push(channels, t0) {
-    const { sum, low, count, lp, sr, n } = this;
+    const { sum, low, mid, high, count, lp, m1, m2, hp, sr, n } = this;
     const L = channels[0], R = channels[1] || L;
     for (let i = 0; i < L.length; i += 1) {
       const x = (L[i] + R[i]) * 0.5;
@@ -35,7 +49,8 @@ export class Analyser {
       lp.x2 = lp.x1; lp.x1 = x; lp.y2 = lp.y1; lp.y1 = y;
       const f = Math.floor((t0 + i / sr) * RATE);
       if (f < 0 || f >= n) continue;
-      sum[f] += x * x; low[f] += y * y; count[f] += 1;
+      const m = run(m2, run(m1, x)), h = run(hp, x);
+      sum[f] += x * x; low[f] += y * y; mid[f] += m * m; high[f] += h * h; count[f] += 1;
     }
   }
 
@@ -50,7 +65,8 @@ export class Analyser {
     const env = rms.map((v) => Math.min(1, v / ref));
     const hits = pickHits(flux);
     const tempo = findTempo(flux);
-    return { env, hits, tempo: tempo && { ...tempo, barShift: findBar(lowFlux, tempo) } };
+    const bands = { bass: spread(low), mid: spread(this.mid.map((v, i) => Math.sqrt(v / (this.count[i] || 1)))), high: spread(this.high.map((v, i) => Math.sqrt(v / (this.count[i] || 1)))) };
+    return { env, bands, hits, tempo: tempo && { ...tempo, barShift: findBar(lowFlux, tempo) } };
   }
 }
 

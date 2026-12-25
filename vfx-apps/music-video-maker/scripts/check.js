@@ -8,6 +8,7 @@ import * as V from '../js/speed.js';
 import * as E from '../js/effects.js';
 import * as F from '../js/fractal.js';
 import { Analyser, tapTempo } from '../js/beat.js';
+import * as B from '../js/beat.js';
 
 let n = 0;
 const test = (name, fn) => { fn(); n += 1; console.log('ok  ' + name); };
@@ -268,7 +269,7 @@ test('looks from a file are checked', () => {
 test('fractals: made whole, kept, moved between lanes, and the same picture for the same moment', () => {
   const bad = F.cleanFractal({ shape: 'nothing', colours: 7, near: 99, hue: 'x', p: { power: 1e9, evil: 3 }, iter: 1e9, move: 'fly', kick: {} }); assert.equal(bad.shape, 'mandelbulb'); assert.equal(bad.near, 1); assert.equal(bad.hue, 0); assert.deepEqual(bad.p, { power: 16 }); assert.equal(bad.iter, 16); assert.equal(bad.move, 'orbit');
   const p = make(['a']), f = F.newFractal({ shape: 'skyline', move: 'fly', p: { height: 1 } }); assert.equal(f.move, 'fly'); T.append(p, { id: 5, asset: F.FRACTAL, ...T.PHOTO, fractal: f }, 4); assert.ok(T.split(p, p.cuts[0] + 2, 6)); assert.notEqual(p.clips[1].fractal, p.clips[2].fractal); assert.deepEqual(p.clips[1].fractal, p.clips[2].fractal);
-  const o = T.lift(p, 2, true); assert.equal(o.kind, 'fractal'); const back = cleanProject(JSON.parse(JSON.stringify(p)), new Set(['a'])); assert.deepEqual(back.clips[1].fractal, f); assert.deepEqual(back.over[0].fractal, f); assert.equal(back.over[0].asset, F.FRACTAL); assert.deepEqual([...usedBy(back)], ['a']); T.lower(p, o, 99); assert.deepEqual(p.clips[2].fractal, f); assert.equal(p.clips[2].in, T.PHOTO.in);
+  const o = T.lift(p, 2, true); assert.equal(o.kind, 'fractal'); const back = cleanProject(JSON.parse(JSON.stringify(p)), new Set(['a'])); assert.deepEqual(back.clips[1].fractal, f); assert.deepEqual(back.over[0].fractal, f); assert.equal(back.over[0].asset, F.FRACTAL); assert.deepEqual([...usedBy(back)], ['a']); T.lower(p, o, 99); assert.deepEqual(p.clips[2].fractal, f); near(p.clips[2].in, o.in, 1e-9);
   for (const s of F.SHAPES) for (const move of ['orbit', 'sway', 'in', 'out', 'still']) { const g = F.newFractal({ shape: s.id, move, kick: 'beat' }), at = { beats: 1234.5, x: 0.7, pulse: 0.6 }, a = F.fractalFrame(g, at); assert.deepEqual(a, F.fractalFrame(structuredClone(g), at)); assert.ok([...a.gpu.camPos, ...a.gpu.p, ...a.gpu.rotA, a.gpu.fog, a.gpu.palOffset, a.post.exposure].every(Number.isFinite), s.id); }
   assert.deepEqual(F.fractalFrame(F.newFractal({ move: 'still', morph: 0, flow: 0, kick: 'off' }), { beats: 3 }), F.fractalFrame(F.newFractal({ move: 'still', morph: 0, flow: 0 }), { beats: 90 }));
   const [x] = F.scenesIn(JSON.stringify({ version: 2, scenes: [{ name: 'Drop', formula: 'julia', iter: 9, params: { cx: 0.1 }, camera: { orbit: -9, dist: 4 }, look: { glow: 2, palette: { stops: [{ p: 0, c: '#000000' }, { p: 1, c: '#ff0000' }] } } }] })); assert.equal(x.name, 'Drop'); assert.equal(x.f.shape, 'julia'); assert.equal(x.f.scene.look.glow, 2); near(x.f.pace, 0.2, 1e-9); assert.deepEqual(F.cleanFractal(JSON.parse(JSON.stringify(x.f))), x.f);
@@ -276,6 +277,34 @@ test('fractals: made whole, kept, moved between lanes, and the same picture for 
   const d = (o, pulse) => F.fractalFrame(F.newFractal({ move: 'still', morph: 0, flow: 0, flash: 1, zoom: 0, bend: 0, ...o }), { pulse }).post.exposure; assert.ok(d({ last: 1 }, 0.3) > d({ last: 0.5 }, 0.3) && d({ last: 0.5 }, 0.3) > d({ last: 0 }, 0.3)); near(d({ last: 0 }, 1), d({ last: 1 }, 1), 1e-9); near(d({ kick: 'loud', last: 0 }, 0.3), d({ last: 0.5 }, 0.3), 1e-9);
   const yaw = (pace, beats) => F.fractalFrame(F.newFractal({ move: 'orbit', pace, morph: 0, flow: 0 }), { beats }).gpu.camPos; assert.deepEqual(yaw(0.5, 0).map((v) => +v.toFixed(6)), yaw(0.5, 64).map((v) => +v.toFixed(6)), 'one turn in 16 bars');
   for (const [n, x] of F.FEELS) assert.deepEqual(F.cleanFractal({ ...F.newFractal({}), ...x }), { ...F.newFractal({}), ...x }, n);
+});
+test('fractals: any setting over time and with the music', () => {
+  const hear = (src, slow, t) => ({ bass: 0.5, high: (t * 2) % 1, beat: 1 }[src] ?? 0); hear.bar = 2; hear.id = 'x';
+  const at = F.START, f = F.newFractal({ shape: 'mandelbulb' });
+  F.setKeys(f, 'near', [[at + 4, 1], [at, 0]]); assert.deepEqual(f.keys.near.at.map((k) => k[0]), [at, at + 4]);
+  near(F.valueAt(f, 'near', at + 1, 0, hear), 0.15625, 1e-9); F.setKeys(f, 'near', f.keys.near.at, 'straight'); near(F.valueAt(f, 'near', at + 1, 0, hear), 0.25, 1e-9); F.setKeys(f, 'near', f.keys.near.at, 'jump'); assert.equal(F.valueAt(f, 'near', at + 3.99, 0, hear), 0); assert.equal(F.valueAt(f, 'near', at + 9, 0, hear), 1);
+  F.setMod(f, 'near', { src: 'bass', by: 0.5, slow: false }); near(F.valueAt(f, 'near', at + 1, 0, hear), 0.25, 1e-9); assert.equal(F.valueAt(f, 'near', at + 9, 0, hear), 1, 'never past its end');
+  // every setting there is, of every shape, by itself
+  for (const s of F.SHAPES) { const ids = ['morph', 'pace', 'near', 'tilt', 'angle', 'hue', 'glow', 'haze', 'light', 'flow', 'zoom', 'flash', 'bend', 'shift', 'iter', ...F.shapeSliders(F.newFractal({ shape: s.id })).filter((q) => q.key !== 'iter').map((q) => 'p:' + q.key)];
+    for (const id of ids) { const g = F.newFractal({ shape: s.id, move: 'orbit' }), [lo, hi] = F.rangeOf(g, id); F.setKeys(g, id, [[at, lo], [at + 2, hi]]); F.setMod(g, id, { src: 'high', by: -0.4, slow: true }); assert.deepEqual(F.cleanFractal(JSON.parse(JSON.stringify(g))), g, s.id + id);
+      const see = (t) => F.fractalFrame(F.settled(g, at + t, t, hear), { beats: t * 2, pulse: 0.5 }), a = see(0.2), b = see(1.7); assert.notDeepEqual(a, b, s.id + ' ' + id); assert.deepEqual(a, see(0.2)); assert.ok([...b.gpu.camPos, ...b.gpu.p, b.gpu.palOffset, b.post.exposure].every(Number.isFinite)); } }
+  // a speed that changes never makes the picture leap, and one that is steady is as before
+  const g = F.newFractal({ move: 'orbit', pace: 0.5, morph: 0, flow: 0.2, kick: 'off' }), look = (x, t) => F.fractalFrame(F.settled(x, at + t, t + 100, hear), { beats: (t + 100) * 2 }).gpu, h = structuredClone(g);
+  F.setKeys(h, 'pace', [[at, 0.5], [at + 5, 0.5]]); F.setKeys(h, 'flow', [[at, 0.2], [at + 5, 0.2]]); look(h, 3).camPos.forEach((v, i) => near(v, look(g, 3).camPos[i], 1e-9));
+  F.setKeys(h, 'pace', [[at, 0], [at + 5, 2]]); F.setKeys(h, 'flow', [[at, 0], [at + 5, 1]]); let was = look(h, 0); for (let t = 0.02; t < 6; t += 0.02) { const n = look(h, t); assert.ok(Math.hypot(...n.camPos.map((v, i) => v - was.camPos[i])) < 0.2 && Math.abs(n.palOffset - was.palOffset) < 0.01, 'leap at ' + t); was = n; }
+  assert.equal(F.loose({ ...h, keys: { ...h.keys, 'p:power': h.keys.pace } }).keys['p:power'], undefined);
+  F.setKeys(f, 'near', []); assert.equal(f.near, 1); assert.equal(f.keys, undefined); F.setMod(f, 'near', null); assert.equal(f.mod, undefined);
+  assert.equal(F.cleanFractal({ keys: { nope: { at: [[1, 2]] }, near: { at: [['a', 1]] } }, mod: { near: { src: 'evil' } } }).keys, undefined);
+  // markers stay where they are in the picture when it is cut, trimmed and moved between lanes
+  const p = make(['a']), q = F.newFractal({}); F.setKeys(q, 'near', [[at + 1, 0], [at + 3, 1]]); T.append(p, { id: 5, asset: F.FRACTAL, ...T.PHOTO, fractal: q }, 6); const t0 = p.cuts[0], val = (t) => { const i = p.cuts.findIndex((c) => t < c), o = p.over[0]; return o && t >= o.start && t < o.end ? F.valueAt(o.fractal, 'near', T.overSource(p, o, t), t, hear) : F.valueAt(p.clips[i].fractal, 'near', T.sourceTime(p, i, t), t, hear); }, v = val(t0 + 2.2);
+  T.split(p, t0 + 2, 6); near(val(t0 + 2.2), v, 1e-6); const d = t0 + 2.2 - T.clipStart(p, 2), o = T.lift(p, 2, true); near(F.valueAt(o.fractal, 'near', T.overSource(p, o, o.start + d), 0, hear), v, 1e-6); const s0 = o.start, e0 = o.end; p.snap = 'off'; T.trimOver(p, o, -1, s0 + 0.1, 0); near(F.valueAt(o.fractal, 'near', T.overSource(p, o, s0 + d), 0, hear), v, 1e-6);
+  const back = cleanProject(JSON.parse(JSON.stringify(p)), new Set(['a'])); assert.equal(back.over[0].in, o.in); assert.ok(e0 > s0);
+});
+test('the parts of a song are told apart, and followed smoothly', () => {
+  const sr = 24000, an = new B.Analyser(6, sr), x = new Float32Array(sr * 6); for (let i = 0; i < x.length; i += 1) { const t = i / sr; x[i] = 0.4 * Math.sin(2 * Math.PI * (t % 3 < 1 ? 60 : t % 3 < 2 ? 1000 : 9000) * t); }
+  an.push([x], 0); const { bands } = an.finish(), mean = (e, t) => e.slice(t * 100 + 20, t * 100 + 80).reduce((a, b) => a + b) / 60;
+  ['bass', 'mid', 'high'].forEach((k, i) => { for (let j = 0; j < 3; j += 1) { const v = mean(bands[k], j); assert.ok(i === j ? v > 0.85 : v < 0.1, `${k} ${j} ${v}`); } });
+  const e = new Float32Array(300); e.fill(1, 100, 200); const quick = B.followed(e, false), slow = B.followed(e, true); assert.ok(quick[104] > 0.9 && quick[215] < 0.4 && slow[110] < 0.4 && slow[215] > 0.7 && quick[99] === 0);
 });
 test('output sizes', () => { assert.deepEqual(T.outputSize('9:16', 1080), { w: 1080, h: 1920 }); assert.deepEqual(T.outputSize('16:9', 720), { w: 1280, h: 720 }); assert.deepEqual(T.outputSize('4:5', 1080), { w: 1080, h: 1350 }); });
 console.log(`\n${n} checks passed`);

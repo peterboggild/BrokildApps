@@ -15,6 +15,7 @@ const CACHE = 'video-editor-files', FILES = [
   'js/effects-dark.js',
   'js/example.js',
   'js/fractal.js',
+  'js/key-view.js',
   'js/layers.js',
   'js/media.js',
   'js/player.js',

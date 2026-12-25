@@ -1,7 +1,7 @@
 /* The strip under the preview. On a phone the playhead stands still in the middle and the film slides under it. On a large
    screen (tall) the film stands still and the playhead moves; `view` is then the time at the left edge. */
 import { matter } from './fractal.js';
-import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, fadeInto, duration, gapOf, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, LANES } from './timeline.js';
+import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, sourceTime, fadeInto, duration, gapOf, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, LANES } from './timeline.js';
 import { speedAt } from './speed.js';
 import { RATE } from './beat.js';
 import { isEmpty, nameOf } from './effects.js';
@@ -90,6 +90,13 @@ export class TimelineView {
     if (!o) return null;
     const a = this.x(o.start), b = this.x(o.end), g = Math.min(18, (b - a) / 3);
     return { o, edge: o.id !== this.layer ? 0 : x < a + g ? -1 : x > b - g ? 1 : 0 };
+  }
+  /* Where the settings of a fractal have their key markers. off: how far its own seconds are from the video's. */
+  marks(g, f, off, y, x0, x1) {
+    if (!f.keys) return;
+    g.save(); g.shadowBlur = 0; g.fillStyle = '#fff'; g.strokeStyle = '#04060b'; g.lineWidth = 1;
+    for (const s of new Set(Object.values(f.keys).flatMap((k) => k.at.map((q) => q[0])))) { const x = this.x(s - off); if (x < x0 || x > x1 || x < this.left || x > this.w) continue; g.beginPath(); g.moveTo(x, y - 4.5); g.lineTo(x + 4.5, y); g.lineTo(x, y + 4.5); g.lineTo(x - 4.5, y); g.closePath(); g.fill(); g.stroke(); }
+    g.restore();
   }
   get step() { const { project: p } = this.get(); return gridStep(p.song, this.zoom, p.triplets); }
   x(t) { return this.tall ? NAMES_W + (t - this.view) * this.zoom : this.w / 2 + (t - this.player.time) * this.zoom; }
@@ -270,6 +277,7 @@ export class TimelineView {
         for (let x = Math.max(this.left, x0); x <= Math.min(w, x1); x += 2) { const v = speedAt(clip, (this.t(x) - s) / T); g.lineTo(x, this.cy + this.ch * (v < 1 ? 0.92 - 0.37 * v : 0.55 - 0.12 * Math.log2(v))); }
         g.strokeStyle = '#5ef0da'; g.lineWidth = 2; g.shadowBlur = 0; g.stroke(); g.shadowBlur = 3;
       }
+      if (clip.fractal) this.marks(g, clip.fractal, sourceTime(p, i, clipStart(p, i)) - clipStart(p, i), this.cy + this.ch - 7, x0, x1);
       if (clip.sound) { g.fillStyle = '#5ef0da'; g.fillText('♪', Math.max(x0, this.left) + (isEmpty(clip.look) ? 8 : 22), this.cy + this.ch - 7); }
       if (i === this.selected && x1 - x0 > 90) { g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(`${(p.cuts[i] - clipStart(p, i)).toFixed(2)} s`, Math.min(x1, w) - 18, this.cy + this.ch - 7); g.textAlign = 'left'; }
       if (!isEmpty(clip.look)) { g.fillStyle = '#5ef0da'; g.fillText('✦', Math.max(x0, this.left) + 8, this.cy + this.ch - 7); }
@@ -295,6 +303,7 @@ export class TimelineView {
       if (a && a.lost) { g.fillStyle = 'rgba(120,20,20,.55)'; g.fillRect(x0, y, x1 - x0, H); g.fillStyle = '#ffb454'; }
       g.fillText((a && a.lost ? 'pick again: ' : '') + (o.sound ? '♪ ' : '') + (isEmpty(o.look) && o.kind !== 'fx' ? '' : '✦ ') + (o.kind === 'fx' ? nameOf(o.look) || 'Effect: choose one' : o.kind === 'text' ? `“${o.text.say.replace(/\n/g, ' ')}”` : niceName(a.name)), Math.max(x0, this.left) + (sel ? 16 : 7), y + H / 2 + 4.5);
       g.restore();
+      if (o.fractal) this.marks(g, o.fractal, o.in - o.start, y + H - 5, x0, x1);
       if (sel) {
         g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.beginPath(); g.roundRect(x0 + 1, y + 1, x1 - x0 - 2, H - 2, 5); g.stroke();
         if (this.slide) { g.fillStyle = 'rgba(255,180,84,.35)'; g.fillRect(x0, y, x1 - x0, H); }

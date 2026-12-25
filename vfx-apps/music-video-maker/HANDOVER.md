@@ -1,6 +1,6 @@
 # Syn: handover
 
-Written 25 December 2026, at 0.18, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
+Written 25 December 2026, at 0.19, for the move from cloud sessions to his music PC. Read this first, then `PLAN.md` (what the owner
 wants, and why) and `README.md` (what it does). Where they differ, this file is newer.
 
 ## Where things stand
@@ -56,6 +56,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 16 | 179 | the PC view made anew: a timeline that stands still, effects dragged onto it, settings beside the pictures, automatic preview size, 1440p and 4K |
 | 17 | 180 | fractal clips: a clip or a see-through layer drawn from the time in the song, moving with the beat |
 | 0.18 | 181 | the name Syn, its logo, its card beside Spor, Sigt and Snit; no longer a test |
+| 0.19 | 181 | every setting of a fractal can have key markers, and follow bar, beat, hit, level, bass, mids or highs |
 
 ## Speed, and the render that failed
 
@@ -108,7 +109,8 @@ His order: speed curves (done), then his choice among the rest. Ask him.
 - He found the finished video a little softer than the original, "not bad though". Offered, not asked for yet: a High quality choice
   (about twice the data) and 4K. `bitrate` in `js/render.js` is 0.2 bit per pixel now.
 - What he thinks of the Dark suite. Judge new effects on photographs, never on test patterns, and compare how heavy they are with Glow.
-- The curve lane for other settings, and effects that react to the sound. Running backwards.
+- Key markers and sound sources (0.19) are for fractals only. The same for filters, FX, colour and the place of a clip would be the natural next step:
+  `valueAt` and `followed` do not care what the setting is. Running backwards is not made either.
 - Fractal clips (test 17): how smooth they are on his iPhone, and how long a render takes. Drawn in software, most shapes cost about what Glow does; Skyline, Terrain and the Nature shapes two to five times that. `EFFORT` in `js/fractal.js` and `ease` in `js/compositor.js` set how hard they work. If a phone struggles: a Freeze button.
 - A real iPhone app was mentioned to him as the only way to find clips in Photos by itself (needs a Mac with Xcode and a developer
   account). Advised against for now; he has not answered.
@@ -141,6 +143,7 @@ Plain ES modules, WebGL2 for the effects, WebCodecs through Mediabunny (in `vend
 | `js/render.js`, `js/sound.js` | the finished MP4; mixing |
 | `js/compositor.js`, `js/effects.js`, `js/layers.js` | drawing; every effect is one entry in `effects.js`; photos and text |
 | `js/fractal.js`, `vendor/fractal/`, `fractals.jpg` | fractals: settings, shader; copies of four files of Fractal Video; small pictures of the shapes |
+| `js/key-view.js` | the lane with the key markers of one fractal setting |
 | `js/storage.js`, `js/project.js` | saving in the browser and as a file; cleaning what is read back |
 | `js/app.js`, `js/timeline-view.js` | the screen: menus, panels, projects, undo; the timeline and its gestures |
 
@@ -149,6 +152,8 @@ What must stay true:
 - **Footage is counted by `travel()`, `sourceTime()` and `overSource()`**, never as "in + time": a clip may have a speed curve.
 - A fractal must give the same picture for the same moment, always: the render, the preview and an undo depend on it. It has one shared
   material (`newShelf`), which is never counted among the clips' files.
+- A fractal's markers are in its own seconds (as footage, from 500000), so cutting, trimming and moving leave them in place. A setting that is a speed
+  (`pace`, `flow`) is added up over time (`gone` in `js/fractal.js`), or the picture would leap.
 - A curve's points are in beats from the clip's beginning, and are replaced, never changed in place.
 - **Play never waits without an end** for anything: not a picture, a decoder or the sound.
 - A slow decoder is not restarted unless decoding can begin further ahead; restarting made pictures stand still for seconds.
@@ -161,14 +166,14 @@ What must stay true:
 - `power` in `js/player.js` is what a phone can bear; `strong` in `js/app.js` gives a good PC more. `sharper()` raises the preview after smooth playing, `onlag` lowers it.
 - `player.loop` belongs to Slip and is cleared when Slip ends.
 - On a phone the file picker must open directly in the tap, with nothing awaited before it.
-- New files in `js/` go into the list in `sw.js`. The label in `index.html` and the title of `README.md` carry the version (tests 1 to 17, then 0.18);
+- New files in `js/` go into the list in `sw.js`. The label in `index.html` and the title of `README.md` carry the version (tests 1 to 17, then 0.18 and on);
   the "Get …" button compares that label with the one on the server.
 
 ## Checking
 
 ```
 npm run check             tempo, timeline, speed, sound, saving; Node only
-npm run check:browser     the whole app in Chromium: phone, effects, edit, layers, saving, speed, pc, fractal; needs playwright and ffmpeg
+npm run check:browser     the whole app in Chromium: phone, effects, edit, layers, saving, speed, pc, fractal, keys; needs playwright and ffmpeg
 npm run check:webkit      random edits and Play in WebKit; what to install stands at the top of the script
 ```
 
