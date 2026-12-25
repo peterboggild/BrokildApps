@@ -68,7 +68,7 @@ export class Compositor {
   constructor(canvas) {
     this.canvas = canvas; this.lost = false;
     /* How hard fractals are worked on (EFFORT), and how much smaller they are drawn while playing when the device cannot keep up. */
-    this.effort = 'still'; this.ease = 1; this.gap = 0.028; this.part = -99;
+    this.effort = 'still'; this.loud = null; /* (project, time) -> how loud the song is there, 0 to 1 */ this.ease = 1; this.gap = 0.028; this.part = -99;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => { this.init(); this.lost = false; if (this.onrestore) this.onrestore(); });
     this.init();
@@ -252,7 +252,7 @@ export class Compositor {
     if (this.lost) return;
     this.sweep();
     const W = this.canvas.width, H = this.canvas.height, fitMode = { fill: 0, fit: 1, blur: 2 }[p.fit];
-    const pulses = {}, pulseOf = (m) => (pulses[m] ??= pulseAt(p.song, t, m));
+    const pulses = {}, pulseOf = (m) => (pulses[m] ??= m === 'loud' ? (this.loud ? this.loud(p, t) : 0) : pulseAt(p.song, t, m));
     const sheets = f.layers.map((l, i) => {
       const clip = p.clips[l.clip], own = clip.fractal && this.fractal(clip, p, t, clipStart(p, l.clip), p.cuts[l.clip], W, H, pulseOf), s = own || this.slots[i], at = placeOf(clip), sheet = this.take(W, H);
       this.filter(s.tex, fitMode === 2);

@@ -30,9 +30,11 @@ export const MOVES = [['orbit', 'Orbit'], ['sway', 'Sway'], ['in', 'In'], ['out'
 const wide = (id) => { const s = Formulas.get(id); return !!s.unbounded && ['skyline', 'pistons', 'terrain', 'kaliPlain', 'ridges', 'amazingSurf'].includes(s.id); };
 export const canFly = (f) => wide(f.shape);
 
+/* How it answers the music, ready made: [name, { how far it jumps closer, lights up, gives, how far its colours jump, how long a kick lasts }] */
+export const FEELS = [['Calm', { zoom: 0.08, flash: 0.1, bend: 0.1, shift: 0, last: 0.8 }], ['Pulse', { zoom: 0.3, flash: 0.2, bend: 0.25, shift: 0, last: 0.5 }], ['Punch', { zoom: 0.6, flash: 0.45, bend: 0.3, shift: 0.15, last: 0.3 }], ['Wild', { zoom: 0.9, flash: 0.7, bend: 0.8, shift: 0.5, last: 0.5 }]];
 /* All settings with what they are to begin with: [value, least, most]. A half is "as it is made". */
 const NUM = {
-  morph: [0.25, 0, 1], pace: [0.35, 0, 1], near: [0.5, 0, 1], tilt: [0, -90, 90], angle: [0, -180, 180],
+  morph: [0.25, 0, 1], pace: [0.5, 0, 2], last: [0.5, 0, 1], near: [0.5, 0, 1], tilt: [0, -90, 90], angle: [0, -180, 180],
   hue: [0, -180, 180], glow: [0.5, 0, 1], haze: [0.5, 0, 1], light: [0.5, 0, 1], flow: [0.15, 0, 1],
   zoom: [0.3, 0, 1], flash: [0.2, 0, 1], bend: [0.25, 0, 1], shift: [0, 0, 1]
 };
@@ -40,7 +42,7 @@ const num = (v, [d, lo, hi]) => (typeof v === 'number' && Number.isFinite(v) ? M
 /* Whatever comes from a file, made whole. */
 export function cleanFractal(x) {
   x = x && typeof x === 'object' ? x : {};
-  const shape = Formulas.get(x.shape), f = { shape: shape.id, colours: COLOURS.some((c) => c.id === x.colours) ? x.colours : wornBy(shape.id), p: {}, move: MOVES.some(([m]) => m === x.move) ? x.move : 'orbit', kick: ['off', 'bar', 'beat', 'hit'].includes(x.kick) ? x.kick : 'beat', clear: x.clear === true };
+  const shape = Formulas.get(x.shape), f = { shape: shape.id, colours: COLOURS.some((c) => c.id === x.colours) ? x.colours : wornBy(shape.id), p: {}, move: MOVES.some(([m]) => m === x.move) ? x.move : 'orbit', kick: ['off', 'bar', 'beat', 'hit', 'loud'].includes(x.kick) ? x.kick : 'beat', clear: x.clear === true };
   for (const [k, range] of Object.entries(NUM)) f[k] = num(x[k], range);
   if (f.move === 'fly' && !wide(shape.id)) f.move = 'orbit';
   for (const p of shape.params) if (x.p && typeof x.p[p.key] === 'number') f.p[p.key] = Formulas.clampParam(p, x.p[p.key]);
@@ -78,7 +80,8 @@ const PROJECT = { bpm: 120, beatsPerBar: 4, offset: 0, sections: [{ id: 's', len
 const VIEW = { sceneId: 'a', animate: false, modulate: false, keys: false, flight: false };
 /* Everything the shader is told for one picture. beats: the beat of the song (it runs on across a split); x: how far through the clip, 0 to 1;
    pulse: how fresh the last beat or hit is, 1 to 0. Nothing else goes in, so preview, a second look and the render are the same. */
-export function fractalFrame(f, { beats = 0, x = 0, pulse = 0 }) {
+export function fractalFrame(f, { beats = 0, x = 0, pulse: raw = 0 }) {
+  const pulse = f.kick === 'loud' ? raw : raw ** (2 ** ((0.5 - f.last) * 4)); // a kick that is over at once, or one that hangs on
   const s = Formulas.get(f.shape), scene = Schema.makeScene(s.id, '', f.colours);
   if (f.scene) { scene.look = { ...f.scene.look }; scene.space = { ...f.scene.space }; scene.camera = { ...f.scene.camera, orbit: 0 }; }
   scene.id = 'a'; scene.iter = f.iter ?? s.iter.def; Object.assign(scene.params, f.p);
@@ -87,9 +90,9 @@ export function fractalFrame(f, { beats = 0, x = 0, pulse = 0 }) {
   const soft = s.params.filter((p) => p.calm && p.step < 1);
   soft.slice(-3).forEach((p, i) => { scene.params[p.key] += (p.calm[1] - p.calm[0]) / 2 * (f.morph * Math.sin(TAU * (bars / (16 + 6 * i) + i / 3)) * 0.9 + (i ? 0 : f.bend * pulse * 0.5)); });
   c.dist *= 2 ** ((0.5 - f.near) * 4) * (1 - 0.35 * f.zoom * pulse); c.pitch += f.tilt; c.yaw += f.angle;
-  if (f.move === 'orbit') c.yaw += turn * bars * f.pace * 45;
-  if (f.move === 'sway') { c.yaw += Math.sin(TAU * bars / 8) * 60 * f.pace; c.pitch += Math.sin(TAU * bars / 11) * 20 * f.pace; }
-  if (f.move === 'in' || f.move === 'out') c.dist *= 2 ** (-f.pace * 3 * (f.move === 'in' ? x : 1 - x));
+  if (f.move === 'orbit') c.yaw += turn * bars * f.pace * 45; // a half is one turn in 16 bars
+  if (f.move === 'sway') { c.yaw += Math.sin(TAU * bars / 8) * 60 * Math.min(1, f.pace); c.pitch += Math.sin(TAU * bars / 16) * 20 * Math.min(1, f.pace); }
+  if (f.move === 'in' || f.move === 'out') c.dist *= 2 ** (-Math.min(1, f.pace) * 3 * (f.move === 'in' ? x : 1 - x));
   if (f.move === 'fly') { const a = c.yaw * Math.PI / 180, d = bars * f.pace * s.size; c.tx -= Math.sin(a) * d; c.tz -= Math.cos(a) * d; }
   c.yaw = ((c.yaw + 180) % 360 + 360) % 360 - 180; c.dist = Math.max(0.02, c.dist);
   l.hue += f.hue; l.glow = l.glow * f.glow * 2 + f.flash * pulse * 0.6; l.fog *= f.haze <= 0 ? 0 : 2 ** ((f.haze - 0.5) * 6);

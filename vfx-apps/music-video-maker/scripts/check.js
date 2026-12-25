@@ -273,6 +273,9 @@ test('fractals: made whole, kept, moved between lanes, and the same picture for 
   assert.deepEqual(F.fractalFrame(F.newFractal({ move: 'still', morph: 0, flow: 0, kick: 'off' }), { beats: 3 }), F.fractalFrame(F.newFractal({ move: 'still', morph: 0, flow: 0 }), { beats: 90 }));
   const [x] = F.scenesIn(JSON.stringify({ version: 2, scenes: [{ name: 'Drop', formula: 'julia', iter: 9, params: { cx: 0.1 }, camera: { orbit: -9, dist: 4 }, look: { glow: 2, palette: { stops: [{ p: 0, c: '#000000' }, { p: 1, c: '#ff0000' }] } } }] })); assert.equal(x.name, 'Drop'); assert.equal(x.f.shape, 'julia'); assert.equal(x.f.scene.look.glow, 2); near(x.f.pace, 0.2, 1e-9); assert.deepEqual(F.cleanFractal(JSON.parse(JSON.stringify(x.f))), x.f);
   assert.throws(() => F.scenesIn('{"scenes":[]}'));
+  const d = (o, pulse) => F.fractalFrame(F.newFractal({ move: 'still', morph: 0, flow: 0, flash: 1, zoom: 0, bend: 0, ...o }), { pulse }).post.exposure; assert.ok(d({ last: 1 }, 0.3) > d({ last: 0.5 }, 0.3) && d({ last: 0.5 }, 0.3) > d({ last: 0 }, 0.3)); near(d({ last: 0 }, 1), d({ last: 1 }, 1), 1e-9); near(d({ kick: 'loud', last: 0 }, 0.3), d({ last: 0.5 }, 0.3), 1e-9);
+  const yaw = (pace, beats) => F.fractalFrame(F.newFractal({ move: 'orbit', pace, morph: 0, flow: 0 }), { beats }).gpu.camPos; assert.deepEqual(yaw(0.5, 0).map((v) => +v.toFixed(6)), yaw(0.5, 64).map((v) => +v.toFixed(6)), 'one turn in 16 bars');
+  for (const [n, x] of F.FEELS) assert.deepEqual(F.cleanFractal({ ...F.newFractal({}), ...x }), { ...F.newFractal({}), ...x }, n);
 });
 test('output sizes', () => { assert.deepEqual(T.outputSize('9:16', 1080), { w: 1080, h: 1920 }); assert.deepEqual(T.outputSize('16:9', 720), { w: 1280, h: 720 }); assert.deepEqual(T.outputSize('4:5', 1080), { w: 1080, h: 1350 }); });
 console.log(`\n${n} checks passed`);

@@ -10,7 +10,7 @@ import { openPhoto, sizeOf, stillPicture, BLENDS, FONTS } from './layers.js';
 import { render, bitsFor } from './render.js';
 import { list, defOf, make, defaults, emptyLook, isEmpty, chain, nameOf, STARTERS, cleanLook } from './effects.js';
 import { exampleClip, exampleSong, wavFile } from './example.js';
-import { FRACTAL, newShelf, matter, newFractal, SHAPES, COLOURS, MOVES, canFly, shapeFace, faceReady, wornBy, shapeSliders, setShape, surprise, scenesIn } from './fractal.js';
+import { FRACTAL, newShelf, matter, newFractal, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, setShape, surprise, scenesIn } from './fractal.js';
 import { cleanProject, usedBy, topId } from './project.js';
 import * as disk from './storage.js';
 
@@ -113,6 +113,7 @@ const strong = !phone && !/swiftshader|llvmpipe|software|basic render/i.test(gra
 if (strong) { Object.assign(power, { ahead: 1.5, queue: 4, most: 6 }); S.preview = 720; comp.gap = 0.012; } else comp.ease = 0.75;
 function graphics() { const gl = comp.gl, info = gl.getExtension('WEBGL_debug_renderer_info'); return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''; }
 function sharper() {
+  if (!player.playing && player.smooth >= 2 && comp.ease < (strong ? 1 : 0.75)) { comp.ease = Math.min(strong ? 1 : 0.75, comp.ease / 0.75); player.smooth = 0; return; } // fractals first get their size back
   if (!S.auto || player.playing || player.busy || !(player.smooth >= 2)) return;
   const v = $('view'), seen = Math.min(v.clientWidth, v.clientHeight) * (window.devicePixelRatio || 1), next = STEPS[STEPS.indexOf(S.preview) + 1];
   if (!next || next > room || S.preview >= seen) return;
@@ -147,6 +148,8 @@ const lookWhole = () => { Object.assign(look, { k: 1, x: 0, y: 0 }); fitView(); 
 new ResizeObserver(fitView).observe($('screen'));
 
 comp.onready = () => { if (S.tab === 'Colours') ui(); if (!player.playing) player.show(); };
+/* How loud the song is at time t of the video, evened out over a twentieth of a second, with the quiet parts pressed down. */
+comp.loud = (p, t) => { const e = S.feats && S.feats.env; if (!e) return 0; const i = Math.round((t + p.song.start) * 100); let s = 0; for (let k = i - 2; k <= i + 2; k += 1) s += e[Math.max(0, Math.min(e.length - 1, k))] || 0; return Math.min(1, (s / 5) ** 1.6); };
 comp.onbad = () => say('This device cannot draw that shape. Choose another one.');
 const fractalsIn = (p) => [...p.clips, ...p.over].filter((c) => c.fractal);
 /* After anything that changes the edit. */
@@ -1034,6 +1037,7 @@ $('pickScene').onchange = async (e) => {
   if (!['layer', 'clip'].includes(chosen()) || !curF()) return;
   S.scenes = got; if (got.length === 1) reshape((f) => ({ ...got[0].f, clear: f.clear, kick: f.kick })); else ui(); say(`${got.length} scene${got.length > 1 ? 's' : ''} found in ${file.name}`);
 };
+const FOLLOWS = () => [['off', 'Off'], ['bar', 'Bar'], ['beat', 'Beat'], ['hit', 'Hit'], ...(S.song ? [['loud', 'Loud']] : [])];
 const FRACTALS = {
   Shape() {
     const f = curF(), groups = [...new Set(SHAPES.map((s) => s.group))];
@@ -1054,11 +1058,20 @@ const FRACTALS = {
   },
   Camera() {
     const f = curF();
-    return [seg('Moves', MOVES.filter(([m]) => m !== 'fly' || canFly(f)), f.move, (v) => { f.move = v; player.show(); }), dial(f, 'pace', 'How much'), dial(f, 'near', 'Closeness', half), dial(f, 'tilt', 'From above', degrees, -90, 90), dial(f, 'angle', 'Turned', degrees, -180, 180)];
+    const turns = [4, 8, 16, 32, 64], bars = turns.reduce((a, b) => (Math.abs(8 / b - f.pace) < Math.abs(8 / a - f.pace) ? b : a));
+    return [seg('Moves', MOVES.filter(([m]) => m !== 'fly' || canFly(f)), f.move, (v) => { f.move = v; if (v !== 'orbit') f.pace = Math.min(1, f.pace); else f.pace = 8 / turns.reduce((a, b) => (Math.abs(8 / b - f.pace) < Math.abs(8 / a - f.pace) ? b : a)); done(); }),
+      f.move === 'orbit' ? seg('One turn in, bars', turns.map((n) => [n, String(n)]), bars, (v) => { f.pace = 8 / v; player.show(); }) : f.move === 'still' ? null : dial(f, 'pace', f.move === 'fly' ? 'Speed' : 'How much', pct, 0, f.move === 'fly' ? 2 : 1), dial(f, 'near', 'Closeness', half), dial(f, 'tilt', 'From above', degrees, -90, 90), dial(f, 'angle', 'Turned', degrees, -180, 180)];
   },
   Beat() {
     const f = curF();
-    return [seg('Moves with', [['off', 'Nothing'], ['bar', 'Bar'], ['beat', 'Beat'], ['hit', 'Hit']], f.kick, (v) => { f.kick = v; player.show(); }), dial(f, 'zoom', 'Jumps closer'), dial(f, 'flash', 'Lights up'), dial(f, 'bend', 'Shape gives'), dial(f, 'shift', 'Colours jump')];
+    const feel = FEELS.find(([, x]) => Object.entries(x).every(([k, v]) => Math.abs(f[k] - v) < 1e-6));
+    // heard and seen over and over while it is set: all of a short clip, or two bars from the playhead
+    const o = line.item, i = line.selected, a = o ? o.start : clipStart(S.project, i), b = o ? o.end : S.project.cuts[i], on = !!(player.loop && player.loop.tune);
+    const loop = row(btn(on ? 'Stop the loop' : 'Play in a loop while you set it', () => { if (on) { player.pause(); player.loop = null; ui(); return; } player.pause(); const from = b - a <= twoBars(a) * 2 + 0.01 || player.time < a || player.time >= b - 0.2 ? a : snapTime(S.project.song, player.time, 'bar', 1, -1); player.loop = { from: Math.max(a, from), to: Math.min(b, Math.max(a, from) + twoBars(from)), tune: true }; player.time = player.loop.from; player.play(); ui(); }, { 'aria-pressed': on, class: on ? '' : 'main' }));
+    if (f.kick === 'off') return [seg('Follows', FOLLOWS(), f.kick, (v) => { f.kick = v; done(); }), note('It moves by itself only: see Camera and Form.')];
+    return [seg('Follows', FOLLOWS(), f.kick, (v) => { f.kick = v; done(); }),
+      loop, seg('Feel', FEELS.map(([n]) => [n, n]), feel ? feel[0] : '', (v) => { Object.assign(f, FEELS.find(([n]) => n === v)[1]); done(); }),
+      f.kick === 'loud' ? null : dial(f, 'last', 'Each kick lasts', (v) => (v < 0.34 ? 'short' : v > 0.66 ? 'long' : 'medium')), dial(f, 'zoom', 'Jumps closer'), dial(f, 'flash', 'Lights up'), dial(f, 'bend', 'Shape gives'), dial(f, 'shift', 'Colours jump')];
   }
 };
 
@@ -1313,7 +1326,7 @@ function tap() {
 }
 
 function ui() {
-  if (!line.slide) player.loop = null;
+  if (!line.slide && !(player.loop && player.loop.tune && S.tab === 'Beat')) player.loop = null;
   // Tiles keep their place in the row when the panel is made anew.
   const c = chosen();
   // a tool that what is chosen does not have is put away
