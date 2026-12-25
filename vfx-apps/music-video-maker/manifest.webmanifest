@@ -2,7 +2,7 @@
   "name": "Syn",
   "short_name": "Syn",
   "description": "Syn, a beat-synced music video editor (beside Spor, Sigt and Snit). Everything stays on the device.",
-  "id": "./",
+  "id": "/BrokildApps/vfx-apps/music-video-maker/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

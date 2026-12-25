@@ -2,7 +2,7 @@
   "name": "Øv",
   "short_name": "Øv",
   "description": "Practise the band's songs: every group with its own fader, loops, metronome and count-in.",
-  "id": "./",
+  "id": "/BrokildApps/oev/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

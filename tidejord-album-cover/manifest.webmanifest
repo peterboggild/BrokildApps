@@ -2,7 +2,7 @@
   "name": "Plade",
   "short_name": "Plade",
   "description": "The album cover as a real LP in 3D.",
-  "id": "./",
+  "id": "/BrokildApps/tidejord-album-cover/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

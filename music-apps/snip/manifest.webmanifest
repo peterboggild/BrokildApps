@@ -2,7 +2,7 @@
   "name": "Snip",
   "short_name": "Snip",
   "description": "A small, fast audio editor: cut, trim, normalise, fade, resample, WAV/MP3, split and merge channels.",
-  "id": "./",
+  "id": "/BrokildApps/music-apps/snip/",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
