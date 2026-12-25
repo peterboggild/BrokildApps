@@ -188,8 +188,9 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
     <tr><td>Drag</td><td>select</td></tr>
     <tr><td>Shift+click</td><td>extend selection (waveform)</td></tr>
     <tr><td>Double-click</td><td>select all</td></tr>
-    <tr><td>Wheel</td><td>zoom at mouse</td></tr>
-    <tr><td>Shift+wheel</td><td>scroll</td></tr>
+    <tr><td>Wheel</td><td>scroll</td></tr>
+    <tr><td>Ctrl+wheel</td><td>zoom at the mouse</td></tr>
+    <tr><td>Middle button</td><td>drag the view</td></tr>
     <tr><td>Bottom strip</td><td>click/drag to navigate</td></tr>
     <tr><td>Shift+drag ↕</td><td>in the spectrogram: listen to a frequency band (Clear band returns)</td></tr>
     <tr><td>Shift+drag ↔</td><td>in the spectrum: the same, along the frequency axis</td></tr>
@@ -550,7 +551,9 @@ function xToS(x){ return clamp(Math.round(S.vStart+x*S.spp),0,len()); }
 function sToX(s){ return (s-S.vStart)/S.spp; }
 function zoomFit(){ S.spp=maxSpp(); S.vStart=0; S.fit=true; update(); }
 function zoomAt(x,f){ const s=S.vStart+x*S.spp; S.spp*=f; clampView(); S.vStart=s-x*S.spp; clampView(); S.fit=false; update(); }
-function zoomSel(){ if(!S.sel) return; const w=S.sel.b-S.sel.a; S.spp=w*1.1/W; clampView(); S.vStart=S.sel.a-w*0.05; clampView(); S.fit=false; update(); }
+// the keys, as in Spor: zoomed round the play position, else the middle of the selection, else the cursor; the middle of the view when that is not in it
+function zoomHere(f){ const pp=playPos(), x=sToX(pp!=null?pp:S.sel?(S.sel.a+S.sel.b)/2:S.cursor); zoomAt(x>=0&&x<=W?x:W/2,f); }
+function zoomSel(){ if(!S.sel) return zoomFit(); const w=S.sel.b-S.sel.a; S.spp=w*1.1/W; clampView(); S.vStart=S.sel.a-w*0.05; clampView(); S.fit=false; update(); }
 function scrollBy(ds){ S.vStart+=ds; clampView(); S.fit=false; update(); }
 function ensureVisible(s){ const vw=W*S.spp; if(s<S.vStart||s>S.vStart+vw){ S.vStart=s-vw*0.1; clampView(); } }
 
@@ -1310,7 +1313,9 @@ function dragTo(x){
   if(!drag.moved&&Math.abs(x-drag.x0)>3*DPR) drag.moved=true;
   if(drag.moved) setSel(drag.anchor,s);
 }
+let grab=null; // the middle button drags the view
 function selDown(e){
+  if(S.ch&&e.button===1){ e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); grab={x:e.clientX,v:S.vStart}; return; }
   if(!S.ch||e.button!==0) return;
   e.currentTarget.setPointerCapture(e.pointerId);
   const x=mx(e), s=clamp(S.vStart+x*S.spp,0,len());
@@ -1323,27 +1328,28 @@ function selDown(e){
   update();
 }
 function selMove(e){
+  if(grab){ S.vStart=grab.v-(e.clientX-grab.x)*DPR*S.spp; clampView(); S.fit=false; update(); return; }
   if(!drag) return;
   const x=mx(e); drag.lastX=x;
   drag.edge=x<0?x/DPR:x>W?(x-W)/DPR:0;
   dragTo(x); update();
 }
 cv.addEventListener('pointerdown',selDown); cv.addEventListener('pointermove',selMove);
-const endDrag=()=>{ if(!drag) return; const wasPlaying=!!P; drag=null; if(wasPlaying) play(); update(); }; // a band stays: Clear band ends it
+const endDrag=()=>{ grab=null; if(!drag) return; const wasPlaying=!!P; drag=null; if(wasPlaying) play(); update(); }; // a band stays: Clear band ends it
 cv.addEventListener('pointerup',endDrag); cv.addEventListener('pointercancel',endDrag);
 cv.addEventListener('dblclick',()=>{ if(S.ch){ setSel(0,len()); update(); } });
 function selWheel(e){
   e.preventDefault(); if(!S.ch) return;
   const k=e.deltaMode===1?33:e.deltaMode===2?400:1;
-  if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)) scrollBy((e.shiftKey?e.deltaY||e.deltaX:e.deltaX)*k*DPR*S.spp);
-  else zoomAt(mx(e),Math.exp(e.deltaY*k*0.0018));
+  if(e.ctrlKey||e.metaKey) zoomAt(mx(e),Math.exp(e.deltaY*k*0.0022)); // round the mouse
+  else scrollBy((Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*k*DPR*S.spp);
 }
 cv.addEventListener('wheel',selWheel,{passive:false});
 // analyser panel: the spectrogram selects and zooms like the waveform; both views read out where the mouse is
 const anSgOnly=f=>e=>{ if(AN.mode==='sg') f(e); };
 anc.addEventListener('pointerdown',e=>{
-  if(!S.ch||e.button!==0) return;
-  if(e.shiftKey){ anc.setPointerCapture(e.pointerId); // Shift: a frequency band (up/down in the spectrogram, left/right in the spectrum)
+  if(!S.ch||e.button>1) return;
+  if(e.shiftKey&&e.button===0){ anc.setPointerCapture(e.pointerId); // Shift: a frequency band (up/down in the spectrogram, left/right in the spectrum)
     if(AN.mode==='sg'){ const y=anY(e); bandDrag={y0:y,y1:y}; } else { const x=anX(e); bandDrag={sp:true,x0:x,x1:x}; }
     bandDraft=null; update(); return; }
   if(AN.mode!=='sg') return;
@@ -1364,7 +1370,7 @@ function ovTo(e){ const x=(e.clientX-ovc.getBoundingClientRect().left)*DPR, s=x/
 ovc.addEventListener('pointerdown',e=>{ if(!S.ch) return; ovDrag=true; ovc.setPointerCapture(e.pointerId); ovTo(e); });
 ovc.addEventListener('pointermove',e=>{ if(ovDrag) ovTo(e); });
 ovc.addEventListener('pointerup',()=>ovDrag=false);
-ovc.addEventListener('wheel',e=>{ e.preventDefault(); if(S.ch) zoomAt(W/2,Math.exp(e.deltaY*(e.deltaMode?33:1)*0.0018)); },{passive:false});
+ovc.addEventListener('wheel',selWheel,{passive:false});
 
 // drag & drop files
 addEventListener('dragover',e=>{ e.preventDefault(); document.body.classList.add('dragover'); });
@@ -1415,8 +1421,8 @@ addEventListener('keydown',e=>{
     else { const p=clamp((S.sel?(d<0?S.sel.a:S.sel.b):S.cursor)+d,0,n); S.sel=null; S.cursor=p; ensureVisible(p); }
     update();
   }
-  else if(k==='+'||k==='=') zoomAt(S.sel?sToX((S.sel.a+S.sel.b)/2):sToX(S.cursor),0.5);
-  else if(k==='-'||k==='_') zoomAt(S.sel?sToX((S.sel.a+S.sel.b)/2):sToX(S.cursor),2);
+  else if(k==='+'||k==='=') zoomHere(0.5);
+  else if(k==='-'||k==='_') zoomHere(2);
   else if(k==='0') zoomFit();
   else if(kl==='z') zoomSel();
   else if(kl==='t') trimSel();

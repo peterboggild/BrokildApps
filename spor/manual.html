@@ -138,7 +138,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="what-spor-does">What Spor does</h1>
 <div data-block>
-<p>Spor is a recording program for Windows, made for recording a band's songs and finishing them: record, comp, edit, mix, and send the song to the band in Sigt. Everything below is in this version; each line links to its chapter.</p>
+<p>Spor is a recording program for Windows, made for recording a band's songs and finishing them: record, comp, edit, mix, and send the song to the band as a page they can mix. Everything below is in this version; each line links to its chapter.</p>
 </div>
 <h2 id="recording">Recording</h2>
 <div data-block>
@@ -183,7 +183,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li><strong>The mixer</strong>, with groups, returns and the master. See <a href="#mixing">Mixing</a>.</li>
 <li><strong>Automation</strong> of any fader, pan, mute, send, or effect knob, VST3 plugins included. See <a href="#automation">Automation</a>.</li>
 <li><strong>Reference</strong>: switch between your mix and a finished one, matched in loudness. See <a href="#comparing-with-a-reference">Comparing with a reference</a>.</li>
-<li><strong>Mixalot</strong>: a channel that sets itself from what it hears, and <strong>Setup all</strong> for the whole song at once, the same as in Sigt. See <a href="#mixalot">Mixalot</a>.</li>
+<li><strong>Mixalot</strong>: a channel that sets itself from what it hears, and <strong>Setup all</strong> for the whole song at once. See <a href="#mixalot">Mixalot</a>.</li>
 </ul>
 </div>
 <h2 id="songs-and-sending">Songs and sending</h2>
@@ -191,14 +191,14 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <ul>
 <li><strong>One folder per song</strong>, saved as you work, with named <strong>versions</strong> that cost little space. See <a href="#songs-and-files">Songs and files</a>.</li>
 <li><strong>Import</strong> a folder of recordings, sorted into groups by name. See <a href="#importing-audio">Importing audio</a>.</li>
-<li><strong>Export</strong> the mix, stems, the click track, or a folder for the band's <strong>Sigt</strong>. See <a href="#exporting">Exporting</a>.</li>
+<li><strong>Export</strong> the mix, stems, the click track, or a <strong>Mix page</strong> for the band. See <a href="#exporting">Exporting</a>.</li>
 </ul>
 </div>
 </section>
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>This manual is for Spor 0.3.6.</p>
+<p>This manual is for Spor 0.3.7.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -224,7 +224,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li><strong>Record.</strong> Click a track and press <kbd>R</kbd> to arm it. Open the track (double-click its header) and choose its input. Switch on the metronome, then press <kbd>F9</kbd>. Press <kbd>F9</kbd> again, or <kbd>Space</kbd>, to stop. See <a href="#recording">Recording</a>.</li>
 <li><strong>Comp.</strong> Record a few passes over the same bars. Each pass becomes a take. Open the takes (the ▸ button with the number of takes on the track), drag across the best bit of one take, and press <kbd>Enter</kbd>. See <a href="#takes-and-comping">Takes and comping</a>.</li>
 <li><strong>Mix.</strong> Press <kbd>2</kbd> for the mixer (and <kbd>1</kbd> to close it again). Drop effects from the browser (<kbd>B</kbd>) onto tracks. In the song menu under <em>Mixalot</em>, <em>Put Mixalot on every channel</em> and then <em>Set up all…</em> set every channel and the balance in one pass. See <a href="#mixing">Mixing</a> and <a href="#mixalot">Mixalot</a>.</li>
-<li><strong>Send it.</strong> Song menu → <em>Export…</em>: <em>For Sigt</em> gives the band a folder Sigt opens, <em>Full mix</em> gives a WAV. See <a href="#exporting">Exporting</a>.</li>
+<li><strong>Send it.</strong> Song menu → <em>Export…</em>: <em>Mix page</em> gives the band one file they can listen to and mix in a browser, <em>Full mix</em> gives a WAV. See <a href="#exporting">Exporting</a>.</li>
 </ol>
 </div>
 </section>
@@ -263,7 +263,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li>A clip is moved by the strip along its top; its edges trim it; the small squares at its top corners set its fades. See <a href="#editing">Editing</a>.</li>
 <li>The <strong>ruler</strong> above has three bands: the parts at the top, the loop brace in the middle, the bar numbers below. Click the bar numbers to move the playhead.</li>
 </ul>
-<p>Zoom with <kbd>=</kbd> and <kbd>−</kbd> (or the − and + at the top left of the timeline), and <kbd>Z</kbd> to fill the view with the selection (<kbd>Z</kbd> again goes back). <kbd>Alt+=</kbd> and <kbd>Alt+−</kbd> make every track taller or lower. The mouse wheel scrolls (Shift + wheel: sideways; the middle button drags the view); over a fader or slider it moves the control. Ctrl + wheel zooms round the playhead, which stays where it is.</p>
+<p>Zoom with <kbd>=</kbd> and <kbd>−</kbd> (or the − and + at the top left of the timeline), and <kbd>Z</kbd> to fill the view with the selection, or with the whole song when nothing is selected (<kbd>Z</kbd> again goes back). In the panel's editors it is all the same: the keys act on the editor when you clicked there last, and <kbd>Z</kbd> shows the whole clip (in the piano roll the selected notes). <kbd>Alt+=</kbd> and <kbd>Alt+−</kbd> make every track taller or lower. The mouse wheel scrolls (Shift + wheel: sideways; the middle button drags the view); over a fader or slider it moves the control. Ctrl + wheel zooms round the mouse; the keys zoom round the playhead. All this is the same on the tracks and in the panel's editors.</p>
 </div>
 <h2 id="the-bottom-panel">The bottom panel</h2>
 <div data-block>
@@ -402,7 +402,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <p>Drop audio files (WAV, AIFF, FLAC, MP3, Ogg) from Windows onto a track, or below the tracks for new tracks. Drop a folder to import every audio file in it. Or use the song menu → <strong>Import</strong>:</p>
 <ul>
 <li><strong>Audio files…</strong>: each file on a new track at the song's start.</li>
-<li><strong>A folder of recordings…</strong>: every audio file in a folder, each on a new track in the group its name says. Names are read as Sigt reads them (DRM, GTR, BASS, VOX, SYN, kick, snare, guitar, vocal…); a name that says none of them goes to Other. A finished mix goes into the Reference group (see <a href="#comparing-with-a-reference">Comparing with a reference</a>). A click track (named Click, Metronome, or only a tempo such as "000 BPM 136 TEMPO") is left out, and the tempo in its name becomes the song's. A window shows the files first and asks whether to put Mixalot on afterwards (see below).</li>
+<li><strong>A folder of recordings…</strong>: every audio file in a folder, each on a new track in the group its name says. It knows the usual names (DRM, GTR, BASS, VOX, SYN, kick, snare, guitar, vocal…); a name that says none of them goes to Other. A finished mix goes into the Reference group (see <a href="#comparing-with-a-reference">Comparing with a reference</a>). A click track (named Click, Metronome, or only a tempo such as "000 BPM 136 TEMPO") is left out, and the tempo in its name becomes the song's. A window shows the files first and asks whether to put Mixalot on afterwards (see below).</li>
 <li><strong>Drum tracks from a folder…</strong>: every file into Drums, each with a Mixalot: Drum set from its name (KICK IN, SNARE TOP, OH…). The same window as for a folder of recordings comes first.</li>
 <li><strong>Guitar Pro file…</strong>: a Guitar Pro 7 or 8 file (<code>.gp</code>). A window asks what comes in: the tempo, time signatures and parts, and which of its tracks, each on a new MIDI track (the drums are ticked). The drums go into Drums with EZdrummer 3 on, if it is in My plugins; guitars into Guitars, a bass into Bass, the rest into Synth. Velocities follow the file's dynamics and accents, as Guitar Pro plays them, and the kick plays on note 36. One <kbd>Ctrl+Z</kbd> takes it all back. Spor has one tempo for now: if the file changes tempo, the window says from which bar the MIDI no longer follows it.</li>
 <li><strong>Ableton set…</strong>: a new song from an Ableton Live set (Live 10 to 12; the set is only read). A window shows what the set holds, what comes in and what does not yet. In: the tracks with their names and colours, the groups (each inside the Spor group of its kind, Other for what fits none), the clips, Live's take lanes as takes and comps, MIDI clips, the tempo, the time signature, locators as parts and the loop. And the mix: every level, pan and on switch, the sends (before or after the fader, as in Live), the returns' levels and the main's level; the song pans as Live does (see <a href="#the-pan-law">The pan law</a>). Ableton's own devices come in as Spor's effects with their settings: Utility (as <strong>Mixtool</strong>), EQ Eight and Channel EQ, Compressor, Glue Compressor, Limiter, Gate, Auto Filter, Saturator, Delay and Reverb. Most sound the same as in Live; the Glue Compressor and the Reverb are only near (the report says how many there are of each). A compressor or gate that listens to another track or group in Live (sidechain) does so here (<a href="#sidechains">Sidechains</a>); one that listens to a chain inside a rack comes in switched off, and the report names it. Automation comes in as lanes: a channel's level, pan, on switch (as mute) and sends, the parameters and on switches of the VST3 plugins, the on switches of Ableton's own devices and those of their controls that are automated most (Utility's gain, balance and width, a filter's frequency and resonance, an EQ's frequencies, gains and output, thresholds, a delay's and a reverb's mix). A fade of a level follows Live's fader, so it sounds as it did in Live. Automation of their other controls and inside clips does not come in (the report counts it). Where Live cuts a bar short at a time signature change, that bar gets a signature of its own (2 beats left of a 4/4 bar: one bar of 2/4), so the bar lines stay where Live has them. And the VST3 plugins in each chain, on or off as in Live, with their settings from Live; before the song opens, each one on this PC is tried with those settings in a Spor of its own, and one that fails comes in switched off (the report says which). A plugin that is not on this PC comes in all the same, silent, with its settings from Live (the window names it beforehand); install it and press <strong>Look for plugins again</strong> (in the window itself, or in Settings → Plugins), and it starts with them, with no need to open the song again. The Mixalot plug-ins (Mixalot: Drum, Guitar, Bus, Master, and Bus Strip, Mixalot: Bus's earlier name) come in as Spor's own Mixalots, with their settings, so they need no plug-in and Mixalot's commands (<em>Put Mixalot on every channel</em>, <em>Set up all…</em>) know them. Every chain keeps Live's order, plugins after a Mixalot included. Ticking <em>Then set up all Mixalots</em> in the window sets those Mixalots again from what they hear, replacing the settings from Live (the window says so). Melodyne is left out: its edits need ARA, which Spor does not host yet. A <strong>VST2</strong> plugin is played by the VST3 of the same name, if it is on this PC, with the settings from Live; nearly all plugins read them, and one that does not starts with its own (the report names every VST2, so you know which to check). A <strong>rack</strong> with one chain comes in as an effect group with the rack's name and on switch; a level or pan of its own as a Mixtool. Live's <strong>Simpler</strong> and <strong>Sampler</strong> come in as Spor's Sampler, a <strong>Drum Rack</strong> as the Drum kit, with their samples copied into the song; one sample per pad, near to Live's but not the same. Many Live packs keep their samples in a format only Live reads: such a pad comes in without a sample, and the report names it (export that track from Live to keep its sound). What the MIDI effects Pitch, Scale and Velocity do is done to the notes themselves. Not brought in, and named in the report: Ableton's other devices and instruments (Echo, Operator and so on), racks with several chains, macros and Max for Live. Clips Live stretches keep its warp markers and are stretched evenly between them, as in Live. Choose the song's name, whether take lanes become takes and comps, and whether the recordings are copied (the default) or linked, then <strong>Import</strong>: the busy window shows how far it is (Stop ends it, and leaves nothing behind), and the new song opens. What was changed or left out is listed in <em>Ableton import report.txt</em> in the song's folder. The import runs as a program of its own, so a set it cannot read never harms Spor or the song you had open.</li>
@@ -822,6 +822,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>Saturator</td><td>drive in three characters (soft, tube, hard), tone, output, mix, level match</td></tr>
 <tr><td>Filter</td><td>low-pass, high-pass, band-pass or notch, 12 or 24 dB, with resonance; sweeps without clicks</td></tr>
 <tr><td>Match EQ</td><td>makes a track (or the mix) sound like a reference: it learns both, and the difference becomes an EQ curve, with Amount, Smoothing and limits on boost and cut (below)</td></tr>
+<tr><td>Finaliser</td><td>the last effect on the master: a careful Match EQ and a maximiser, each with a switch of its own (below)</td></tr>
 <tr><td>Mixtool</td><td>the plain jobs on a channel: gain (to +35 dB, or off), balance, stereo width (0 mono, 100 % as it is, up to 400 %: what differs between the sides four times as loud), mono, which side is heard (stereo, left, right, swapped), polarity per side, mute, mono below a frequency, and a DC filter. For a guitar recorded in stereo of which you want one side: <em>Sides</em> Left or Right puts it on both, and the track's pan places it</td></tr>
 </tbody></table>
 <p><strong>Brokild World FX</strong>: Tube, Sweep, Ensemble, Harmonic, Gate, Grit, Strip, Echo, Space, Shimmer and Rotary, each an effect of its own, with the same sound as in the Brokild synths.</p>
@@ -852,6 +853,14 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li><strong>Source:</strong> <strong>● Learn</strong> beside <em>Source</em>, play the part, <strong>■ Stop</strong>. It learns what comes into the effect.</li>
 </ul>
 <p>Quiet passages are left out while learning, and the two are matched for loudness, so only their colour counts. <strong>Amount</strong> sets how much of the curve is used (50 % is half of it in dB), <strong>Smoothing</strong> how finely it may follow (1/24 octave closely, 1 octave only the broad tilt), <strong>Max boost</strong> and <strong>Max cut</strong> limit it. <strong>Linear phase</strong> changes no phase at all but is 85 ms late (the mix is kept in time); use it on the master, keep it off on tracks. The graph shows the reference (orange), the source (blue) and the curve (white).</p>
+<h3 id="finaliser">Finaliser</h3>
+<p>For the end of the master, after a Mixalot: Master too: it goes there by itself, and what is added later goes before it. Two halves, each with a switch:</p>
+<ul>
+<li><strong>Match EQ</strong> is the effect above, set carefully from the start: half the curve, broadly, and never more than 6 dB.</li>
+<li><strong>Maximiser</strong> makes the song louder without letting any peak over the <strong>Ceiling</strong>, the peaks between the samples too. <strong>Gain</strong> is how much louder it goes in. <strong>Clean</strong> touches the hits the least, <strong>Punch</strong> keeps their snap, <strong>Loud</strong> is quick and gets the loudest. <strong>Speed</strong> is how quickly it lets go again. The meters show how far it turns down, and how loud the song comes out: now (the last 3 seconds) and since the measuring began (↺ starts it again).</li>
+<li><strong>As loud as the reference</strong> sets Gain from what Match EQ has learned: learn the reference and the source first.</li>
+</ul>
+<p>With Gain at 0 and nothing learned it changes nothing at all. It is about 7 ms late, and the mix is kept in time. The Mix page has it too.</p>
 </div>
 <h2 id="vst3-plugins">VST3 plugins</h2>
 <div data-block>
@@ -923,7 +932,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="mixalot">Mixalot</h1>
 <div data-block>
-<p>Mixalot is the mix system Spor shares with Sigt: the same engines, so a song sounds the same in both. A <strong>Mixalot</strong> goes on last on a channel (an effect can still be moved after it) and sets it up from what it hears: level, tone, dynamics. In Spor all of them can listen to the whole song at once, which is what makes <strong>Setup all</strong> possible.</p>
+<p>Mixalot is Spor's mix system; the Mix page the band gets has the same engines, so a song sounds the same there. A <strong>Mixalot</strong> goes on last on a channel (an effect can still be moved after it) and sets it up from what it hears: level, tone, dynamics. In Spor all of them can listen to the whole song at once, which is what makes <strong>Setup all</strong> possible.</p>
 <p>There are four:</p>
 <table><thead><tr><th>Mixalot</th><th>On</th></tr></thead><tbody>
 <tr><td>Mixalot: Drum</td><td>each drum mic, set from the track's name (kick in, snare top, overheads…)</td></tr>
@@ -953,7 +962,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 </div>
 <h2 id="a-mixalot-s-own-window">A Mixalot's own window</h2>
 <div data-block>
-<p>Right-click a Mixalot → <em>Open its window</em> (or the button on its card in the effects) for its full panel, as Sigt shows it: its knobs and EQ curve, presets (factory and your own), <strong>LISTEN</strong> / <strong>FIND</strong> to set it from what it hears now, <strong>padlocks</strong> on the parts that Setup all may not touch, <strong>KEEP LEVEL</strong>, and its meters and spectrum before and after while the song plays. The master's window runs Setup all.</p>
+<p>Right-click a Mixalot → <em>Open its window</em> (or the button on its card in the effects) for its full panel: its knobs and EQ curve, presets (factory and your own), <strong>LISTEN</strong> / <strong>FIND</strong> to set it from what it hears now, <strong>padlocks</strong> on the parts that Setup all may not touch, <strong>KEEP LEVEL</strong>, and its meters and spectrum before and after while the song plays. The master's window runs Setup all.</p>
 <p>A built-in Mixalot's card in the effects shows a miniature of its window (click it to open the window; it follows the settings) and only the controls you have brought to it, as a VST3's Controls: choose one in <strong>Add a control…</strong>, or click <strong>+ Control</strong> and turn a control in its window (each one you turn while it is lit comes onto the card). Right-click a control on the card for its automation, or <em>Remove from the card</em>; a control with automation stays on the card. They are kept with the song.</p>
 <figure class="shot"><a href="shots/mixalotwindow.jpg" target="_blank"><img src="shots/mixalotwindow.jpg" alt="Mixalot: Drum's own window" loading="lazy"></a><figcaption>Mixalot: Drum's own window</figcaption></figure>
 <p class="provisional"><strong>Provisional:</strong> Setup all has been tried on test songs; how its balance sits with the band's own mixes is still to be heard.</p>
@@ -973,7 +982,6 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td><strong>Stems</strong></td><td>one WAV per group, each as it sounds in the mix (through its effects, without what it sends to the returns), and one per return in use. Played together, they add up to the mix.</td></tr>
 <tr><td><strong>Tracks</strong></td><td>the selected tracks (a file each, or one file with them together), or all tracks (a file each; muted tracks, the Reference group and empty tracks are left out); dry or wet</td></tr>
 <tr><td><strong>Mix page</strong></td><td>one HTML file with the whole song in it, to send to the band: see <a href="#sending-the-song-to-the-band">Sending the song to the band</a></td></tr>
-<tr><td><strong>For Sigt</strong></td><td>a folder Sigt opens: a WAV per track (without its Mixalot, with its fader moves in it), and Sigt's setup file with the groups, faders, pans and every Mixalot. Always 24-bit at the song's rate.</td></tr>
 <tr><td><strong>Click track</strong></td><td><code>&lt;song&gt; - click.wav</code>: a loud click on the first beat of each bar and a softer one on the others, following the time signatures. Always 24-bit at the song's rate.</td></tr>
 </tbody></table>
 <p>Select tracks by clicking their names (Ctrl+click adds one, Shift+click a run).</p>
@@ -1007,18 +1015,17 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 </div>
 <h2 id="sending-the-song-to-the-band">Sending the song to the band</h2>
 <div data-block>
-<p><strong>Mix page</strong> is the simplest: one file, sent as it is. Double-clicked, it opens in a browser, with nothing to install and no internet needed. The band hears the song at your faders and pans, and can solo, mute, set their own balance and turn every Mixalot, on the tracks, the groups and the master. Switching to the <em>Reference mix</em> plays your mix exactly as it was when you exported it, to compare. Of the master's effects only the Mixalot is in the page, so with a limiter or an EQ there too the reference sounds different (Spor says so when the export is done); <em>Match loudness</em> evens out the level. The page opens with all groups closed. What they change stays on their own computer; <strong>As sent</strong> brings your mix back.</p>
+<p><strong>Mix page</strong> is the simplest: one file, sent as it is. Double-clicked, it opens in a browser, with nothing to install and no internet needed. The band hears the song at your faders and pans, and can solo, mute, set their own balance and turn every Mixalot, on the tracks, the groups and the master. Switching to the <em>Reference mix</em> plays your mix exactly as it was when you exported it, to compare. Of the master's effects the Mixalot and the Finaliser are in the page (the Finaliser has a button to switch it on and off), so with a limiter or an EQ there too the reference sounds different (Spor says so when the export is done); <em>Match loudness</em> evens out the level. The page opens with all groups closed. What they change stays on their own computer; <strong>As sent</strong> brings your mix back.</p>
 <ul>
 <li><strong>Every track</strong> gives each track its fader and Mixalot. <strong>Groups</strong> gives one sound for each group (Drums, Guitars and so on), with the group's own Mixalot to turn: a third of the size or less, and lighter on a phone. What is on the tracks is then in the sound.</li>
 <li>With <em>Every track</em>, a track's Mixalot: Drum or Guitar can be turned in the page when nothing comes after it. Everything else on a track is baked into its sound: VST3 plugins, Spor's other effects, a Mixalot: Bus.</li>
 <li>With <em>Every track</em>, effects on a group other than its Mixalot are left out; the message after the export says so.</li>
 <li>Each return in use is a track in a group of its own, <em>Returns</em>, with its reverb or delay as it sounds in your mix. Turning a track down does not turn down its reverb there.</li>
-<li>The sound is MP3 (128 kbit/s; drums and the finished mix 192). A six-minute song takes about 5 MB a track. It takes about as long to make as <em>For Sigt</em>.</li>
+<li>The sound is MP3 (128 kbit/s; drums and the finished mix 192). A six-minute song takes about 5 MB a track.</li>
 <li>Volume automation goes on in the page, from where each fader stands.</li>
 <li>It works on an iPhone too, also on silent: a tap moves the playhead, two fingers zoom, and there are zoom buttons at the bottom right. A whole song with every track is heavy for a phone; use <em>Groups</em> there.</li>
 </ul>
-<p><em>For Sigt</em> gives the folder to put where the band's Sigt finds it. They hear the song as Spor plays it, set their own balance, and leave comments on the tracks.</p>
-<p class="note"><strong>Note:</strong> comments made in Sigt do not come back into Spor yet. Comments written in Spor (see <a href="#comments">Comments</a>) stay in the song.</p>
+<p class="note"><strong>Note:</strong> comments written in a Mix page do not come back into Spor yet. Comments written in Spor (see <a href="#comments">Comments</a>) stay in the song.</p>
 </div>
 </section>
 <section class="chapter">
@@ -1223,11 +1230,11 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>Versions…</td><td>open an earlier version (the song as it is is kept first)</td></tr>
 <tr><td>Import ▸</td><td></td></tr>
 <tr><td>↳ Audio files…</td><td>Each file on a new track at the song's start, in the group its name says</td></tr>
-<tr><td>↳ A folder of recordings…</td><td>Every audio file in a folder on a new track, each in the group its name says (as Sigt sorts them: DRM, GTR, BASS, VOX, SYN, kick, snare, guitar, vocal…); a click track left out, a finished mix into Reference; a window shows the files first, and offers Mixalot after</td></tr>
+<tr><td>↳ A folder of recordings…</td><td>Every audio file in a folder on a new track, each in the group its name says (DRM, GTR, BASS, VOX, SYN, kick, snare, guitar, vocal…); a click track left out, a finished mix into Reference; a window shows the files first, and offers Mixalot after</td></tr>
 <tr><td>↳ Drum tracks from a folder…</td><td>Every audio file in a folder into Drums, each with a Mixalot: Drum set from its name (KICK IN, SNARE TOP, OH…); click and mix files left out</td></tr>
 <tr><td>↳ Guitar Pro file…</td><td>Tempo, time signatures, parts and the tracks you choose as MIDI (the drums too) from a Guitar Pro 7 or 8 file (.gp)</td></tr>
 <tr><td>↳ Ableton set…</td><td>A new song from an Ableton Live set (10 to 12): its tracks, groups, colours, clips, take lanes as comps, MIDI, tempo, locators and its mix (levels, pans, sends); shows what comes in first. Plugins and automation come later</td></tr>
-<tr><td>Export…</td><td>the full mix, stems, tracks, a folder for Sigt, or the click track, to WAV files; asks where to save</td></tr>
+<tr><td>Export…</td><td>the full mix, stems, tracks or the click track to WAV files, or a Mix page for the band; asks where to save</td></tr>
 </tbody></table>
 <p>In the installed program the song menu also has a Mixalot section (Put Mixalot on every channel, All Mixalots on, All Mixalots off, Remove all Mixalots, Set up all…): the same as the menu of the master below.</p>
 </div>
@@ -1262,7 +1269,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>↳ Mixalot on</td><td></td><td></td></tr>
 <tr><td>↳ Remove Mixalot</td><td>undo brings them back</td><td></td></tr>
 <tr><td>Duplicate track</td><td>level, pan and clips</td><td></td></tr>
-<tr><td>Export…</td><td>this track (or the selected tracks) to a WAV file, dry or wet; the window has the rest: mix, stems, Sigt, click</td><td></td></tr>
+<tr><td>Export…</td><td>this track (or the selected tracks) to a WAV file, dry or wet; the window has the rest: mix, stems, Mix page, click</td><td></td></tr>
 <tr><td>Bounce to audio track</td><td>rendered with its effects onto a new track; the original is muted</td><td></td></tr>
 <tr><td>Freeze</td><td>plays a rendered copy, so its plugins cost nothing; locked until unfrozen</td><td></td></tr>
 <tr><td>Delete “Kick In”</td><td>its clips and effects too; undo brings it back</td><td></td></tr>
@@ -1293,7 +1300,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>↳ Mixalot on</td><td></td><td></td></tr>
 <tr><td>↳ Remove Mixalot</td><td>undo brings them back</td><td></td></tr>
 <tr><td>Duplicate track</td><td>level, pan and clips</td><td></td></tr>
-<tr><td>Export…</td><td>this track (or the selected tracks) to a WAV file, dry or wet; the window has the rest: mix, stems, Sigt, click</td><td></td></tr>
+<tr><td>Export…</td><td>this track (or the selected tracks) to a WAV file, dry or wet; the window has the rest: mix, stems, Mix page, click</td><td></td></tr>
 <tr><td>Bounce to audio track</td><td>rendered with its effects onto a new track; the original is muted</td><td></td></tr>
 <tr><td>Freeze</td><td>plays a rendered copy, so its plugins cost nothing; locked until unfrozen</td><td></td></tr>
 <tr><td>Delete “MIDI 1”</td><td>its clips and effects too; undo brings it back</td><td></td></tr>
