@@ -37,6 +37,11 @@ at once, a tall timeline across the full width, effects and settings side by sid
 and mouse for everything (hover, right-click, modifier keys). Built like that in test 12, from 1100 px wide: footage list to the
 left (drag to reorder), tools to the right, the timeline across all of it with a bar that sets its height, a Keys list.
 
+Test 16, after "focus on updating pc view", "balanced, practical, efficient (space, workflow) and able to take care of more GPU/CPU power":
+the timeline stands still and the playhead moves (ruler, wheel, scroll bar, zoom about the mouse); clips are dragged without holding
+first; effects and transitions are dragged from the panel to a clip, a lane or a cut; settings lie beside the pictures; the tools' width can be dragged.
+The preview finds its own size, more is decoded ahead, and a render can be 1440p or 4K, at normal or high quality.
+
 ### The timeline, as he wants it (24 December 2026)
 
 His wishes:

@@ -28,10 +28,13 @@ async function openTarget() {
   }
 }
 
+/* Bits a second. High is for what will be cut or packed again elsewhere. */
+export const bitsFor = (w, h, fps, high) => Math.min(high ? 120e6 : 60e6, Math.round(w * h * fps * (high ? 0.38 : 0.2)));
+
 /* o: { project, assets, song, compositor, w, h, fps, from, to, signal, onProgress } */
 export async function render(o) {
   const { project: p, assets, song, compositor: comp, w, h, fps, from, to, signal } = o;
-  const bitrate = Math.min(40e6, Math.round(w * h * fps * 0.2));
+  const bitrate = bitsFor(w, h, fps, o.high);
   // The chip made for encoding is several times quicker than doing it in software; where there is none, software does.
   let hardwareAcceleration = 'prefer-hardware', videoCodec = await getFirstEncodableVideoCodec(['avc', 'hevc'], { width: w, height: h, bitrate, hardwareAcceleration }).catch(() => null);
   if (!videoCodec) { hardwareAcceleration = 'no-preference'; videoCodec = await getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width: w, height: h, bitrate }); }
@@ -61,7 +64,7 @@ export async function render(o) {
   // Decoder, graphics chip and encoder are three machines that work side by side, so each picture is asked for while the one before is
   // drawn, and a clip's decoder is started a little before the clip begins.
   const ask = (r) => { r.next = r.it.next(); r.next.catch(() => {}); };
-  const soon = Math.round(fps * 0.4), starts = new Map();
+  const soon = Math.round(fps * (o.strong ? 1 : 0.4)), starts = new Map();
   need.forEach((times, i) => { if (times.length) { const f = Math.max(0, begins[i] - soon); starts.set(f, [...(starts.get(f) || []), readers[i]]); } });
 
   const out = await openTarget();

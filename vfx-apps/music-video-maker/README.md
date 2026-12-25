@@ -1,4 +1,4 @@
-# Music Video Maker, test 15
+# Music Video Maker, test 16
 
 A beat-synced video editor in the browser, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). This is **the
 first five parts of step 2 in `PLAN.md`, and speed curves from step 3**: still a test, now with the real editor's workflow.
@@ -8,6 +8,7 @@ a clip, ripple; twenty-two transitions, each cut with its own kind and length; a
 video or on one clip, kicking with the music; saved looks; four canvas shapes, a low-resolution preview, and a render to MP4. Up to four lanes of layers lie over the clips: videos, photos and
 texts, moved, sized and turned on the picture as the clips can be (two fingers with nothing chosen zoom the canvas instead), with blend modes, opacity, fades and a look of their own. Projects are saved by themselves. Clips can be heard beside the song, each with a level and a mute.
 An effect can also lie on a lane, with a beginning, an end and fades of its own; it works on everything below it.
+On a large screen the timeline stands still and the playhead moves, effects are dragged from the panel onto a clip, a lane or a cut, and a render can be up to 4K.
 A clip or video layer can have a speed curve, drawn on the beat grid from standing still to 8 times as fast; its sound follows like a tape (`js/speed.js`).
 
 Files stay on the device. A saved project holds the edit, the song and the photos, and points to the video clips. Chrome and
