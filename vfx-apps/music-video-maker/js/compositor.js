@@ -3,7 +3,7 @@
 import { HEAD, defOf, chain, settle, gone, ownSecond } from './effects.js';
 import { period, pulseAt, transitionAt, LANES, zoomAt, placeOf, beatAt, clipStart } from './timeline.js';
 import { BLENDS, baseSize } from './layers.js';
-import { settled, SOUNDS, fractalFrame, shaderOf, tell, UNIFORMS, EFFORT } from './fractal.js';
+import { settled, SOUNDS, fractalFrame, shaderOf, kindOf, tell, UNIFORMS, EFFORT } from './fractal.js';
 
 const VERT = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
@@ -345,7 +345,7 @@ export class Compositor {
   /* Small pictures of fractals of one shape, for the panel: list of settings -> ImageData each, or null while the shape is being made. */
   minis(list, N, beats) {
     if (this.lost || !list.length) return null;
-    const s = this.shape(list[0].shape); if (!s) return null;
+    const s = this.shape(kindOf(list[0])); if (!s) return null;
     const gl = this.gl, sheet = this.take(N, N * list.length), px = new Uint8ClampedArray(N * N * list.length * 4);
     list.forEach((f, i) => this.trace(s, sheet, { ...fractalFrame(f, { beats, x: 0.5 }), clear: false }, EFFORT.tile, [0, i * N, N, N]));
     gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.fb); gl.readPixels(0, 0, N, N * list.length, gl.RGBA, gl.UNSIGNED_BYTE, px); this.give(sheet);

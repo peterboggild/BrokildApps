@@ -48,6 +48,7 @@ button[aria-pressed=true]:not(.seg *){border-color:var(--cyan);color:var(--cyan)
 
 .knob{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:4px}.knob .slide{min-width:0}.mark{min-width:38px;min-height:34px;padding:0;border-color:transparent;background:none;color:var(--dim);font-size:15px}.mark.set{color:var(--cyan)}.mark.here{color:#ffb454}.mark[aria-expanded=true]{border-color:var(--line);background:rgba(94,240,218,.08)}
 .over{grid-column:1/-1;border-left:2px solid var(--cyan);padding:6px 0 1px 10px;margin:2px 0 10px}.keylane{display:block;width:100%;height:92px;touch-action:none;border-radius:8px;margin-bottom:8px;cursor:crosshair}@media (min-width:900px){.keylane{height:120px}}
+.seg[aria-label=How]{display:grid;grid-template-columns:repeat(3,1fr)}.seg[aria-label=How] button:nth-child(4){border-left:0}.seg[aria-label=How] button:nth-child(n+4){border-top:1px solid var(--line)}
 .seg.many{display:grid;grid-template-columns:repeat(4,1fr)}.seg.many button{min-height:36px}.seg.many button:nth-child(4n+1){border-left:0}.seg.many button:nth-child(n+5){border-top:1px solid var(--line)}
 .slide span{color:var(--dim);font-size:13px}.slide output{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--cyan);touch-action:pan-y}

@@ -31,6 +31,7 @@ const CACHE = 'video-editor-files', FILES = [
   'js/storage.js',
   'js/timeline-view.js',
   'js/timeline.js',
+  'combos.jpg',
   'fractals.jpg',
   'vendor/fractal/evaluator.js',
   'vendor/fractal/formulas.js',

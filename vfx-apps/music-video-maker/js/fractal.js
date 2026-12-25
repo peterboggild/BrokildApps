@@ -24,7 +24,25 @@ export const COLOURS = Schema.LOOK_PRESETS.map((l) => ({ id: l.id, name: l.name 
 const WORN = { mandelbulb: 'doomsday', mandelbox: 'rustteal', amazingBox: 'golden', kaleidoscopic: 'neon', hybrid: 'aurora', julia: 'deepsea', apollonian: 'nocturne', sierpinski: 'golden', fractalSkyline: 'nocturne', icosahedral: 'hellfire', kifsMenger: 'nocturne' },
   WORN_BY = { Architecture: ['nocturne', 'rustteal', 'deepsea'], Machines: ['bunker', 'rustteal', 'doomsday'], Landscapes: ['wasteland', 'nuclearwinter', 'arctic'], Nature: ['aurora', 'ember', 'pastel'], Mixed: ['neon', 'infrared', 'golden'] };
 export const wornBy = (id) => { const i = SHAPES.findIndex((s) => s.id === id); return WORN[id] || WORN_BY[SHAPES[i].group][i % 3]; };
-export const shapeName = (f) => Formulas.get(f.shape).name;
+/* Pairs that go well together, ready made. */
+export const COMBOS = [
+  ['City Planet', { shape: 'mandelbulb', colours: 'nocturne', b: { shape: 'skyline', how: 'raise', size: 0.2, tile: 'once', amount: 0.8, y: 0.0 } }],
+  ['Temple Tree', { shape: 'ziggurat', colours: 'aurora', b: { shape: 'tree', how: 'melt', size: 0.4, tile: 'once', amount: 0.25, y: 0.27 } }],
+  ['Clockwork Moons', { shape: 'apollonian', colours: 'ember', b: { shape: 'clockwork', how: 'raise', size: 0.2, tile: 'all', amount: 0.6 } }],
+  ['Cube City', { shape: 'kifsMenger', colours: 'bunker', b: { shape: 'skyline', how: 'raise', size: 0.3, tile: 'once', amount: 0.85, tint: 0.5 } }],
+  ['Desert Pyramids', { shape: 'ridges', colours: 'wasteland', b: { shape: 'octahedra', how: 'melt', size: 0.3, tile: 'field', amount: 0.2, y: 0.12 }, move: 'fly' }],
+  ['Eaten Cube', { shape: 'kifsMenger', colours: 'nocturne', b: { shape: 'mandelbulb', how: 'shared', size: 0.6, tile: 'once' } }],
+  ['Neon Shell', { shape: 'julia', colours: 'neon', b: { shape: 'hyperbolic', how: 'raise', size: 0.3, tile: 'all', amount: 0.55 } }],
+  ['Alien Reactor', { shape: 'reactor', colours: 'infrared', b: { shape: 'kaliBox', how: 'raise', size: 0.3, tile: 'all', amount: 0.6 } }],
+  ['Cracked Planet', { shape: 'mandelbulb', colours: 'doomsday', b: { shape: 'greeble', how: 'raise', size: 0.25, tile: 'all', amount: 0.6 } }],
+  ['Burning Tree', { shape: 'tree', colours: 'hellfire', b: { shape: 'neuron', how: 'between', size: 0.5, tile: 'once', amount: 0.45 } }],
+  ['Buried City', { shape: 'terrain', colours: 'wasteland', b: { shape: 'skyline', how: 'raise', size: 0.33, tile: 'once', amount: 0.95, y: -0.05 }, move: 'fly' }],
+  ['Frozen City', { shape: 'skyline', colours: 'arctic', b: { shape: 'ridges', how: 'melt', size: 0.55, tile: 'once', amount: 0.35, y: 0.2 }, move: 'fly' }],
+  ['Eroded City', { shape: 'skyline', colours: 'wasteland', b: { shape: 'terrain', how: 'between', size: 0.5, tile: 'once', amount: 0.35 }, move: 'fly' }],
+  ['Broken Clockwork', { shape: 'clockwork', colours: 'rustteal', b: { shape: 'kifsMenger', how: 'cut', size: 0.45, tile: 'once', turn: 30 } }]
+];
+export const comboOf = (f) => (f.b ? COMBOS.findIndex(([, c]) => c.shape === f.shape && c.b.shape === f.b.shape && c.b.how === f.b.how) : -1);
+export const calledShape = (id) => Formulas.get(id).name, shapeName = (f) => (comboOf(f) >= 0 ? COMBOS[comboOf(f)][0] : f.b ? `${calledShape(f.shape)} + ${calledShape(f.b.shape)}` : calledShape(f.shape));
 export const MOVES = [['orbit', 'Orbit'], ['sway', 'Sway'], ['in', 'In'], ['out', 'Out'], ['fly', 'Fly'], ['still', 'Still']];
 /* Flying needs a landscape without an end; a single thing would soon be behind the camera. */
 const wide = (id) => { const s = Formulas.get(id); return !!s.unbounded && ['skyline', 'fractalSkyline', 'pistons', 'terrain', 'kaliPlain', 'ridges', 'amazingSurf'].includes(s.id); };
@@ -38,20 +56,29 @@ const NUM = {
   hue: [0, -180, 180], glow: [0.5, 0, 1], haze: [0.5, 0, 1], light: [0.5, 0, 1], flow: [0.15, 0, 1],
   zoom: [0.3, 0, 1], flash: [0.2, 0, 1], bend: [0.25, 0, 1], shift: [0, 0, 1]
 };
-/* Every setting can change over time (key markers) and move with the music. Its id is its name above, 'iter', or 'p:' and a setting of the shape.
+/* A second shape, B, in f.b: { shape, p, iter, how, tile and these }. A is the fractal as it always was: its size, camera, colours and light count for both. */
+const WITH = { amount: [0.5, 0, 1], fat: [0, 0, 1], size: [0.5, 0, 1], turn: [0, -180, 180], x: [0, -1, 1], y: [0, -1, 1], z: [0, -1, 1], tint: [0.3, 0, 1] };
+/* How the two are put together: [id, name, what "amount" is called] */
+export const HOWS = [['melt', 'Melt', 'Softness'], ['cut', 'Cut out', 'Soft edge'], ['carve', 'Carve', 'Depth'], ['raise', 'Raise', 'Height'], ['shared', 'Shared', 'Soft edge'], ['between', 'Between', 'From A to B']];
+/* Where B is: in one place, side by side over the ground, or in all directions */
+export const TILES = [['once', 'Once'], ['field', 'In a field'], ['all', 'Everywhere']];
+export const endless = (f) => !!Formulas.get(f.b.shape).unbounded;
+/* Every setting can change over time (key markers) and move with the music. Its id is its name above, 'iter', or 'p:' and a setting of the shape; with 'b:' before it, it is B's.
    keys: { id: { how: smooth|straight|jump, at: [[source second, value]] } }: they belong to the picture as footage does, so cutting, trimming and moving a
    clip leaves them where they are in it. mod: { id: { src, by (-1 to 1 of the slider's length), slow } } */
 export const SOUNDS = ['loud', 'bass', 'mid', 'high'], SOURCES = ['bar', 'beat', 'hit', ...SOUNDS], START = 5e5;
 /* An effect or a look (js/effects.js) moves by the same rules: it has no shape, and all its settings go from 0 to 1. */
 export function rangeOf(f, id) {
   if (!f.shape) return id === (f.p ? 'strength' : 'amount') || (f.p && Object.hasOwn(f.p, id)) ? [0, 1] : null;
+  if (id.startsWith('b:')) { const k = id.slice(2); return !f.b ? null : Object.hasOwn(WITH, k) ? WITH[k].slice(1) : /^(iter$|p:)/.test(k) ? rangeOf(f.b, k) : null; }
   if (NUM[id]) return NUM[id].slice(1);
   const s = Formulas.get(f.shape); if (id === 'iter') return [s.iter.min, Math.min(s.iter.max, s.iter.def + 4)];
   const p = id.startsWith('p:') && s.params.find((q) => q.key === id.slice(2)); return p ? reachOf(p) : null;
 }
+const own = (f, id) => (f.shape && id.startsWith('b:') ? [f.b, id.slice(2)] : null);
 const wholeOf = (f, id) => !!f.shape && (id === 'iter' || (id.startsWith('p:') && Formulas.get(f.shape).params.find((q) => q.key === id.slice(2))?.step >= 1));
-export function baseOf(f, id) { if (!f.shape) return f.p && Object.hasOwn(f.p, id) ? f.p[id] : f[id]; if (NUM[id]) return f[id]; const s = Formulas.get(f.shape); return id === 'iter' ? f.iter ?? s.iter.def : f.p[id.slice(2)] ?? s.params.find((q) => q.key === id.slice(2)).def; }
-export function setBase(f, id, v) { if (!f.shape) { if (f.p && Object.hasOwn(f.p, id)) f.p[id] = v; else f[id] = v; return; } if (wholeOf(f, id)) v = Math.round(v); if (NUM[id]) f[id] = v; else if (id === 'iter') f.iter = v; else f.p[id.slice(2)] = v; }
+export function baseOf(f, id) { const b = own(f, id); if (b) return Object.hasOwn(WITH, b[1]) ? b[0][b[1]] : baseOf(...b); if (!f.shape) return f.p && Object.hasOwn(f.p, id) ? f.p[id] : f[id]; if (NUM[id]) return f[id]; const s = Formulas.get(f.shape); return id === 'iter' ? f.iter ?? s.iter.def : f.p[id.slice(2)] ?? s.params.find((q) => q.key === id.slice(2)).def; }
+export function setBase(f, id, v) { const b = own(f, id); if (b) { if (Object.hasOwn(WITH, b[1])) b[0][b[1]] = v; else setBase(...b, v); return; } if (!f.shape) { if (f.p && Object.hasOwn(f.p, id)) f.p[id] = v; else f[id] = v; return; } if (wholeOf(f, id)) v = Math.round(v); if (NUM[id]) f[id] = v; else if (id === 'iter') f.iter = v; else f.p[id.slice(2)] = v; }
 const tidy = (o, k) => { if (o[k] && !Object.keys(o[k]).length) delete o[k]; };
 /* Give a setting these markers; none = it stands still again, where the last one left it. */
 export function setKeys(f, id, at, how) {
@@ -61,7 +88,24 @@ export function setKeys(f, id, at, how) {
 }
 export function setMod(f, id, m) { if (m && m.src !== 'off') (f.mod ||= {})[id] = m; else if (f.mod) { delete f.mod[id]; tidy(f, 'mod'); } }
 /* Without what belongs to the settings of its shape, for when it becomes another. */
-export function loose(f) { const g = { ...f }; for (const k of ['keys', 'mod']) if (g[k]) { g[k] = Object.fromEntries(Object.entries(g[k]).filter(([id]) => !/^p:|^iter$/.test(id))); tidy(g, k); } return g; }
+export function loose(f, of = /^p:|^iter$/) { const g = { ...f }; for (const k of ['keys', 'mod']) if (g[k]) { g[k] = Object.fromEntries(Object.entries(g[k]).filter(([id]) => !of.test(id))); tidy(g, k); } return g; }
+/* With another B, or with none. */
+export function withB(f, shape) {
+  if (!shape) { const g = loose(f, /^b:/); delete g.b; return g; }
+  const g = loose(f, /^b:(p:|iter$)/), far = !!Formulas.get(f.shape).unbounded;
+  return { ...g, b: f.b ? { ...f.b, shape, p: {}, iter: undefined } : { shape, p: {}, how: far ? 'raise' : 'melt', tile: far ? 'all' : 'once', size: far ? 0.35 : 0.5 } };
+}
+/* A becomes B and B becomes A: what moves in them goes along, and they keep their sizes beside each other. */
+export function swapped(f) {
+  const other = (v) => Math.round((1 - v) * 1e6) / 1e6, { shape, p, iter, how, tile, ...rest } = f.b, g = { ...f, shape, p, iter, b: { ...rest, how, tile, shape: f.shape, p: f.p, iter: f.iter, size: other(f.b.size), turn: 0 - f.b.turn, x: 0 - f.b.x, y: 0 - f.b.y, z: 0 - f.b.z, amount: how === 'between' ? other(f.b.amount) : f.b.amount } };
+  for (const k of ['keys', 'mod']) if (f[k]) g[k] = Object.fromEntries(Object.entries(f[k]).map(([id, v]) => [/^p:|^iter$/.test(id) ? 'b:' + id : id.replace(/^b:(?=p:|iter$)/, ''), v]));
+  for (const [id, back] of [['b:size', other], ['b:turn', (v) => 0 - v], ['b:x', (v) => 0 - v], ['b:y', (v) => 0 - v], ['b:z', (v) => 0 - v], ...(how === 'between' ? [['b:amount', other]] : [])]) {
+    if (g.keys && g.keys[id]) g.keys[id] = { ...g.keys[id], at: g.keys[id].at.map(([t, v]) => [t, back(v)]) };
+    if (g.mod && g.mod[id]) g.mod[id] = { ...g.mod[id], by: 0 - g.mod[id].by };
+  }
+  if (f.scene) g.scene = ownScene({ look: f.scene.look }, shape); // its colours and light stay; its camera was made for the other
+  return g;
+}
 export function keyed({ how, at }, s) {
   if (s <= at[0][0]) return at[0][1];
   let i = at.length - 1; while (at[i][0] > s) i -= 1;
@@ -73,7 +117,7 @@ export function keyed({ how, at }, s) {
 export function valueAt(f, id, s, t, hear) {
   const k = f.keys && f.keys[id], m = f.mod && f.mod[id], [lo, hi] = rangeOf(f, id); let v = k ? keyed(k, s) : baseOf(f, id);
   if (m) v += m.by * (hi - lo) * hear(m.src, m.slow, t);
-  return f.shape && (id === 'hue' || id === 'angle') ? v : Math.min(Math.max(hi, baseOf(f, id)), Math.max(Math.min(lo, baseOf(f, id)), v));
+  return f.shape && (id === 'hue' || id === 'angle' || id === 'b:turn') ? v : Math.min(Math.max(hi, baseOf(f, id)), Math.max(Math.min(lo, baseOf(f, id)), v));
 }
 /* A speed that changes has to be added up, or the picture would leap: how much further it has come by second s than at its own steady pace. */
 const sums = new Map(), STEP = 0.04;
@@ -87,7 +131,7 @@ function gone(f, id, s, t, hear) {
 /* The fractal as it is at one moment: all that moves put in its place. */
 export function settled(f, s, t, hear) {
   const ids = new Set([...Object.keys(f.keys || {}), ...Object.keys(f.mod || {})]); if (!ids.size || s === undefined) return f;
-  const g = { ...f, p: { ...f.p }, more: {} };
+  const g = { ...f, p: { ...f.p }, more: {}, ...(f.b ? { b: { ...f.b, p: { ...f.b.p } } } : {}) };
   for (const id of ids) if (id === 'flow' || (id === 'pace' && (f.move === 'orbit' || f.move === 'fly'))) g.more[id] = gone(f, id, s, t, hear); else setBase(g, id, valueAt(f, id, s, t, hear));
   return g;
 }
@@ -108,6 +152,12 @@ export function cleanFractal(x) {
   for (const p of shape.params) if (x.p && typeof x.p[p.key] === 'number') f.p[p.key] = Formulas.clampParam(p, x.p[p.key]);
   if (typeof x.iter === 'number' && Number.isFinite(x.iter)) f.iter = Math.round(Math.min(shape.iter.max, Math.max(shape.iter.min, x.iter)));
   if (x.scene && typeof x.scene === 'object') f.scene = ownScene(x.scene, shape.id);
+  if (x.b && typeof x.b === 'object' && Formulas.get(x.b.shape).id === x.b.shape) {
+    const s = Formulas.get(x.b.shape), b = f.b = { shape: s.id, p: {}, how: HOWS.some(([h]) => h === x.b.how) ? x.b.how : 'melt', tile: TILES.some(([t]) => t === x.b.tile) ? x.b.tile : 'once' };
+    for (const [k, range] of Object.entries(WITH)) b[k] = num(x.b[k], range);
+    for (const p of s.params) if (x.b.p && typeof x.b.p[p.key] === 'number') b.p[p.key] = Formulas.clampParam(p, x.b.p[p.key]);
+    if (typeof x.b.iter === 'number' && Number.isFinite(x.b.iter)) b.iter = Math.round(Math.min(s.iter.max, Math.max(s.iter.min, x.b.iter)));
+  }
   return cleanMoves(f, x);
 }
 export const newFractal = (o) => cleanFractal({ shape: 'mandelbulb', ...o });
@@ -133,6 +183,7 @@ const reachOf = (p) => { if (!p.calm) return [p.min, p.max]; const [a, b] = p.ca
 export function setShape(f, key, v) { if (key === 'iter') f.iter = v; else f.p[key] = v; }
 /* Another one of the same kind: every setting somewhere in its good stretch. */
 export function surprise(f, dice = Math.random) {
+  if (f.b) surprise(f.b, dice);
   for (const p of Formulas.get(f.shape).params) if (p.calm) { const v = p.calm[0] + dice() * (p.calm[1] - p.calm[0]); f.p[p.key] = p.step >= 1 ? Math.round(v) : Math.round(v * 1000) / 1000; }
 }
 
@@ -147,8 +198,8 @@ export function fractalFrame(f, { beats = 0, x = 0, pulse: raw = 0 }) {
   scene.id = 'a'; scene.iter = f.iter ?? s.iter.def; Object.assign(scene.params, f.p);
   const bars = beats / 4, far = f.more || {}, c = scene.camera, l = scene.look, TAU = 2 * Math.PI, turn = f.scene && f.scene.camera.orbit < 0 ? -1 : 1;
   // the shape breathes slowly, and gives a little with the beat
-  const soft = s.params.filter((p) => p.calm && p.step < 1);
-  soft.slice(-3).forEach((p, i) => { scene.params[p.key] += (p.calm[1] - p.calm[0]) / 2 * (f.morph * Math.sin(TAU * (bars / (16 + 6 * i) + i / 3)) * 0.9 + (i ? 0 : f.bend * pulse * 0.5)); });
+  const breathe = (s, scene) => s.params.filter((p) => p.calm && p.step < 1).slice(-3).forEach((p, i) => { scene.params[p.key] += (p.calm[1] - p.calm[0]) / 2 * (f.morph * Math.sin(TAU * (bars / (16 + 6 * i) + i / 3)) * 0.9 + (i ? 0 : f.bend * pulse * 0.5)); });
+  breathe(s, scene);
   c.dist *= 2 ** ((0.5 - f.near) * 4) * (1 - 0.35 * f.zoom * pulse); c.pitch += f.tilt; c.yaw += f.angle;
   if (f.move === 'orbit') c.yaw += turn * (bars * f.pace + (far.pace || 0)) * 45; // a half is one turn in 16 bars
   if (f.move === 'sway') { c.yaw += Math.sin(TAU * bars / 8) * 60 * Math.min(1, f.pace); c.pitch += Math.sin(TAU * bars / 16) * 20 * Math.min(1, f.pace); }
@@ -158,7 +209,15 @@ export function fractalFrame(f, { beats = 0, x = 0, pulse: raw = 0 }) {
   l.hue += f.hue; l.glow = l.glow * f.glow * 2 + f.flash * pulse * 0.6; l.fog *= f.haze <= 0 ? 0 : 2 ** ((f.haze - 0.5) * 6);
   l.exposure += (f.light - 0.5) * 4 + f.flash * pulse * 0.9; l.palOffset += (f.flow * bars + (far.flow || 0)) / 8 + f.shift * pulse * 0.35;
   const { gpu, post } = Evaluator.evaluate({ ...PROJECT, scenes: [scene] }, null, 0, VIEW);
-  return { shape: s.id, gpu, post, clear: f.clear };
+  if (!f.b) return { shape: s.id, gpu, post, clear: f.clear };
+  const B = f.b, t = Formulas.get(B.shape), other = Schema.makeScene(t.id, '', f.colours); other.id = 'a'; other.iter = B.iter ?? t.iter.def; Object.assign(other.params, B.p); breathe(t, other);
+  const g = Evaluator.evaluate({ ...PROJECT, scenes: [other] }, null, 0, VIEW).gpu, n = gpu.size, a = B.turn * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), k = B.amount;
+  if ((B.tile !== 'once' || t.unbounded) && ['melt', 'between'].includes(B.how)) gpu.maxDist = Math.max(gpu.maxDist, c.dist + n * 16);
+  return { shape: kindOf(f), gpu, post, clear: f.clear, b: {
+    how: B.how === 'carve' && !DEEP.includes(s.id) ? 6 : HOWS.findIndex(([h]) => h === B.how), p: g.p, iter: g.iter, rotA: g.rotA, rotB: g.rotB, turn: [cos, 0, -sin, 0, 1, 0, sin, 0, cos], at: [B.x, B.y, B.z].map((v) => v * n * 1.5),
+    scale: n * 2 ** ((B.size - 0.5) * 6) / g.size, cell: ['field', 'all'].map((w) => (!t.unbounded && (B.tile === w || B.tile === 'all') ? g.size * 0.9 : 0)), step: [gpu.step, g.step],
+    // how far they melt, how deep or high, or how far from A to B; how much fatter B is; how far its colours lie from A's
+    mix: [{ melt: 0.6 * k * n, cut: 0.15 * k * k * n, shared: 0.15 * k * k * n, carve: 0.2 * k * k * n, raise: 0.2 * k * k * n, between: k }[B.how], (0.12 * B.fat + (['cut', 'carve'].includes(B.how) ? 0.006 : 0)) * n, B.tint] } };
 }
 
 // ---------- the shader ----------
@@ -263,20 +322,57 @@ void main(){
   c=screen_(c*mix(1.0,smoothstep(2.2,0.4,length(q*vec2(0.8,1.0))),uVignette));
   o=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0,1.0);
 }`;
-export const shaderOf = (shape) => HEAD + Formulas.get(shape).glsl + MAIN;
+/* Two shapes in one shader. Every shape is a distance made of the same four inputs, so B is the same text with its names changed, and what is left is
+   to put two distances together. Many shapes are 0 inside, not less, and cannot tell how deep in a point lies: only the ones in DEEP can (measured). */
+const DEEP = ['skyline', 'fractalSkyline', 'pistons', 'ziggurat', 'greeble', 'turbine', 'pipeworks', 'clockwork', 'truss', 'reactor', 'terrain', 'kaliPlain', 'ridges', 'tree', 'dendrite', 'neuron', 'root', 'mycelium', 'coral'];
+const HEAD_B = `
+uniform float uPb[8],uScaleB; uniform int uIterB,uHow; uniform mat3 uRotAb,uRotBb,uTurnB; uniform vec3 uAtB,uMixB; uniform vec2 uStepB,uCellB;
+float gB=0.0;
+`, BOTH = `
+float fde(vec3 p,out vec4 trap,out float it){
+  float a=fdeA_(p,trap,it),k=max(uMixB.x,1e-4*uSize); gB=0.0;
+  // far from A nothing that only takes from it, or lies close on it, can be nearer: B need not be asked
+  if((uHow==1||uHow==2||uHow==4)&&a>0.3*uSize) return a*uStepB.x;
+  if((uHow==3||uHow==6)&&a-k>0.3*uSize) return (a-k)*uStepB.x;
+  vec3 q=uTurnB*(p-uAtB)/uScaleB; if(uCellB.x>0.0) q.xz=abs(mod(q.xz+uCellB.x,4.0*uCellB.x)-2.0*uCellB.x)-uCellB.x; if(uCellB.y>0.0) q.y=abs(mod(q.y+uCellB.y,4.0*uCellB.y)-2.0*uCellB.y)-uCellB.y;
+  vec4 tb; float ib,b=(fdeB_(q,tb,ib)*uScaleB-uMixB.y)*uStepB.y,c=(a-k)*uStepB.x,d,h; a*=uStepB.x;
+  if(uHow==0){ h=clamp(0.5+0.5*(b-a)/k,0.0,1.0); d=mix(b,a,h)-k*h*(1.0-h); gB=1.0-h; }
+  else if(uHow==1){ h=clamp(0.5-0.5*(a+b)/k,0.0,1.0); d=mix(a,-b,h)+k*h*(1.0-h); gB=h; }
+  else if(uHow==2){ d=max(a,min(-b,a+k*uStepB.x)); gB=d>a+1e-5*uSize?1.0:0.0; } // into it
+  else if(uHow==6){ d=min(a,max(c,-b)); gB=step(c,-b); } // it is built up round what is carved
+  else if(uHow==3){ h=max(c,b); d=min(a,h); gB=h<a?1.0:0.0; }
+  else if(uHow==4){ h=clamp(0.5-0.5*(b-a)/k,0.0,1.0); d=mix(b,a,h)+k*h*(1.0-h); gB=1.0-h; }
+  else { d=mix(a,b,uMixB.x); gB=uMixB.x; }
+  trap=mix(trap,tb,gB); it=mix(it,ib,gB); return d;
+}
+`;
+const once = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('the fractal shader has changed: ' + a); return s.replace(a, () => b); };
+const MAIN_B = once(once(MAIN, 'mapT(p,trap,it);\n', 'mapT(p,trap,it); float ofB=gB;\n'), 'v*uPalScale+uPalOffset;', 'v*uPalScale+uPalOffset+ofB*uMixB.z;');
+/* All names a shape's text gives at its outermost level get an ending of their own. */
+function renamed(glsl, end, uniforms) {
+  const names = [...new Set([...glsl.matchAll(/^[ \t]*(?:const\s+)?(?:float|int|bool|void|[iu]?vec[234]|mat[234])\s+(\w+)\s*(?=\()/gm)].map((m) => m[1]))], to = { ...Object.fromEntries(names.map((n) => [n, n.replace(/_+$/, '') + end])), ...uniforms };
+  return glsl.replace(new RegExp(`\\b(${Object.keys(to).join('|')})\\b`, 'g'), (n) => to[n]);
+}
+/* The name of the shader a fractal needs: its shape, or both. */
+export const kindOf = (f) => (f.b ? `${f.shape}+${f.b.shape}` : f.shape);
+export function shaderOf(kind) {
+  const [a, b] = kind.split('+'); if (!b) return HEAD + Formulas.get(a).glsl + MAIN;
+  return HEAD + HEAD_B + renamed(Formulas.get(a).glsl, 'A_', {}) + renamed(Formulas.get(b).glsl, 'B_', { uP: 'uPb', uIter: 'uIterB', uRotA: 'uRotAb', uRotB: 'uRotBb' }) + BOTH + MAIN_B;
+}
 
 /* Tell a finished program about one frame. u: name -> place. */
-export function tell(gl, u, { gpu: g, post }, e, clear) {
+export function tell(gl, u, { gpu: g, post, b }, e, clear) {
   const f = (n, v) => gl.uniform1f(u[n], v), i = (n, v) => gl.uniform1i(u[n], v), v3 = (n, v) => gl.uniform3fv(u[n], v);
   v3('uCamPos', g.camPos); v3('uCamRight', g.camRight); v3('uCamUp', g.camUp); v3('uCamFwd', g.camFwd); f('uFovT', g.fovT); i('uIter', g.iter);
   gl.uniform1fv(u.uP, g.p); gl.uniformMatrix3fv(u.uRotA, false, g.rotA); gl.uniformMatrix3fv(u.uRotB, false, g.rotB);
-  f('uRepeat', g.repeat); f('uTwist', g.twist); f('uBound', g.bound); f('uStep', g.step); f('uDetail', g.detail * e.rough); f('uSize', g.size); f('uMaxDist', g.maxDist); f('uAO', g.ao);
+  f('uRepeat', g.repeat); f('uTwist', g.twist); f('uBound', g.bound); f('uStep', b ? 1 : g.step); f('uDetail', g.detail * e.rough); f('uSize', g.size); f('uMaxDist', g.maxDist); f('uAO', g.ao);
   i('uMaxSteps', e.steps); i('uShadowSteps', g.shadows ? e.shadow : 0); v3('uPalC', g.palCol); gl.uniform1fv(u.uPalP, g.palPos); i('uPalN', g.palN); i('uPalInterp', g.palInterp); i('uColorSrc', g.colorSrc); i('uPalWrap', g.palWrap);
   f('uPalScale', g.palScale); f('uPalOffset', g.palOffset); f('uFog', g.fog); f('uAmbient', g.ambient); f('uSpec', g.specular); i('uFogMatch', g.fogColor ? 0 : 1); i('uClear', clear ? 1 : 0); i('uTone', post.tonemap);
   v3('uBgTop', g.bgTop); v3('uBgBot', g.bgBottom); v3('uFogCol', g.fogColor || g.bgBottom); v3('uGlowCol', g.glowColor); v3('uSunDir', g.sunDir); v3('uSunCol', g.sunColor); v3('uFillCol', g.fillColor);
   f('uExposure', post.exposure); f('uContrast', post.contrast); f('uSat', post.saturation); f('uHue', post.hue); f('uVignette', post.vignette);
+  if (b) { gl.uniform1fv(u.uPb, b.p); i('uIterB', b.iter); i('uHow', b.how); for (const [n, m] of [['uRotAb', b.rotA], ['uRotBb', b.rotB], ['uTurnB', b.turn]]) gl.uniformMatrix3fv(u[n], false, m); v3('uAtB', b.at); v3('uMixB', b.mix); f('uScaleB', b.scale); gl.uniform2f(u.uCellB, ...b.cell); gl.uniform2f(u.uStepB, ...b.step); }
 }
-export const UNIFORMS = [...new Set(HEAD.match(/\bu[A-Z]\w*/g))];
+export const UNIFORMS = [...new Set((HEAD + HEAD_B).match(/\bu[A-Z]\w*/g))];
 
 // ---------- its small picture ----------
 /* One picture of every shape, made beforehand (fractals.jpg), so that choosing costs a phone nothing. */
@@ -288,5 +384,16 @@ export function shapeFace(id) {
   if (!made.has(id)) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = N; g.fillStyle = '#241b3f'; g.fillRect(0, 0, N, N); made.set(id, c); faceReady().then((i) => i && print(c, id, i)); }
   return made.get(id);
 }
+/* The ready-made pairs have a sheet of their own (combos.jpg). */
+let pairs = null; const paired = new Map();
+export function comboFace(i) {
+  if (!paired.has(i)) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = N; g.fillStyle = '#241b3f'; g.fillRect(0, 0, N, N); paired.set(i, c);
+    pairs ||= (async () => { const s = new Image(); s.src = new URL('../combos.jpg', import.meta.url).href; await s.decode(); return s; })().catch(() => null);
+    c.ready = pairs.then((s) => s && g.drawImage(s, i % ACROSS * N, Math.floor(i / ACROSS) * N, N, N, 0, 0, N, N));
+  }
+  return paired.get(i);
+}
+const faceOf = (f) => (comboOf(f) >= 0 ? comboFace(comboOf(f)) : shapeFace(f.shape));
 /* What a clip or layer is called and looks like in lists and on the timeline. */
-export const matter = (item, assets) => (item.fractal ? { ...assets[FRACTAL], name: shapeName(item.fractal), thumb: shapeFace(item.fractal.shape), fractal: true } : assets[item.asset]);
+export const matter = (item, assets) => (item.fractal ? { ...assets[FRACTAL], name: shapeName(item.fractal), thumb: faceOf(item.fractal), fractal: true } : assets[item.asset]);

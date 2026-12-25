@@ -15,7 +15,7 @@ import { render, bitsFor } from './render.js';
 import { list, defOf, make, defaults, emptyLook, isEmpty, chain, nameOf, STARTERS, cleanLook, parts, still } from './effects.js';
 import { helper } from './help.js';
 import { exampleClip, exampleSong, wavFile } from './example.js';
-import { FRACTAL, newShelf, matter, newFractal, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, surprise, scenesIn, SOUNDS, rangeOf, baseOf, setBase, setKeys, setMod, keyed, valueAt, loose } from './fractal.js';
+import { FRACTAL, newShelf, matter, newFractal, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, surprise, scenesIn, SOUNDS, rangeOf, baseOf, setBase, setKeys, setMod, keyed, valueAt, loose, COMBOS, comboOf, comboFace, HOWS, TILES, endless, withB, swapped, kindOf, calledShape } from './fractal.js';
 import { cleanProject, usedBy, topId } from './project.js';
 import * as disk from './storage.js';
 
@@ -179,7 +179,7 @@ function changed(resettle) {
   player.time = Math.min(player.time, duration(S.project));
   $('empty').hidden = S.project.clips.length > 0;
   document.body.classList.toggle('bare', !S.project.clips.length);
-  for (const id of [...new Set(fractalsIn(p).map((c) => c.fractal.shape))].slice(0, 6)) comp.shape(id); // made ready before they are played
+  for (const id of [...new Set(fractalsIn(p).map((c) => kindOf(c.fractal)))].slice(0, 6)) comp.shape(id); // made ready before they are played
   if (!S.faces && fractalsIn(p).length) faceReady().then(() => { S.faces = true; line.draw(); shelfWas = ''; shelf(); });
   player.show(); acts();
 }
@@ -707,7 +707,7 @@ function slipPanel() {
 
 // ---------- the row of tools over the timeline ----------
 const ICON = {
-  shape: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 3v18M4 7.5l16 9M20 7.5l-16 9', form: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', hue: 'M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.500-2.500S13.500 16 15 16h2.500A3.500 3.500 0 0 0 21 12.500C21 7 17 3 12 3zM7.500 11h.01M10.500 7h.01M15 7.500h.01', camera: 'M3 7h11v10H3zM14 11l7-4v10l-7-4',
+  shape: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 3v18M4 7.5l16 9M20 7.5l-16 9', both: 'M9 3a6 6 0 1 0 0 12a6 6 0 1 0 0-12M15 9a6 6 0 1 0 0 12a6 6 0 1 0 0-12', form: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', hue: 'M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.500-2.500S13.500 16 15 16h2.500A3.500 3.500 0 0 0 21 12.500C21 7 17 3 12 3zM7.500 11h.01M10.500 7h.01M15 7.500h.01', camera: 'M3 7h11v10H3zM14 11l7-4v10l-7-4',
   add: 'M12 5v14M5 12h14', split: 'M12 3v18M8 7H4v10h4M16 7h4v10h-4', slip: 'M4 6v12M20 6v12M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', chain: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2',
   sound: 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5', filter: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11zM9 14a3 3 0 0 0 3 3', fx: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16v5M16.5 18.5h5M5 16v3M3.5 17.5h3',
@@ -740,7 +740,7 @@ function tools(c) {
   const split = does('split', 'Split', doSplit, { say: 'Split at the playhead (S). While it plays: tap to cut' }), looks = [open('filter', 'Filters'), open('fx', 'FX')];
   const slipping_ = does('slip', 'Slip', () => { if (line.slide) { slipEnd(); S.tab = null; ui(); } else slipStart(); }, { on: !!line.slide, say: 'Slip: another part of the footage, same place and length' });
   const copy = does('copy', 'Copy', doDuplicate, { say: 'Duplicate the clip' }), bin = does('bin', 'Delete', doDelete, { say: 'Delete the clip' }), sound = (x) => open(x.sound ? 'sound' : 'mute', 'Sound');
-  const shaping = [open('shape', 'Shape'), open('form', 'Form'), open('hue', 'Colours'), open('camera', 'Camera'), open('beat', 'Beat')];
+  const shaping = [open('shape', 'Shape'), open('both', 'Combine', 'Combine', { say: 'Combine: a second shape, put together with this one' }), open('form', 'Form'), open('hue', 'Colours'), open('camera', 'Camera'), open('beat', 'Beat')];
   if (c === 'clip') {
     const x = p.clips[i], photo = !!S.assets[x.asset].photo;
     return [...(x.fractal ? shaping : []), split, ...(x.fractal ? [] : photo ? [open('move', 'Movement')] : [open('speed', 'Speed'), slipping_, sound(x)]), open('place', 'Place'), ...looks, bin, copy, does('up', 'Lift', () => { if (lifted(i)) line.draw(); }, { say: 'Lift it onto a lane above' }), open('look', 'Looks')];
@@ -1050,7 +1050,7 @@ function speedPanel() {
 
 // ---------- fractals ----------
 const curF = () => (line.item || S.project.clips[line.selected]).fractal;
-const half = (v) => (v === 0.5 ? '0' : (v > 0.5 ? '+' : '−') + Math.round(Math.abs(v - 0.5) * 200)), degrees = (v) => Math.round(v) + '°';
+const half = (v) => (v === 0.5 ? '0' : (v > 0.5 ? '+' : '−') + Math.round(Math.abs(v - 0.5) * 200)), degrees = (v) => Math.round(v) + '°', side = (v) => (Math.abs(v) < 0.005 ? '0' : (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100));
 /* A slider for one setting f[k] from lo to hi. */
 const dial = (f, k, name, show = pct, lo = 0, hi = 1) => (k === 'last' ? slide(name, f[k] - lo, hi - lo, (v) => show(v + lo), (v) => { f[k] = v + lo; player.show(); }) : knob(f, k, name, show, lo, hi));
 /* Where the thing with this fractal, effect or look lies in the video, and how far its own seconds are from the video's. */
@@ -1109,7 +1109,7 @@ function loopRow(f) {
 }
 const memo = new Map(); // the small pictures of the colours, by shape
 function colourFaces(f) {
-  const key = JSON.stringify([f.shape, f.p, f.iter, f.scene]), had = memo.get(key);
+  const key = JSON.stringify([f.shape, f.p, f.iter, f.scene, f.b]), had = memo.get(key);
   if (had) return had;
   if (player.playing || player.busy) return null;
   const got = comp.minis(COLOURS.map((c) => ({ ...f, colours: c.id, scene: undefined, hue: 0, glow: 0.5, haze: 0.5, light: 0.5, move: 'still', near: Math.max(0.5, f.near), tilt: 0, angle: 0 })), TILE, 0);
@@ -1118,7 +1118,7 @@ function colourFaces(f) {
 }
 const face = (name, on, draw, onclick) => { const c = el('canvas', { width: TILE, height: TILE }); draw(c.getContext('2d')); return el('button', { type: 'button', class: 'tile' + (on ? ' sel' : ''), 'aria-pressed': on, title: name, onclick }, c, name); };
 /* What changes the shape or how it is made; the clip's own settings stay. */
-const reshape = (fn) => { const o = line.item || S.project.clips[line.selected]; o.fractal = newFractal(fn({ ...o.fractal })); comp.shape(o.fractal.shape); line.draw(); done(); };
+const reshape = (fn) => { const o = line.item || S.project.clips[line.selected]; o.fractal = newFractal(fn({ ...o.fractal })); comp.shape(kindOf(o.fractal)); line.draw(); done(); };
 $('pickScene').onchange = async (e) => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   let got; try { got = scenesIn(await file.text()); } catch (err) { say(`That file could not be used: ${err instanceof SyntaxError ? 'it is no Fractal Video project' : err.message}`); return; }
@@ -1126,17 +1126,37 @@ $('pickScene').onchange = async (e) => {
   S.scenes = got; if (got.length === 1) reshape((f) => ({ ...got[0].f, clear: f.clear, kick: f.kick })); else ui(); say(`${got.length} scene${got.length > 1 ? 's' : ''} found in ${file.name}`);
 };
 const FOLLOWS = () => [['off', 'Off'], ['bar', 'Bar'], ['beat', 'Beat'], ['hit', 'Hit'], ...(S.song ? [['loud', 'Level'], ['bass', 'Bass'], ['mid', 'Mids'], ['high', 'Highs']] : [])];
+/* All shapes as pictures, group by group. */
+const shapeTiles = (on, pick_) => [...new Set(SHAPES.map((s) => s.group))].flatMap((g) => [el('span', { class: 'grp' }, g), ...SHAPES.filter((s) => s.group === g).map((s) => face(s.name, on === s.id, (c) => { const at = shapeFace(s.id), put = () => c.drawImage(at, 0, 0, TILE, TILE); put(); if (!S.faces) faceReady().then(put); }, () => pick_(s)))]);
+/* Sliders for the settings of a shape; at is '' for A and 'b:' for B. */
+const formRows = (f, of, at) => { const all = shapeSliders(of), few = S.more ? all : [...all.slice(0, 4), all[all.length - 1]];
+  return [few.map((s) => knob(f, at + (s.key === 'iter' ? 'iter' : 'p:' + s.key), s.name, (v) => (s.whole ? String(Math.round(v)) : v.toFixed(s.unit ? 0 : 2)) + s.unit, s.lo, s.hi)), all.length > few.length || S.more ? btn(S.more ? 'Fewer' : `${all.length - few.length} more`, () => { S.more = !S.more; ui(); }) : null]; };
+/* The shapes themselves as they are made; what moves in them stands still again. */
+const plain = (f, of, at) => { const o = loose(f, new RegExp(`^${at}(p:|iter$)`)); for (const k of ['keys', 'mod']) if (o[k]) f[k] = o[k]; else delete f[k]; of.p = {}; delete of.iter; };
 const FRACTALS = {
   Shape() {
-    const f = curF(), groups = [...new Set(SHAPES.map((s) => s.group))];
-    return [el('div', { class: 'tiles' }, ...groups.flatMap((g) => [el('span', { class: 'grp' }, g), ...SHAPES.filter((s) => s.group === g).map((s) => face(s.name, f.shape === s.id, (c) => { const at = shapeFace(s.id), put = () => c.drawImage(at, 0, 0, TILE, TILE); put(); if (!S.faces) faceReady().then(put); }, () => { if (f.shape !== s.id) reshape((x) => ({ ...loose(x), shape: s.id, colours: x.colours === wornBy(x.shape) ? wornBy(s.id) : x.colours, p: {}, iter: undefined, scene: undefined })); }))])),
-      row(btn('Surprise me', () => { surprise(f); done(); }), btn('As it was', () => { const o = loose(f); for (const k of ['keys', 'mod']) if (o[k]) f[k] = o[k]; else delete f[k]; f.p = {}; delete f.iter; done(); }), btn('From Fractal Video…', () => $('pickScene').click(), { title: 'A project file saved in Fractal Video' })),
+    const f = curF(), ready = comboOf(f);
+    return [el('div', { class: 'tiles' }, el('span', { class: 'grp' }, 'Combined'), ...COMBOS.map(([name, c], i) => face(name, ready === i, (g) => { const at = comboFace(i), put = () => g.drawImage(at, 0, 0, TILE, TILE); put(); at.ready.then(put); }, () => { if (ready !== i) reshape((x) => ({ ...withB(loose(x), null), move: 'orbit', p: {}, iter: undefined, scene: undefined, near: 0.5, tilt: 0, ...structuredClone(c) })); })),
+      ...shapeTiles(ready < 0 ? f.shape : '', (s) => { if (ready >= 0 || f.shape !== s.id) reshape((x) => ({ ...loose(ready >= 0 ? withB(x, null) : x), shape: s.id, colours: x.colours === wornBy(x.shape) ? wornBy(s.id) : x.colours, p: {}, iter: undefined, scene: undefined })); })),
+      row(btn('Surprise me', () => { surprise(f); done(); }), btn('As it was', () => { plain(f, f, ''); if (f.b) plain(f, f.b, 'b:'); done(); }), btn('From Fractal Video…', () => $('pickScene').click(), { title: 'A project file saved in Fractal Video' })),
       ...(S.scenes && S.scenes.length > 1 ? [row(lab('Its scenes'), ...S.scenes.map((s) => btn(s.name, () => reshape((x) => ({ ...s.f, clear: x.clear, kick: x.kick })))))] : [])];
   },
+  /* A second shape and how the two are put together. */
+  Combine() {
+    const f = curF(), b = f.b;
+    const tiles = el('div', { class: 'tiles' }, noneTile('None', '∅', !b, () => { if (b) reshape((x) => withB(x, null)); }), ...shapeTiles(b ? b.shape : '', (s) => { if (!b || b.shape !== s.id) reshape((x) => withB(x, s.id)); }));
+    const wild = btn('Surprise me', () => reshape((x) => { const any = (l) => l[Math.floor(Math.random() * l.length)], far = canFly(x), g = withB(x, any(SHAPES.filter((s) => s.id !== x.shape)).id); Object.assign(g.b, { how: any(HOWS)[0], tile: any(far ? ['field', 'all'] : ['once', 'all']), size: 0.2 + Math.random() * 0.4, turn: 0, x: 0, y: 0, z: 0, amount: 0.3 + Math.random() * 0.5 }); surprise(g.b); return g; }));
+    if (!b) return [tiles, note(`Choose a shape to put together with ${calledShape(f.shape)}. Ready-made pairs are under Shape.`), row(wild)];
+    const how = HOWS.find(([h]) => h === b.how);
+    return [tiles, row(btn('Swap A and B', () => reshape(swapped), { class: 'main' }), wild),
+      seg('How', HOWS.map(([h, n]) => [h, n]), b.how, (v) => { b.how = v; done(); }),
+      knob(f, 'b:amount', how[2], pct, 0, 1), knob(f, 'b:size', 'Size of B', half, 0, 1), endless(f) ? null : seg('B stands', TILES, b.tile, (v) => { b.tile = v; done(); }),
+      knob(f, 'b:turn', 'B turned', degrees, -180, 180), knob(f, 'b:y', 'B up and down', side, -1, 1), knob(f, 'b:x', 'B sideways', side, -1, 1), knob(f, 'b:z', 'B back and forth', side, -1, 1), knob(f, 'b:fat', 'B thicker', pct, 0, 1), knob(f, 'b:tint', 'B’s own colours', pct, 0, 1)];
+  },
   Form() {
-    const f = curF(), all = shapeSliders(f), few = S.more ? all : [...all.slice(0, 4), all[all.length - 1]];
-    return [dial(f, 'morph', 'Drifts by itself'), ...few.map((s) => knob(f, s.key === 'iter' ? 'iter' : 'p:' + s.key, s.name, (v) => (s.whole ? String(Math.round(v)) : v.toFixed(s.unit ? 0 : 2)) + s.unit, s.lo, s.hi)),
-      row(btn('Surprise me', () => { surprise(f); done(); }), btn('As it was', () => { const o = loose(f); for (const k of ['keys', 'mod']) if (o[k]) f[k] = o[k]; else delete f[k]; f.p = {}; delete f.iter; done(); }), all.length > few.length || S.more ? btn(S.more ? 'Fewer' : `${all.length - few.length} more`, () => { S.more = !S.more; ui(); }) : null)];
+    const f = curF(), b = f.b && S.part === 'b', of = b ? f.b : f, [rows, more] = formRows(f, of, b ? 'b:' : '');
+    return [f.b ? seg('Settings of', [['a', 'A: ' + calledShape(f.shape)], ['b', 'B: ' + calledShape(f.b.shape)]], b ? 'b' : 'a', (v) => { S.part = v; S.dial = null; ui(); }) : null, dial(f, 'morph', 'Drifts by itself'), ...rows,
+      row(btn('Surprise me', () => { if (b) surprise(of); else { const { b: other, ...a } = f; surprise(a); } done(); }), btn('As it was', () => { plain(f, of, b ? 'b:' : ''); done(); }), more)];
   },
   Colours() {
     const f = curF(), pics = colourFaces(f);
@@ -1414,7 +1434,7 @@ function tap() {
 }
 
 function ui() {
-  if (!line.slide && !(player.loop && player.loop.tune && ['Form', 'Colours', 'Camera', 'Beat', 'Filters', 'FX', 'Looks'].includes(S.tab))) player.loop = null;
+  if (!line.slide && !(player.loop && player.loop.tune && ['Combine', 'Form', 'Colours', 'Camera', 'Beat', 'Filters', 'FX', 'Looks'].includes(S.tab))) player.loop = null;
   live.length = 0; keyLane = null;
   // Tiles keep their place in the row when the panel is made anew.
   const c = chosen();
