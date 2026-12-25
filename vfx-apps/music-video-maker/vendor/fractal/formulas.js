@@ -1461,6 +1461,126 @@ float fde(vec3 p, out vec4 trap, out float it) {
   it = hn;
   return (p.y - h) * 0.5;
 }`
+    },
+    {
+      id: 'fractalSkyline', name: 'Fractal Skyline', cat: 'arch', unbounded: true,
+      blurb: 'Skyline with its windows cut as a fractal: a Sierpinski carpet, a Vicsek cross or a Sierpinski triangle in every wall. Some windows are lit.',
+      size: 2.0, step: 0.7, iter: { min: 1, max: 5, def: 3 }, camera: { dist: 5.5, pitch: 16, yaw: 30, ty: 1.2 },
+      params: [
+        P('cell', 'Block size', 0.3, 3, 0.005, 1, { calm: [0.8, 1.2] }),
+        P('height', 'Height', 0.1, 6, 0.005, 1.8, { calm: [1.2, 2.4] }),
+        P('vary', 'Height variety', 0, 1, 0.005, 0.75, { calm: [0.5, 0.9] }),
+        P('density', 'Density', 0, 1, 0.005, 0.8, { calm: [0.6, 1], hint: 'Share of blocks that carry a tower.' }),
+        P('width', 'Tower width', 0.15, 0.42, 0.002, 0.34, { calm: [0.28, 0.4] }),
+        P('setback', 'Setback', 0, 0.8, 0.005, 0.2, { calm: [0.12, 0.3], hint: 'How much each upper tier steps in. Iterations = tiers.' }),
+        P('pattern', 'Window fractal', 1, 3, 1, 1, { hint: '1 Sierpinski carpet, 2 Vicsek cross, 3 Sierpinski triangle.' }),
+        P('levels', 'Window depth', 1, 4, 1, 3, { hint: 'How many times the window pattern repeats inside itself.' }),
+        P('storey', 'Window size', 0.05, 0.6, 0.002, 0.3, { calm: [0.2, 0.4], hint: 'Size of the largest window bay.' }),
+        P('lit', 'Lit windows', 0, 1, 0.005, 0.65, { calm: [0.4, 0.85] }),
+        P('seed', 'Seed', 0, 100, 1, 7)
+      ],
+      // uP[6] carries four whole numbers at once: seed + 128 x pattern + 512 x levels, and the lit share in hundredths above them
+      pack: (v) => ({ p: [v.cell, v.height, v.vary, v.density, v.width, v.setback,
+        Math.round(v.seed) + 128 * (Math.round(v.pattern) - 1) + 512 * Math.round(v.levels) + 4096 * Math.round(v.lit * 100), v.storey] }),
+      glsl: `
+float fsHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float fsBox(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0); }
+float fsBox2(vec2 p, vec2 b) { vec2 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
+// The openings in a wall, as a signed distance in the wall's own plane. w = (along the wall, height), s = the largest bay.
+float fsWin(vec2 w, float s, int pat, int lev) {
+  float h = 1e9;
+  if (pat == 2) {
+    // Sierpinski triangle: n x n cells of a third of a bay, a cell is a window where its row and column share no bit
+    int n = 1 << lev;
+    float c = s / 3.0, span = c * float(n);
+    vec2 g = mod(w + 0.5 * span, span);
+    ivec2 ij = clamp(ivec2(floor(g / c)), ivec2(0), ivec2(n - 1));
+    if ((ij.x & (n - 1 - ij.y)) == 0) h = fsBox2(g - (vec2(ij) + 0.5) * c, vec2(0.3 * c));
+    return h;
+  }
+  for (int i = 0; i < 4; i++) {
+    if (i >= lev) break;
+    vec2 q = mod(w + 0.5 * s, s) - 0.5 * s;
+    if (pat == 0) h = min(h, fsBox2(q, vec2(s / 6.0)));   // carpet: the middle ninth of every square
+    else {                                                // Vicsek: the four side ninths, leaving a cross of wall
+      q = abs(q);
+      h = min(h, min(fsBox2(q - vec2(s / 3.0, 0.0), vec2(s / 6.0)), fsBox2(q - vec2(0.0, s / 3.0), vec2(s / 6.0))));
+    }
+    s /= 3.0;
+  }
+  return h;
+}
+// The tower standing in block id, seen from p: its nearest tier, with the point in that tier's frame (l) and its half size (hb).
+float fsTower(vec3 p, vec2 id, out float lv, out float hv, out vec3 l, out vec3 hb) {
+  float cell = uP[0];
+  vec2 q = p.xz - (id + 0.5) * cell;
+  float seed = mod(uP[6], 128.0);
+  vec2 hid = id + seed * 17.0;
+  float h1 = fsHash(hid), h2 = fsHash(hid + 31.7), h3 = fsHash(hid + 71.3);
+  lv = 0.0; hv = h1; l = vec3(0.0); hb = vec3(1.0);
+  if (h2 >= uP[3]) return 1e9;
+  float H = uP[1] * (1.0 - uP[2] + uP[2] * h1 * h1 * 1.6);
+  float w = cell * uP[4] * (0.85 + 0.3 * h3);
+  float wz = min(w * (0.75 + 0.5 * h3), 0.45 * cell);
+  w = min(w, 0.45 * cell);
+  float d = 1e9, y0 = 0.0;
+  int tiers = uIter;
+  for (int k = 0; k < 5; k++) {
+    if (k >= tiers) break;
+    float th = (k == tiers - 1) ? max(H - y0, 0.01) : H * 0.55 * pow(0.6, float(k));
+    float sh = pow(1.0 - uP[5], float(k));
+    vec3 lp = vec3(q.x, p.y - y0 - 0.5 * th, q.y), b = vec3(w * sh, 0.5 * th, wz * sh);
+    float bd = fsBox(lp, b);
+    if (bd < d) { d = bd; lv = float(k + 1) / float(tiers); l = lp; hb = b; }
+    y0 += th;
+    if (y0 >= H) break;
+  }
+  return d;
+}
+float fde(vec3 p, out vec4 trap, out float it) {
+  float cell = uP[0];
+  vec2 id = floor(p.xz / cell);
+  vec2 q = p.xz - (id + 0.5) * cell;
+  float d = p.y;
+  it = 0.0;
+  float hc = 0.0;
+  vec3 bl = vec3(0.0), bh = vec3(1.0);
+  vec2 tid = vec2(0.0);
+  bool tower = false;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    float lv, hv; vec3 l, h;
+    float t = fsTower(p, id + vec2(i, j), lv, hv, l, h);
+    if (t < d) { d = t; it = lv; hc = hv; bl = l; bh = h; tid = id + vec2(i, j); tower = true; }
+  }
+  // the windows only take away from the nearest tier: the others' own distances stay a safe bound
+  float shine = -1.0;
+  float s0 = uP[7];
+  if (tower && d < 0.6 * s0) {
+    float code = uP[6];
+    int pat = int(mod(floor(code / 128.0), 4.0)), lev = int(mod(floor(code / 512.0), 8.0));
+    float litShare = floor(code / 4096.0) / 100.0;
+    bool xFace = bh.x - abs(bl.x) < bh.z - abs(bl.z);
+    // along the wall, and the world height, so that the floors run on from tier to tier
+    vec2 w = xFace ? vec2(bl.z, p.y) : vec2(bl.x, p.y);
+    float hw = xFace ? bh.z : bh.x;
+    float o = fsWin(w, s0, pat, lev);
+    o = max(o, abs(w.x) - (hw - 0.18 * s0));     // a plain strip at each corner
+    o = max(o, abs(bl.y) - (bh.y - 0.22 * s0));    // and at the foot and top of each tier
+    float cut = max(o, -d - 0.3 * s0);             // the openings go a third of a bay into the wall
+    if (-cut > d) {
+      d = -cut;
+      vec2 bay = floor((w + 0.5 * s0) / s0);
+      shine = fsHash(bay + tid * 7.1 + (xFace ? 3.3 : 0.0) + sign(xFace ? bl.x : bl.z) * 1.7) < litShare ? 1.0 : 0.0;
+    }
+  }
+  vec2 edge = 1.5 * cell - abs(q);
+  float bnd = min(edge.x, edge.y) + 0.05 * cell;
+  // walls take the lower part of the palette, lit windows its top, dark ones its bottom
+  float wall = 0.4 * (hc * 0.8 + 0.2 * it);
+  trap = vec4(abs(q.x), abs(p.y), abs(q.y), shine < 0.0 ? wall : shine);
+  if (shine >= 0.0) it = shine;
+  return min(d, bnd);
+}`
     }
   ];
 

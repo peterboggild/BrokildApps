@@ -63,6 +63,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.23 | 186 | the ? button: a tour done with one's own hands, "What is this?", and a word on whatever the mouse rests on |
 | 0.24 | 187 | the tools no longer end below the edge of the screen in the Home Screen app; Copy report has the measures of the screen |
 | 0.25 | 188 | the row of tools is lifted clear of the iPhone's white bar at the bottom |
+| 0.26 | | a new shape, Fractal Skyline (in Fractal Video too): Skyline's towers with windows cut as a Sierpinski carpet, a Vicsek cross or a Sierpinski triangle, some lit; made on the PC. `scripts/fractal-sheet.cjs` now runs on Windows |
 
 ## Speed, and the render that failed
 
@@ -113,6 +114,12 @@ His order: speed curves (done), then his choice among the rest. Ask him.
 - What he thinks of the PC view (test 16), and whether the automatic preview size and a 4K render work on his graphics chip: only tried in software here.
 - On 25 December he said the page often slid sideways and zoomed suddenly without a way back. `js/touch.js` (0.20) is the answer, tested with imitated fingers
   only: ask him whether it helped. A swipe from the edge that begins on a slider or a row of pictures in a Safari tab can still go a page back; the Home Screen app has no page to go back to.
+- **Two fractals combined, A and B, with a swap** (asked 25 December 2026, after Fractal Skyline): room for it in the PC view. Not built, waiting for his go.
+  Two ways, and they are not the same amount of work. (1) Combining the two shapes as solids: A and B together, smoothly melted, A with B cut out of it, only where both are,
+  or B carved into A's surface (how Fractal Skyline's windows are made). Works for any pair, because every shape is a distance; the shader takes both shapes' code with
+  their names kept apart and two sets of 8 settings; a picture costs about the two together. About a day. (2) Chained like Hybrid (one step of A, one of B, inside one
+  formula): only for the folding and escape-time shapes (Mandelbulb, Mandelbox, the KIFS, Sierpinski, Julia ...), each rewritten as one step; the built shapes
+  (Skyline, trees, machines, landscapes) cannot be chained. Several days. Suggested: (1) first, (2) later for the family where it works.
 - **Zooming, moving the view and focus: his rules for Spor, Snit and Syn alike** (25 December 2026). All of it is in `js/time-view.js`; a new view with a time axis must use it, not copy it.
   - Wheel scrolls (up and down where there is something, else sideways); Shift + wheel or a sideways swipe scrolls sideways; Ctrl or Cmd + wheel or a trackpad pinch zooms round the **mouse**, `exp(-deltaY * 0.0022)` an event; the middle button drags the view; the wheel over a slider moves the slider.
   - `+` `-` zoom by 1.4 round the playhead. If it is not in view: round the middle of the view, in every view. The view never jumps to the playhead.

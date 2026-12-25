@@ -21,13 +21,13 @@ export const newShelf = () => Object.create({ [FRACTAL]: fractalAsset() });
 export const SHAPES = Formulas.grouped().map(({ formula: f, group }) => ({ id: f.id, name: f.name, group }));
 export const COLOURS = Schema.LOOK_PRESETS.map((l) => ({ id: l.id, name: l.name }));
 /* The colours a shape has on its small picture, and is given until others are chosen. */
-const WORN = { mandelbulb: 'doomsday', mandelbox: 'rustteal', amazingBox: 'golden', kaleidoscopic: 'neon', hybrid: 'aurora', julia: 'deepsea', apollonian: 'nocturne', sierpinski: 'golden', icosahedral: 'hellfire', kifsMenger: 'nocturne' },
+const WORN = { mandelbulb: 'doomsday', mandelbox: 'rustteal', amazingBox: 'golden', kaleidoscopic: 'neon', hybrid: 'aurora', julia: 'deepsea', apollonian: 'nocturne', sierpinski: 'golden', fractalSkyline: 'nocturne', icosahedral: 'hellfire', kifsMenger: 'nocturne' },
   WORN_BY = { Architecture: ['nocturne', 'rustteal', 'deepsea'], Machines: ['bunker', 'rustteal', 'doomsday'], Landscapes: ['wasteland', 'nuclearwinter', 'arctic'], Nature: ['aurora', 'ember', 'pastel'], Mixed: ['neon', 'infrared', 'golden'] };
 export const wornBy = (id) => { const i = SHAPES.findIndex((s) => s.id === id); return WORN[id] || WORN_BY[SHAPES[i].group][i % 3]; };
 export const shapeName = (f) => Formulas.get(f.shape).name;
 export const MOVES = [['orbit', 'Orbit'], ['sway', 'Sway'], ['in', 'In'], ['out', 'Out'], ['fly', 'Fly'], ['still', 'Still']];
 /* Flying needs a landscape without an end; a single thing would soon be behind the camera. */
-const wide = (id) => { const s = Formulas.get(id); return !!s.unbounded && ['skyline', 'pistons', 'terrain', 'kaliPlain', 'ridges', 'amazingSurf'].includes(s.id); };
+const wide = (id) => { const s = Formulas.get(id); return !!s.unbounded && ['skyline', 'fractalSkyline', 'pistons', 'terrain', 'kaliPlain', 'ridges', 'amazingSurf'].includes(s.id); };
 export const canFly = (f) => wide(f.shape);
 
 /* How it answers the music, ready made: [name, { how far it jumps closer, lights up, gives, how far its colours jump, how long a kick lasts }] */

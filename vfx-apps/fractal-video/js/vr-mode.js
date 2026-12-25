@@ -701,6 +701,7 @@ void main() {
       vaulted:        ['shape.scale', 'shape.vault', 'shape.foldY', 'shape.fold'],
       ziggurat:       ['shape.scale', 'shape.spread', 'shape.rise', 'shape.steep'],
       skyline:        ['shape.height', 'shape.density', 'shape.cell', 'shape.setback'],
+      fractalSkyline: ['shape.height', 'shape.density', 'shape.storey', 'shape.lit'],
       turbine:        ['shape.spin', 'shape.pitch', 'shape.taper', 'shape.radius'],
       greeble:        ['shape.scale', 'shape.plate', 'shape.offY', 'shape.inset'],
       pipeworks:      ['shape.scale', 'shape.pipe', 'shape.joint', 'shape.offX'],
