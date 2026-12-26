@@ -206,6 +206,9 @@ test('a new clip put into a gap: at its beginning, and cut to fit when it is too
   assert.equal(T.fill(p, { id: 90, asset: 'a', in: 0, len: 20 }, 1), true); close(p.cuts, [3, 6, 9]); assert.equal(p.clips[1].id, 90); assert.equal(p.clips[1].in, 0); assert.equal(T.gapOf(p, 2), 0); assert.equal(p.trans.length, 2);
   const q = make(['a', 'b']); q.cuts = [3, 6]; T.setGap(q, 0, 4); q.cuts = [7, 10]; assert.equal(T.fill(q, { id: 91, asset: 'a', in: 0, len: 1 }, 0), false); near(T.clipStart(q, 0), 0, 1e-9); assert.ok(q.cuts[0] <= 1 + 1e-9); near(T.clipStart(q, 1), 4, 1e-9); close(q.cuts.slice(1), [7, 10]);
 });
+test('a clip dragged past the end goes after the last one', () => {
+  const p = make(['a', 'b', 'a']); p.ripple = 'off'; p.cuts = [3, 6, 9]; const c = p.clips[0]; assert.equal(T.moveInto(p, 2, 12, 12), false); assert.equal(T.moveInto(p, 0, 10, 10), 2); assert.equal(p.clips[2], c); close(p.cuts, [6, 9, 13]); near(T.clipStart(p, 0), 3, 1e-9); near(T.clipStart(p, 2), 10, 1e-9); assert.equal(p.trans.length, 2);
+});
 test('a clip lifted up and put back shows the same footage', () => {
   const p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; const was = T.sourceTime(p, 1, 3), o = T.lift(p, 1); assert.deepEqual([o.start, o.end, o.in], [3, 5, was]); close(p.cuts, [3, 8]); near(T.clipStart(p, 1), 5, 1e-9);
   assert.equal(T.lower(p, o, 3.2), 1); close(p.cuts, [3, 5, 8]); assert.equal(p.over.length, 0); near(T.sourceTime(p, 1, 3), was, 1e-9);

@@ -397,12 +397,20 @@ export function moveClip(p, i, t, o = {}) {
 /* The gap t is in: the number of the clip after it, or -1. */
 export const gapAt = (p, t) => p.clips.findIndex((c, i) => gapOf(p, i) >= MIN_CLIP - 1e-6 && t < clipStart(p, i) && t >= clipStart(p, i) - gapOf(p, i));
 /* Take clip i out of its place and put it into the gap at t, beginning at s if there is room for that. A gap too short
-   for it is filled from the clip's own beginning. Gives its new number, or false. */
+   for it is filled from the clip's own beginning. Past the end of the video it goes after the last clip, at s. Gives its
+   new number, or false. */
 export function moveInto(p, i, t, s = t) {
   const g = gapAt(p, t), last = p.clips.length - 1;
-  if (g < 0 || g === i || g === i + 1 || (i > 0 && p.trans[i - 1].lock) || (i < last && p.trans[i].lock)) return false;
+  const past = g < 0 && i < last && t >= duration(p);
+  if ((g < 0 && !past) || g === i || g === i + 1 || (i > 0 && p.trans[i - 1].lock) || (i < last && p.trans[i].lock)) return false;
   const back = keepAll(p), c = p.clips[i], after = p.clips[g], start = clipStart(p, i), n0 = p.cuts[i] - start, from = sourceTime(p, i, start);
   removeClip(p, i);
+  if (past) {
+    const end = duration(p), at = Math.max(end, s);
+    c.in = from; p.clips.push(c); setGap(p, p.clips.length - 1, at - end); p.cuts.push(at + n0); p.trans.push({ type: 'cut', beats: 1 });
+    if (trouble(p, p.clips.length - 1)) { back(); return false; }
+    return p.clips.length - 1;
+  }
   const h = p.clips.indexOf(after), to = clipStart(p, h), gap = gapOf(p, h), lo = to - gap, n = Math.min(n0, gap);
   if (gap < MIN_CLIP - 1e-6) { back(); return false; }
   const at = Math.max(lo, Math.min(s, to - n));

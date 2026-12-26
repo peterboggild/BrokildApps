@@ -247,10 +247,10 @@ export class TimelineView {
     } else if (d.at || d.hold !== undefined) {
       const o = { step: this.step, ripple: this.on.ripple(e), edge: d.at, base: d.base }, p = this.get().project, t = d.from + this.t(x) - d.t0;
       // a clip held over a gap somewhere else is going there: it is shown, and done when it is let go
-      const g = d.at ? -1 : gapAt(p, this.t(x)), far = g >= 0 && g !== d.hold && g !== d.hold + 1 && y > this.cy - 8 && y < this.cy + this.ch + 8;
+      const g = d.at ? -1 : gapAt(p, this.t(x)), past = !d.at && g < 0 && d.hold < p.clips.length - 1 && this.t(x) >= duration(p), far = (past || (g >= 0 && g !== d.hold && g !== d.hold + 1)) && y > this.cy - 8 && y < this.cy + this.ch + 8;
       if (far) {
         if (moveClip(p, d.hold, d.from, { ...o, ripple: 'off' })) { this.on.cut(); this.player.show(); }
-        d.into = { t: this.t(x), s: t }; this.drop = { what: 'gap', start: clipStart(p, g) - gapOf(p, g), end: clipStart(p, g), says: 'Move it here' };
+        d.into = { t: this.t(x), s: t }; const a = Math.max(duration(p), t); this.drop = past ? { what: 'gap', start: a, end: a + p.cuts[d.hold] - clipStart(p, d.hold), says: 'Move it here' } : { what: 'gap', start: clipStart(p, g) - gapOf(p, g), end: clipStart(p, g), says: 'Move it here' };
       } else {
         if (d.into) { d.into = null; this.drop = null; }
         if (d.at ? moveCut(p, d.cut, t, o) : moveClip(p, d.hold, t, o)) { this.on.cut(); this.player.show(); }
