@@ -1,32 +1,22 @@
-/* Smoother slow motion: RIFE Slowmo, a program on this PC, makes the pictures between the filmed ones.
-   It is asked at an address only this computer has, as Syn Render is. */
-const AT = 'http://127.0.0.1:8097';
-export const canHave = /Windows/.test(navigator.userAgent);
+/* Smoother slow motion: Syn++, the program on this PC (native/src/slow.cpp), makes the pictures between the filmed ones with RIFE. */
+import { call, putClip, nameOf } from './native.js';
 
-export async function lookFor(ms = 1500) {
-  try { const h = await (await fetch(AT + '/api/hello', { signal: AbortSignal.timeout(ms), cache: 'no-store' })).json(); return h.app === 'rife-slowmo' ? h : null; } catch { return null; }
-}
-async function call(path, o = {}) {
-  let r; try { r = await fetch(AT + path, { cache: 'no-store', ...o }); } catch (err) { if (err.name === 'AbortError') throw err; throw new Error('RIFE Slowmo does not answer. Is it still open?'); }
-  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `RIFE Slowmo said ${r.status}`); return j;
-}
 /* The part of the file from start to end (seconds), `factor` times as many pictures, no larger than `short` on its short side.
    Gives { file, from, factor }: from = where in the old file the new one really begins. */
 export async function make({ file, name, start, end, factor, short, signal, onProgress = () => {} }) {
-  const q = new URLSearchParams({ name, start: start.toFixed(4), end: end.toFixed(4), factor, short });
-  onProgress('Sending the clip to RIFE Slowmo', 0);
-  await call('/api/slow?' + q, { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' }, signal });
+  onProgress('Copying the clip', 0); const clip = await putClip(await nameOf(file), file, signal);
+  const { id } = await call('/slow', { method: 'POST', signal, body: JSON.stringify({ clip, name, start, end, factor, short }) });
   try {
     for (;;) {
-      await new Promise((r) => setTimeout(r, 500)); if (signal && signal.aborted) throw new DOMException('Stopped', 'AbortError');
-      const j = await call('/api/job');
-      if (j.state === 'error' || j.state === 'cancelled' || j.state === 'none') throw new Error(j.msg ? j.msg.split('\n')[0] : 'RIFE Slowmo stopped');
-      if (j.state === 'done') {
+      await new Promise((r) => setTimeout(r, 400)); if (signal && signal.aborted) throw new DOMException('Stopped', 'AbortError');
+      const j = await call('/slow/' + id);
+      if (j.error || j.stopped) throw new Error(j.error || 'Syn++ stopped');
+      if (j.finished) {
         onProgress('Fetching the new clip', 1);
-        const r = await fetch(AT + '/result', { signal }); if (!r.ok) throw new Error('The new clip could not be fetched');
-        return { file: new File([await r.blob()], j.name || 'smooth.mp4', { type: 'video/mp4' }), from: j.from, factor };
+        const r = await fetch('http://127.0.0.1:47810/slow/' + id + '/file', { signal, cache: 'no-store' }); if (!r.ok) throw new Error('The new clip could not be fetched');
+        return { file: new File([await r.blob()], j.name || 'smooth.mp4', { type: 'video/mp4' }), from: j.from, factor, repaired: j.repaired };
       }
-      onProgress(/^Interpolating/.test(j.stage) ? 'Making the pictures in between' : j.stage, /^Interpolating/.test(j.stage) && j.total ? j.done / j.total : 0);
+      onProgress(j.stage, j.total ? j.done / j.total : 0);
     }
-  } catch (err) { if (err.name === 'AbortError') fetch(AT + '/api/cancel', { method: 'POST' }).catch(() => {}); throw err; }
+  } catch (err) { call('/slow/' + id, { method: 'DELETE' }).catch(() => {}); throw err; }
 }

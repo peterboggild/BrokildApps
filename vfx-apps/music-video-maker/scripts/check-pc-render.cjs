@@ -1,5 +1,6 @@
 /* The render made by the PC (native/) against the one made by the browser: the same edit, both ways, picture for picture.
-   node scripts/check-pc-render.cjs <SynRender program> [look|every|formats|big|all] [folder]     needs playwright and ffmpeg; CHANNEL=msedge for another browser */
+   node scripts/check-pc-render.cjs <Syn++ program> [look|every|formats|smooth|big|all] [folder]     needs playwright and ffmpeg; CHANNEL=msedge for another browser;
+   SMOOTH=must: a PC that cannot make the pictures in between fails the check (without it, that is only said) */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict'), { execFileSync, spawn } = require('child_process');
 const exe = path.resolve(process.argv[2]), part = process.argv[3] || 'all', root = path.resolve(__dirname, '..'), out = path.resolve(process.argv[4] || fs.mkdtempSync(require('os').tmpdir() + '/pc-')); fs.mkdirSync(out, { recursive: true });
@@ -22,7 +23,7 @@ const off = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.lengt
     await page.setInputFiles('#pickClips', [`${out}/a.mp4`, `${out}/b.mp4`]); await idle();
     const set = (o) => page.evaluate((x) => { Object.assign(__editor.S.out, x); }, o), render = () => page.locator('#toRender'), text = () => page.textContent('#panel');
     await render().click(); const mine = page.getByRole('button', { name: 'This PC' }); assert.ok(await mine.isDisabled(), 'greyed until it is found');
-    if (process.platform === 'win32') { await page.getByRole('button', { name: 'Look for Syn Render' }).click(); } else await page.evaluate(() => { __editor.askPC(true); });
+    if (process.platform === 'win32') { await page.getByRole('button', { name: 'Look for Syn++' }).click(); } else await page.evaluate(() => { __editor.askPC(true); });
     await page.waitForFunction(() => /This PC/.test(document.getElementById('panel').textContent) && [...document.querySelectorAll('#panel .seg button')].find((b) => b.textContent === 'This PC')?.getAttribute('aria-pressed') === 'true'); console.log('ok  found: the choice is no longer grey');
     const onPC = async (name, o) => { await set(o); await mine.click(); await page.locator('#panel .seg').getByRole('button', { name, exact: true }).click(); await page.click('text=Render the video'); await page.waitForFunction(() => __editor.PC.job && __editor.PC.job.over && !__editor.S.busy || /failed/.test(document.getElementById('msg').textContent), null, { timeout: 240000 }); const j = await page.evaluate(() => __editor.PC.job); assert.ok(j && j.file, await page.textContent('#msg')); console.log('    ' + j.report); await page.evaluate(() => { __editor.PC.job = null; }); return j.file; };
     const inPage = async (o) => { await set(o); await page.getByRole('button', { name: 'The browser' }).click(); await page.click('text=Render the video'); await page.waitForFunction(() => __editor.S.result && !__editor.S.busy, null, { timeout: 240000 }); const b = await page.evaluate(async () => { const a = new Uint8Array(await __editor.S.result.file.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); __editor.S.result = null; return btoa(s); }); fs.writeFileSync(`${out}/page.mp4`, Buffer.from(b, 'base64')); return `${out}/page.mp4`; };
@@ -50,6 +51,24 @@ const off = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.lengt
       const want = { 'H.264': ['h264', 'yuv420p', 'aac', 'mp4'], HEVC: ['hevc', 'yuv420p', 'aac', 'mp4'], 'HEVC 10-bit': ['hevc', 'yuv420p10le', 'aac', 'mp4'], 'AV1 10-bit': ['av1', 'yuv420p10le', 'aac', 'mp4'], 'ProRes 422 HQ': ['prores', 'yuv422p10le', 'pcm_s24le', 'mov'], 'DNxHR HQX': ['dnxhd', 'yuv422p10le', 'pcm_s24le', 'mov'] }; let first = null;
       for (const [name, [codec, pix, sound, ext]] of Object.entries(want)) { const f = await onPC(name, { short: 360, fps: 30, high: true, range: 'all' }), i = probe(f), v = i.streams.find((s) => s.codec_type === 'video'), a = i.streams.find((s) => s.codec_type === 'audio'); assert.deepEqual([v.codec_name, v.pix_fmt, a.codec_name, path.extname(f).slice(1), v.width, v.height, +v.nb_read_frames, v.color_space], [codec, pix, sound, ext, 640, 360, 78, 'bt709']); assert.ok(Math.abs(a.duration - 1.2) < 0.06 && Math.abs(v.duration - 2.6) < 0.05, `sound ${a.duration} picture ${v.duration}`); const s = shots(f, 78); if (!first) first = s; else { const d = Math.max(...s.map((x, k) => off(x, first[k]))); assert.ok(d < 4, `${name} is ${d} off`); } }
       console.log('ok  every format: right kind, size, length, sound and colours');
+    }
+    if (on('smooth')) { // slow motion made smoother, and taken back
+      const hello = await page.evaluate(async () => (await import('/js/native.js')).lookFor()), must = process.env.SMOOTH === 'must';
+      if (!hello.smooth) { assert.ok(!must, 'the part for slow motion is missing'); console.log('--  no RIFE beside this program: smoother slow motion not tried'); }
+      else {
+        const was = await page.evaluate(async () => { const E = __editor, M = await import('/js/timeline.js'), p = E.S.project; for (const c of p.clips) c.fractal = null; M.setSpeed(p, 0, { points: [{ b: 0, v: 0.5 }], smooth: false }); E.line.on.select(0); E.line.draw(); return { asset: p.clips[0].asset, cut: p.cuts[0] }; });
+        await page.locator('#tabs, #transport').getByRole('button', { name: /^Speed/ }).click(); await page.getByRole('button', { name: 'Smoother' }).click();
+        await page.waitForFunction(() => !__editor.S.busy && document.getElementById('cover').hidden, null, { timeout: 240000 });
+        const now = await page.evaluate(() => { const p = __editor.S.project, c = p.clips[0], a = __editor.S.assets[c.asset]; return { asset: c.asset, name: a.name, v: c.speed.points[0].v, cut: p.cuts[0], w: a.w, h: a.h, said: document.getElementById('msg').textContent }; });
+        if (now.asset === was.asset && !must && /could not be made/.test(errors.join())) { console.log('--  this machine cannot run RIFE: ' + errors.join().split(String.fromCharCode(10))[0]); errors.length = 0; }
+        else {
+          assert.ok(now.asset !== was.asset && /x2 smooth/.test(now.name), now.said + ' ' + errors.join()); assert.deepEqual([now.v, now.cut, now.w, now.h], [1, was.cut, 640, 360]);
+          const made = fs.readdirSync(`${out}/videos/Slow motion`).filter((x) => /smooth\.mp4$/.test(x)); assert.equal(made.length, 1); const v = probe(`${out}/videos/Slow motion/${made[0]}`).streams[0]; assert.equal(+v.nb_read_frames % 2, 1, 'twice as many pictures, less the one after the last');
+          assert.deepEqual(fs.existsSync(`${out}/work`) ? fs.readdirSync(`${out}/work`) : [], []); await page.click('#undo'); assert.equal(await page.evaluate(() => __editor.S.project.clips[0].asset), was.asset);
+          console.log(`ok  slow motion made smoother (${v.nb_read_frames} pictures) and taken back`);
+        }
+      }
+      await page.evaluate(() => { __editor.S.project.clips[0].speed = null; }); await render().click();
     }
     if (on('big')) {
       await page.evaluate(() => { for (const c of __editor.S.project.clips) c.fractal = null; }); // too much for a computer without a graphics card

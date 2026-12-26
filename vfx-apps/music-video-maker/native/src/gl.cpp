@@ -21,7 +21,7 @@ typedef void* (GLAPI_ *Ctx)(void*, void*, void*, const int*); typedef void* (GLA
 
 void GL::open() {
   lib2 = load(GLES_LIB); lib = load(EGL_LIB);
-  if (!lib) throw std::runtime_error("The graphics library is missing: install the render module again");
+  if (!lib) throw std::runtime_error("The graphics library is missing: install Syn++ again");
   auto proc = (Proc)find(lib, "eglGetProcAddress"); auto plat = (GetPlat)proc("eglGetPlatformDisplayEXT"); auto init = (Init)find(lib, "eglInitialize");
   // how to ask for a graphics chip, best first; the last ones draw with the processor and are slow, but they draw
   struct Try { unsigned platform; std::vector<int> attrs; };

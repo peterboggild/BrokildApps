@@ -145,7 +145,7 @@ void Draw::frame(const json& steps, std::vector<std::pair<Reader*, std::shared_f
     else if (op == "l") loc[I(1)] = gl.GetUniformLocation(prog.at(I(2)), s.at(3).get<std::string>().c_str());
     else if (op == "c") gl.ClearColor(F(1), F(2), F(3), F(4)); else if (op == "C") gl.Clear(GL_COLOR_BUFFER_BIT); else if (op == "e") gl.Enable(I(1)); else if (op == "E") gl.Disable(I(1));
     else if (op == "x") gl.Scissor(I(1), I(2), I(3), I(4)); else if (op == "y") gl.BlendColor(F(1), F(2), F(3), F(4)); else if (op == "z") gl.BlendFunc(I(1), I(2)); else if (op == "g") { gl.Flush(); halt.check(); } else if (op == "q") { }
-    else throw std::runtime_error("This render module is too old for this Syn: get the new one");
+    else throw std::runtime_error("This Syn++ is too old for this Syn: get the new one");
   }
   check("drawing");
 }

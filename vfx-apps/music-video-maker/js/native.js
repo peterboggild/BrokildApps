@@ -1,7 +1,7 @@
-/* The render made by the PC itself, with the program Syn Render (native/, C++) instead of the browser.
+/* What the PC does itself, with the program Syn++ (native/, C++): here the render, in slowmo.js smoother slow motion.
 
    The page works out what has to be drawn, for that is where every effect, marker and beat is known; it draws nothing. The same Compositor
-   that draws the preview is given a pretended graphics chip that only writes its steps down. Syn Render reads the clips itself, plays
+   that draws the preview is given a pretended graphics chip that only writes its steps down. Syn++ reads the clips itself, plays
    the steps on the real chip and encodes. So an effect is written once, in the page, and looks alike in both. */
 import { Compositor } from './compositor.js';
 import { layersAt, placeOf } from './timeline.js';
@@ -10,21 +10,21 @@ import { Mix } from './sound.js';
 import { stillPicture } from './layers.js';
 
 const AT = 'http://127.0.0.1:47810', SPEAKS = 1;
-export const GET = 'https://github.com/peterboggild/BrokildApps/releases/download/syn-render/Syn-Render-Setup.exe';
+export const GET = 'https://github.com/peterboggild/BrokildApps/releases/download/syn-pp/SynPP-Setup.exe';
 export const canHave = /Windows/.test(navigator.userAgent);
 
 /* Is the program running on this computer? What it can do, or null. It is asked at an address that only this computer has. */
 export async function lookFor(ms = 1500) {
-  try { const h = await (await fetch(AT + '/hello', { signal: AbortSignal.timeout(ms), cache: 'no-store' })).json(); return h.app === 'syn-render' ? { ...h, old: h.speaks < SPEAKS, tooNew: h.speaks > SPEAKS } : null; } catch { return null; }
+  try { const h = await (await fetch(AT + '/hello', { signal: AbortSignal.timeout(ms), cache: 'no-store' })).json(); return h.app === 'syn++' ? { ...h, old: h.speaks < SPEAKS, tooNew: h.speaks > SPEAKS } : h.app === 'syn-render' ? { ...h, old: true, formats: [] } : null; } catch { return null; } // Syn Render: what Syn++ was called before
 }
 /* May the page ask without the browser first putting a question to the person? null = the browser has no such rule. */
 export async function mayAsk() {
   for (const name of ['loopback-network', 'local-network-access']) try { return (await navigator.permissions.query({ name })).state; } catch { /* a name this browser does not know */ }
   return null;
 }
-async function call(path, o = {}) {
-  let r; try { r = await fetch(AT + path, o); } catch (err) { if (err.name === 'AbortError') throw err; throw new Error('The render module on this PC does not answer. Is it still open?'); }
-  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `The render module said ${r.status}`); return j;
+export async function call(path, o = {}) {
+  let r; try { r = await fetch(AT + path, o); } catch (err) { if (err.name === 'AbortError') throw err; throw new Error('Syn++ on this PC does not answer. Is it still open?'); }
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Syn++ said ${r.status}`); return j;
 }
 
 // ---------- the pretended graphics chip ----------
@@ -76,6 +76,10 @@ async function markOf(file) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+/* Syn++ gets a copy of the file, unless it has it already. Its name there. */
+export async function putClip(mark, file, signal) { if (!(await call('/clip/' + mark, { signal })).have) await call('/clip/' + mark, { method: 'PUT', body: file, signal }); return mark; }
+export const nameOf = (file) => markOf(file);
+
 /* o: { project, assets, song, compositor (the preview's, for what it hears), w, h, fps, from, to, format, bitrate, fine, name, signal, onProgress(text, share) }
    Sends all there is to know and comes back; the PC then does the rest by itself, also if the page is closed. */
 export async function send(o) {
@@ -90,7 +94,7 @@ export async function send(o) {
   for (const [k, id] of all.entries()) {
     const file = assets[id].file; if (!file) throw new Error(`${assets[id].name} is not at hand: pick it again`);
     const mark = await markOf(file).catch(() => { throw new Error(`${assets[id].name} can no longer be read: pick it again`); }); stop(); o.onProgress(all.length > 1 ? `Copying clip ${k + 1} of ${all.length}` : 'Copying the clip', k / all.length);
-    if (!(await call('/clip/' + mark, { signal })).have) await call('/clip/' + mark, { method: 'PUT', body: file, signal }); clips[id] = mark;
+    await putClip(mark, file, signal); clips[id] = mark;
   }
   const mix = new Mix({ project: p, assets, song, from, to });
   const { id } = await call('/job', { method: 'POST', signal, body: JSON.stringify({ w, h, fps, frames, format: o.format, bitrate: o.bitrate, name: o.name, rate: mix.any ? mix.rate : 0, clips }) }), job = '/job/' + id;
@@ -110,7 +114,7 @@ export async function send(o) {
         const item = items[i], a = assets[item.asset];
         if (!real(item)) { if (!a) return; if (!stand.has(a.id)) { const x = (await films(a).list([0]).next()).value; stand.set(a.id, x.canvas); } comp.upload(slot, stand.get(a.id), 'still ' + a.id, extra); return; }
         if (!known.has(i)) { known.add(i); news.push([i, item.asset]); }
-        const at = near(fileTime(a, src) - a.first), way = a.hdr ? [1, a.gpu && a.gpu.way && a.gpu.way[0] ? a.gpu.way[1] : 1] : [0, 1]; // Syn Render turns the picture upright itself
+        const at = near(fileTime(a, src) - a.first), way = a.hdr ? [1, a.gpu && a.gpu.way && a.gpu.way[0] ? a.gpu.way[1] : 1] : [0, 1]; // Syn++ turns the picture upright itself
         comp.film(slot, { rotation: 0, flip: false, codedWidth: a.w, codedHeight: a.h, toCanvasImageSource: () => ({ reader: i, at }) }, { ...a, gpu: { way, sure: true, seen: 0 } }, fitSize(a, w, h, i < first ? placeOf(item).scale : item.scale), `${i} ${at}`, extra);
         if (last.get(i) === f) ends.push(i);
       };

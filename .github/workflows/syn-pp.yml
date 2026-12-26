@@ -1,0 +1,117 @@
+name: Syn++ (Windows)
+
+# Syn++, what the PC does for Syn in C++ (vfx-apps/music-video-maker/native): built, tried against the browser's own render, and packed.
+# A push to main that touches it also puts the installer on the release "syn-pp".
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "vfx-apps/music-video-maker/native/**"
+      - "vfx-apps/music-video-maker/scripts/check-pc-render.cjs"
+      - ".github/workflows/syn-pp.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: syn-pp-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FFMPEG_URL: https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-full_build-shared.zip
+  ANGLE_URL: https://github.com/electron/electron/releases/download/v33.2.1/electron-v33.2.1-win32-x64.zip
+  ANGLE_SHA: c325a6d905c67107e166267813ea2151ae7fd316c0a88de0081db0b9851a9946
+  # RIFE, which makes the pictures in between for slow motion: the program and one model out of a large package
+  RIFE_URL: https://github.com/TNTwise/rife-ncnn-vulkan/releases/download/20250112/windows.zip
+  RIFE_SHA: 42ed35e115b026f222386648920218cb8a9c7ae1e23698a7363bdd2e1455aba3
+  RIFE_IN: rife-ncnn-vulkan-refs/heads/master-windows
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: vfx-apps/music-video-maker/native
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        id: rife
+        with:
+          path: vfx-apps/music-video-maker/native/rife
+          key: rife-20250112-v4.26-a
+      - name: Fetch RIFE
+        if: steps.rife.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o rz.zip "$RIFE_URL"
+          echo "$RIFE_SHA  rz.zip" | sha256sum -c -
+          unzip -q -o -j rz.zip "$RIFE_IN/rife-ncnn-vulkan.exe" "$RIFE_IN/vcomp140.dll" "$RIFE_IN/LICENSE" -d rife
+          unzip -q -o -j rz.zip "$RIFE_IN/rife-v4.26/*" -d rife/rife-v4.26
+          rm rz.zip
+      - name: Fetch FFmpeg and ANGLE
+        run: |
+          curl -fsSL -o ff.zip "$FFMPEG_URL" & curl -fsSL -o el.zip "$ANGLE_URL" & wait
+          echo "9f28727e8b472a04c1d2e520aaa425dca82721b995139b35710091130ea6e699  ff.zip" | sha256sum -c -
+          echo "$ANGLE_SHA  el.zip" | sha256sum -c -
+          7z x -y -ounpacked ff.zip > /dev/null && mv unpacked/* ffmpeg
+          7z e -y -oangle el.zip libEGL.dll libGLESv2.dll d3dcompiler_47.dll LICENSE > /dev/null
+          ls ffmpeg ffmpeg/lib angle rife rife/rife-v4.26
+      - name: Build
+        run: |
+          cmake -S . -B build -A x64 -DFFMPEG="$(cygpath -m "$PWD/ffmpeg")"
+          cmake --build build --config Release --parallel
+          mkdir app && cp "build/Release/Syn++.exe" angle/*.dll app/ && cp -r rife app/rife
+          cp ffmpeg/bin/{avcodec,avformat,avutil,swscale,swresample}-*.dll app/
+          cp ffmpeg/LICENSE app/LICENSE-FFmpeg.txt; cp angle/LICENSE app/LICENSE-Electron-ANGLE.txt; cp ../../../LICENSE app/LICENSE.txt; cp installer/NOTICE.txt app/
+          ls -la app app/rife
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Try it against the browser
+        run: |
+          export PATH="$PWD/ffmpeg/bin:$PATH" CHANNEL=msedge PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+          mkdir -p "$RUNNER_TEMP/pw" && (cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm i playwright > /dev/null)
+          export NODE_PATH="$(cygpath -w "$RUNNER_TEMP/pw/node_modules")"
+          node ../scripts/check-pc-render.cjs "app/Syn++.exe" all "$RUNNER_TEMP/out"
+      - name: Pack
+        run: |
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"; [ -f "$ISCC" ] || choco install innosetup -y --no-progress
+          MSYS2_ARG_CONV_EXCL='*' "$ISCC" /Q "/DVersion=$(cat version.txt)" "/DFiles=$(cygpath -w "$PWD/app")" "/O$(cygpath -w "$PWD/dist")" "$(cygpath -w "$PWD/installer/setup.iss")"
+          ls -la dist
+      - name: Install it over the old Syn Render, start it, take it away
+        shell: pwsh
+        run: |
+          # what it was called before is installed and left running: the new one has to close it and take it away
+          $old = "$env:LOCALAPPDATA\Programs\Syn Render"
+          try { Invoke-WebRequest https://github.com/peterboggild/BrokildApps/releases/download/syn-render/Syn-Render-Setup.exe -OutFile old.exe; Start-Process .\old.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait; Start-Process "$old\SynRender.exe"; Start-Sleep 5; "the old one is there: $(Test-Path "$old\SynRender.exe")" } catch { "the old one could not be fetched: $_" }
+          Start-Process dist\SynPP-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          if (Test-Path "$old\SynRender.exe") { throw 'the old Syn Render is still there' }
+          $d = "$env:LOCALAPPDATA\Programs\Syn++"; $p = Start-Process "$d\Syn++.exe" -PassThru; Start-Sleep 12
+          $h = Invoke-RestMethod http://127.0.0.1:47810/hello -Headers @{ Origin = 'https://peterboggild.github.io' }; $h | ConvertTo-Json -Depth 4
+          if ($p.HasExited -or $h.app -ne 'syn++' -or -not $h.ready -or $h.trouble -or -not $h.smooth) { throw 'it does not run as installed' }
+          Stop-Process $p; Start-Sleep 1; Start-Process "$d\unins000.exe" -ArgumentList '/VERYSILENT' -Wait; Start-Sleep 3; if (Test-Path "$d\Syn++.exe") { throw 'it was not taken away' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: syn-pp
+          path: |
+            vfx-apps/music-video-maker/native/dist
+            ${{ runner.temp }}/out/*.png
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: syn-pp, path: got }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=$(find got -name SynPP-Setup.exe); v=$(cat vfx-apps/music-video-maker/native/version.txt)
+          gh release view syn-pp > /dev/null 2>&1 || gh release create syn-pp --target "$GITHUB_SHA" --latest=false --title "Syn++" --notes "What the PC does for Syn."
+          gh release edit syn-pp --title "Syn++ $v" --notes "What a Windows PC does for Syn, the music video editor: it makes the videos itself (4K, H.264, HEVC, AV1, ProRes, DNxHR) and makes slow motion smoother. Install it, start it, and Syn finds it. It takes the older Syn Render away. Windows 10 or 11, 64 bit. Source: vfx-apps/music-video-maker/native in this repository (AGPLv3); contains FFmpeg 7.1.1 (GPLv3), ANGLE and rife-ncnn-vulkan with the model RIFE 4.26 (MIT)."
+          gh release upload syn-pp "$f" --clobber

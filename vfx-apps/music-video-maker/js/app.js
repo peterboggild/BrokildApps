@@ -1110,7 +1110,7 @@ function pace(speed) {
   if (o.why) say(o.why);
   paced.now = layout(); line.draw(); return ok;
 }
-/* Slow motion shows each filmed picture several times, which stutters. RIFE Slowmo on this PC makes the pictures in between:
+/* Slow motion shows each filmed picture several times, which stutters. Syn++ on this PC makes the pictures in between:
    the part of the clip that is used becomes a new file with K times as many pictures, and the clip runs K times as fast through it,
    so nothing moves in the edit. */
 function smoothSlow() {
@@ -1118,6 +1118,7 @@ function smoothSlow() {
   if (S.busy) return;
   if (!c.speed) { say('Slow the clip down first: choose a curve, or drag the line down'); return; }
   if (!a.file || a.lost) { say('Pick the clip again first'); return; }
+  if (a.hdr) { say('Not for HDR clips yet: their colours would come out pale'); return; }
   let lo = Infinity, hi = 0; for (let k = 0; k <= 200; k += 1) { const v = speedAt(c, (y - x) / T * k / 200); lo = Math.min(lo, v); hi = Math.max(hi, v); }
   if (lo > 0.95) { say('It is not slower than filmed anywhere'); return; }
   let K = lo >= 0.45 ? 2 : lo >= 0.22 ? 4 : 8; while (K > 2 && hi * K > FASTEST) K /= 2;
@@ -1126,7 +1127,9 @@ function smoothSlow() {
   if (end - start > 30) { say('More than 30 seconds of footage is too much for this: split the clip, so the slow part is a clip of its own'); return; }
   busy(async () => {
     player.pause(); slipEnd();
-    if (!(await slowmo.lookFor(60000))) { say('RIFE Slowmo was not found. Start it from the desktop of this PC, and let the browser look for it.'); return; }
+    const pp = await pcRender.lookFor(60000); if (pp && !PC.known) { PC.known = true; PC.keep(); }
+    if (!pp) { say('Syn++ was not found. Start it from the Start menu (or get it under Render), and let the browser look for it.'); return; }
+    if (pp.old || !pp.smooth) { say('This needs the new Syn++: get it under Render'); return; }
     abort = new AbortController(); $('cover').hidden = false; $('coverText').textContent = 'Starting'; $('coverSub').textContent = `${K} times as many pictures, made by this PC`; $('bar').value = 0;
     try {
       const got = await slowmo.make({ file: a.file, name: a.name, start, end, factor: K, short: Math.max(1080, S.out.short), signal: abort.signal, onProgress: (t, v) => { $('coverText').textContent = t; $('bar').value = v; } });
@@ -1162,7 +1165,7 @@ function speedPanel() {
     const s = b < y ? landOn(c, (t - x) / T, (b - x) / T) : null;
     if (!s) { say('That moment cannot reach the beat'); return; }
     lane.point = -1; if (pace(s)) { player.time = b; player.show(); changed(); ui(); say('The moment you were at now hits the beat'); }
-  }, { class: 'land' }), slowmo.canHave && !phone && !it?.fractal && c.asset && S.assets[c.asset] && S.assets[c.asset].track ? btn('Smoother', smoothSlow, { class: 'land', title: 'Makes the pictures in between with RIFE Slowmo on this PC, so slow motion does not stutter' }) : null, ...CURVES.map(([name], k) => btn(name, () => { player.pause(); lane.point = -1; if (pace(curveOf(k, n, on, mid))) { changed(); ui(); go(); } })))];
+  }, { class: 'land' }), pcRender.canHave && !phone && !it?.fractal && c.asset && S.assets[c.asset] && S.assets[c.asset].track ? btn('Smoother', smoothSlow, { class: 'land', title: 'Makes the pictures in between with Syn++ on this PC, so slow motion does not stutter' }) : null, ...CURVES.map(([name], k) => btn(name, () => { player.pause(); lane.point = -1; if (pace(curveOf(k, n, on, mid))) { changed(); ui(); go(); } })))];
 }
 
 // ---------- fractals ----------
@@ -1526,7 +1529,7 @@ const TABS = {
     const upd = () => { const q = outputSize(S.project.canvas, o.short), len = o.range === 'all' ? d : Math.min(10, d); const bits = pc && !kind.rate ? q.w * q.h * o.fps * 3.5 : bitsFor(q.w, q.h, o.fps, o.high); size.textContent = `${q.w} × ${q.h}, ${mmss(len)} long, about ${Math.max(1, Math.round(len * (bits + 256e3) / 8e6)).toLocaleString('en')} MB. ${pc ? 'You can go on editing while the PC makes it.' : 'Keep this page open and the screen on.'}`; };
     upd();
     const out = [
-      seg('Made by', [[false, 'The browser'], [true, 'This PC']], pc, (v) => { PC.on = v; PC.keep(); ui(); }, PC.has ? {} : { true: 'Needs Syn Render, a small program for Windows' }), ...pcRows(),
+      seg('Made by', [[false, 'The browser'], [true, 'This PC']], pc, (v) => { PC.on = v; PC.keep(); ui(); }, PC.has ? {} : { true: 'Needs Syn++, a small program for Windows' }), ...pcRows(),
       ...(pc ? [seg('Format', PC.has.formats.map((x) => [x.id, x.name]), kind.id, (v) => { PC.format = v; PC.keep(); ui(); })] : []),
       seg('Size', SIZES, o.short, (v) => { o.short = v; upd(); }),
       ...(phone || (pc && !kind.rate) ? [] : [seg('Quality', [[false, 'Normal'], [true, 'High']], o.high, (v) => { o.high = v; upd(); })]),
@@ -1589,7 +1592,7 @@ function ui() {
 }
 
 // ---------- render ----------
-/* The PC's own render (js/native.js). It can be chosen only where the program Syn Render answers. The browser asks the person before a page may
+/* The PC's own render (js/native.js). It can be chosen only where the program Syn++ answers. The browser asks the person before a page may
    look on its own computer, so the first time that waits for a button; after that it is looked for each time Render is open. */
 const PC = { has: null, on: false, format: 'h264', known: false, job: null, asking: false, looked: 0,
   keep() { try { localStorage.setItem('mv-pc-render', JSON.stringify({ on: this.on, format: this.format, known: this.known })); } catch { /* not allowed to remember */ } } };
@@ -1600,9 +1603,9 @@ async function askPC(now) {
   try {
     if (!now && !PC.known && (await pcRender.mayAsk()) !== 'granted') return;
     const had = JSON.stringify(PC.has), got = await pcRender.lookFor(now ? 60000 : 1500); // the browser's question may take the person a while
-    PC.has = got && !got.old && !got.tooNew && !got.trouble && got.ready && got.formats.length ? got : null; PC.why = got && !PC.has ? got.trouble || (got.ready ? 'Syn Render and this page do not fit together: get the new Syn Render' : 'Syn Render is getting ready') : '';
+    PC.has = got && !got.old && !got.tooNew && !got.trouble && got.ready && got.formats.length ? got : null; PC.why = got && !PC.has ? got.trouble || (got.app === 'syn-render' ? 'Syn Render is now called Syn++: get it here, it takes the old one away' : got.ready ? 'Syn++ and this page do not fit together: get the new Syn++' : 'Syn++ is getting ready') : '';
     if (got && !PC.known) { PC.known = true; if (now) PC.on = true; PC.keep(); }
-    if (now && !got) say('Syn Render was not found. Is it open, and did the browser get leave to look?');
+    if (now && !got) say('Syn++ was not found. Is it open, and did the browser get leave to look?');
     if (JSON.stringify(PC.has) !== had && S.tab === 'Render' && !S.busy) ui();
   } finally { PC.asking = false; PC.looked = performance.now(); }
 }
@@ -1610,7 +1613,7 @@ setInterval(() => { if (S.tab === 'Render' && !document.hidden && !S.busy) askPC
 function pcRows() {
   if (PC.has) return [...(PC.on && PC.has.slow ? [note('No graphics chip was found on this PC, so it will be slow.')] : []), ...pcJob()];
   if (!pcRender.canHave) return [];
-  return [row(btn('Look for Syn Render', () => askPC(true)), el('a', { href: pcRender.GET }, btn('Get it for Windows', () => {}, { tabIndex: -1 }))), note(PC.why || (PC.known ? 'Syn Render is not open. Start it from the Start menu.' : 'Syn Render makes the video with the PC itself: 4K, HEVC, AV1, ProRes and DNxHR.'))];
+  return [row(btn('Look for Syn++', () => askPC(true)), el('a', { href: pcRender.GET }, btn('Get it for Windows', () => {}, { tabIndex: -1 }))), note(PC.why || (PC.known ? 'Syn++ is not open. Start it from the Start menu.' : 'Syn++ is what this PC does for Syn: it makes the video itself (4K, HEVC, AV1, ProRes, DNxHR) and makes slow motion smoother.'))];
 }
 function pcJob() {
   const j = PC.job; if (!j) return [];
@@ -1631,7 +1634,7 @@ async function doPC(kind) {
 async function followPC(j) {
   let misses = 0;
   while (!j.over) {
-    await new Promise((r) => setTimeout(r, 500)); let s; try { s = await pcRender.how(j.id); misses = 0; } catch { if ((misses += 1) < 6) continue; s = { finished: true, error: 'Syn Render was closed' }; }
+    await new Promise((r) => setTimeout(r, 500)); let s; try { s = await pcRender.how(j.id); misses = 0; } catch { if ((misses += 1) < 6) continue; s = { finished: true, error: 'Syn++ was closed' }; }
     j.at = s.done / s.frames || 0; j.text = !s.done ? 'Getting the effects ready' : s.done < s.frames ? pct(j.at) : 'Finishing'; if (s.finished || s.error) { j.over = true; j.file = s.file; }
     if (s.file) { const len = j.frames / j.fps; j.report = `${j.w} × ${j.h}, ${j.kind.name} (${s.encoder}), ${mmss(len)} long, made in ${mmss(s.seconds)} (${(len / s.seconds).toFixed(1)}x real time)`; say('Your video is ready'); }
     else if (j.over) say(j.quiet || !s.error ? 'Render stopped' : 'The render failed: ' + s.error, !j.quiet);
