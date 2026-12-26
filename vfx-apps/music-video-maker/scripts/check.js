@@ -196,6 +196,16 @@ test('a layer let go over a gap too short for it fills the gap from its own begi
   assert.equal(T.lower(p, o, 4), 1); close(p.cuts, [3, 5, 8]); near(T.clipStart(p, 1), 3, 1e-9); assert.equal(T.gapOf(p, 1), 0); assert.equal(T.gapOf(p, 2), 0); near(p.clips[1].in, from, 1e-9); assert.ok(from <= was); assert.equal(p.over.length, 0);
   const q = make(['a', 'b']); q.cuts = [3, 6]; T.setGap(q, 0, 1); q.cuts = [4, 7]; const v = T.lift(q, 1); assert.equal(T.lower(q, v, 0.5), 0); near(T.clipStart(q, 0), 0, 1e-9); near(q.cuts[0], 1, 1e-9);
 });
+test('a clip dragged into a gap elsewhere goes there, and fills one too short for it', () => {
+  const p = make(['a', 'b', 'a', 'b']); p.ripple = 'off'; p.cuts = [3, 5, 8, 10]; T.removeClip(p, 1); close(p.cuts, [3, 8, 10]); const c = p.clips[2], from = T.sourceTime(p, 2, 8);
+  assert.equal(T.moveInto(p, 2, 9), false); assert.equal(T.moveInto(p, 2, 4, 3.5), 1); assert.equal(p.clips[1], c); close(p.cuts, [3, 5, 8]); near(T.clipStart(p, 1), 3, 1e-9); near(T.clipStart(p, 2), 5, 1e-9); near(c.in, from, 1e-9); assert.equal(p.trans.length, 2);
+  const q = make(['a', 'b', 'a']); q.ripple = 'off'; q.cuts = [3, 6, 9]; T.setGap(q, 0, 1); q.cuts = [4, 7, 10]; const d = q.clips[2], f = T.sourceTime(q, 2, 7); assert.equal(T.moveInto(q, 2, 0.5), 0); assert.equal(q.clips[0], d); close(q.cuts, [1, 4, 7]); near(T.clipStart(q, 0), 0, 1e-9); near(d.in, f, 1e-9);
+});
+test('a new clip put into a gap: at its beginning, and cut to fit when it is too long', () => {
+  const p = make(['a', 'b', 'a']); p.ripple = 'off'; p.cuts = [3, 6, 9]; T.removeClip(p, 1); assert.equal(T.gapAt(p, 4), 1); assert.equal(T.gapAt(p, 7), -1);
+  assert.equal(T.fill(p, { id: 90, asset: 'a', in: 0, len: 20 }, 1), true); close(p.cuts, [3, 6, 9]); assert.equal(p.clips[1].id, 90); assert.equal(p.clips[1].in, 0); assert.equal(T.gapOf(p, 2), 0); assert.equal(p.trans.length, 2);
+  const q = make(['a', 'b']); q.cuts = [3, 6]; T.setGap(q, 0, 4); q.cuts = [7, 10]; assert.equal(T.fill(q, { id: 91, asset: 'a', in: 0, len: 1 }, 0), false); near(T.clipStart(q, 0), 0, 1e-9); assert.ok(q.cuts[0] <= 1 + 1e-9); near(T.clipStart(q, 1), 4, 1e-9); close(q.cuts.slice(1), [7, 10]);
+});
 test('a clip lifted up and put back shows the same footage', () => {
   const p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; const was = T.sourceTime(p, 1, 3), o = T.lift(p, 1); assert.deepEqual([o.start, o.end, o.in], [3, 5, was]); close(p.cuts, [3, 8]); near(T.clipStart(p, 1), 5, 1e-9);
   assert.equal(T.lower(p, o, 3.2), 1); close(p.cuts, [3, 5, 8]); assert.equal(p.over.length, 0); near(T.sourceTime(p, 1, 3), was, 1e-9);

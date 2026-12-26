@@ -1,7 +1,7 @@
 /* The strip under the preview. On a phone the playhead stands still in the middle and the film slides under it. On a large
    screen (tall) the film stands still and the playhead moves; `view` is then the time at the left edge. */
 import { matter } from './fractal.js';
-import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, sourceTime, fadeInto, duration, gapOf, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, snapTime, LANES } from './timeline.js';
+import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, sourceTime, fadeInto, duration, gapOf, gapAt, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, snapTime, LANES } from './timeline.js';
 import { speedAt } from './speed.js';
 import { RATE } from './beat.js';
 import { steer, zoomTo } from './time-view.js';
@@ -246,8 +246,16 @@ export class TimelineView {
       if (dragFade(this.get().project, this.trans, this.t(x), this.step)) { this.on.trans(this.trans, true); this.player.show(); }
     } else if (d.at || d.hold !== undefined) {
       const o = { step: this.step, ripple: this.on.ripple(e), edge: d.at, base: d.base }, p = this.get().project, t = d.from + this.t(x) - d.t0;
-      if (d.at ? moveCut(p, d.cut, t, o) : moveClip(p, d.hold, t, o)) { this.on.cut(); this.player.show(); }
-      this.on.why(o.why);
+      // a clip held over a gap somewhere else is going there: it is shown, and done when it is let go
+      const g = d.at ? -1 : gapAt(p, this.t(x)), far = g >= 0 && g !== d.hold && g !== d.hold + 1 && y > this.cy - 8 && y < this.cy + this.ch + 8;
+      if (far) {
+        if (moveClip(p, d.hold, d.from, { ...o, ripple: 'off' })) { this.on.cut(); this.player.show(); }
+        d.into = { t: this.t(x), s: t }; this.drop = { what: 'gap', start: clipStart(p, g) - gapOf(p, g), end: clipStart(p, g), says: 'Move it here' };
+      } else {
+        if (d.into) { d.into = null; this.drop = null; }
+        if (d.at ? moveCut(p, d.cut, t, o) : moveClip(p, d.hold, t, o)) { this.on.cut(); this.player.show(); }
+        this.on.why(o.why);
+      }
     }
     else if (this.tall && d.mouse) this.scrub(x);
     else { d.pan = true; this.put(d.t0, x); }
@@ -261,6 +269,7 @@ export class TimelineView {
     if (d && (d.bar || d.scrub)) { this.draw(); return; }
     if (d && d.mark) { if (d.moved) this.on.marked(); this.draw(); return; }
     if (d && d.slide && d.moved) this.on.slid();
+    if (d && d.into) { this.drop = null; if (e.type === 'pointerup') this.on.into(d.hold, d.into.t, d.into.s); this.draw(); return; }
     if (d && d.item && d.down != null && e.type === 'pointerup') this.on.lower(d.item, d.down);
     if (d && d.item && !d.moved && e.type === 'pointerup') { if (d.slide) this.on.slid(); else { const t = this.t(d.x0); this.on.layer(d.item.id); if (d.touch) this.player.seek(t); } this.draw(); return; }
     if (d && !d.moved && e.type === 'pointerup') {
@@ -448,6 +457,7 @@ export class TimelineView {
   drawDrop(g, w) {
     const p = this.get().project, d = this.drop; let a, b, y, H;
     if (d.what === 'trans') { const x = this.x(p.cuts[d.id]); [a, b, y, H] = [x - 12, x + 12, this.cy, this.ch]; }
+    else if (d.what === 'gap') [a, b, y, H] = [this.x(d.start), this.x(d.end), this.cy, this.ch];
     else if (d.what === 'clip') [a, b, y, H] = [this.x(clipStart(p, d.id)), this.x(p.cuts[d.id]), this.cy, this.ch];
     else if (d.what === 'whole') [a, b, y, H] = [this.x(0), this.x(duration(p)), 24, this.wh - 3];
     else if (d.what === 'layer') { const o = p.over.find((q) => q.id === d.id); if (!o) return; [a, b, y, H] = [this.x(o.start), this.x(o.end), this.laneY(o.lane), this.lh - 3]; }

@@ -5,7 +5,7 @@ import { standStill } from './touch.js';
 import * as pcRender from './native.js';
 import * as slowmo from './slowmo.js';
 import { zoomStep, fill, wheelZoom, wheelWay } from './time-view.js';
-import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, insertAfter, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
+import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, insertAfter, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, moveInto, gapAt, fill as fillGap, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { stalls, openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo, followed, RATE } from './beat.js';
 import { Compositor } from './compositor.js';
@@ -80,6 +80,7 @@ try {
     moved: () => { frame(); clock(); },
     marked: () => ui(), // a key marker moved on the timeline: the key lane and the settings show it
     lift: lifted,
+    into: (i, t, s) => { const p = S.project, n = p.cuts[i] - clipStart(p, i), j = moveInto(p, i, t, snapTime(p.song, s, p.snap, line.step)); if (j === false) { say('It cannot go there: a locked cut or a transition is in the way'); return; } if (p.cuts[j] - clipStart(p, j) < n - 1e-6) say('It fills the gap, from its beginning. Slip chooses another part of it'); line.selected = j; changed(true); ui(); },
     lower: (o, t) => { const n = o.end - o.start, i = lower(S.project, o, t); if (i === false) { say('A locked cut leaves no room for it here'); return; } if (S.project.cuts[i] - clipStart(S.project, i) < n - 1e-6) say('It fills the gap, from its beginning. Slip chooses another part of it'); line.layer = null; line.selected = i; changed(true); ui(); },
     select: (i) => { if (i !== line.selected || !line.slide) slipEnd(); pick('clip', i); ui(); },
     trans: (i, dragging) => { slipEnd(); if (line.trans !== i || !S.tab) { pick('trans', i); S.tab = 'Transitions'; } if (dragging) { liveTrans(); clock(); acts(); } else { showTrans(); ui(); } }
@@ -189,21 +190,25 @@ function changed(resettle) {
 
 // ---------- files ----------
 const isPhoto = (f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|gif|avif)$/i.test(f.name);
-async function addClips(files) {
+/* New clips go to the end; into a gap when they were let go over one, or when one is chosen: the first at its beginning, the next after it, as long as
+   there is room, and one too long for what is left fills it. */
+async function addClips(files, spot = line.hole >= 0 ? clipStart(S.project, line.hole) - gapOf(S.project, line.hole) / 2 : null) {
   player.pause();
   const p = S.project;
-  let bad = null;
+  let bad = null, cut = false, first = -1;
+  const add = (c, n) => { const g = spot === null ? -1 : gapAt(p, spot); if (g < 0) { append(p, c, n); return; } if (fillGap(p, c, g, n)) cut = true; if (first < 0) first = c.id; spot = p.cuts[g] + 1e-3; };
   for (const f of files) {
     say(`Reading ${f.name}`, true);
     try {
-      if (isPhoto(f)) { const a = await openPhoto(f, 'p' + Date.now().toString(36) + nextClip); keepFile(a, f); append(p, { id: nextClip++, asset: a.id, ...PHOTO, move: 'in' }, barAt(p.song, beatAt(p.song, duration(p)) + 1e-3).len * period(p.song)); continue; }
+      if (isPhoto(f)) { const a = await openPhoto(f, 'p' + Date.now().toString(36) + nextClip); keepFile(a, f); add({ id: nextClip++, asset: a.id, ...PHOTO, move: 'in' }, barAt(p.song, beatAt(p.song, duration(p)) + 1e-3).len * period(p.song)); continue; }
       const a = await openClip(f);
       keepFile(a, f);
       // Begin a little way in: the first moments of a hand-held clip are usually the phone being raised.
-      append(p, { id: nextClip++, asset: a.id, in: a.duration > 6 ? 0.5 : 0, len: a.duration });
+      add({ id: nextClip++, asset: a.id, in: spot !== null && gapAt(p, spot) >= 0 ? 0 : a.duration > 6 ? 0.5 : 0, len: a.duration });
     } catch (err) { bad = `${f.name}: ${err.message}`; }
   }
-  say(bad, !!bad);
+  say(bad || (cut ? 'It fills the gap, from its beginning. Slip chooses another part of it' : null), !!bad);
+  if (first >= 0) { line.gap = -1; line.selected = p.clips.findIndex((c) => c.id === first); }
   changed(); ui();
 }
 
@@ -251,11 +256,12 @@ addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => {
   e.preventDefault(); if (![...e.dataTransfer.types].includes('Files')) return; // something of ours, let go outside its place
   const items = [...e.dataTransfer.items].filter((x) => x.kind === 'file' && x.getAsFileSystemHandle).map((x) => [x.getAsFile(), x.getAsFileSystemHandle().catch(() => null)]);
+  const box = $('line').getBoundingClientRect(), over = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom && line.what(e.clientX - box.left, e.clientY - box.top), spot = over && over[0] === 'gap' ? line.t(e.clientX - box.left) : undefined;
   const f = [...e.dataTransfer.files], snd = f.find((x) => x.type.startsWith('audio/')), vid = f.filter((x) => x.type.startsWith('video/')), pic = f.filter((x) => x.type.startsWith('image/'));
   busy(async () => {
     for (const [x, h] of items) { const got = await h, same = got && f.find((y) => y.name === x.name && y.size === x.size); if (same) handles.set(same, got); }
     if (lost().length && vid.length) { await findLost(vid); return; }
-    if (vid.length || !S.project.clips.length) await addClips([...vid, ...(S.project.clips.length ? [] : pic)].sort((a, b) => f.indexOf(a) - f.indexOf(b))); else for (const x of pic) await addTop(x); if (snd) await useSong(await openSong(snd), snd); });
+    if (vid.length || !S.project.clips.length) await addClips([...vid, ...(S.project.clips.length ? [] : pic)].sort((a, b) => f.indexOf(a) - f.indexOf(b)), spot); else for (const x of pic) await addTop(x); if (snd) await useSong(await openSong(snd), snd); });
 });
 
 // ---------- projects ----------

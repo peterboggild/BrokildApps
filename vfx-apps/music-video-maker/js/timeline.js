@@ -394,6 +394,26 @@ export function moveClip(p, i, t, o = {}) {
   for (let k = i; k <= Math.max(end, last ? i : i + 1); k += 1) if (trouble(p, k)) return no(`Clip ${k + 1} has too little footage for the transition there. Make it a cut first`);
   return differs(p, before);
 }
+/* The gap t is in: the number of the clip after it, or -1. */
+export const gapAt = (p, t) => p.clips.findIndex((c, i) => gapOf(p, i) >= MIN_CLIP - 1e-6 && t < clipStart(p, i) && t >= clipStart(p, i) - gapOf(p, i));
+/* Take clip i out of its place and put it into the gap at t, beginning at s if there is room for that. A gap too short
+   for it is filled from the clip's own beginning. Gives its new number, or false. */
+export function moveInto(p, i, t, s = t) {
+  const g = gapAt(p, t), last = p.clips.length - 1;
+  if (g < 0 || g === i || g === i + 1 || (i > 0 && p.trans[i - 1].lock) || (i < last && p.trans[i].lock)) return false;
+  const back = keepAll(p), c = p.clips[i], after = p.clips[g], start = clipStart(p, i), n0 = p.cuts[i] - start, from = sourceTime(p, i, start);
+  removeClip(p, i);
+  const h = p.clips.indexOf(after), to = clipStart(p, h), gap = gapOf(p, h), lo = to - gap, n = Math.min(n0, gap);
+  if (gap < MIN_CLIP - 1e-6) { back(); return false; }
+  const at = Math.max(lo, Math.min(s, to - n));
+  delete c.gap; c.in = from;
+  setGap(p, h, to - at - n);
+  p.clips.splice(h, 0, c); setGap(p, h, at - lo); p.cuts.splice(h, 0, at + n);
+  p.trans.splice(h, 0, { type: 'cut', beats: 1 });
+  if (h > 0) p.trans[h - 1] = { ...p.trans[h - 1], type: 'cut' };
+  for (let k = Math.max(0, h - 1); k <= Math.min(p.clips.length - 1, h + 1); k += 1) if (trouble(p, k)) { back(); return false; }
+  return h;
+}
 /* Close the gap before clip i; what follows moves along. */
 export function closeGap(p, i) {
   const g = gapOf(p, i), back = keepAll(p);
@@ -496,6 +516,18 @@ export function append(p, clip, n = Infinity) {
   const i = p.clips.length - 1, start = clipStart(p, i), have = Math.min(start + n, lasts(p, i));
   const b = snapTime(p.song, have, 'beat', 1, -1);
   p.cuts[i] = b >= start + MIN_CLIP ? b : have;
+}
+
+/* A new clip at the beginning of the gap before clip g, for n seconds at most. One too long for the gap fills it, from
+   its own beginning. Gives true when it had to be cut to fit. */
+export function fill(p, clip, g, n = Infinity) {
+  const to = clipStart(p, g), gap = gapOf(p, g), lo = to - gap, have = Math.min(n, clip.len - clip.in), b = snapTime(p.song, lo + have, 'beat', 1, -1);
+  const len = have >= gap - 1e-6 ? gap : b >= lo + MIN_CLIP ? b - lo : have;
+  setGap(p, g, gap - len);
+  p.clips.splice(g, 0, clip); p.cuts.splice(g, 0, lo + len);
+  p.trans.splice(g, 0, { type: 'cut', beats: 1 });
+  if (g > 0) p.trans[g - 1] = { ...p.trans[g - 1], type: 'cut' };
+  return have > gap + 1e-6;
 }
 
 /* A cut every `beats` beats, from the first bar. Only the example material uses it. */
