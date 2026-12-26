@@ -245,11 +245,12 @@ export function lift(p, i, photo) {
   was();
   return null;
 }
-/* Put a layer in among the main clips: into a gap that has room for it, or else at the cut nearest to t, and then
-   everything after moves along. */
+/* Put a layer in among the main clips: into the gap it is let go over, or else at the cut nearest to t, and then
+   everything after moves along. A gap too short for it is filled from the clip's own beginning: the rest of the
+   footage is still there, to slip to. */
 export function lower(p, o, t) {
   if (!o.asset) return false; // a text or an effect is no clip
-  const n = o.end - o.start, back = keepAll(p), hole = p.clips.findIndex((c, i) => gapOf(p, i) >= n - 1e-6 && t < clipStart(p, i) && t >= clipStart(p, i) - gapOf(p, i));
+  const back = keepAll(p), hole = p.clips.findIndex((c, i) => gapOf(p, i) >= MIN_CLIP - 1e-6 && t < clipStart(p, i) && t >= clipStart(p, i) - gapOf(p, i)), n = hole >= 0 ? Math.min(o.end - o.start, gapOf(p, hole)) : o.end - o.start;
   if (hole >= 0) {
     const to = clipStart(p, hole), from = to - gapOf(p, hole), at = Math.max(from, Math.min(o.start, to - n));
     setGap(p, hole, to - at - n);

@@ -80,7 +80,7 @@ try {
     moved: () => { frame(); clock(); },
     marked: () => ui(), // a key marker moved on the timeline: the key lane and the settings show it
     lift: lifted,
-    lower: (o, t) => { const i = lower(S.project, o, t); if (i === false) { say('A locked cut leaves no room for it here'); return; } line.layer = null; line.selected = i; changed(true); ui(); },
+    lower: (o, t) => { const n = o.end - o.start, i = lower(S.project, o, t); if (i === false) { say('A locked cut leaves no room for it here'); return; } if (S.project.cuts[i] - clipStart(S.project, i) < n - 1e-6) say('It fills the gap, from its beginning. Slip chooses another part of it'); line.layer = null; line.selected = i; changed(true); ui(); },
     select: (i) => { if (i !== line.selected || !line.slide) slipEnd(); pick('clip', i); ui(); },
     trans: (i, dragging) => { slipEnd(); if (line.trans !== i || !S.tab) { pick('trans', i); S.tab = 'Transitions'; } if (dragging) { liveTrans(); clock(); acts(); } else { showTrans(); ui(); } }
   });

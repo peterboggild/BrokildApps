@@ -191,6 +191,11 @@ test('an effect on a lane: over what is there, trimmed, split, faded, saved, and
   assert.ok(T.splitOver(p, x, 4, 63)); const z = p.over.find((o) => o.id === 63); assert.deepEqual([x.end, x.fadeOut, z.start, z.fadeIn, z.look.filter.id], [4, 0, 4, 0, 'vhs']); z.look.filter = null; assert.equal(x.look.filter.id, 'vhs');
   assert.equal(T.lower(p, x, 2), false); assert.equal(p.clips.length, 3);
 });
+test('a layer let go over a gap too short for it fills the gap from its own beginning', () => {
+  const p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; const o = T.lift(p, 1), was = o.in; close(p.cuts, [3, 8]); T.trimOver(p, o, -1, 2.5); T.trimOver(p, o, 1, 6); const from = o.in;
+  assert.equal(T.lower(p, o, 4), 1); close(p.cuts, [3, 5, 8]); near(T.clipStart(p, 1), 3, 1e-9); assert.equal(T.gapOf(p, 1), 0); assert.equal(T.gapOf(p, 2), 0); near(p.clips[1].in, from, 1e-9); assert.ok(from <= was); assert.equal(p.over.length, 0);
+  const q = make(['a', 'b']); q.cuts = [3, 6]; T.setGap(q, 0, 1); q.cuts = [4, 7]; const v = T.lift(q, 1); assert.equal(T.lower(q, v, 0.5), 0); near(T.clipStart(q, 0), 0, 1e-9); near(q.cuts[0], 1, 1e-9);
+});
 test('a clip lifted up and put back shows the same footage', () => {
   const p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; const was = T.sourceTime(p, 1, 3), o = T.lift(p, 1); assert.deepEqual([o.start, o.end, o.in], [3, 5, was]); close(p.cuts, [3, 8]); near(T.clipStart(p, 1), 5, 1e-9);
   assert.equal(T.lower(p, o, 3.2), 1); close(p.cuts, [3, 5, 8]); assert.equal(p.over.length, 0); near(T.sourceTime(p, 1, 3), was, 1e-9);
