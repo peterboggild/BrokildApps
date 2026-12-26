@@ -4,7 +4,7 @@ import { call, putClip, nameOf } from './native.js';
 /* The part of the file from start to end (seconds), `factor` times as many pictures, no larger than `short` on its short side.
    Gives { file, from, factor }: from = where in the old file the new one really begins. */
 export async function make({ file, name, start, end, factor, short, signal, onProgress = () => {} }) {
-  onProgress('Copying the clip', 0); const clip = await putClip(await nameOf(file), file, signal);
+  onProgress('Finding the clip', 0); const clip = await putClip(await nameOf(file), file, signal);
   const { id } = await call('/slow', { method: 'POST', signal, body: JSON.stringify({ clip, name, start, end, factor, short }) });
   try {
     for (;;) {

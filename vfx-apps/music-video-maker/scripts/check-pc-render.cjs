@@ -11,7 +11,8 @@ const W = 48, H = 27, shots = (f, n) => { const b = execFileSync('ffmpeg', ['-v'
 const off = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
 (async () => {
   await new Promise((r) => server.listen(0, r)); const url = `http://localhost:${server.address().port}/`;
-  const mod = spawn(exe, ['--headless', '--origin', url.slice(0, -1), '--videos', path.join(out, 'videos'), '--cache', path.join(out, 'cache')], { stdio: ['ignore', 'pipe', 'inherit'] }); let said = ''; mod.stdout.on('data', (d) => { said += d; });
+  const port = process.env.PORT || '47810'; // PORT=47811: beside a Syn++ that is installed and open
+  const mod = spawn(exe, ['--headless', '--port', port, '--look', out, '--origin', url.slice(0, -1), '--videos', path.join(out, 'videos'), '--cache', path.join(out, 'cache')], { stdio: ['ignore', 'pipe', 'inherit'] }); let said = ''; mod.stdout.on('data', (d) => { said += d; });
   const browser = await chromium.launch({ channel: process.env.CHANNEL || undefined, args: ['--disable-features=LocalNetworkAccessChecks'] });
   try {
     for (let i = 0; i < 300 && !/DNxHR.*\n/.test(said); i += 1) { assert.equal(mod.exitCode, null, 'the program ended'); await new Promise((r) => setTimeout(r, 100)); } console.log(said);
@@ -19,6 +20,7 @@ const off = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.lengt
     ff('-f', 'lavfi', '-i', 'smptehdbars=s=360x640:r=25:d=6', '-vf', 'drawbox=x=t*50:y=60:w=70:h=70:c=orange:t=fill', '-c:v', 'libx264', '-bf', '2', '-pix_fmt', 'yuv420p', `${out}/b0.mp4`); ff('-display_rotation', '90', '-i', `${out}/b0.mp4`, '-c', 'copy', `${out}/b.mp4`);
     ff('-f', 'lavfi', '-i', 'testsrc=s=300x200', '-frames:v', '1', `${out}/p.png`);
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(), errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); page.setDefaultTimeout(60000);
+    if (port !== '47810') await page.route('http://127.0.0.1:47810/**', (r) => r.continue({ url: r.request().url().replace(':47810', ':' + port) }));
     await page.goto(url); await page.waitForFunction(() => window.__editor); const idle = () => page.waitForFunction(() => !__editor.S.busy && !__editor.player.showing, null, { timeout: 120000 });
     await page.setInputFiles('#pickClips', [`${out}/a.mp4`, `${out}/b.mp4`]); await idle();
     const set = (o) => page.evaluate((x) => { Object.assign(__editor.S.out, x); }, o), render = () => page.locator('#toRender'), text = () => page.textContent('#panel');
@@ -52,6 +54,7 @@ const off = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.lengt
       for (const [name, [codec, pix, sound, ext]] of Object.entries(want)) { const f = await onPC(name, { short: 360, fps: 30, high: true, range: 'all' }), i = probe(f), v = i.streams.find((s) => s.codec_type === 'video'), a = i.streams.find((s) => s.codec_type === 'audio'); assert.deepEqual([v.codec_name, v.pix_fmt, a.codec_name, path.extname(f).slice(1), v.width, v.height, +v.nb_read_frames, v.color_space], [codec, pix, sound, ext, 640, 360, 78, 'bt709']); assert.ok(Math.abs(a.duration - 1.2) < 0.06 && Math.abs(v.duration - 2.6) < 0.05, `sound ${a.duration} picture ${v.duration}`); const s = shots(f, 78); if (!first) first = s; else { const d = Math.max(...s.map((x, k) => off(x, first[k]))); assert.ok(d < 4, `${name} is ${d} off`); } }
       console.log('ok  every format: right kind, size, length, sound and colours');
     }
+    if (lookPart || on('formats')) { const copies = fs.readdirSync(`${out}/cache`).filter((x) => /^[0-9a-f]{64}/.test(x)); assert.deepEqual(copies, [], 'the clips were read where they lie: no copies'); assert.ok(fs.existsSync(`${out}/found.json`)); console.log('ok  the clips were read where they lie on the disk, not copied'); }
     if (on('smooth')) { // slow motion made smoother, and taken back
       const hello = await page.evaluate(async () => (await import('/js/native.js')).lookFor()), must = process.env.SMOOTH === 'must';
       if (!hello.smooth) { assert.ok(!must, 'the part for slow motion is missing'); console.log('--  no RIFE beside this program: smoother slow motion not tried'); }
@@ -75,7 +78,7 @@ const off = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.lengt
       const f = await onPC('H.264', { short: 2160, fps: 30, high: false, range: 'all' }), v = probe(f).streams.find((s) => s.codec_type === 'video'); assert.deepEqual([v.width, v.height, +v.nb_read_frames], [3840, 2160, 78]); console.log('ok  4K');
       // stopping, and a page that is not Syn's
       await set({ short: 2160 }); await page.click('text=Render the video'); await page.waitForSelector('#pcNow'); await page.locator('#pcNow').getByRole('button', { name: 'Stop' }).click(); await page.waitForFunction(() => __editor.PC.job.over); assert.equal(fs.readdirSync(`${out}/videos`).filter((x) => /part$/.test(x)).length, 0); await page.evaluate(() => { __editor.PC.job = null; });
-      const ask = (h) => new Promise((ok) => http.get({ host: '127.0.0.1', port: 47810, path: '/hello', headers: h }, (r) => { r.resume(); ok(r.statusCode); })); assert.deepEqual([await ask({ Origin: 'https://evil.example' }), await ask({}), await ask({ Origin: url.slice(0, -1), Host: 'evil.example:47810' }), await ask({ Origin: url.slice(0, -1) })], [403, 403, 403, 200]); console.log('ok  stopped halfway leaves nothing behind; other pages are turned away');
+      const ask = (h) => new Promise((ok) => http.get({ host: '127.0.0.1', port: +port, path: '/hello', headers: h }, (r) => { r.resume(); ok(r.statusCode); })); assert.deepEqual([await ask({ Origin: 'https://evil.example' }), await ask({}), await ask({ Origin: url.slice(0, -1), Host: 'evil.example:' + port }), await ask({ Origin: url.slice(0, -1) })], [403, 403, 403, 200]); console.log('ok  stopped halfway leaves nothing behind; other pages are turned away');
       mod.kill(); await page.waitForFunction(() => { const b = [...document.querySelectorAll('#panel .seg button')].find((x) => x.textContent === 'This PC'); return b && b.disabled; }, null, { timeout: 15000 }); await page.screenshot({ path: `${out}/pc-gone.png` }); console.log('ok  the program closed: the choice is grey again'); errors.length = 0;
     }
     assert.deepEqual(errors, []);

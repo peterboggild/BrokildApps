@@ -12,6 +12,10 @@
 #include <iostream>
 #include <random>
 #include <set>
+extern "C" {
+#include <libavutil/sha.h>
+#include <libavutil/mem.h>
+}
 #ifdef _WIN32
 #include <windows.h>
 #include <shlobj.h>
@@ -38,6 +42,50 @@ static void places() {
 #endif
 }
 static bool plain(const std::string& s, size_t n) { return !s.empty() && s.size() <= n && s.find_first_not_of("0123456789abcdef") == std::string::npos; }
+
+/* Clips are read where they lie on the disk. The page cannot say where that is (a browser never tells), only the file's name, size and a
+   fingerprint of its beginning and end: so the file is looked for, first in the folders where clips were found before. Not found: the page
+   sends a copy, as it always did. Only "found" or "not found" goes back to the page, never where. */
+struct Link { fs::path path; uint64_t size = 0; int64_t stamp = 0; };
+static std::mutex lm; static std::map<std::string, Link> links; static fs::path linkFile; static std::vector<fs::path> lookIn;
+static int64_t stampOf(const fs::path& p) { std::error_code e; return (int64_t)fs::last_write_time(p, e).time_since_epoch().count(); }
+static void loadLinks() { try { std::ifstream f(linkFile); if (!f) return; json j = json::parse(f); for (auto& [k, v] : j.items()) links[k] = { path8(v.at(0).get<std::string>()), v.at(1).get<uint64_t>(), v.at(2).get<int64_t>() }; } catch (...) { links.clear(); } }
+static void saveLinks() { json j = json::object(); for (auto& [k, v] : links) j[k] = { utf8(v.path), v.size, v.stamp }; std::error_code e; fs::create_directories(linkFile.parent_path(), e); auto part = linkFile; part += ".part"; { std::ofstream f(part); f << j.dump(-1, ' ', false, json::error_handler_t::replace); } fs::rename(part, linkFile, e); }
+/* Where the clip with this mark is read: the file itself while it is unchanged, else the copy. Empty: neither is there. */
+static fs::path clipAt(const std::string& key) {
+  std::error_code e; { std::lock_guard<std::mutex> l(lm); auto it = links.find(key); if (it != links.end()) { auto& k = it->second; if (fs::is_regular_file(k.path, e) && fs::file_size(k.path, e) == k.size && stampOf(k.path) == k.stamp) return k.path; } }
+  auto p = cache / key; return fs::exists(p, e) ? p : fs::path();
+}
+/* The same fingerprint as the page makes (js/native.js, markOf). */
+static std::string markOf(const fs::path& p, const std::string& name, uint64_t size, const std::string& modified) {
+  std::ifstream f(p, std::ios::binary); if (!f) return ""; size_t n = (size_t)std::min<uint64_t>(size, 65536); std::string a(n, 0), b(n, 0); f.read(a.data(), (std::streamsize)n); f.seekg((std::streamoff)(size - n)); f.read(b.data(), (std::streamsize)n); if (!f) return "";
+  std::string head = name + "\n" + std::to_string(size) + "\n" + modified; uint8_t d[32]; AVSHA* s = av_sha_alloc(); av_sha_init(s, 256);
+  av_sha_update(s, (const uint8_t*)head.data(), head.size()); av_sha_update(s, (const uint8_t*)a.data(), n); av_sha_update(s, (const uint8_t*)b.data(), n); av_sha_final(s, d); av_free(s);
+  std::string hex; char two[3]; for (uint8_t x : d) { snprintf(two, sizeof two, "%02x", x); hex += two; } return hex;
+}
+static fs::path lookOnDisk(const std::string& name, uint64_t size, const std::function<bool(const fs::path&)>& same) {
+  auto until = std::chrono::steady_clock::now() + std::chrono::seconds(5); std::deque<fs::path> q; std::set<fs::path> seen; fs::path want = path8(name);
+  auto add = [&](const fs::path& p) { if (!p.empty() && seen.insert(p).second) q.push_back(p); };
+  { std::lock_guard<std::mutex> l(lm); for (auto& [k, v] : links) add(v.path.parent_path()); } for (auto& p : lookIn) add(p);
+#ifdef _WIN32
+  auto known = [](REFKNOWNFOLDERID k) { PWSTR p = nullptr; fs::path r; if (SUCCEEDED(SHGetKnownFolderPath(k, 0, nullptr, &p))) r = p; CoTaskMemFree(p); return r; };
+  for (auto* k : { &FOLDERID_Videos, &FOLDERID_Pictures, &FOLDERID_Desktop, &FOLDERID_Downloads, &FOLDERID_Documents, &FOLDERID_Profile }) add(known(*k));
+  DWORD drives = GetLogicalDrives(); for (int i = 0; i < 26; i++) if (drives & (1u << i)) { wchar_t r[] = { (wchar_t)(L'A' + i), L':', L'\\', 0 }; UINT t = GetDriveTypeW(r); if (t == DRIVE_FIXED || t == DRIVE_REMOVABLE) add(r); }
+  auto alike = [](const fs::path& a, const fs::path& b) { return _wcsicmp(a.c_str(), b.c_str()) == 0; };
+#else
+  if (getenv("HOME")) add(getenv("HOME")); auto alike = [](const fs::path& a, const fs::path& b) { return a == b; };
+#endif
+  static const std::set<std::string> skip = { "AppData", "node_modules", "Windows", "Program Files", "Program Files (x86)", "ProgramData", "System Volume Information" };
+  while (!q.empty() && std::chrono::steady_clock::now() < until) {
+    fs::path d = q.front(); q.pop_front(); std::error_code e;
+    for (auto it = fs::directory_iterator(d, fs::directory_options::skip_permission_denied, e); !e && it != fs::directory_iterator(); it.increment(e)) {
+      const fs::path& p = it->path(); std::error_code x;
+      if (it->is_directory(x)) { std::string n = utf8(p.filename()); if (n.empty() || n[0] == '.' || n[0] == '$' || skip.count(n) || it->is_symlink(x)) continue; add(p); }
+      else if (alike(p.filename(), want) && it->file_size(x) == size && !x && same(p)) return p;
+    }
+  }
+  return {};
+}
 /* The copies of clips go when they were not used for three days, and the oldest when they fill more than 60 GB. Only files this program made. */
 static void tidy(uint64_t room = 60ull << 30) {
   std::error_code e; fs::create_directories(cache, e); std::vector<std::pair<fs::file_time_type, fs::path>> all; uint64_t sum = 0;
@@ -68,7 +116,14 @@ static void serve(httplib::Server& s) {
     json f = json::array(); if (ready) for (auto& x : formats()) if (x.found) f.push_back({ { "id", x.id }, { "name", x.name }, { "ext", x.ext }, { "encoder", x.found->encoder }, { "rate", x.rate } });
     say(r, { { "app", "syn++" }, { "version", VERSION }, { "smooth", !rifeProgram(rife).empty() }, { "speaks", SPEAKS }, { "ready", (bool)ready }, { "trouble", trouble }, { "chip", chip }, { "slow", slow }, { "most", most }, { "folder", utf8(videos) }, { "formats", f } });
   });
-  s.Get(R"(/clip/([0-9a-f]{64}))", [](const httplib::Request& q, httplib::Response& r) { std::error_code e; auto p = cache / q.matches[1].str(); bool have = fs::exists(p, e); if (have) fs::last_write_time(p, fs::file_time_type::clock::now(), e); say(r, { { "have", have } }); });
+  s.Get(R"(/clip/([0-9a-f]{64}))", [](const httplib::Request& q, httplib::Response& r) { std::error_code e; auto p = cache / q.matches[1].str(); bool have = !clipAt(q.matches[1].str()).empty(); if (fs::exists(p, e)) fs::last_write_time(p, fs::file_time_type::clock::now(), e); say(r, { { "have", have } }); });
+  s.Post("/find", [](const httplib::Request& q, httplib::Response& r) {
+    json j = json::parse(q.body); std::string key = j.at("mark"), name = j.at("name"), modified = std::to_string(j.at("modified").get<int64_t>()); uint64_t size = j.at("size").get<uint64_t>();
+    if (!plain(key, 64) || key.size() != 64 || name.empty() || name.size() > 255 || name.find_first_of("/\\") != std::string::npos) { no(r, 400, "bad name"); return; }
+    if (!clipAt(key).empty()) { say(r, { { "have", true } }); return; }
+    static std::mutex one; std::lock_guard<std::mutex> g(one); fs::path p = lookOnDisk(name, size, [&](const fs::path& x) { return markOf(x, name, size, modified) == key; });
+    if (!p.empty()) { std::lock_guard<std::mutex> l(lm); links[key] = { p, size, stampOf(p) }; saveLinks(); } say(r, { { "have", !p.empty() } });
+  });
   s.Put(R"(/clip/([0-9a-f]{64}))", [](const httplib::Request& q, httplib::Response& r, const httplib::ContentReader& read) {
     static std::atomic<int> n{ 0 }; std::error_code e; fs::create_directories(cache, e); auto to = cache / q.matches[1].str(), part = to; part += "." + std::to_string(++n); uint64_t size = strtoull(q.get_header_value("Content-Length").c_str(), nullptr, 10);
     tidy(); if (auto sp = fs::space(cache, e); !e && sp.available < size + (4ull << 30)) { no(r, 507, "There is not enough room on the disk for a copy of the clips"); return; }
@@ -80,7 +135,7 @@ static void serve(httplib::Server& s) {
     json j = json::parse(q.body); auto x = std::make_shared<Job>(); std::random_device d; char b[33]; snprintf(b, sizeof b, "%08x%08x%08x%08x", d(), d(), d(), d()); x->id = b;
     x->w = j.at("w"); x->h = j.at("h"); x->fps = j.at("fps"); x->frames = j.at("frames"); x->bitrate = j.at("bitrate"); x->format = j.at("format"); x->name = clean(j.at("name")); x->sound.rate = j.at("rate"); x->sound.done = !x->sound.rate;
     if (x->w < 16 || x->h < 16 || x->w > 8192 || x->h > 8192 || x->w % 2 || x->h % 2 || x->fps < 1 || x->fps > 240 || x->frames < 1 || x->bitrate < 100000 || x->bitrate > 1000000000 || (x->sound.rate && (x->sound.rate < 8000 || x->sound.rate > 192000))) { no(r, 400, "This size cannot be made"); return; }
-    for (auto& [k, v] : j.at("clips").items()) { std::string key = v; if (!plain(key, 64) || !fs::exists(cache / key)) { no(r, 409, "A clip is missing"); return; } x->files[k] = cache / key; }
+    for (auto& [k, v] : j.at("clips").items()) { std::string key = v; fs::path at = plain(key, 64) ? clipAt(key) : fs::path(); if (at.empty()) { no(r, 409, "A clip is missing"); return; } x->files[k] = at; }
     x->touched = now(); std::lock_guard<std::mutex> l(jm); if ((job && !job->finished) || (smooth && !smooth->finished)) { no(r, 423, "Syn++ is busy with something else"); return; } job = x; jcv.notify_all(); say(r, { { "id", x->id } });
   });
   s.Put(R"(/job/([0-9a-f]{32})/sound)", [](const httplib::Request& q, httplib::Response& r) {
@@ -100,9 +155,9 @@ static void serve(httplib::Server& s) {
   s.Post("/slow", [](const httplib::Request& q, httplib::Response& r) {
     json j = json::parse(q.body); auto x = std::make_shared<Slow>(); std::random_device d; char b[33]; snprintf(b, sizeof b, "%08x%08x%08x%08x", d(), d(), d(), d()); x->id = b;
     std::string key = j.at("clip"); x->name = clean(j.at("name")).substr(4); x->start = j.at("start"); x->end = j.at("end"); x->factor = j.at("factor"); x->shortSide = j.value("short", 0);
-    if (rifeProgram(rife).empty()) { no(r, 501, "This Syn++ cannot make slow motion smoother"); return; } if (!plain(key, 64) || !fs::exists(cache / key)) { no(r, 409, "The clip is missing"); return; }
+    if (rifeProgram(rife).empty()) { no(r, 501, "This Syn++ cannot make slow motion smoother"); return; } fs::path at = plain(key, 64) ? clipAt(key) : fs::path(); if (at.empty()) { no(r, 409, "The clip is missing"); return; }
     if ((x->factor != 2 && x->factor != 4 && x->factor != 8) || !(x->start >= 0) || !(x->end > x->start) || x->end - x->start > 120 || x->shortSide < 0 || x->shortSide > 4320) { no(r, 400, "This cannot be made"); return; }
-    x->file = cache / key; std::lock_guard<std::mutex> l(jm); if ((job && !job->finished) || (smooth && !smooth->finished)) { no(r, 423, "Syn++ is busy with something else"); return; }
+    x->file = at; std::lock_guard<std::mutex> l(jm); if ((job && !job->finished) || (smooth && !smooth->finished)) { no(r, 423, "Syn++ is busy with something else"); return; }
     if (smoothing.joinable()) smoothing.join(); smooth = x; say(r, { { "id", x->id } });
     smoothing = std::thread([x] {
 #ifdef _WIN32
@@ -186,7 +241,8 @@ static void window() {
 
 int main(int argc, char** argv) {
   bool bare = false; places(); av_log_set_level(AV_LOG_ERROR);
-  for (int i = 1; i < argc; i++) { std::string a = argv[i]; auto next = [&] { return i + 1 < argc ? std::string(argv[++i]) : ""; }; if (a == "--headless") bare = true; else if (a == "--origin") origins.insert(next()); else if (a == "--videos") videos = path8(next()); else if (a == "--cache") cache = path8(next()); else if (a == "--rife") rife = path8(next()); else if (a == "--port") PORT = atoi(next().c_str()); }
+  for (int i = 1; i < argc; i++) { std::string a = argv[i]; auto next = [&] { return i + 1 < argc ? std::string(argv[++i]) : ""; }; if (a == "--headless") bare = true; else if (a == "--origin") origins.insert(next()); else if (a == "--videos") videos = path8(next()); else if (a == "--cache") cache = path8(next()); else if (a == "--rife") rife = path8(next()); else if (a == "--port") PORT = atoi(next().c_str()); else if (a == "--look") lookIn.push_back(path8(next())); }
+  linkFile = cache.parent_path() / "found.json"; loadLinks();
   pictures = cache.parent_path() / "work"; { std::error_code e; fs::remove_all(pictures, e); } // pictures left by slow motion that was cut short
 #ifdef _WIN32
   if (!bare) { CreateMutexW(nullptr, FALSE, L"SynPPRunning"); if (GetLastError() == ERROR_ALREADY_EXISTS) { if (HWND h = FindWindowW(L"SynPP", nullptr)) { ShowWindow(h, SW_RESTORE); SetForegroundWindow(h); } return 0; } }

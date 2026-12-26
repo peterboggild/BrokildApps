@@ -77,6 +77,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.37 | | Speed, Smoother (Windows): the used part of a slowed clip is sent to RIFE Slowmo on the PC (`js/slowmo.js`, 127.0.0.1:8097, the owner's own program in `00 VSCODE/RIFE Slowmo`, endpoints /api/hello, /api/slow, /api/job, /result), which makes 2, 4 or 8 times as many pictures; the clip then points to the new file with its speed curve times K, so the edit does not move |
 | 0.38 | | the phone gone through after the PC work: Filters, FX and Looks stand together and Delete is last in every row of tools; the tool for a text is Words (its back button is Text); the row of tools fades at its right edge while there is more (`moreTabs`); Render the video stays in sight in its panel (`.go`); a phone on its side has the tools beside the picture; "No song yet" is clear of the fold button |
 | 0.39 | | Syn++: the program on the PC, Syn Render until now, also makes slow motion smoother, so Smoother no longer needs RIFE Slowmo; one program, one installer (it takes Syn Render away), one question to the browser. Smoother says no to HDR clips (their colours would come out pale) |
+| 0.40 | | Syn++ 0.3.0 reads clips where they lie on the disk instead of getting a copy from the page (render and Smoother); a clip it cannot find is copied as before |
 
 ## Speed, and the render that failed
 
@@ -253,7 +254,11 @@ From the root of the repository also `node tools/check-links.js` and `node tools
   runs `rife/rife-ncnn-vulkan.exe` (model RIFE 4.26; it comes along in the installer, taken out of TNTwise's package of 2025-01-12 by the workflow), and writes the row with x264 (crf 14) at the old
   rate of pictures to `Videos\Syn\Slow motion`. One thing at a time: no slow motion during a render, and no render during slow motion. `hello.smooth` says whether RIFE is there. Without a graphics chip
   RIFE can use, it is tried again with the processor (`-g -1`). This was the owner's own app RIFE Slowmo (Node, 127.0.0.1:8097) in 0.37 and 0.38; Syn no longer asks that.
-- **To try it beside an installed one:** `Syn++.exe --headless --port 47811 --origin http://localhost:8123 --videos <folder> --cache <folder>`, and let the test page's requests to 47810 go to 47811.
+- **Clips are read where they lie (Syn++ 0.3.0, Syn 0.40).** A browser never tells a page where a file is, so the page sends `POST /find` { mark, name, size, modified } and Syn++ looks for a file of that name
+  and size whose fingerprint (`markOf`, the same in `js/native.js` and `main.cpp`) fits: first in folders where clips were found before, then Videos, Pictures, Desktop, Downloads, Documents, the rest of the
+  user's folder and the drives, for at most 5 seconds. Found: remembered in `%LOCALAPPDATA%\Syn++\found.json` and read there while size and date are unchanged. Not found: the page sends a copy as before.
+  The answer is only found or not, never the place. `--look <folder>` adds a folder to look in (the check uses it and demands that no copy was made).
+- **To try it beside an installed one:** `PORT=47811 node scripts/check-pc-render.cjs <Syn++.exe> all` does it all on another port.
 - **Not tried yet:** a real graphics card (speed, NVENC, AMF, QuickSync, decoding by the card), HDR clips from an iPhone, clips of many GB. The installer is not signed, so Windows warns the first time.
 
 On GitHub's Windows machine (no graphics card) every check passes, but a fractal draws at about 2 pictures a second (640 × 360), against 1 s for the whole test on Linux. It is not the translation of the effects: each took under a second, and keeping them (`clips/effects`) changed nothing. Not known yet: the speed on a real graphics card. Ask Peter for the "made in" line after a render with a fractal.

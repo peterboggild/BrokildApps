@@ -76,8 +76,13 @@ async function markOf(file) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-/* Syn++ gets a copy of the file, unless it has it already. Its name there. */
-export async function putClip(mark, file, signal) { if (!(await call('/clip/' + mark, { signal })).have) await call('/clip/' + mark, { method: 'PUT', body: file, signal }); return mark; }
+/* Syn++ has to be able to read the file: it finds it on the disk, or gets a copy. Its name there. */
+export async function putClip(mark, file, signal) {
+  if ((await call('/clip/' + mark, { signal })).have) return mark;
+  // it looks for the file on the disk itself and reads it there; an older Syn++ does not know how, and a file it cannot find is copied
+  const found = await call('/find', { method: 'POST', signal, body: JSON.stringify({ mark, name: file.name, size: file.size, modified: file.lastModified }) }).catch((err) => { if (err.name === 'AbortError') throw err; return {}; });
+  if (!found.have) await call('/clip/' + mark, { method: 'PUT', body: file, signal }); return mark;
+}
 export const nameOf = (file) => markOf(file);
 
 /* o: { project, assets, song, compositor (the preview's, for what it hears), w, h, fps, from, to, format, bitrate, fine, name, signal, onProgress(text, share) }
@@ -93,7 +98,7 @@ export async function send(o) {
   const clips = {}, all = [...used];
   for (const [k, id] of all.entries()) {
     const file = assets[id].file; if (!file) throw new Error(`${assets[id].name} is not at hand: pick it again`);
-    const mark = await markOf(file).catch(() => { throw new Error(`${assets[id].name} can no longer be read: pick it again`); }); stop(); o.onProgress(all.length > 1 ? `Copying clip ${k + 1} of ${all.length}` : 'Copying the clip', k / all.length);
+    const mark = await markOf(file).catch(() => { throw new Error(`${assets[id].name} can no longer be read: pick it again`); }); stop(); o.onProgress(all.length > 1 ? `Finding clip ${k + 1} of ${all.length}` : 'Finding the clip', k / all.length);
     await putClip(mark, file, signal); clips[id] = mark;
   }
   const mix = new Mix({ project: p, assets, song, from, to });
