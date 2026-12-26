@@ -47,6 +47,9 @@ public:
     const juce::String getProgramName (int index) override { return beet::kit (index).name; }
     void changeProgramName (int, const juce::String&) override {}
 
+    //  what each note plays, for a host that shows it (Spor's drum rows, GODAW 1194): "Kick: Metal Kick v2"
+    std::optional<juce::String> getNameForMidiNoteNumber (int note, int midiChannel) override;
+
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 

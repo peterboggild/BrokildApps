@@ -627,3 +627,7 @@ The limits to say out loud:
 - **Beetmachine + Hats Off 261220.2, Kickstart / Snare Tactics / ATom 261220.1** (2026-12-20, published): SAVE KIT and
   YOUR KITS, a ninth slot (empty in projects from before it; its controls last in the host's list), FREDEDRUMS V2 (second
   recordings of kick, snare and toms, and the band's cymbals), Hats Off's third row (RING, WASH, KRSCHH, TONE).
+- **Beetmachine 261226.1** (2026-12-26; branch `beet-names`, installed on the music PC, NOT published: waits for a go): it tells a host what
+  each note plays (`getNameForMidiNoteNumber`: "Kick: Studio Kick", two slots on one note both named), so Spor's drum rows are named and
+  coloured by the kit (GODAW entries 1193-1194; checked in the real Spor, ui/tests/app/drumrows.mjs). beettest 58 clear. To do the same when
+  wanted: Kickstart, Snare Tactics, Hats Off and ATom on their own.

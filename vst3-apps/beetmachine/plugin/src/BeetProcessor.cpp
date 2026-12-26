@@ -222,6 +222,20 @@ juce::String BeetProcessor::slotPresetName (int s) const
     return {};
 }
 
+std::optional<juce::String> BeetProcessor::getNameForMidiNoteNumber (int note, int)
+{
+    //  the slot's kind and its drum's own name; two slots on one note are both named
+    juce::String name;
+    for (int s = 0; s < beet::NUM_SLOTS; ++s)
+    {
+        if (slotType (s) == beet::EMPTY || slotNote (s) != note) continue;
+        const juce::String kind (beet::typeShort (slotType (s))), preset = slotPresetName (s);
+        name << (name.isEmpty() ? "" : " + ") << kind.substring (0, 1) << kind.substring (1).toLowerCase() << (preset.isEmpty() ? "" : ": " + preset);
+    }
+    if (name.isEmpty()) return {};
+    return name;
+}
+
 void BeetProcessor::setSlotNote (int s, int note)
 {
     slots[(size_t) s].note = juce::jlimit (0, 127, note);
