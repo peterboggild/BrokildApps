@@ -66,6 +66,22 @@ export function landOn(c, t, b) {
   if (!(k < 1e6) || head.some((x) => x.v * k > FASTEST + 1e-9)) return null;
   return { points: [...head.map((x) => ({ b: x.b, v: Math.min(FASTEST, x.v * k) })), { b, v: speedAt(me, t) }, ...q.filter((x) => x.b > Math.max(b, t) + 1e-6)], smooth };
 }
+/* Speed that goes with the music, for a clip n beats long: ev = the beats (from the clip's beginning) of the beats, bars or hits it rides on.
+   ramp: fast on each of them, then slow (s = how much slower, L = how much of the way is the going down); over a beat it evens out.
+   skip: a short burst that jumps ahead (s = how far, L = how hard the burst). hold: stands still (s = how still, L = how long), then catches up. */
+export function ride(kind, ev, n, s, L) {
+  ev = ev.filter((b, i) => b >= 0 && b < n - 0.02 && (!i || b > ev[i - 1] + 0.02)).slice(0, 240); if (!ev.length) return null;
+  const q = [[0, 1]]; L = Math.max(0.08, Math.min(0.92, L));
+  ev.forEach((b, i) => {
+    const z = i + 1 < ev.length ? ev[i + 1] : Math.min(n, b + (i ? b - ev[i - 1] : 1)), d = z - b, lo = 1 - s; if (d < 0.02) return;
+    if (kind === 'ramp') { const hi = Math.min(FASTEST, Math.max(lo, 2 * (1 - lo * (1 - L)) / L - lo)); q.push([b, hi], [b + L * d, lo], [z, lo]); }
+    else if (kind === 'skip') { const v = 2 + (FASTEST - 2) * L, wide = Math.min(d * 0.9, s * d / (v - 1)); q.push([b, v], [b + wide, v], [b + wide, 1], [z, 1]); }
+    else { const c = Math.min(FASTEST, (1 - lo * L) / (1 - L)); q.push([b, lo], [b + L * d, lo], [b + L * d, c], [z, c]); }
+  });
+  q.push([q[q.length - 1][0], 1]);
+  return { points: q.map(([b, v]) => ({ b, v })), smooth: kind === 'ramp' };
+}
+
 /* Ready-made curves for a clip n beats long whose first whole beat lies `on` beats in; mid = where the drop comes. The faster and slower parts even out. */
 export const CURVES = [
   ['Normal', () => null],

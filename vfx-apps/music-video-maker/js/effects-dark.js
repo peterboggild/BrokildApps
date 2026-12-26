@@ -105,16 +105,10 @@ vec3 effect(vec2 uv){ int fr=int(floor(time*24.+.001)); vec2 q=uv*size/unit; vec
   c+=mi*(rnd(ivec3(ivec2(floor(uv*g)),fr))-.5)*.20; return c*(1.-.5*pow(corner(uv),2.)); }` },
 
   // ---------------------------------------------------------------- FX
-  smoke: { kind: 'fx', group: 'Dark', name: 'Smoke', kick: 'off', mips: true,
-    go: { go: (p) => 0.25 + 2.15 * p.flow }, params: { amount: ['Amount', 0.5], pale: ['Black to pale', 0.45], rise: ['From below', 0.6], flow: ['Drift', 0.4] },
-    glsl: FOG + SOFT + `float smoke_(vec2 p,float t){ vec2 w=vec2(fog(p*1.25+vec2(t*.10,-t*.05),441),fog(p*1.25+vec2(-t*.06,-t*.09)+7.7,446)); return fog(p*1.6+(w-.5)*2.1-vec2(t*.05,t*.22),451); }
-vec3 effect(vec2 uv){ vec2 p=uv*size/unit; float t=go+20.,n=smoke_(p,t),up=smoke_(p+vec2(.03,.05),t); float bank=mix(.10,.34*(1.-uv.y)*1.9-.20,rise),d=smoothstep(.36,.74,n+bank+pulse*.12)*amount*2.6; d=1.-exp(-d*1.5);
-  float form=clamp(.5+(n-up)*3.2,0.,1.); vec3 l=blur_(uv,.10); vec3 c=mix(vec3(.018,.018,.021),(l*.45+grey(l)*.45+.17)*vec3(.94,.97,1.),pale)*(.45+.95*form); return mix(S(uv),c,clamp(d,0.,.95)); }` },
-
   ashfall: { kind: 'fx', group: 'Dark', name: 'Falling ash', kick: 'off', mips: true,
     go: { go: (p) => 1.5 - 0.78 * p.size_, go2: (p) => p.wind * (1.5 - 0.78 * p.size_) }, params: { amount: ['Amount', 0.5], size_: ['Size', 0.45], wind: ['Wind', 0.35], haze: ['Grey air', 0.3] },
     glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 q=uv*size/unit; vec3 c=S(uv),l=blur_(uv,.12); float y=grey(c); c=mix(c,vec3(grey(l))*.55+vec3(.17,.172,.178),haze*(.35+.5*fog(q*1.4+vec2(time*.05,0.),461)));
-  for(int k=0;k<5;k++){ float z=float(k)/4.,n=mix(22.,3.6,z*z),s=n*mix(1.5,.72,size_); vec2 p=q*s+vec2(-go2*.35*n*mix(.35,1.,z)+wave(q.y*1.5+time*.35,k,466)*.45,go*mix(.055,.24,z)*n+pulse*.05); p.x+=float(k)*13.7; ivec2 i=ivec2(floor(p)); vec2 f=fract(p); if(rnd(ivec3(i,470+k))>amount*mix(.62,.30,z)) continue;
+  for(int k=0;k<6;k++){ float z=float(k)/5.,n=mix(64.,11.,z*z),s=n*mix(1.7,.75,size_); vec2 p=q*s+vec2(-go2*.35*n*mix(.35,1.,z)+wave(q.y*1.5+time*.35,k,466)*.45,go*mix(.055,.24,z)*n+pulse*.05); p.x+=float(k)*13.7; ivec2 i=ivec2(floor(p)); vec2 f=fract(p); if(rnd(ivec3(i,470+k))>amount*mix(.34,.16,z)) continue;
     float a=rnd(ivec3(i,476+k))*6.28318+time*(rnd(ivec3(i,481+k))-.5)*2.4; vec2 d=f-.5-(vec2(rnd(ivec3(i,486+k)),rnd(ivec3(i,491+k)))-.5)*.36; d=mat2(cos(a),sin(a),-sin(a),cos(a))*d; d.y*=1.1+.9*abs(sin(time*1.3+a)); float r=.075+.17*pow(rnd(ivec3(i,496+k)),2.),blur=mix(.35,1.5,abs(z-.45)*1.8); float e=length(d)+.07*(cloud(d*17.+vec2(i)*3.,k)-.5); // ragged
     float m=smoothstep(r*(1.+blur*.6),r*(1.-blur*.5),e); vec3 fl=vec3(.33,.33,.335)*(.7+.6*rnd(ivec3(i,501+k)))+l*.40; c=mix(c,fl,m*mix(.75,.34,z)); } return c; }` },
 
@@ -127,9 +121,14 @@ vec3 effect(vec2 uv){ vec2 p=uv*size/unit; float t=go+20.,n=smoke_(p,t),up=smoke
 
   hardrain: { kind: 'fx', group: 'Dark', name: 'Hard rain', kick: 'off', mips: true,
     params: { amount: ['Amount', 0.5], slant: ['Slant', 0.35], mist: ['Mist', 0.4], drain: ['Drain colour', 0.35] },
-    glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 q=uv*size/unit; vec3 c=S(uv),l=blur_(uv,.07); float y=grey(c); c=mix(c,vec3(y)*vec3(.88,.97,1.05),drain); c*=1.-.18*drain; float a=(slant-.5)*.9; vec2 r=mat2(cos(a),sin(a),-sin(a),cos(a))*q; float s=0.;
-  for(int k=0;k<4;k++){ float z=float(k)/3.,n=mix(95.,26.,z); vec2 p=vec2(r.x*n+wave(r.y*.8+time*.6,k,551)*.4,r.y*mix(6.5,2.6,z)+time*mix(17.,11.,z)); float col=floor(p.x); p.y+=rnd(ivec3(int(col),k,552))*17.; ivec2 i=ivec2(int(col),int(floor(p.y))); if(rnd(ivec3(i,553+k))>amount*mix(.62,.30,z)) continue; vec2 f=vec2(fract(p.x)-.5,fract(p.y)); float w=mix(.30,.10,z); s+=exp(-pow(f.x/w*1.5,2.))*pow(sin(3.14159*f.y),1.5)*mix(.20,.34,z)*(.4+.6*rnd(ivec3(i,558+k))); }
-  float sheet=fog(vec2(r.x*2.2,r.y*.7+time*1.6),561); c=mix(c,l*.8+vec3(.075,.085,.095),mist*(.20+.50*sheet*smoothstep(.95,.05,uv.y))); return c+(l*1.15+vec3(.12,.135,.15))*s*(.55+.45*sheet); }` },
+    glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 q=uv*size/unit; vec3 c=S(uv),l=blur_(uv,.05),far=blur_(uv,.16); float y=grey(c); c=mix(c,vec3(y)*vec3(.88,.97,1.05),drain); c*=1.-.18*drain;
+  float a=(slant-.5)*.9+wave(time*.23,548,0)*.05*(.4+amount); vec2 r=mat2(cos(a),sin(a),-sin(a),cos(a))*q; float s=0.,veil=0.;
+  for(int k=0;k<7;k++){ float z=float(k)/6.,n=mix(300.,34.,z*z),len=mix(.035,.42,z*z),v=mix(1.3,3.6,z); vec2 p=vec2(r.x*n,r.y/len+time*v/len); float col=floor(p.x); p.y+=rnd(ivec3(int(col),k,552))*31.; p.x+=wave(p.y*.13,int(col),551)*.12; ivec2 i=ivec2(int(col),int(floor(p.y)));
+    float h=rnd(ivec3(i,553+k)); if(h>amount*mix(.42,.16,z)) continue; float long_=mix(.35,.95,rnd(ivec3(i,556+k))),fy=fract(p.y)/long_; if(fy>1.) continue; float fx=fract(p.x)-.5-(rnd(ivec3(i,557+k))-.5)*.6,wd=mix(.16,.075,z)*(1.+1.6*abs(z-.6));
+    float line=exp(-fx*fx/(wd*wd))*smoothstep(0.,.10,fy)*smoothstep(1.,.80,fy); s+=line*mix(.07,.26,z)*(.45+.55*rnd(ivec3(i,558+k))); veil+=line*.02; }
+  float sheet=fog(vec2(r.x*2.2,r.y*.7+time*1.6),561),gust=fog(vec2(r.x*.9+time*.5,r.y*.35+time*2.4),563);
+  c=mix(c,far*.82+vec3(.07,.08,.09),clamp(amount*.16+mist*(.18+.55*sheet*smoothstep(.95,.05,uv.y)),0.,.85)); s*=.55+.75*gust;
+  return c+(l*.95+vec3(.10,.115,.13))*s*(.6+.4*sheet); }` },
 
   anamorphic: { kind: 'fx', group: 'Dark', name: 'Lens streaks', kick: 'beat', mips: true,
     params: { amount: ['Amount', 0.5], from: ['Only the bright', 0.6], reach: ['Length', 0.6], tint: ['Blue to amber', 0.15] },
@@ -139,11 +138,6 @@ vec3 effect(vec2 uv){ vec2 p=uv*size/unit; float t=go+20.,n=smoke_(p,t),up=smoke
   for(int i=0;i<20;i++){ float t=(float(i)+.25+.5*j)/20.,x=t*t*L,lod=max(0.,log2(unit*max(t*L*.055,.0032))),w=exp(-t*2.2)*(.12+t); for(int k=-1;k<=1;k+=2){ vec2 p=uv+vec2(x*float(k)*unit/size.x,0.); if(p.x<0.||p.x>1.) continue; vec3 v=textureLod(src,p,lod).rgb; float m=mix(grey(v),max(v.r,max(v.g,v.b)),.25); if(m<th*.6) continue; float near=grey(textureLod(src,p,far).rgb); s+=(v*.4+m*.6)*smoothstep(th*.6,th,m)*smoothstep(.16,.42,m-near)*w; } }
   o=vec4(1.-exp(-s*.85),1.); }`,
     glsl: `uniform sampler2D tex; uniform vec2 tape; vec3 effect(vec2 uv){ vec2 d=vec2(1.3/tape.x,0.); vec3 s=(texture(tex,uv).rgb*2.+texture(tex,uv+d).rgb+texture(tex,uv-d).rgb)*.25; s*=2.2*mix(vec3(.30,.60,1.20),vec3(1.25,.70,.28),tint)*amount*(.45+1.1*drive); s*=min(1.,.9/max(max(s.r,max(s.g,s.b)),.01)); return 1.-(1.-clamp(S(uv),0.,1.))*(1.-s); }` },
-
-  searchlight: { kind: 'fx', group: 'Dark', name: 'Searchlight', kick: 'off', mips: true,
-    go: { go: (p) => 0.05 + 0.5 * p.sweep, go2: (p) => 0.08 + 0.82 * p.sweep }, params: { night: ['Darkness', 0.6], width: ['Width', 0.4], sweep: ['Sweep', 0.5], air: ['Dust in the beam', 0.5] },
-    glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 s=size/unit,p=uv*s,at=vec2(s.x*(.5+.18*wave(time*.13,571,0)),s.y+.28); float a=wave(go,572,0)*.62+wave(go2,573,0)*.16; vec2 d=p-at; float r=length(d),th=atan(d.x,-d.y)-a,w=mix(.07,.34,width); float beam=exp(-pow(abs(th)/w,2.6)),core=exp(-pow(abs(th)/(w*.45),2.));
-  float n=fog(p*2.1+vec2(time*.10,-time*.06),576),fine=fog(p*7.+vec2(time*.2,0.),581); vec3 c=S(uv); float y=grey(c); vec3 dim=mix(vec3(y),c,.55)*vec3(.72,.86,1.)*mix(1.,.07,night); vec3 lit=1.-exp(-c*(1.15+.45*core+pulse*.5)*1.15); c=mix(dim,lit,mix(beam,1.,(1.-night)*.35)); float fall=exp(-r*1.1); return c+vec3(.62,.74,.80)*(beam*.55+core*.45)*(.10+1.1*n*(.4+fine))*air*fall*.62*(1.+pulse*.6); }` },
 
   scanline: { kind: 'fx', group: 'Dark', name: 'Scanner', kick: 'bar',
     go: { go: (p) => 0.08 + 0.62 * p.speed }, params: { amount: ['Amount', 0.6], speed: ['Speed', 0.4], tail: ['Afterglow', 0.45], tint: ['Ice to blood', 0.15] },
@@ -171,12 +165,6 @@ vec3 effect(vec2 uv){ vec2 p=uv*size/unit; float t=go+20.,n=smoke_(p,t),up=smoke
     glsl: FOG + SOFT + `vec3 effect(vec2 uv){ vec2 s=size/unit,q=uv*s,k=(uv-.5)*s/mix(vec2(1.),s,.75); float n=fog(q*1.9+vec2(.07,-.11)*go*2.,621),f=fog(q*6.+n*2.-vec2(0.,go*.15),626); float r=length(k)*1.65+(n-.5)*(.25+.75*alive)+(f-.5)*.22*alive-.05*sin(time*.9)*alive; float in_=r-mix(1.25,.62,amount)-.16*(1.-drive)*amount+.10*drive; float d=smoothstep(-.42,.34,in_);
   vec3 c=mix(S(uv),blur_(uv,.004+.02*d),smoothstep(.05,.5,d)*lose); c=mix(c,vec3(grey(c)),d*drain); return c*pow(1.-d,1.6)+vec3(.007,.007,.009)*d; }` },
 
-  cracked: { kind: 'fx', group: 'Dark', name: 'Cracked glass', kick: 'hit',
-    params: { shift: ['Out of place', 0.4], pieces: ['Pieces', 0.45], across: ['Sideways', 0.62], height: ['Height', 0.6] },
-    glsl: SHARDS + `vec3 effect(vec2 uv){ vec2 s=size/unit,p=uv*s,at=vec2(across,height)*s; ivec2 id; vec2 mid; float n=floor(mix(8.,21.,pieces)),px=1./unit; vec2 e=split_(p,at,n,id,mid); float far=smoothstep(.95,.05,e.y);
-  vec2 mv=(vec2(rnd(ivec3(id,311)),rnd(ivec3(id,312)))-.5)*shift*(.030+.070*pulse)*(.35+.65*far); float t=(rnd(ivec3(id,313))-.5)*shift*(.07+.20*pulse); vec2 d=p-mid; d=mat2(cos(t),sin(t),-sin(t),cos(t))*d; vec3 c=S(mir((mid+d+mv)/s)); c*=1.+(rnd(ivec3(id,314))-.5)*.34*shift;
-  float w=.0003+.0014*far*rnd(ivec3(id,315)),bev=smoothstep(.016+.012*far,0.,e.x); vec3 bent=S(mir((mid+d*.90+mv*2.2)/s)); c=mix(c,bent*.80+.03,bev*.5); float lit=rnd(ivec3(id,316)); c+=vec3(.60,.68,.72)*exp(-pow((e.x-w-.0014)/(.0009+px*.45),2.))*lit*lit*.9; c=mix(c,vec3(.015,.018,.021),clamp((w-e.x)/px+.6,0.,1.)*(.35+.5*rnd(ivec3(id,320))));
-  float hub=smoothstep(.045,.004,e.y+.02*cloud(p*60.,317)); return mix(c,vec3(.55,.60,.62)*(.25+.9*cloud(p*150.,318)),hub*.75); }` },
 
   // ---------------------------------------------------------------- transitions
   toash: { kind: 'transition', group: 'Dark', name: 'To ash',
@@ -201,7 +189,7 @@ vec3 effect(vec2 uv){ vec2 p=uv*size/unit; float t=go+20.,n=smoke_(p,t),up=smoke
 
 /* Looks made of them. make = [filter, FX, colour] as in effects.js */
 export const darkLooks = [
-  ['Funeral doom', ['iron', { silver: 0.7, crush: 0.6, cold: 0.6 }], [['smoke', { amount: 0.4, pale: 0.35 }], ['dread', { amount: 0.5 }, 'bar']]],
+  ['Funeral doom', ['iron', { silver: 0.7, crush: 0.6, cold: 0.6 }], [['ashfall', { amount: 0.35, haze: 0.5 }], ['dread', { amount: 0.5 }, 'bar']]],
   ['Forest tape 1993', ['blackmetal', { harsh: 0.6, grain: 0.6, wear: 0.45 }], [['slowdeath', { keepOn: 0.45, smear: 0.3 }]]],
   ['After the bomb', ['wasteland', { dust: 0.5, sun: 0.6 }], [['ashfall', { amount: 0.5, haze: 0.2 }], ['tremor', { amount: 0.35 }, 'hit']]],
   ['Dead colony', ['coldworld', { teal: 0.65, haze: 0.45 }], [['anamorphic', { amount: 0.45 }, 'beat'], ['interference', { amount: 0.3 }, 'hit']]],

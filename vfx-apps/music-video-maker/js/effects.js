@@ -14,7 +14,8 @@
    kick    what it kicks with to begin with: off | bar | beat | hit (absent = no such choice)
    mips    ask for blurred copies of the picture (textureLod)      before   a pass of its own first, on a sheet called tex
    lines   how fine that sheet is (absent = 480 lines)
-   history also gets the last finished picture, as last(uv), with dt  hint     shown under the sliders */
+   history also gets the last finished picture, as last(uv), with dt  hint     shown under the sliders
+   echo    shows the picture as it was a moment ago (see Rhythm); a slider may have a third entry: how its value is written */
 
 import { dark, darkLooks } from './effects-dark.js';
 import { SOURCES, valueAt, baseOf, setBase, keyed, cleanMoves } from './fractal.js';
@@ -45,6 +46,12 @@ float lines_(vec2 uv,int fr,float amount){ float s=0.; // scratches that run alo
 float grains(vec2 uv,int fr){ vec2 p=uv*size/unit*520.; return cloud(p,fr)+cloud(p*.53,fr+9)-1.; }
 vec3 soft(vec2 p,float r){ vec2 d=r*unit/size; return S(p)*.36+(S(p+vec2(d.x,d.y*.4))+S(p-vec2(d.x,d.y*.4))+S(p+vec2(-d.x*.4,d.y))+S(p-vec2(-d.x*.4,d.y)))*.16; }
 float corner(vec2 uv){ vec2 p=abs(uv-.5)*size/unit,h=.5*size/unit; return clamp(length((p)/h)/1.414,0.,1.); }
+`;
+
+/* For the Rhythm effects: how a number of echoes and a distance in beats are told, and a kept picture laid over what is there. */
+const COUNT = (v) => String(1 + Math.round(v * 3)), apart = (v) => 2 ** (Math.round(v * 4) - 4), APART = (v) => ['1/16', '1/8', '1/4', '1/2', '1'][Math.round(v * 4)] + ' beat', UNEVEN = [0.37, -0.52, 0.81, -0.23];
+const ECHO = `vec3 lay(vec3 base,sampler2D e,vec2 p,float a,float k){ if(a<=0.) return base; vec2 d=soft*.004*k*vec2(unit)/size; vec3 c=soft>0.?(texture(e,p).rgb*2.+texture(e,p+d).rgb+texture(e,p-d).rgb+texture(e,p+vec2(d.x,-d.y)).rgb+texture(e,p+vec2(-d.x,d.y)).rgb)/6.:texture(e,p).rgb;
+  c=mix(c,c.brg,clamp(drift*k*.3,0.,1.)); return mix(mix(base,c,a),max(base,c*min(1.,a*1.6)),light); }
 `;
 
 export const EFFECTS = {
@@ -283,6 +290,31 @@ vec3 effect(vec2 uv){ float t=mix(1.1,.16,lines),e=smoothstep(t*.5,t*1.3,edge_(u
     glsl: `vec3 effect(vec2 uv){ vec3 c=S(uv),b=vec3(0.); float top=log2(unit/mix(90.,14.,spread)),w=0.;
   for(int l=0;l<4;l++){ float lod=max(0.,top-float(l)*.9),r=exp2(lod)/unit; for(int i=0;i<6;i++){ float a=float(i)*1.0472+float(l)*.5; vec3 v=textureLod(src,uv+vec2(cos(a),sin(a))*r*unit/size,lod).rgb; float m=max(v.r,max(v.g,v.b)); b+=v*smoothstep(from*.16,from*.16+.12+from*.5,m); w+=1.; } }
   b=b/w*mix(vec3(.75,.95,1.3),vec3(1.3,.95,.70),tint)*amount*2.7*(.2+.8*drive); return 1.-(1.-clamp(c,0.,1.))*(1.-clamp(b,0.,1.)); }` },
+
+  // ---------------------------------------------------------------- Rhythm: the picture as it was a moment ago
+  // echo(p, x) says which kept pictures are shown: x = { time, T (seconds a beat), gap (seconds between the beats, bars or hits it goes with), events(n) (their times, newest first) }
+  //   gives { keep: seconds of pictures to keep, grab: how many stills taken on the events to keep, show: up to four of { t: the picture of that time } or { still: n }, each with a: how solid }
+  freeze: { kind: 'fx', group: 'Rhythm', name: 'Freeze', kick: 'beat', moving: true, hint: 'The picture stands still on every beat, bar or hit, then lets go. Press play to see it.',
+    params: { hold: ['Hold', 0.4], fade: ['Let go', 0.3] },
+    echo: (p, x) => { const e = x.events(1)[0], age = x.time - e; return { grab: 1, show: [{ still: 0, a: age < p.hold * x.gap ? 1 : Math.max(0, 1 - (age - p.hold * x.gap) / (p.fade * x.gap + 0.02)) }] }; },
+    glsl: `vec3 effect(vec2 uv){ return mix(S(uv),texture(e0,uv).rgb,a0); }` },
+  stills: { kind: 'fx', group: 'Rhythm', name: 'Freeze echoes', kick: 'beat', moving: true, hint: 'Every beat, bar or hit leaves a still behind that fades while the picture goes on. Press play to see it.',
+    params: { count: ['Stills', 0.67, COUNT], life: ['Last', 0.35], soft: ['Soft', 0.15], drift: ['Colour drift', 0.2], light: ['Light', 0.4] },
+    echo: (p, x) => { const n = 1 + Math.round(p.count * 3), long = (0.5 + 3.5 * p.life) * x.gap; return { grab: n, show: x.events(n).map((e, k) => ({ still: k, a: 0.85 * Math.max(0, 1 - (x.time - e) / long) })) }; },
+    glsl: ECHO + `vec3 effect(vec2 uv){ vec3 c=S(uv); c=lay(c,e3,uv,a3,4.); c=lay(c,e2,uv,a2,3.); c=lay(c,e1,uv,a1,2.); return lay(c,e0,uv,a0,1.); }` },
+  echo: { kind: 'fx', group: 'Rhythm', name: 'Echo', moving: true, hint: 'The picture comes again a little later, as often as you like. Press play to see it.',
+    params: { count: ['Echoes', 0.34, COUNT], gap: ['Apart', 0.5, APART], random: ['Uneven', 0], fade: ['Fade', 0.5], soft: ['Soft', 0.2], drift: ['Colour drift', 0.2], light: ['Light', 0.4] },
+    echo: (p, x) => { const n = 1 + Math.round(p.count * 3), g = apart(p.gap) * x.T, show = []; let a = 1, far = 0; for (let k = 0; k < n; k += 1) { const d = (k + 1) * g * (1 + p.random * UNEVEN[k] * 0.9); a *= 0.35 + 0.55 * p.fade; far = Math.max(far, d); show.push({ t: x.time - d, a }); } return { keep: far + 0.1, show }; },
+    glsl: ECHO + `vec3 effect(vec2 uv){ vec3 c=S(uv); c=lay(c,e3,uv,a3,4.); c=lay(c,e2,uv,a2,3.); c=lay(c,e1,uv,a1,2.); return lay(c,e0,uv,a0,1.); }` },
+  stutter: { kind: 'fx', group: 'Rhythm', name: 'Stutter', kick: 'beat', moving: true, hint: 'The beginning of every beat, bar or hit is played again and again until the next one. Press play to see it.',
+    params: { cut: ['Pieces', 0.17, (v) => String(2 + Math.round(v * 6))], amount: ['Amount', 1] },
+    echo: (p, x) => { const n = 2 + Math.round(p.cut * 6), e = x.events(1)[0], L = x.gap / n, age = x.time - e; return { keep: x.gap + 0.15, show: [age >= L ? { t: e + (age % L), a: p.amount } : { t: x.time, a: 0 }] }; },
+    glsl: `vec3 effect(vec2 uv){ return mix(S(uv),texture(e0,uv).rgb,a0); }` },
+  ghost: { kind: 'fx', group: 'Rhythm', name: 'Ghost', moving: true, hint: 'A second picture that runs behind the first, or ahead of it. With Swing it goes back and forth between the two. Press play to see it.',
+    params: { lag: ['Behind or ahead', 0.3, (v) => (Math.abs(v - 0.5) < 0.006 ? '0' : Math.round(Math.abs(v - 0.5) * 1000) + (v < 0.5 ? ' ms behind' : ' ms ahead'))], swing: ['Swing', 0.3], rate: ['Swing speed', 0.34, (v) => ['8 beats', '4 beats', '2 beats', '1 beat'][Math.round(v * 3)]], level: ['Ghost', 0.5], soft: ['Soft', 0.2], drift: ['Colour drift', 0.3], light: ['Light', 0.4] },
+    echo: (p, x) => { const off = (p.lag - 0.5) + p.swing * 0.3 * Math.sin(x.time / x.T * Math.PI * 2 / [8, 4, 2, 1][Math.round(p.rate * 3)]), d = Math.min(0.6, Math.abs(off)); return { keep: 0.75, show: [{ t: x.time - d, a: d < 0.012 ? 0 : 1 }], set: { lead: off > 0 ? 1 : 0 } }; },
+    // ahead: what was kept is the picture and what comes now is the ghost, so the ghost is the one in front
+    glsl: 'uniform float lead; ' + ECHO + `vec3 effect(vec2 uv){ vec3 now=S(uv); if(a0<.5) return now; vec3 then=texture(e0,uv).rgb; if(lead>.5){ vec3 g=mix(now,now.brg,drift*.5); return mix(mix(then,g,level*.8),max(then,g*level),light); } return lay(now,e0,uv,level*.8,1.6); }` },
 
   trails: { kind: 'fx', group: 'Motion', name: 'Trails', kick: 'off', history: true, moving: true, hint: 'Trails need movement: press play to see them.',
     params: { keepOn: ['Length', 0.6], light: ['Light', 0.5], grow: ['Grow', 0.2], turn: ['Colour drift', 0.2] },

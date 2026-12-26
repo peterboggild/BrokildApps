@@ -1,4 +1,4 @@
-import { CURVES, curveOf, landOn, travel as footage, speedAt, FASTEST } from './speed.js';
+import { CURVES, curveOf, landOn, travel as footage, speedAt, FASTEST, ride } from './speed.js';
 import { SpeedView } from './speed-view.js';
 import { KeyView } from './key-view.js';
 import { standStill } from './touch.js';
@@ -594,7 +594,7 @@ function sliders(e, remove, more = []) {
     el('div', { class: 'head' }, el('b', {}, d.name), ...more, d.kind === 'colour' ? null : favourite(e.id), btn('Reset', () => { wear(e, make(e.id)); done(); }), btn('Remove', remove, { class: 'takeoff' })),
     ...(d.hint ? [note(d.hint)] : []),
     ...(d.kick ? [seg('Kick with', FOLLOWS().map(([v, n]) => [v, v === 'off' ? 'Nothing' : n]), e.kick, (v) => { e.kick = v; if (PARTS.includes(v)) hearParts(); player.show(); })] : []),
-    ...Object.entries(d.params).map(([k, [label]]) => knob(e, k, label, d.kind === 'colour' && k !== 'vig' ? k === 'hue' ? (v) => degrees((v - 0.5) * 360) : half : pct, 0, 1)),
+    ...Object.entries(d.params).map(([k, [label, , show]]) => knob(e, k, label, show || (d.kind === 'colour' && k !== 'vig' ? k === 'hue' ? (v) => degrees((v - 0.5) * 360) : half : pct), 0, 1)),
     knob(e, 'strength', 'Strength', pct, 0, 1)
   ];
 }
@@ -1165,8 +1165,22 @@ function speedPanel() {
     const s = b < y ? landOn(c, (t - x) / T, (b - x) / T) : null;
     if (!s) { say('That moment cannot reach the beat'); return; }
     lane.point = -1; if (pace(s)) { player.time = b; player.show(); changed(); ui(); say('The moment you were at now hits the beat'); }
-  }, { class: 'land' }), pcRender.canHave && !phone && !it?.fractal && c.asset && S.assets[c.asset] && S.assets[c.asset].track ? btn('Smoother', smoothSlow, { class: 'land', title: 'Makes the pictures in between with Syn++ on this PC, so slow motion does not stutter' }) : null, ...CURVES.map(([name], k) => btn(name, () => { player.pause(); lane.point = -1; if (pace(curveOf(k, n, on, mid))) { changed(); ui(); go(); } })))];
+  }, { class: 'land' }), pcRender.canHave && !phone && !it?.fractal && c.asset && S.assets[c.asset] && S.assets[c.asset].track ? btn('Smoother', smoothSlow, { class: 'land', title: 'Makes the pictures in between with Syn++ on this PC, so slow motion does not stutter' }) : null, ...CURVES.map(([name], k) => btn(name, () => { player.pause(); lane.point = -1; if (pace(curveOf(k, n, on, mid))) { changed(); ui(); go(); } }))),
+  // speed that goes with the music: a curve is made from the beats, bars or hits inside the clip
+  seg('With the music, on every', [['half', '½ beat'], ['beat', 'Beat'], ['two', '2 beats'], ['bar', 'Bar'], ['hit', 'Hit']], RIDE.on, (v) => { RIDE.on = v; }),
+  slide('How much', RIDE.s, 1, pct, (v) => { RIDE.s = v; }), slide('How long', RIDE.l, 1, pct, (v) => { RIDE.l = v; }),
+  el('div', { class: 'curves' }, ...[['ramp', 'Ramp'], ['skip', 'Skip ahead'], ['hold', 'Hold']].map(([kind, name]) => btn(name, () => {
+    player.pause(); lane.point = -1; const [x, y] = span(), ev = [];
+    if (RIDE.on === 'hit') { for (const h of p.song.hits) { const t = h - p.song.start; if (t >= x - 1e-6 && t < y) ev.push((t - x) / T); } }
+    else if (RIDE.on === 'bar') { for (let t = snapTime(p.song, x, 'bar', 1, 1), k = 0; t < y && k < 400; k += 1) { ev.push((t - x) / T); const next = snapTime(p.song, t + 0.02, 'bar', 1, 1); if (!(next > t)) break; t = next; } }
+    else { const step = { half: 0.5, beat: 1, two: 2 }[RIDE.on]; let b = on; while (b - step > -1e-6) b -= step; for (; b < n; b += step) ev.push(Math.max(0, b)); }
+    const curve = ride(kind, ev, n, RIDE.s, RIDE.l);
+    if (!curve) { say(RIDE.on === 'hit' ? 'There are no hits inside this clip' : 'There is no ' + (RIDE.on === 'bar' ? 'bar line' : 'beat') + ' inside this clip'); return; }
+    if (pace(curve)) { changed(); ui(); go(); }
+  })))];
 }
+/* What "With the music" in Speed was last set to. */
+const RIDE = { on: 'beat', s: 0.6, l: 0.4 };
 
 // ---------- fractals ----------
 const curF = () => (line.item || S.project.clips[line.selected]).fractal;

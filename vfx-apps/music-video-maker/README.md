@@ -1,4 +1,4 @@
-# Syn 0.40
+# Syn 0.41
 
 Syn (until test 17: Music Video Maker) is a beat-synced music video editor in the browser, beside Spor, Sigt and Snit, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). What was planned, and what is built of it,
 stands in `PLAN.md`.

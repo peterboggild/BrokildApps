@@ -1,7 +1,7 @@
 /* Draws one finished frame: each clip fitted to the canvas with its own look, the transition,
    then the look of the whole video. Preview and render use this same code at different sizes. */
 import { HEAD, defOf, chain, settle, gone, ownSecond, finishing } from './effects.js';
-import { period, pulseAt, transitionAt, LANES, zoomAt, placeOf, beatAt, clipStart } from './timeline.js';
+import { period, pulseAt, transitionAt, LANES, zoomAt, placeOf, beatAt, clipStart, eventsBefore } from './timeline.js';
 import { BLENDS, baseSize } from './layers.js';
 import { settled, SOUNDS, fractalFrame, shaderOf, kindOf, tell, UNIFORMS, EFFORT } from './fractal.js';
 
@@ -58,7 +58,7 @@ void main(){
 const sizeFor = (scale, W, H) => { const k = scale > 1 ? 1 : scale > 0.7 ? scale > 0.99 ? 1 : 0.85 : scale > 0.4 ? 0.6 : 0.35; return [W * k, H * k]; };
 function source(def) {
   const own = [...Object.keys(def.params || {}), ...Object.keys(def.go || {})].map((k) => `uniform float ${k};`).join('');
-  const common = `uniform vec2 size; uniform float time,pulse,drive,strength,unit; ${own}\n`;
+  const common = `uniform vec2 size; uniform float time,pulse,drive,strength,unit; ${own}${def.echo ? 'uniform sampler2D e0,e1,e2,e3; uniform float a0,a1,a2,a3;' : ''}\n`;
   if (def.kind === 'transition') return HEAD + common + `uniform sampler2D a,b; uniform float x; vec3 A(vec2 p){return texture(a,p).rgb;} vec3 B(vec2 p){return texture(b,p).rgb;}\n${def.glsl}\nvoid main(){ o=vec4(clamp(effect(uv,x),0.,1.),1.); }`;
   return HEAD + common + `uniform sampler2D src; vec3 S(vec2 p){return texture(src,p).rgb;}\n${def.glsl}\nvoid main(){ o=vec4(mix(S(uv),clamp(effect(uv),0.,1.),strength),1.); }`;
 }
@@ -81,7 +81,7 @@ export class Compositor {
     this.progs = {};
     this.slots = Array.from({ length: 2 + LANES }, () => ({ tex: this.texture(), w: 1, h: 1, key: null }));
     this.raw = this.texture(); this.fb = gl.createFramebuffer();
-    this.pool = []; this.history = new Map(); this.thumbs = new Map(); this.frame = 0;
+    this.pool = []; this.history = new Map(); this.rings = new Map(); this.thumbs = new Map(); this.frame = 0;
     this.shapes = new Map(); this.side = gl.getExtension('KHR_parallel_shader_compile');
   }
 
@@ -131,8 +131,42 @@ export class Compositor {
     const gl = this.gl;
     this.pool = this.pool.filter((t) => { if (t.busy || this.frame - t.used < 120) return true; gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); return false; });
     for (const [k, h] of this.history) if (this.frame - h.used > 120) { this.give(h.t); this.history.delete(k); }
+    for (const [k, r] of this.rings) if (this.frame - r.used > 120) { this.letGo(r); this.rings.delete(k); }
   }
-  forgetTrails() { for (const h of this.history.values()) this.give(h.t); this.history.clear(); }
+  forgetTrails() { for (const h of this.history.values()) this.give(h.t); this.history.clear(); for (const r of this.rings.values()) this.letGo(r); this.rings.clear(); }
+
+  /* Pictures kept from a moment ago, for the effects that show them again (Rhythm). They are kept no larger than about two million points,
+     and at most forty at a time. A jump in time empties them: what was kept is from somewhere else. */
+  letGo(r) { for (const x of [...r.kept, ...r.stills]) this.give(x.sheet); r.kept = []; r.stills = []; }
+  echoes(def, u, key, from, time, kick) {
+    const { w, h } = from, song = this.song; let r = this.rings.get(key);
+    if (r && (r.w !== w || r.h !== h || time < r.last - 1e-4 || time > r.last + 0.3)) { this.letGo(r); r = null; }
+    if (!r) { const k = Math.min(1, Math.sqrt(2e6 / (w * h))); r = { w, h, kw: Math.max(2, Math.round(w * k)), kh: Math.max(2, Math.round(h * k)), kept: [], stills: [], last: time - 0.05 }; this.rings.set(key, r); }
+    r.used = this.frame; for (let k = 0; k < 4; k += 1) { u['e' + k] = from.tex; u['a' + k] = 0; }
+    if (!song) { r.keep = 0; r.grab = 0; r.events = []; return r; }
+    const mode = ['bar', 'beat', 'hit'].includes(kick) && (kick !== 'hit' || song.hits.length) ? kick : 'beat', T = period(song), events = (n) => eventsBefore(song, time, mode, n), two = events(2);
+    const want = def.echo(u, { time, T, gap: two.length > 1 && two[0] - two[1] < 8 * T ? Math.max(0.05, two[0] - two[1]) : T, events });
+    r.keep = Math.min(2.5, want.keep || 0); r.grab = want.grab || 0; r.events = r.grab ? events(r.grab) : [];
+    want.show.slice(0, 4).forEach((s, k) => {
+      let got = null;
+      if (s.still !== undefined) got = r.stills.find((x) => x.e === r.events[s.still]);
+      else if (s.t < time - 1e-6) { for (const x of r.kept) { if (x.time > s.t + 1e-4) break; got = x; } if (got && s.t - got.time > 0.25) got = null; }
+      if (got && s.a > 0) { u['e' + k] = got.sheet.tex; u['a' + k] = Math.min(1, s.a); }
+    });
+    Object.assign(u, want.set);
+    return r;
+  }
+  remember(r, from, time) {
+    const hold = () => { const t = this.take(r.kw, r.kh); this.copy(from.tex, t); return t; };
+    if (r.grab) {
+      const e = r.events[0]; // a still is taken with the first picture after the beat
+      if (e !== undefined && e > r.last + 1e-6 && !r.stills.some((x) => x.e === e)) r.stills.push({ e, sheet: hold() });
+      r.stills = r.stills.filter((x) => { if (r.events.includes(x.e)) return true; this.give(x.sheet); return false; });
+    } else if (r.stills.length) { for (const x of r.stills) this.give(x.sheet); r.stills = []; }
+    if (r.keep > 0 && time > r.last + 1e-6) { const newest = r.kept[r.kept.length - 1]; if (!newest || time - newest.time >= r.keep / 40 - 1e-6) r.kept.push({ time, sheet: hold() }); }
+    while (r.kept.length && (r.keep <= 0 || r.kept[0].time < time - r.keep - 0.05)) this.give(r.kept.shift().sheet);
+    if (time > r.last) r.last = time;
+  }
 
   /* key tells pictures apart, so a frame shown twice is only sent once */
   upload(slot, src, key, o = {}) {
@@ -225,10 +259,12 @@ export class Compositor {
       if (!past) { past = { t: this.take(w, h), time: -9 }; this.history.set(key, past); }
       const dt = time - past.time; u.prev = past.t.tex; u.dt = dt > 0 && dt < 0.25 ? dt : 0;
     }
+    const ring = def.echo ? this.echoes(def, u, key, from, time, e.kick) : null;
     this.pass(this.program(e.id, () => source(def)), out, u);
     if (def.mips) this.filter(from.tex, false);
     if (tape) this.give(tape);
     if (past) { this.copy(out.tex, past.t); past.time = time; past.used = this.frame; }
+    if (ring) this.remember(ring, from, time);
     this.give(from);
     return out;
   }
@@ -251,7 +287,7 @@ export class Compositor {
   /* Draw time t of project p. f = layersAt(p, t); the pictures are already in the slots. */
   draw(p, t, f, plain) {
     if (this.lost) return;
-    this.sweep();
+    this.sweep(); this.song = p.song;
     const W = this.canvas.width, H = this.canvas.height, fitMode = { fill: 0, fit: 1, blur: 2 }[p.fit];
     const pulses = {}, hear = this.hearing(p), pulseOf = (m) => (pulses[m] ??= hear(m, false, t));
     const sheets = f.layers.map((l, i) => {

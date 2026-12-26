@@ -567,6 +567,15 @@ export function dragFade(p, i, t, step) {
   return true;
 }
 
+/* The time of the last hit, beat or bar that is not after t. */
+export function eventBefore(song, t, mode) {
+  if (mode === 'hit') { const i = lowerBound(song.hits, t + song.start + 1e-6) - 1; return i < 0 ? -Infinity : song.hits[i] - song.start; }
+  const b = beatAt(song, t) + 1e-6, bar = barAt(song, b), u = 4 / bar.den;
+  return beatTime(song, mode === 'bar' ? bar.start : bar.start + Math.floor((b - bar.start) / u) * u);
+}
+/* The last n of them, newest first. */
+export function eventsBefore(song, t, mode, n) { const out = []; for (let at = t; out.length < n;) { const e = eventBefore(song, at, mode); if (!(e > -1e5)) break; out.push(e); at = e - 1e-3; } return out; }
+
 /* 1 on the event, dying away after it; what makes an effect kick with the music. */
 export function pulseAt(song, t, mode) {
   if (!mode || mode === 'off') return 0;
