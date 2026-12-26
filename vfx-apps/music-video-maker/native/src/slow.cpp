@@ -43,8 +43,8 @@ static int runProgram(const fs::path& exe, const std::vector<std::string>& args,
   std::wstring line = L"\"" + exe.wstring() + L"\""; for (auto& a : args) { std::wstring w = wide(a); if (!w.empty() && w.back() == L'\\') w += L'\\'; line += L" \"" + w + L"\""; }
   SECURITY_ATTRIBUTES sa{ sizeof sa, nullptr, TRUE }; HANDLE out = CreateFileW(log.c_str(), GENERIC_WRITE, FILE_SHARE_READ, &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr), nul = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, nullptr);
   STARTUPINFOW si{}; si.cb = sizeof si; si.dwFlags = STARTF_USESTDHANDLES; si.hStdInput = nul; si.hStdOutput = out; si.hStdError = out; PROCESS_INFORMATION pi{};
-  BOOL ok = CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, exe.parent_path().c_str(), &si, &pi); CloseHandle(out); CloseHandle(nul);
-  if (!ok) throw std::runtime_error("The program that makes the pictures in between could not be started");
+  SetLastError(0); BOOL ok = CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, exe.parent_path().c_str(), &si, &pi); CloseHandle(out); CloseHandle(nul);
+  if (!ok) throw std::runtime_error(GetLastError() == 4551 ? "Windows (Smart App Control) does not let the program that makes the pictures in between start" : "The program that makes the pictures in between could not be started");
   DWORD code = 1; for (;;) { if (WaitForSingleObject(pi.hProcess, 100) == WAIT_OBJECT_0) break; if (halt.on) { TerminateProcess(pi.hProcess, 1); WaitForSingleObject(pi.hProcess, 5000); break; } }
   GetExitCodeProcess(pi.hProcess, &code); CloseHandle(pi.hProcess); CloseHandle(pi.hThread); halt.check(); return (int)code;
 #else

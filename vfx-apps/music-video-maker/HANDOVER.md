@@ -76,6 +76,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.36 | | the timeline shows what the whole video wears (filter, FX, Finish) as a row above the lanes, with its key markers; press it for the settings, drop an effect on it. Up to eight lanes: one free on top once four are in use, and a + beside the names |
 | 0.37 | | Speed, Smoother (Windows): the used part of a slowed clip is sent to RIFE Slowmo on the PC (`js/slowmo.js`, 127.0.0.1:8097, the owner's own program in `00 VSCODE/RIFE Slowmo`, endpoints /api/hello, /api/slow, /api/job, /result), which makes 2, 4 or 8 times as many pictures; the clip then points to the new file with its speed curve times K, so the edit does not move |
 | 0.38 | | the phone gone through after the PC work: Filters, FX and Looks stand together and Delete is last in every row of tools; the tool for a text is Words (its back button is Text); the row of tools fades at its right edge while there is more (`moreTabs`); Render the video stays in sight in its panel (`.go`); a phone on its side has the tools beside the picture; "No song yet" is clear of the fold button |
+| 0.39 | | Syn++: the program on the PC, Syn Render until now, also makes slow motion smoother, so Smoother no longer needs RIFE Slowmo; one program, one installer (it takes Syn Render away), one question to the browser. Smoother says no to HDR clips (their colours would come out pale) |
 
 ## Speed, and the render that failed
 
@@ -233,20 +234,26 @@ From the root of the repository also `node tools/check-links.js` and `node tools
 - A new error handler that itself failed on an edited project (test 9).
 - Trusting a faked slow decoder that was itself wrong. Check the fake first.
 
-## Syn Render: the PC makes the video (`native/`, 0.22)
+## Syn++: what the PC does itself (`native/`, C++; called Syn Render from 0.22 to 0.38)
 
 - **What goes where.** The page works out what to draw and the program draws. `js/native.js` gives the ordinary `Compositor` a pretended graphics chip (`Tape`) that
   writes its steps down; the program plays them on the real chip through ANGLE (the browser's own translator to Direct3D), reads the clips itself with FFmpeg, and
-  encodes with the graphics card's encoder (NVENC, AMF, QuickSync), or x264, x265 and SVT-AV1 where there is none. So **a new effect needs no new Syn Render**. Only a new kind of
+  encodes with the graphics card's encoder (NVENC, AMF, QuickSync), or x264, x265 and SVT-AV1 where there is none. So **a new effect needs no new Syn++**. Only a new kind of
   graphics call does: then add it to `Tape` and `Draw::frame`, raise `SPEAKS` in both `js/native.js` and `src/main.cpp`, and raise `version.txt`.
 - **How the page knows it is there.** It asks `http://127.0.0.1:47810/hello`, an address only the same computer has. No answer: "This PC" is grey. Chrome and Edge ask the person before
-  a page may look on its own computer, so the first time waits for "Look for Syn Render"; after that it looks every time Render is open.
+  a page may look on its own computer, so the first time waits for "Look for Syn++"; after that it looks every time Render is open.
 - **Safety.** It listens on 127.0.0.1 only, answers only pages from peterboggild.github.io (Origin and Host are both checked), and writes only to `Videos\Syn` and its own folder of clip
-  copies (`%LOCALAPPDATA%\SynRender\clips`, cleared after three days or over 60 GB). `--origin http://localhost:8000` lets a local copy of the page in, for work on it.
+  copies (`%LOCALAPPDATA%\Syn++\clips`, cleared after three days or over 60 GB; `...\work` holds the pictures of slow motion while it is made). `--origin http://localhost:8000` lets a local copy of the page in, for work on it.
 - **Sound** is mixed in the page and sent finished, so it is the same in both.
-- **Building and publishing.** `.github/workflows/syn-render.yml` builds it on Windows, renders the same edits both ways and compares, installs and removes it, and from `main` puts
-  `Syn-Render-Setup.exe` on the release `syn-render`. On Linux: `cmake -S native -B build && cmake --build build` (FFmpeg's dev packages), then
-  `node scripts/check-pc-render.cjs build/SynRender look|every|formats|big`.
+- **Building and publishing.** `.github/workflows/syn-pp.yml` builds it on Windows, renders the same edits both ways and compares, makes slow motion smoother, installs it over the old Syn Render and removes it, and from `main` puts
+  `SynPP-Setup.exe` on the release `syn-pp`. To try a change first, push to a branch `claude/...`: it is built and tried there, and not published. On Linux: `cmake -S native -B build && cmake --build build` (FFmpeg's dev packages), then
+  `node scripts/check-pc-render.cjs build/Syn++ look|every|formats|smooth|big`.
+- **Smoother slow motion (`src/slow.cpp`, `js/slowmo.js`, 0.39).** The page sends the clip as for a render (`PUT /clip/<mark>`, once), then `POST /slow` { clip, name, start, end, factor 2/4/8, short },
+  follows `GET /slow/<id>` and fetches `GET /slow/<id>/file`; `DELETE` stops it. The program writes the wanted pictures upright as PNG (FFmpeg), finds pictures the camera repeated and makes them anew,
+  runs `rife/rife-ncnn-vulkan.exe` (model RIFE 4.26; it comes along in the installer, taken out of TNTwise's package of 2025-01-12 by the workflow), and writes the row with x264 (crf 14) at the old
+  rate of pictures to `Videos\Syn\Slow motion`. One thing at a time: no slow motion during a render, and no render during slow motion. `hello.smooth` says whether RIFE is there. Without a graphics chip
+  RIFE can use, it is tried again with the processor (`-g -1`). This was the owner's own app RIFE Slowmo (Node, 127.0.0.1:8097) in 0.37 and 0.38; Syn no longer asks that.
+- **To try it beside an installed one:** `Syn++.exe --headless --port 47811 --origin http://localhost:8123 --videos <folder> --cache <folder>`, and let the test page's requests to 47810 go to 47811.
 - **Not tried yet:** a real graphics card (speed, NVENC, AMF, QuickSync, decoding by the card), HDR clips from an iPhone, clips of many GB. The installer is not signed, so Windows warns the first time.
 
 On GitHub's Windows machine (no graphics card) every check passes, but a fractal draws at about 2 pictures a second (640 × 360), against 1 s for the whole test on Linux. It is not the translation of the effects: each took under a second, and keeping them (`clips/effects`) changed nothing. Not known yet: the speed on a real graphics card. Ask Peter for the "made in" line after a render with a fractal.

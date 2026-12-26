@@ -47,8 +47,9 @@ jobs:
         run: |
           curl -fsSL -o rz.zip "$RIFE_URL"
           echo "$RIFE_SHA  rz.zip" | sha256sum -c -
-          unzip -q -o -j rz.zip "$RIFE_IN/rife-ncnn-vulkan.exe" "$RIFE_IN/vcomp140.dll" "$RIFE_IN/LICENSE" -d rife
-          unzip -q -o -j rz.zip "$RIFE_IN/rife-v4.26/*" -d rife/rife-v4.26
+          7z e -y -orife rz.zip "$RIFE_IN/rife-ncnn-vulkan.exe" "$RIFE_IN/vcomp140.dll" "$RIFE_IN/LICENSE" > /dev/null
+          7z e -y -orife/rife-v4.26 rz.zip "$RIFE_IN/rife-v4.26/*" > /dev/null
+          ls -la rife rife/rife-v4.26 && test -s rife/rife-ncnn-vulkan.exe && test -s rife/rife-v4.26/flownet.bin
           rm rz.zip
       - name: Fetch FFmpeg and ANGLE
         run: |
