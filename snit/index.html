@@ -138,8 +138,8 @@ body.dragover #main{outline:2px dashed var(--wave);outline-offset:-8px}
     <div class="grp">
       <span class="lbl">Rate</span>
       <select id="sRate" title="Changing this resamples the audio (undoable)"></select>
-      <span class="lbl">Save as</span>
-      <select id="sFmt" title="File format used by Save / Export">
+      <span class="lbl">Format</span>
+      <select id="sFmt" title="File format used by Save and Export; Save as… can also change it">
         <option value="16">WAV 16-bit</option>
         <option value="24">WAV 24-bit</option>
         <option value="32">WAV 32-bit int</option>
@@ -1173,7 +1173,7 @@ function loadDoc(r,name,handle){
   S.ch=r.ch; S.sr=r.sr; S.srcBits=r.bits; S.name=name; S.handle=handle; S.dirty=false; S.tfmt=r.mp3?'mp3':r.bits;
   S.undo=[]; S.redo=[]; S.sel=null; S.cursor=0; S.fit=true; S.editId++;
   const map={'8':'16','16':'16','24':'24','32':'32','32f':'32f','64f':'32f'};
-  S.fmt=r.mp3?'mp3-320':(map[r.bits]||'24'); $('sFmt').value=S.fmt;
+  S.fmt=r.mp3?'mp3-320':(map[r.bits]||'24'); $('sFmt').value=S.fmt; lastWav=r.mp3?'24':S.fmt; lastMp3='mp3-320';
   buildPeaks(); S.spp=maxSpp(); S.vStart=0; syncRate(); update();
 }
 async function decodeOther(buf){
@@ -1277,10 +1277,32 @@ async function chanOp(v){
   if(v==='mix'){ const m=new Float32Array(len()); for(const x of S.ch) for(let i=0;i<m.length;i++) m[i]+=x[i]/nch; return setChannels([m],'Mixed to mono'); }
 }
 
+// The two file types offered by the save window, the present one first; the name that comes back decides which is written.
+let lastWav='24', lastMp3='mp3-320';
+function pickTypes(mp3){
+  const t=[{description:'WAV audio',accept:{'audio/wav':['.wav']}},{description:'MP3 audio',accept:{'audio/mpeg':['.mp3']}}];
+  return mp3?t.reverse():t;
+}
+// The save window makes an empty file at once. A program that watches the folder (Dropbox, a virus scanner) can hold that file while
+// the sound is being encoded, and Chrome then refuses to write to it, so the writing is tried again for a while.
+async function writeTo(handle,blob){
+  const waits=[300,700,1500,2500,4000,6000];
+  for(let i=0;;i++){
+    let w=null;
+    try{ w=await handle.createWritable(); await w.write(blob); await w.close(); return true; }
+    catch(e){
+      if(w) try{ await w.abort(); }catch(_){}
+      if(i>=waits.length||e.name==='NotAllowedError'||e.name==='QuotaExceededError'){ console.warn('Snit could not write the file:',e); return false; }
+      await busy('The file is in use, trying again…');
+      await new Promise(r=>setTimeout(r,waits[i]));
+    }
+  }
+}
 async function save(as,selOnly){
   if(!S.ch) return;
   if(selOnly&&!needSel()) return;
-  const mp3=S.fmt.startsWith('mp3'), ext=mp3?'.mp3':'.wav';
+  const fmt0=S.fmt; let mp3=fmt0.startsWith('mp3'); const ext=mp3?'.mp3':'.wav';
+  if(mp3) lastMp3=fmt0; else lastWav=fmt0;
   const base=S.name.replace(EXT,'')||'untitled';
   let name=selOnly?`${base}_sel${ext}`:base+ext;
   let handle=(!as&&!selOnly&&S.handle&&S.handle.name.toLowerCase().endsWith(ext))?S.handle:null;
@@ -1293,23 +1315,36 @@ async function save(as,selOnly){
   }
   if(!handle){
     if(window.showSaveFilePicker){
-      try{ handle=await showSaveFilePicker({suggestedName:name,types:[mp3?{description:'MP3 audio',accept:{'audio/mpeg':['.mp3']}}:{description:'WAV audio',accept:{'audio/wav':['.wav']}}]}); }
+      try{ handle=await showSaveFilePicker({suggestedName:name,types:pickTypes(mp3)}); }
       catch(e){ if(e.name==='AbortError') return; useDownload=true; }
     } else useDownload=true;
   }
+  if(handle){ // the name chosen in the window decides the type
+    if(/\.wav$/i.test(handle.name)) mp3=false; else if(/\.mp3$/i.test(handle.name)) mp3=true;
+    if(mp3!==fmt0.startsWith('mp3')) S.fmt=mp3?lastMp3:lastWav;
+  }
   stop();
+  let saved=false;
   await busy(mp3?'Encoding MP3…':'Writing WAV…');
   try{
     const [a,b]=selOnly?[S.sel.a,S.sel.b]:[0,len()], data=S.ch.map(x=>x.subarray(a,b));
     const {blob,note}=encode(data);
+    let elsewhere='';
     if(useDownload) download(blob,name);
     else {
-      const w=await handle.createWritable(); await w.write(blob); await w.close(); name=handle.name;
+      name=handle.name;
+      if(!await writeTo(handle,blob)){
+        try{ if((await handle.getFile()).size===0) await handle.remove(); }catch(_){}   // the empty file the window made
+        download(blob,name); handle=null;
+        elsewhere='The file could not be written where you chose (another program may be holding the file, for example Dropbox).\n\nYour sound is saved in Downloads instead:\n'+name;
+      }
     }
-    if(!selOnly){ S.dirty=false; S.name=name; if(handle) S.handle=handle; S.tfmt=S.fmt; }
+    saved=true;
+    if(!selOnly){ S.dirty=false; S.name=name; if(handle||elsewhere) S.handle=handle; S.tfmt=S.fmt; }
     toast(`Saved ${name}${note}`); update();
+    if(elsewhere){ busy(false); setTimeout(()=>alert(elsewhere),50); }
   } catch(e){ alert('Save failed:\n'+(e&&e.message||e)); }
-  finally{ busy(false); }
+  finally{ if(selOnly||!saved) S.fmt=fmt0; $('sFmt').value=S.fmt; busy(false); }
 }
 
 // ---------- mouse ----------
