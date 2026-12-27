@@ -5,7 +5,7 @@ import { standStill } from './touch.js';
 import * as pcRender from './native.js';
 import * as slowmo from './slowmo.js';
 import { zoomStep, fill, wheelZoom, wheelWay } from './time-view.js';
-import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, insertAfter, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, moveInto, gapAt, fill as fillGap, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
+import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, insertAfter, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, moveInto, moveClip, gapAt, fill as fillGap, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { stalls, openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo, followed, RATE } from './beat.js';
 import { Compositor } from './compositor.js';
@@ -877,8 +877,25 @@ function landed(at, id) {
   const o = line.item, a = o ? o.start : clipStart(p, at.id), b = o ? o.end : p.cuts[at.id]; if (player.time < a || player.time >= b) player.seek(a + Math.min(0.5, (b - a) / 2));
   changed(); done();
 }
+/* A clip dragged from the list of clips to the timeline: over a gap, or past the end, it moves there. */
+function listLanding(e) {
+  const p = S.project, r = $('line').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, i = dragged;
+  if (i < 0 || i >= p.clips.length || x < line.left || y < line.cy - 8 || y > line.cy + line.ch + 8) return null;
+  const t = Math.max(0, line.t(x)), g = gapAt(p, t), n = p.cuts[i] - clipStart(p, i), s = snapTime(p.song, t, p.snap, line.step);
+  if (g >= 0) return { what: 'gap', i, t, s, near: g === i || g === i + 1, start: clipStart(p, g) - gapOf(p, g), end: clipStart(p, g), says: 'Move it here' };
+  if (t >= duration(p) && i < p.clips.length - 1) { const a = Math.max(duration(p), s); return { what: 'gap', i, t, s, start: a, end: a + n, says: 'Move it here' }; }
+  return null;
+}
+$('line').addEventListener('dragover', (e) => { if (dragged < 0 || S.busy) return; e.preventDefault(); line.drop = listLanding(e); e.dataTransfer.dropEffect = line.drop ? 'move' : 'none'; line.draw(); });
+$('line').addEventListener('drop', (e) => {
+  if (dragged < 0) return; e.preventDefault(); e.stopPropagation(); const at = S.busy ? null : listLanding(e); dragged = -1; line.drop = null;
+  if (!at) { line.draw(); return; }
+  player.pause(); slipEnd();
+  if (at.near) { const p = S.project, o = { step: line.step, ripple: 'off' }; if (moveClip(p, at.i, at.s, o)) { line.selected = at.i; changed(true); ui(); } else { say(o.why); line.draw(); } return; }
+  line.on.into(at.i, at.t, at.s);
+});
 $('line').addEventListener('dragover', (e) => { if (!carried || S.busy) return; e.preventDefault(); line.drop = landing(e); e.dataTransfer.dropEffect = line.drop ? 'copy' : 'none'; line.draw(); });
-$('line').addEventListener('dragleave', () => { line.drop = null; line.draw(); });
+$('line').addEventListener('dragleave', () => { if (!carried && dragged < 0) return; line.drop = null; line.draw(); });
 $('line').addEventListener('drop', (e) => { if (!carried) return; e.preventDefault(); e.stopPropagation(); const at = S.busy ? null : landing(e), id = carried; carried = null; line.drop = null; inFront('line'); if (at) landed(at, id); else line.draw(); });
 const partOnly = () => (scope() !== 'all' ? [] : isEmpty(S.project.look) ? [row(btn('For a part of the video only', addEffect, { title: 'Lays an effect on a lane, with a beginning and an end of its own' }))]
   : [row(btn('Only for a part of the video', addEffect, { title: 'Moves what the whole video wears now onto a lane, with a beginning and an end of its own' }))]);
