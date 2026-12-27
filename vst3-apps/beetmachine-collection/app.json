@@ -1,14 +1,14 @@
 {
   "slug": "beetmachine-collection",
   "name": "The Beetmachine Collection (all 5)",
-  "description": "The drums: a kick, a snare, the hats and cymbals and the toms, every hit synthesised and no samples anywhere, and Beetmachine, the kit that plays all four. Five drum instruments for Windows, with their manuals and their standalones. Each plug-in in here is byte-for-byte the same file as its own download.",
+  "description": "Five drum instruments for Windows in one download: kick, snare, hats and cymbals, toms, and Beetmachine, which plays them as a kit. The sounds are synthesised, not sampled. Manuals and standalone versions are included.",
   "status": "live",
   "collection": true,
   "url": "vst3-apps/beetmachine-collection/index.html",
   "icon": "more",
   "cta": "Download all 5 →",
   "preview": "assets/app-previews/beetmachine-collection.jpg",
-  "note": "Windows VST3 · 59 MB · five drum instruments · all manuals included.",
+  "note": "Windows VST3 · 59 MB · all manuals included.",
   "tags": [
     "vst3"
   ],

@@ -1,14 +1,14 @@
 {
   "slug": "proxima-centauri-b",
   "name": "Proxima Centauri B findings (Collection)",
-  "description": "Four objects recovered from Proxima Centauri b, each making sound continuously by means that have no counterpart among our instruments. One counts, and its sound is the list of moments at which something happened. One rings with its own connectedness, and did not come up alone. One is a lattice that is perfectly ordered and never repeats. One is a power grid, tuned by warming a conduit, so to name a note is to command a temperature. None has controls and none has an off state. The findings report is included.",
+  "description": "All four objects in one download: experimental instruments presented as finds from the planet Proxima Centauri b. They make continuous sound from pulse networks, vibrating graphs, non-repeating patterns and heat-driven pipes. A report and 21 sound examples are included.",
   "status": "live",
   "collection": true,
   "url": "vst3-apps/proxima-centauri-b/index.html",
   "icon": "moon",
   "cta": "Read the findings →",
   "preview": "assets/app-previews/proxima-centauri-b.jpg",
-  "note": "Windows VST3 · field record B2311 · 4 of 4 recovered · all four objects, twenty-one recorded passages, and the findings report.",
+  "note": "Windows VST3 · findings report included.",
   "tags": [
     "vst3"
   ],

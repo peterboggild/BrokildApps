@@ -1,13 +1,13 @@
 {
   "slug": "clone-wars",
   "name": "Clone Wars (VST3)",
-  "description": "Sixteen detuned oscillators in two armies of eight, crossfaded by a single fader — THE WAR — which can be set to take up to five minutes to cross. Three filter circuits per army, three held notes addressable per strip, and seed families you can morph between. The panel visibly ages as you play it: there is a service bay if you want the scars repaired, and a slider that runs the sixteen from perfectly locked to completely adrift.",
+  "description": "Synthesiser with sixteen detuned oscillators in two groups of eight, and a fader that crosses between the groups in up to five minutes. Three filter types per group, three held notes, and patches that can be morphed. Suited for drones and large, slow sounds.",
   "status": "live",
   "url": "vst3-apps/clone-wars/index.html",
   "icon": "keys",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/clone-wars.jpg",
-  "note": "Windows VST3 · build 261024.3 · free download · 16 clones · seed morphing · the hull remembers.",
+  "note": "Windows VST3 · build 261024.3.",
   "tags": [
     "vst3",
     "synth"

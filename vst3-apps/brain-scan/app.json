@@ -1,13 +1,13 @@
 {
   "slug": "brain-scan",
   "name": "Brain Scan (VST3)",
-  "description": "A synth that stores no waveforms but a volume — a scalar field filling a cube, the kind of number a scanner records — and reads a curve through it. One cycle of the sound is the field along that curve, so bending the curve changes the timbre because the curve is now somewhere else in the body. SCAN blends the geometry of two curves before anything is read, so halfway between two sounds is tissue neither has visited. Fifteen specimens, or load a real scan of your own.",
+  "description": "Synthesiser that uses 3D data, such as a medical scan, instead of stored waveforms. The waveform is read along a curve through the data, and changes when you move or bend the curve. 15 built-in data sets, or load your own (NIfTI, DICOM or images).",
   "status": "live",
   "url": "vst3-apps/brain-scan/index.html",
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/brain-scan.jpg",
-  "note": "Windows VST3 - build 261024.3 - free download - 15 specimens (nine phantoms, six bodies in HU) plus your own volume (NIfTI, DICOM or an image stack) - hints on every control - 18-page manual.",
+  "note": "Windows VST3 · build 261024.3 · 18-page manual.",
   "tags": [
     "vst3",
     "synth"

@@ -1,14 +1,14 @@
 {
   "slug": "mixalot",
   "name": "The Mixalot Collection (all 5)",
-  "description": "A mixing suite in five plug-ins: Drum and Guitar for the tracks, Bus for the group buses, Mix Master and Loud for the master. Press LISTEN and each one sets itself from the song; LISTEN ALL balances the buses against each other. For Windows, with the manual and the standalones.",
+  "description": "Five plug-ins for mixing: Drum and Guitar for tracks, Bus for group buses, Mix Master and Loud for the master. Each one can listen to the song and set itself, and the buses can be balanced against each other. Manual and standalone versions are included.",
   "status": "live",
   "collection": true,
   "url": "vst3-apps/mixalot/index.html",
   "icon": "more",
   "cta": "Download all 5 →",
   "preview": "assets/app-previews/mixalot.jpg",
-  "note": "Windows VST3 · 54 MB · five plug-ins · manual included.",
+  "note": "Windows VST3 · 54 MB · manual included.",
   "tags": [
     "vst3",
     "effect"

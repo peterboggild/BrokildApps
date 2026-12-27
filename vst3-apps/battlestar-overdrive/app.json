@@ -1,13 +1,13 @@
 {
   "slug": "battlestar-overdrive",
   "name": "Battlestar Overdrive (VST3)",
-  "description": "An overdrive, and a tribute: named after Max Christensen's Copenhagen solo project and built with his blessing. Eight drive engines on one knob, running from a polite tube to a fold-crush-chaos cascade with no musical justification whatsoever, every one of them level-matched by a table the plugin measures for itself at startup. The CRT is part of the instrument: it names the engine you landed on, speeds its starfield up as you climb the knob, goes to warp on the seventh and blows up a star on the eighth. And watch the fuel.",
+  "description": "Overdrive with eight drive types, from light tube distortion to wavefolding and bit crushing. The types are matched in level. Also has stereo width, tone and space effects. Named after Max Christensen's solo project in Copenhagen, with his permission.",
   "status": "live",
   "url": "vst3-apps/battlestar-overdrive/index.html",
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/battlestar-overdrive.jpg",
-  "note": "Windows VST3 · build 260926.2 · free download · 8 engines · 12-page handbook included.",
+  "note": "Windows VST3 · build 260926.2 · 12-page handbook included.",
   "tags": [
     "vst3",
     "effect"

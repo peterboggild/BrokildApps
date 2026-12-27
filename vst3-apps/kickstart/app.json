@@ -1,13 +1,13 @@
 {
   "slug": "kickstart",
   "name": "Kickstart (VST3)",
-  "description": "A kick drum synthesiser: no samples, every hit synthesised. Acoustic kicks, the classic drum machines, and gabber, hardstyle, dubstep, techno rumble and the trap 808, from one set of controls (fourteen in the SIMPLE view, thirty-nine in ADVANCED) rather than one simulation per style. The trick is that they all live on the same few physical axes: how far the pitch falls and how fast, how the body dies away, how much of a real drum head is in it, what the beater is made of. Then a transient shaper that reads the kick's own envelopes, four drives from Battlestar Overdrive, a compressor, and thirty-three presets in four banks.",
+  "description": "Kick drum synthesiser for acoustic kicks, classic drum machines, techno, gabber, dubstep and trap 808. You set the pitch fall, decay, drum head and beater. Includes a transient shaper, four drive types and a compressor. Simple and advanced views, 33 presets.",
   "status": "live",
   "url": "vst3-apps/kickstart/index.html",
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/kickstart.jpg",
-  "note": "Windows VST3 + standalone · build 261220.1 · free download · 39 controls (SIMPLE / ADVANCED) · acoustic / classic / modern · 4 Battlestar drives · transient + comp · 33 presets · manual included.",
+  "note": "Windows VST3 + standalone · build 261220.1 · manual included.",
   "tags": [
     "vst3",
     "synth"

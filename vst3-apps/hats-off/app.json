@@ -1,13 +1,13 @@
 {
   "slug": "hats-off",
   "name": "Hats Off (VST3)",
-  "description": "A hi-hat and cymbal synthesiser: no samples, every hit synthesised. Studio hats, rides, crashes and a china, the drum machines' circuit cymbals, and hats for techno, dub and dubstep, from a ringing plate of bronze and the square waves that imitated it. The plate rings its low modes one by one, where a cymbal's pitch lives, and lays a wash over the top the way a real one does. Closed, pedal and open on the GM notes with a choke, bell to edge, bloom, sizzle, a tempo-synced dub echo, four drives from Battlestar Overdrive and fifty-four presets in seven banks. The third of the trilogy, after Kickstart and Snare Tactics.",
+  "description": "Hi-hat and cymbal synthesiser for studio hats, rides, crashes, a china and drum machine cymbals. Closed, pedal and open hi-hat on General MIDI notes, with choke. Includes tempo-synced echo and four drive types. 54 presets.",
   "status": "live",
   "url": "vst3-apps/hats-off/index.html",
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/hats-off.jpg",
-  "note": "Windows VST3 + standalone · build 261220.2 · free download · 44 controls · closed, pedal, open, bell, edge · choke · wide stereo + dub echo · 4 Battlestar drives · 54 presets · manual included.",
+  "note": "Windows VST3 + standalone · build 261220.2 · manual included.",
   "tags": [
     "vst3",
     "synth"

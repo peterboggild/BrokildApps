@@ -1,7 +1,7 @@
 {
   "slug": "screenshooter",
   "name": "Screenshooter (Windows)",
-  "description": "Hotkey, drag a rectangle, paste. Alt+Shift+S freezes the screen and whatever you drag over is on the clipboard at full resolution, about a tenth of a second after the key. Ctrl+Alt+S opens the shot in its own window first: A for arrows, F for freehand, T for text, all in white with a black contour so they read on any picture. Ctrl+C copies it with the drawing and closes the window.",
+  "description": "Screenshot tool for Windows. Alt+Shift+S copies a selected area to the clipboard. Ctrl+Alt+S opens it in a window first, where you can add arrows, drawings and text.",
   "status": "live",
   "url": "desktop-apps/screenshooter/index.html",
   "icon": "shot",

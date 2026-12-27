@@ -221,17 +221,25 @@ ${list(effects)}
   fs.writeFileSync(path.join(dir, "index.html"), (pageHead + body + pageFoot).replace(/\n/g, NL));
 
   /* ---- the card --------------------------------------------------------- */
+  /*  The card's text is written by hand (short and plain: Peter, 2026-12-27) and
+   *  kept as long as it names what the collection holds; when the membership
+   *  changes, the generated one takes its place and wants rewriting. */
+  let cardText = cardDesc;
+  try {
+    const was = JSON.parse(fs.readFileSync(path.join(dir, "app.json"), "utf8")).description || "";
+    if (was.toLowerCase().includes(c.claims.phrase.toLowerCase())) cardText = was;
+  } catch { /* a new collection: none yet */ }
   const app = {
     slug: c.cardSlug || (key === "brokild" ? "collection" : "experimental-collection"),
     name: `${c.title} (all ${c.claims.count})`,
-    description: cardDesc,
+    description: cardText,
     status: "live",
     collection: true,
     url: `${c.folder}/index.html`,
     icon: "more",
     cta: `Download all ${c.claims.count} \u2192`,
     preview: `assets/app-previews/${c.cardSlug || (key === "brokild" ? "collection" : "experimental-collection")}.jpg`,
-    note: `Windows VST3 \u00b7 ${MB} MB \u00b7 ${c.claims.phrase}` +
+    note: `Windows VST3 \u00b7 ${MB} MB` +
           (isExp ? " \u00b7 source included." : " \u00b7 all manuals included."),
     tags: ["vst3"],
     downloads: pub ? [{ name: pub.name, url: pub.url, bytes: pub.bytes, sha256: pub.hash }] : undefined,

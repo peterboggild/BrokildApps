@@ -1,14 +1,14 @@
 {
   "slug": "experimental-collection",
   "name": "The Experimental Collection (all 5)",
-  "description": "Instruments that exist to ask a question about how sound can be made. Each one is a thesis rather than a product. Three instruments and two effects for Windows, with whatever documentation each one has. Each plug-in in here is byte-for-byte the same file as its own download.",
+  "description": "Five experimental plug-ins in one download: three instruments and two effects for Windows. They try out unusual ways of making sound and are less predictable than the other collections. Available documentation is included.",
   "status": "live",
   "collection": true,
   "url": "vst3-apps/experimental/index.html",
   "icon": "more",
   "cta": "Download all 5 →",
   "preview": "assets/app-previews/experimental-collection.jpg",
-  "note": "Windows VST3 · 35 MB · three instruments and two effects · source included.",
+  "note": "Windows VST3 · 35 MB · source included.",
   "tags": [
     "vst3"
   ],

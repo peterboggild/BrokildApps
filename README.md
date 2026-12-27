@@ -37,43 +37,43 @@ files:
 
 | App | Folder | What it does |
 |-----|--------|--------------|
-| The Brokild Collection (all 16) | [`vst3-apps/collection`](vst3-apps/collection) | The instruments and effects that are finished and meant to be used. Ten instruments and six effects for Windows, with their manuals and their… |
-| The Beetmachine Collection (all 5) | [`vst3-apps/beetmachine-collection`](vst3-apps/beetmachine-collection) | The drums: a kick, a snare, the hats and cymbals and the toms, every hit synthesised and no samples anywhere, and Beetmachine, the kit that plays all… |
-| The Mixalot Collection (all 5) | [`vst3-apps/mixalot`](vst3-apps/mixalot) | A mixing suite in five plug-ins: Drum and Guitar for the tracks, Bus for the group buses, Mix Master and Loud for the master. |
-| The Kvantespor Collection (all 4) | [`spor`](spor) | Four programs for making music and what goes with it. Spor records a band and mixes the songs, on Windows. |
-| Beetmachine (VST3) | [`vst3-apps/beetmachine`](vst3-apps/beetmachine) | The kit that plays the four drum synthesisers. Nine slots, each empty or holding a real Kickstart, Snare Tactics, Hats Off or ATom, and a click on a… |
-| Kickstart (VST3) | [`vst3-apps/kickstart`](vst3-apps/kickstart) | A kick drum synthesiser: no samples, every hit synthesised. Acoustic kicks, the classic drum machines, and gabber, hardstyle, dubstep, techno rumble… |
-| Snare Tactics (VST3) | [`vst3-apps/snare-tactics`](vst3-apps/snare-tactics) | A snare drum synthesiser: no samples, every hit synthesised. Studio snares, the classic drum machines, and snares for techno, dub, industrial and… |
-| Hats Off (VST3) | [`vst3-apps/hats-off`](vst3-apps/hats-off) | A hi-hat and cymbal synthesiser: no samples, every hit synthesised. Studio hats, rides, crashes and a china, the drum machines' circuit cymbals, and… |
-| ATom (VST3) | [`vst3-apps/atom`](vst3-apps/atom) | A tom-tom synthesiser: no samples, every hit synthesised. A tom is two heads on a shell with the air between them, and ATom solves that on every hit… |
-| Organ Donor (VST3) | [`vst3-apps/organ-donor`](vst3-apps/organ-donor) | Four organs in one instrument: a tonewheel organ in the Hammond tradition, the Farfisa and Vox transistor combo organs of the sixties, and a pipe… |
-| Gravity Well (VST3) | [`vst3-apps/gravity-well`](vst3-apps/gravity-well) | Gravity Well covers a huge sonic ground, capable of classic analog to wild and aggressive modern sounds. |
-| 1984 (VST3) | [`vst3-apps/1984`](vst3-apps/1984) | A vintage analog polysynth built the way the big ones were: eight voices, each of two complete ranks with their own oscillator, resonant high-pass… |
-| Thirty Thousand Years (VST3) | [`vst3-apps/thirty-thousand-years`](vst3-apps/thirty-thousand-years) | Four ways of making sound, all running at once and exciting one another: analogue weight, a wavetable and phase-modulation voice, granular and… |
-| Thin Walls (VST3) | [`vst3-apps/thin-walls`](vst3-apps/thin-walls) | An apartment of three rooms and three doors that you put the sound inside and then walk around in. |
-| Magneto Transport (VST3) | [`vst3-apps/magneto-transport`](vst3-apps/magneto-transport) | A tape echo in which nothing is faked: no wow LFO, no saturation curve, no noise generator. |
-| Rite of Passage (VST3) | [`vst3-apps/rite-of-passage`](vst3-apps/rite-of-passage) | A transition processor: one slider is the journey, and the landing is a separate thing you fire. |
-| Rite of Passage 2 (VST3) | [`vst3-apps/rite-of-passage-2`](vst3-apps/rite-of-passage-2) | The simple transition plugin. The bars of your loop are the transition (in Spor: select the bars and press L), and the plugin shows the same bars. |
-| Battlestar Overdrive (VST3) | [`vst3-apps/battlestar-overdrive`](vst3-apps/battlestar-overdrive) | An overdrive, and a tribute: named after Max Christensen's Copenhagen solo project and built with his blessing. |
-| Clone Wars (VST3) | [`vst3-apps/clone-wars`](vst3-apps/clone-wars) | Sixteen detuned oscillators in two armies of eight, crossfaded by a single fader — THE WAR — which can be set to take up to five minutes to cross. |
-| Black Rider (VST3) | [`vst3-apps/black-rider`](vst3-apps/black-rider) | An analogue monosynth sitting between the MS-20 and the Moog. Two oscillators you can push into instability, drift and injection-lock, and one filter… |
-| Black Rider Live (VST3) | [`vst3-apps/black-rider-live`](vst3-apps/black-rider-live) | The performer version of Black Rider. The same synth and the same presets, on a small panel for the stage: filter, oscillators, LFO, effects and… |
-| Proxima Centauri B findings (Collection) | [`vst3-apps/proxima-centauri-b`](vst3-apps/proxima-centauri-b) | Four objects recovered from Proxima Centauri b, each making sound continuously by means that have no counterpart among our instruments. |
-| Full Metal Racket (VST3) | [`vst3-apps/full-metal-racket`](vst3-apps/full-metal-racket) | An analogue drum machine whose twelve voices share a power rail, a shell and a bleed web — so a hard kick dips the whole machine in pitch as well as… |
-| Martian Gain (VST3) | [`vst3-apps/martian-gain`](vst3-apps/martian-gain) | A multiband distortion. One to five bands, each running one of sixteen algorithms, each with its own limiter — and each level-matched by measurement… |
-| Blade Ruiner (VST3) | [`vst3-apps/blade-ruiner`](vst3-apps/blade-ruiner) | Three layers at once: a drone city of nine detuned saws and filtered rain, an eight-voice polysynth with a ladder filter, and a sixteen-step… |
-| Escape Room (VST3) | [`vst3-apps/escape-room`](vst3-apps/escape-room) | Five noise cells, a playable filter, three traps — and a SIGIL, a number from 0 to 63 that seeds eight modulation wires deterministically. |
-| The Experimental Collection (all 5) | [`vst3-apps/experimental`](vst3-apps/experimental) | Instruments that exist to ask a question about how sound can be made. Each one is a thesis rather than a product. |
-| Brain Scan (VST3) | [`vst3-apps/brain-scan`](vst3-apps/brain-scan) | A synth that stores no waveforms but a volume — a scalar field filling a cube, the kind of number a scanner records — and reads a curve through it. |
-| High Tide (VST3) | [`vst3-apps/high-tide`](vst3-apps/high-tide) | A wavetable synth that stores no waveforms either: every frame is a bowl on a sculpted terrain, and the sound is what a mass does when it is dropped… |
-| Photo Synth (VST3) | [`vst3-apps/photo-synth`](vst3-apps/photo-synth) | A synthesiser you play by moving a cursor across a photograph. The colours under the cursor are the sound — hue, saturation and brightness map onto… |
-| Legion (VST3) | [`vst3-apps/legion`](vst3-apps/legion) | One voice in, a choir of it out. Up to four copies, each with its own pitch AND its own body size, because a voice shifted without separating those… |
-| Hairfryer (VST3) | [`vst3-apps/hairfryer`](vst3-apps/hairfryer) | A free Windows VST3 vocal strip that attempts to convert a clean, loud singing voice into a metal-ish one — growls, gutturals, pig squeals, fry based… |
-| Photo Synth (HTML) | [`music-apps/photo-synth`](music-apps/photo-synth) | The same idea in a browser tab, with the things only a browser can do. |
-| Note Words (HTML) | [`music-apps/note-words`](music-apps/note-words) | Spell words in musical notes, the way Bach signed B-A-C-H. In German note names B is B flat, H is B natural and S is Es, E flat, so BAGGAGE, CABBAGE… |
-| Snip (HTML) | [`music-apps/snip`](music-apps/snip) | A small, fast audio editor for the everyday jobs, the way Audacity used to feel. |
-| Screenshooter (Windows) | [`desktop-apps/screenshooter`](desktop-apps/screenshooter) | Hotkey, drag a rectangle, paste. Alt+Shift+S freezes the screen and whatever you drag over is on the clipboard at full resolution, about a tenth of a… |
-| Sleeper Agent (HTML) | [`health-apps/sleep-noise`](health-apps/sleep-noise) | A five-fader mixer for sleeping sound: brown noise, green noise, rain, soft rain and ocean, in any combination rather than one at a time. |
+| The Brokild Collection (all 16) | [`vst3-apps/collection`](vst3-apps/collection) | All 16 finished plug-ins in one download: ten instruments and six effects for Windows, with manuals and standalone versions. |
+| The Beetmachine Collection (all 5) | [`vst3-apps/beetmachine-collection`](vst3-apps/beetmachine-collection) | Five drum instruments for Windows in one download: kick, snare, hats and cymbals, toms, and Beetmachine, which plays them as a kit. |
+| The Mixalot Collection (all 5) | [`vst3-apps/mixalot`](vst3-apps/mixalot) | Five plug-ins for mixing: Drum and Guitar for tracks, Bus for group buses, Mix Master and Loud for the master. |
+| The Kvantespor Collection (all 4) | [`spor`](spor) | Four programs for music. Spor is a complete DAW for recorded or electronic music (Windows). |
+| Beetmachine (VST3) | [`vst3-apps/beetmachine`](vst3-apps/beetmachine) | Plays Kickstart, Snare Tactics, Hats Off and ATom as one drum kit. Nine slots, each with level, pan, mute, solo and its own output. |
+| Kickstart (VST3) | [`vst3-apps/kickstart`](vst3-apps/kickstart) | Kick drum synthesiser for acoustic kicks, classic drum machines, techno, gabber, dubstep and trap 808. |
+| Snare Tactics (VST3) | [`vst3-apps/snare-tactics`](vst3-apps/snare-tactics) | Snare drum synthesiser for studio snares, classic drum machines, techno, dub and industrial. Models the head, the snare wires and the stick. |
+| Hats Off (VST3) | [`vst3-apps/hats-off`](vst3-apps/hats-off) | Hi-hat and cymbal synthesiser for studio hats, rides, crashes, a china and drum machine cymbals. |
+| ATom (VST3) | [`vst3-apps/atom`](vst3-apps/atom) | Tom-tom synthesiser that models the two drum heads and the air between them. |
+| Organ Donor (VST3) | [`vst3-apps/organ-donor`](vst3-apps/organ-donor) | Four synthesised organs: a Hammond-type tonewheel organ, Farfisa and Vox combo organs, and a pipe organ in a choice of rooms. |
+| Gravity Well (VST3) | [`vst3-apps/gravity-well`](vst3-apps/gravity-well) | Bass synthesiser for sounds from analogue bass to doom, dubstep, industrial and techno. |
+| 1984 (VST3) | [`vst3-apps/1984`](vst3-apps/1984) | Polyphonic synthesiser in the style of the large analogue synths of the late seventies and eighties. |
+| Thirty Thousand Years (VST3) | [`vst3-apps/thirty-thousand-years`](vst3-apps/thirty-thousand-years) | Synthesiser for drones and slowly changing sounds. Four sound sources: analogue, wavetable, granular and modal. |
+| Thin Walls (VST3) | [`vst3-apps/thin-walls`](vst3-apps/thin-walls) | Room simulation of an apartment with three rooms and three doors. Place up to four sound sources and move the listener around; walls, doors and… |
+| Magneto Transport (VST3) | [`vst3-apps/magneto-transport`](vst3-apps/magneto-transport) | Tape echo that simulates the tape, the heads, the motor and the reels. Three playback heads that can be moved, and four tape types. |
+| Rite of Passage (VST3) | [`vst3-apps/rite-of-passage`](vst3-apps/rite-of-passage) | Effect for transitions between parts of a song. Six slots hold any of eighteen effects, such as filter sweeps, stutters, risers and tape stops. |
+| Rite of Passage 2 (VST3) | [`vst3-apps/rite-of-passage-2`](vst3-apps/rite-of-passage-2) | A simpler version of Rite of Passage, made for use in Spor. The loop sets the length of the transition. |
+| Battlestar Overdrive (VST3) | [`vst3-apps/battlestar-overdrive`](vst3-apps/battlestar-overdrive) | Overdrive with eight drive types, from light tube distortion to wavefolding and bit crushing. The types are matched in level. |
+| Clone Wars (VST3) | [`vst3-apps/clone-wars`](vst3-apps/clone-wars) | Synthesiser with sixteen detuned oscillators in two groups of eight, and a fader that crosses between the groups in up to five minutes. |
+| Black Rider (VST3) | [`vst3-apps/black-rider`](vst3-apps/black-rider) | Analogue-style monosynth based on ideas from the MS-20 and the Moog. Two oscillators, three filter types and a patch bay with eight cables. |
+| Black Rider Live (VST3) | [`vst3-apps/black-rider-live`](vst3-apps/black-rider-live) | Black Rider with a smaller panel for playing live, and the same patches. |
+| Proxima Centauri B findings (Collection) | [`vst3-apps/proxima-centauri-b`](vst3-apps/proxima-centauri-b) | All four objects in one download: experimental instruments presented as finds from the planet Proxima Centauri b. |
+| Full Metal Racket (VST3) | [`vst3-apps/full-metal-racket`](vst3-apps/full-metal-racket) | Analogue-style drum machine with twelve voices that affect each other, as in a shared circuit. |
+| Martian Gain (VST3) | [`vst3-apps/martian-gain`](vst3-apps/martian-gain) | Multiband distortion with one to five bands. Each band has a choice of sixteen distortion types, its own limiter and automatic level matching. |
+| Blade Ruiner (VST3) | [`vst3-apps/blade-ruiner`](vst3-apps/blade-ruiner) | Synthesiser with three layers: a drone, an eight-voice polysynth and a 16-step sequencer. |
+| Escape Room (VST3) | [`vst3-apps/escape-room`](vst3-apps/escape-room) | Noise and texture synthesiser with five noise sources, a playable filter and three effects. A number from 0 to 63 sets the modulation routing. |
+| The Experimental Collection (all 5) | [`vst3-apps/experimental`](vst3-apps/experimental) | Five experimental plug-ins in one download: three instruments and two effects for Windows. |
+| Brain Scan (VST3) | [`vst3-apps/brain-scan`](vst3-apps/brain-scan) | Synthesiser that uses 3D data, such as a medical scan, instead of stored waveforms. |
+| High Tide (VST3) | [`vst3-apps/high-tide`](vst3-apps/high-tide) | Synthesiser where the waveform comes from a simulated ball rolling in a landscape. |
+| Photo Synth (VST3) | [`vst3-apps/photo-synth`](vst3-apps/photo-synth) | Synthesiser played by moving a cursor over a photo. The colours control the oscillator, filter and effects. |
+| Legion (VST3) | [`vst3-apps/legion`](vst3-apps/legion) | Vocal harmoniser that adds up to four voices, each with its own pitch and formant. |
+| Hairfryer (VST3) | [`vst3-apps/hairfryer`](vst3-apps/hairfryer) | Experimental vocal effect that tries to turn clean, loud singing into growls and screams. The result varies with the voice. |
+| Photo Synth (HTML) | [`music-apps/photo-synth`](music-apps/photo-synth) | Browser version of Photo Synth. Four photos are played by moving over them, in mono, unison or four voices. |
+| Note Words (HTML) | [`music-apps/note-words`](music-apps/note-words) | Type a word and hear it as notes, using German note names (as in B-A-C-H) or the French system, which covers all letters. |
+| Snip (HTML) | [`music-apps/snip`](music-apps/snip) | Audio editor for WAV, MP3 and FLAC files. Cut, copy, trim, normalise, gain, fades and undo. |
+| Screenshooter (Windows) | [`desktop-apps/screenshooter`](desktop-apps/screenshooter) | Screenshot tool for Windows. Alt+Shift+S copies a selected area to the clipboard. |
+| Sleeper Agent (HTML) | [`health-apps/sleep-noise`](health-apps/sleep-noise) | Sleep sounds for phone or computer. Mix brown noise, green noise, rain, soft rain and ocean. |
 | DSW | [`dsw`](dsw) | **Digital Science Workstation** (build from source): a native host that runs C++/HTML digital-experiment plugins the way a DAW runs VST3s — drop a bundle in `plugins/`, the browser is the GUI, the math runs native. Ships with Gray–Scott and double-slit wave-tank experiments. |
 | Rite of Passage | [`rite-of-passage`](rite-of-passage) | **VST3 transition processor** (build from source): one automatable slider, six slots of build-up and transitory effects on their own schedules, and a separate sample-accurate ARRIVAL. Design: [`RITE-OF-PASSAGE-DESIGN.md`](RITE-OF-PASSAGE-DESIGN.md). |
 | Legion | [`vocal-harmonizer`](vocal-harmonizer) | **VST3 vocal harmoniser** (build from source): a singing or screaming voice pitch shifted with independent formant control, up to four voices, with BWFX on the harmony bus. Design: [`LEGION-DESIGN.md`](LEGION-DESIGN.md). |

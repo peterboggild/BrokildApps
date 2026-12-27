@@ -1,13 +1,13 @@
 {
   "slug": "1984",
   "name": "1984 (VST3)",
-  "description": "A vintage analog polysynth built the way the big ones were: eight voices, each of two complete ranks with their own oscillator, resonant high-pass, resonant low-pass, filter envelope and amplifier envelope. Brass, strings, choir, leads and the stranger things: hard sync, poly-mod, a ring modulator, unison. Then everything goes to tape before it goes to the hall: wow, flutter, saturation, age, dropouts, a VHS mode, a three-phase ensemble and a formant choir. Forty factory patches. It is built to sound like a late night in 1984.",
+  "description": "Polyphonic synthesiser in the style of the large analogue synths of the late seventies and eighties. Eight voices, each with two oscillators, filters and envelopes. Hard sync, poly-mod, ring modulator and unison. Includes tape and VHS effects, ensemble, choir and hall. 40 patches.",
   "status": "live",
   "url": "vst3-apps/1984/index.html",
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/1984.jpg",
-  "note": "Windows VST3 · build 261024.3 · free download · 8 voices × 2 ranks · CS / ladder filters · tape, VHS, ensemble, choir, hall · 40 patches · BWFX rack · manual included.",
+  "note": "Windows VST3 · build 261024.3 · manual included.",
   "tags": [
     "vst3",
     "synth"

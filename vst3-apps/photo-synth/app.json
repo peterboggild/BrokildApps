@@ -1,13 +1,13 @@
 {
   "slug": "photo-synth-vst3",
   "name": "Photo Synth (VST3)",
-  "description": "A synthesiser you play by moving a cursor across a photograph. The colours under the cursor are the sound — hue, saturation and brightness map onto the oscillator, the filter and the effects, so a picture is a patch and moving across it is a performance. Load your own photos; a recorded cursor path becomes a phrase that plays itself. Four pads, a seven-module effects chain, and SPECTRA characters that reshape how every voice is built.",
+  "description": "Synthesiser played by moving a cursor over a photo. The colours control the oscillator, filter and effects. Use your own photos and record cursor movements. Four pads and seven effects.",
   "status": "live",
   "url": "vst3-apps/photo-synth/index.html",
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/photo-synth-vst3.jpg",
-  "note": "Windows VST3 · build 260926.1 · free download · manual and developer kit included.",
+  "note": "Windows VST3 · build 260926.1 · manual and developer kit included.",
   "tags": [
     "vst3",
     "synth"

@@ -1,13 +1,13 @@
 {
   "slug": "blade-ruiner",
   "name": "Blade Ruiner (VST3)",
-  "description": "Three layers at once: a drone city of nine detuned saws and filtered rain, an eight-voice polysynth with a ladder filter, and a sixteen-step sequencer built from a six-bit seed. At least one layer is always playing. A mood organ sits over all of it: dial a number from 0 to 999 and get an instrument and a line of text that belong to each other. All thousand are distinct, and a handful are Philip K. Dick's own codes.",
+  "description": "Synthesiser with three layers: a drone, an eight-voice polysynth and a 16-step sequencer. A number from 0 to 999 selects one of a thousand generated patches.",
   "status": "live",
   "url": "vst3-apps/blade-ruiner/index.html",
   "icon": "keys",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/blade-ruiner.jpg",
-  "note": "Windows VST3 · build 261024.3 · free download · 18-page manual included.",
+  "note": "Windows VST3 · build 261024.3 · 18-page manual included.",
   "tags": [
     "vst3",
     "synth"

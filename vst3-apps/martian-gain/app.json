@@ -1,13 +1,13 @@
 {
   "slug": "martian-gain",
   "name": "Martian Gain (VST3)",
-  "description": "A multiband distortion. One to five bands, each running one of sixteen algorithms, each with its own limiter — and each level-matched by measurement, so turning DRIVE up changes what a band sounds like without changing how loud it is. The front panel comes off. Underneath is a patch bay where any band's audio or envelope can drive any other band's knobs, or move the crossovers themselves.",
+  "description": "Multiband distortion with one to five bands. Each band has a choice of sixteen distortion types, its own limiter and automatic level matching. A patch bay lets one band control another.",
   "status": "live",
   "url": "vst3-apps/martian-gain/index.html",
   "icon": "chart",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/martian-gain.jpg",
-  "note": "Windows VST3 · build 260827.2 · free download · 18-page manual included.",
+  "note": "Windows VST3 · build 260827.2 · 18-page manual included.",
   "tags": [
     "vst3",
     "effect"

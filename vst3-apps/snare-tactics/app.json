@@ -1,13 +1,13 @@
 {
   "slug": "snare-tactics",
   "name": "Snare Tactics (VST3)",
-  "description": "A snare drum synthesiser: no samples, every hit synthesised. Studio snares, the classic drum machines, and snares for techno, dub, industrial and digital hardcore, from a head, a set of wires and a stick. The wires are the trick: driven by the head, they lag the stick, buzz at the drum's own pitch when loose and ring along with it. Rim shot, cross-stick and clap on the GM notes, a gated 80s room, a tempo-synced dub echo, four drives from Battlestar Overdrive, and forty-six presets in eight banks. Kickstart's sibling.",
+  "description": "Snare drum synthesiser for studio snares, classic drum machines, techno, dub and industrial. Models the head, the snare wires and the stick. Rim shot, cross-stick and clap on General MIDI notes. Includes gated room, tempo-synced echo and four drive types. 46 presets.",
   "status": "live",
   "url": "vst3-apps/snare-tactics/index.html",
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/snare-tactics.jpg",
-  "note": "Windows VST3 + standalone · build 261220.1 · free download · 50 controls (SIMPLE / ADVANCED) · snare, rim shot, cross-stick, clap · gated room + dub echo · 4 Battlestar drives · 46 presets · manual included.",
+  "note": "Windows VST3 + standalone · build 261220.1 · manual included.",
   "tags": [
     "vst3",
     "synth"

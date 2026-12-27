@@ -1,14 +1,14 @@
 {
   "slug": "collection",
   "name": "The Brokild Collection (all 16)",
-  "description": "The instruments and effects that are finished and meant to be used. Ten instruments and six effects for Windows, with their manuals and their standalones. Each plug-in in here is byte-for-byte the same file as its own download.",
+  "description": "All 16 finished plug-ins in one download: ten instruments and six effects for Windows, with manuals and standalone versions. The files are the same as in the separate downloads.",
   "status": "live",
   "collection": true,
   "url": "vst3-apps/collection/index.html",
   "icon": "more",
   "cta": "Download all 16 →",
   "preview": "assets/app-previews/collection.jpg",
-  "note": "Windows VST3 · 180 MB · ten instruments and six effects · all manuals included.",
+  "note": "Windows VST3 · 180 MB · all manuals included.",
   "tags": [
     "vst3"
   ],
