@@ -413,6 +413,27 @@ export function moveMany(p, idx, by, o = {}) {
   for (let k = 0; k < n; k += 1) if (trouble(p, k)) return no(`Clip ${k + 1} has too little footage for the transition there. Make it a cut first`);
   return differs(p, before);
 }
+export const keep = (p) => keepAll(p);
+/* Take clip i out of its place and push it in right after clip k (k = -1: at the very beginning), where there is no gap.
+   What follows moves to the right to make room, as far as the next gap can not take it up. Gives its new number, or false. */
+export function moveBetween(p, i, k) {
+  const last = p.clips.length - 1;
+  if (k === i || k === i - 1 || k < -1 || k >= last || gapOf(p, k + 1) > 1e-6 || (i > 0 && p.trans[i - 1].lock) || (i < last && p.trans[i].lock) || (k >= 0 && p.trans[k].lock)) return false;
+  const back = keepAll(p), c = p.clips[i], next = p.clips[k + 1], start = clipStart(p, i), n = p.cuts[i] - start, from = sourceTime(p, i, start);
+  removeClip(p, i);
+  const h = p.clips.indexOf(next), at = clipStart(p, h) - gapOf(p, h), f = fadeInto(p, h);
+  if (h > 0) p.trans[h - 1] = { ...p.trans[h - 1], type: 'cut' };
+  refade(p, next, f, 0); setGap(p, h, 0);
+  delete c.gap; c.in = from;
+  p.clips.splice(h, 0, c); p.cuts.splice(h, 0, at + n); p.trans.splice(h, 0, { type: 'cut', beats: 1 });
+  let rem = n; p.cuts[h + 1] += rem;
+  for (let j = h + 2; j < p.clips.length && rem > 1e-9; j += 1) {
+    const g = gapOf(p, j), take = Math.min(g, rem); setGap(p, j, g - take); rem -= take;
+    if (rem > 1e-9) { if (p.trans[j - 1] && p.trans[j - 1].lock) { back(); return false; } p.cuts[j] += rem; }
+  }
+  for (let j = Math.max(0, h - 1); j < p.clips.length; j += 1) if (trouble(p, j)) { back(); return false; }
+  return h;
+}
 /* The gap t is in: the number of the clip after it, or -1. */
 export const gapAt = (p, t) => p.clips.findIndex((c, i) => gapOf(p, i) >= MIN_CLIP - 1e-6 && t < clipStart(p, i) && t >= clipStart(p, i) - gapOf(p, i));
 /* Take clip i out of its place and put it into the gap at t, beginning at s if there is room for that. A gap too short

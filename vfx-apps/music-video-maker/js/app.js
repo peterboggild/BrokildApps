@@ -5,7 +5,7 @@ import { standStill } from './touch.js';
 import * as pcRender from './native.js';
 import * as slowmo from './slowmo.js';
 import { zoomStep, fill, wheelZoom, wheelWay } from './time-view.js';
-import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, insertAfter, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, moveInto, moveClip, gapAt, fill as fillGap, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
+import { placeOf, setPlace, layersAt, sourceTime, setSpeed, edgeState, uses, niceName, LOUDEST, PHOTO, gapOf, setGap, closeGap, newProject, newTransition, arrange, append, ontoBeats, settle, keepBeats, duration, outputSize, clipStart, fadeInto, period, snapTime, split, slip, maxIn, duplicate, insertAfter, removeClip, barAt, barStart, newOver, addOver, splitOver, laneFree, lift, lower, moveInto, moveBetween, moveClip, gapAt, fill as fillGap, LANES, setMeter, firstBar, startBar, startAtBar, beatAt } from './timeline.js';
 import { stalls, openClip, lostClip, openSong, pictures, fileTime, filmstrip } from './media.js';
 import { Analyser, tapTempo, followed, RATE } from './beat.js';
 import { Compositor } from './compositor.js';
@@ -83,6 +83,7 @@ try {
     into: (i, t, s) => { const p = S.project, n = p.cuts[i] - clipStart(p, i), j = moveInto(p, i, t, snapTime(p.song, s, p.snap, line.step)); if (j === false) { say('It cannot go there: a locked cut or a transition is in the way'); return; } if (p.cuts[j] - clipStart(p, j) < n - 1e-6) say('It fills the gap, from its beginning. Slip chooses another part of it'); line.selected = j; changed(true); ui(); },
     lower: (o, t) => { const n = o.end - o.start, i = lower(S.project, o, t); if (i === false) { say('A locked cut leaves no room for it here'); return; } if (S.project.cuts[i] - clipStart(S.project, i) < n - 1e-6) say('It fills the gap, from its beginning. Slip chooses another part of it'); line.layer = null; line.selected = i; changed(true); ui(); },
     select: (i) => { if (i !== line.selected || !line.slide) slipEnd(); pick('clip', i); ui(); },
+    inserted: (i) => { line.many = []; line.selected = i; changed(true); ui(); },
     many: (ids) => { slipEnd(); if (ids.length === 1) pick('clip', ids[0]); else { pick('all'); line.many = ids.slice(); if (ids.length) S.tab = null; } ui(); },
     liftMany,
     trans: (i, dragging) => { slipEnd(); if (line.trans !== i || !S.tab) { pick('trans', i); S.tab = 'Transitions'; } if (dragging) { liveTrans(); clock(); acts(); } else { showTrans(); ui(); } }
@@ -891,7 +892,8 @@ function landed(at, id) {
 function listLanding(e) {
   const p = S.project, r = $('line').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, i = dragged;
   if (i < 0 || i >= p.clips.length || x < line.left || y < line.cy - 8 || y > line.cy + line.ch + 8) return null;
-  const t = Math.max(0, line.t(x)), g = gapAt(p, t), n = p.cuts[i] - clipStart(p, i), s = snapTime(p.song, t, p.snap, line.step);
+  const t = Math.max(0, line.t(x)), g = gapAt(p, t), n = p.cuts[i] - clipStart(p, i), s = snapTime(p.song, t, p.snap, line.step), k = line.joinNear(x, i);
+  if (k !== null) { const a = k < 0 ? 0 : p.cuts[k]; return { what: 'gap', i, k, start: a, end: a + n, says: 'Push it in here' }; }
   if (g >= 0) return { what: 'gap', i, t, s, near: g === i || g === i + 1, start: clipStart(p, g) - gapOf(p, g), end: clipStart(p, g), says: 'Move it here' };
   if (t >= duration(p) && i < p.clips.length - 1) { const a = Math.max(duration(p), s); return { what: 'gap', i, t, s, start: a, end: a + n, says: 'Move it here' }; }
   return null;
@@ -901,6 +903,7 @@ $('line').addEventListener('drop', (e) => {
   if (dragged < 0) return; e.preventDefault(); e.stopPropagation(); const at = S.busy ? null : listLanding(e); dragged = -1; line.drop = null;
   if (!at) { line.draw(); return; }
   player.pause(); slipEnd();
+  if (at.k !== undefined) { const h = moveBetween(S.project, at.i, at.k); if (h === false) { say('It cannot go there: a locked cut or a transition is in the way'); line.draw(); } else line.on.inserted(h); return; }
   if (at.near) { const p = S.project, o = { step: line.step, ripple: 'off' }; if (moveClip(p, at.i, at.s, o)) { line.selected = at.i; changed(true); ui(); } else { say(o.why); line.draw(); } return; }
   line.on.into(at.i, at.t, at.s);
 });

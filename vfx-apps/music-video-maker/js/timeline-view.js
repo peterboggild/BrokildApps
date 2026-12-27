@@ -1,7 +1,7 @@
 /* The strip under the preview. On a phone the playhead stands still in the middle and the film slides under it. On a large
    screen (tall) the film stands still and the playhead moves; `view` is then the time at the left edge. */
 import { matter } from './fractal.js';
-import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, sourceTime, fadeInto, duration, gapOf, gapAt, moveCut, moveClip, moveMany, edgeState, dragFade, moveOver, trimOver, snapTime, LANES } from './timeline.js';
+import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, sourceTime, fadeInto, duration, gapOf, gapAt, moveCut, moveClip, moveMany, moveBetween, keep, edgeState, dragFade, moveOver, trimOver, snapTime, LANES } from './timeline.js';
 import { speedAt } from './speed.js';
 import { RATE } from './beat.js';
 import { steer, zoomTo } from './time-view.js';
@@ -260,6 +260,19 @@ export class TimelineView {
       if (dragFade(this.get().project, this.trans, this.t(x), this.step)) { this.on.trans(this.trans, true); this.player.show(); }
     } else if (d.at || d.hold !== undefined) {
       const o = { step: this.step, ripple: this.on.ripple(e), edge: d.at, base: d.base }, p = this.get().project, t = d.from + this.t(x) - d.t0;
+      // a clip held close to a cut with no gap pushes itself in there for as long as it is held close; let go there, it stays
+      const inRow = y > this.cy - 8 && y < this.cy + this.ch + 8;
+      if (d.ins) {
+        if (inRow && Math.abs(x - this.x(d.ins.T)) < 34) { this.draw(); return; }
+        d.ins.back(); d.hold = d.ins.was; this.selected = d.hold; d.ins = null; this.on.cut(); this.player.show();
+      } else if (!d.at && inRow) {
+        if (moveClip(p, d.hold, d.from, { ...o, ripple: 'off' })) this.on.cut();
+        const k = this.joinNear(x, d.hold);
+        if (k !== null) {
+          const back = keep(p), was = d.hold, h = moveBetween(p, d.hold, k);
+          if (h !== false) { d.ins = { T: clipStart(p, h), back, was }; d.into = null; this.drop = null; d.hold = h; this.selected = h; this.on.cut(); this.player.show(); this.draw(); return; }
+        }
+      }
       // a clip held over a gap somewhere else is going there: it is shown, and done when it is let go
       const g = d.at ? -1 : gapAt(p, this.t(x)), past = !d.at && g < 0 && d.hold < p.clips.length - 1 && this.t(x) >= duration(p), far = (past || (g >= 0 && g !== d.hold && g !== d.hold + 1)) && y > this.cy - 8 && y < this.cy + this.ch + 8;
       if (far) {
@@ -285,6 +298,7 @@ export class TimelineView {
     if (d && d.slide && d.moved) this.on.slid();
     if (d && d.band && d.moved) { this.band = null; this.on.many(this.many); this.draw(); return; }
     if (d && d.group && d.moved) { this.draw(); return; }
+    if (d && d.ins) { if (e.type === 'pointerup') this.on.inserted(d.hold); else { d.ins.back(); this.selected = d.ins.was; this.on.cut(); } this.draw(); return; }
     if (d && d.into) { this.drop = null; if (e.type === 'pointerup') this.on.into(d.hold, d.into.t, d.into.s); this.draw(); return; }
     if (d && d.item && d.down != null && e.type === 'pointerup') this.on.lower(d.item, d.down);
     if (d && d.item && !d.moved && e.type === 'pointerup') { if (d.slide) this.on.slid(); else { const t = this.t(d.x0); this.on.layer(d.item.id); if (d.touch) this.player.seek(t); } this.draw(); return; }
@@ -470,6 +484,16 @@ export class TimelineView {
     p.clips.forEach((_, i) => { g.fillStyle = i % 2 ? '#2b3d58' : '#34496a'; g.fillRect(L + clipStart(p, i) * k, y + H / 2 - 1, Math.max(1, (p.cuts[i] - clipStart(p, i)) * k - 1), 2); });
     g.fillStyle = this.drag && this.drag.bar ? 'rgba(94,240,218,.6)' : 'rgba(143,161,184,.45)'; g.beginPath(); g.roundRect(L + this.view * k + 1, y, Math.max(16, this.span * k - 2), H, 4); g.fill();
     g.fillStyle = '#ff6b35'; g.fillRect(L + this.player.time * k - 1, h, 2, BAR); g.restore();
+  }
+  /* The cut with no gap that x is close to, where clip i could push itself in: the number of the clip before it (-1 = the
+     very beginning), or null. Its own two edges do not count. */
+  joinNear(x, i) {
+    const p = this.get().project; let best = null, d = 26;
+    for (let k = -1; k < p.clips.length - 1; k += 1) {
+      if (k === i || k === i - 1 || gapOf(p, k + 1) > 1e-6) continue;
+      const e = Math.abs(this.x(k < 0 ? 0 : p.cuts[k]) - x); if (e < d) { d = e; best = k; }
+    }
+    return best;
   }
   /* Where an effect dragged from the panel would land. */
   drawDrop(g, w) {

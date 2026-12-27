@@ -215,6 +215,13 @@ test('several clips moved together: the others are walls', () => {
   assert.ok(T.moveMany(p, [0, 1], -5)); close(p.cuts, [2, 4, 8]); near(T.clipStart(p, 0), 0, 1e-9); assert.ok(T.moveMany(p, [0, 1], 9)); close(p.cuts, [4, 6, 8]); near(T.clipStart(p, 2), 6, 1e-9);
   assert.equal(T.moveMany(p, [0, 2], -1), false); close(p.cuts, [4, 6, 8]);
 });
+test('a clip pushed in between two that touch: what follows moves to the right, as far as a gap does not take it up', () => {
+  const p = make(['a', 'b', 'a', 'b']); p.ripple = 'off'; p.cuts = [2, 4, 6, 9]; p.trans = p.trans.map(() => ({ type: 'cut', beats: 1 })); const [A, B, C, D] = p.clips;
+  assert.equal(T.moveBetween(p, 3, 2), false); assert.equal(T.moveBetween(p, 3, 3), false); let undo = T.keep(p);
+  assert.equal(T.moveBetween(p, 3, 0), 1); assert.deepEqual(p.clips, [A, D, B, C]); close(p.cuts, [2, 5, 7, 9]); assert.equal(p.trans.length, 3); undo(); assert.deepEqual(p.clips, [A, B, C, D]); close(p.cuts, [2, 4, 6, 9]); undo = T.keep(p);
+  assert.equal(T.moveBetween(p, 0, 2), 2); assert.deepEqual(p.clips, [B, C, A, D]); close(p.cuts, [4, 6, 8, 11]); near(T.clipStart(p, 0), 2, 1e-9); undo(); assert.deepEqual(p.clips, [A, B, C, D]);
+  assert.equal(T.moveBetween(p, 2, -1), 0); assert.deepEqual(p.clips, [C, A, B, D]); close(p.cuts, [2, 4, 6, 9]); near(T.gapOf(p, 3), 0, 1e-9);
+});
 test('a clip lifted up and put back shows the same footage', () => {
   const p = make(['a', 'b', 'a']); p.cuts = [3, 5, 8]; const was = T.sourceTime(p, 1, 3), o = T.lift(p, 1); assert.deepEqual([o.start, o.end, o.in], [3, 5, was]); close(p.cuts, [3, 8]); near(T.clipStart(p, 1), 5, 1e-9);
   assert.equal(T.lower(p, o, 3.2), 1); close(p.cuts, [3, 5, 8]); assert.equal(p.over.length, 0); near(T.sourceTime(p, 1, 3), was, 1e-9);
