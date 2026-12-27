@@ -3,7 +3,7 @@
 project(BlackRider VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus the build number that day.
-set(BK_BUILD_ID "261024.3")
+set(BK_BUILD_ID "261227.2")
 set(BKL_BUILD_ID "261227.1")   # Black Rider Live, the second product below
 
 set(CMAKE_CXX_STANDARD 17)
@@ -66,6 +66,7 @@ target_compile_definitions(BlackRider
     PUBLIC
         JUCE_WEB_BROWSER=1
         JUCE_USE_WIN_WEBVIEW2=1
+        JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
         BK_BUILD_ID="${BK_BUILD_ID}")
@@ -147,8 +148,14 @@ target_link_libraries(brlivehost PRIVATE BlackRiderLive)
 target_include_directories(brlivehost PRIVATE $<TARGET_PROPERTY:BlackRiderLive,INCLUDE_DIRECTORIES> "${CMAKE_CURRENT_SOURCE_DIR}/Source")
 target_compile_definitions(brlivehost PRIVATE $<TARGET_PROPERTY:BlackRiderLive,COMPILE_DEFINITIONS>)
 
-# What the ORIGINAL keeps of the last sound (prints, for the bug list).
-add_executable(brlinger EXCLUDE_FROM_ALL test/linger_host.cpp)
-target_link_libraries(brlinger PRIVATE BlackRider)
-target_include_directories(brlinger PRIVATE $<TARGET_PROPERTY:BlackRider,INCLUDE_DIRECTORIES> "${CMAKE_CURRENT_SOURCE_DIR}/Source")
-target_compile_definitions(brlinger PRIVATE $<TARGET_PROPERTY:BlackRider,COMPILE_DEFINITIONS>)
+# The original's own gate, and old projects against a new build.
+add_executable(brhost EXCLUDE_FROM_ALL test/host.cpp)
+target_link_libraries(brhost PRIVATE BlackRider)
+target_include_directories(brhost PRIVATE $<TARGET_PROPERTY:BlackRider,INCLUDE_DIRECTORIES> "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+target_compile_definitions(brhost PRIVATE $<TARGET_PROPERTY:BlackRider,COMPILE_DEFINITIONS>)
+juce_add_console_app(bkold PRODUCT_NAME bkold)
+juce_generate_juce_header(bkold)
+target_sources(bkold PRIVATE test/old_projects.cpp)
+target_compile_definitions(bkold PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(bkold PRIVATE juce::juce_audio_processors juce::juce_audio_utils juce::juce_recommended_config_flags)
+set_target_properties(bkold PROPERTIES EXCLUDE_FROM_ALL TRUE)

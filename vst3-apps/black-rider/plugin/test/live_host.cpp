@@ -131,7 +131,7 @@ int main()
         // a sample that is not a number, put in on purpose
         p.engine.poisonForTest();
         juce::AudioBuffer<float> b (2, 128); bool clean = true; const auto play = [&] { juce::MidiBuffer m; m.addEvent (juce::MidiMessage::noteOn (1, 50, 0.9f), 0); float pk = 0; for (int i = 0; i < 100; ++i) { const juce::ScopedLock sl (p.getCallbackLock()); if (! p.isSuspended()) p.processBlock (b, m); m.clear(); for (int k = 0; k < 128; ++k) clean = clean && std::isfinite (b.getSample (0, k)); pk = juce::jmax (pk, b.getMagnitude (0, 128)); } return pk; };
-        msg (p, "{\"k\":\"seed\",\"n\":0}"); msg (p, "{\"k\":\"p\",\"id\":\"dlmix\",\"v\":0.5}"); const int before = p.rescues; play(); pump (200); const float after = play(); CHECK (clean && after > 0.01f && p.rescues == before + 1, "a NaN in the echo never gets out, and the next note sounds, peak " + juce::String (after, 3));
+        msg (p, "{\"k\":\"seed\",\"n\":0}"); msg (p, "{\"k\":\"p\",\"id\":\"dlmix\",\"v\":0.5}"); const int before = p.rescues; for (int k = 0; k < 10; ++k) play();   /* 2.7 s: the echo reads it back only after its own delay */ pump (200); const float after = play(); CHECK (clean && after > 0.01f && p.rescues == before + 1, "a NaN in the echo never gets out, and the next note sounds, peak " + juce::String (after, 3) + (clean ? ", clean" : ", NOT CLEAN") + ", rescues " + juce::String (p.rescues - before));
     }
     if (had) file.replaceWithText (was, false, false, "\r\n"); else file.deleteFile();
     std::printf (fails ? "\n%d of %d FAILED\n" : "\nALL CLEAR (%d checks)\n", fails ? fails : checks, checks);

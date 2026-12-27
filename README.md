@@ -37,7 +37,7 @@ files:
 
 | App | Folder | What it does |
 |-----|--------|--------------|
-| The Brokild Collection (all 15) | [`vst3-apps/collection`](vst3-apps/collection) | The instruments and effects that are finished and meant to be used. Nine instruments and six effects for Windows, with their manuals and their… |
+| The Brokild Collection (all 16) | [`vst3-apps/collection`](vst3-apps/collection) | The instruments and effects that are finished and meant to be used. Ten instruments and six effects for Windows, with their manuals and their… |
 | The Beetmachine Collection (all 5) | [`vst3-apps/beetmachine-collection`](vst3-apps/beetmachine-collection) | The drums: a kick, a snare, the hats and cymbals and the toms, every hit synthesised and no samples anywhere, and Beetmachine, the kit that plays all… |
 | The Mixalot Collection (all 5) | [`vst3-apps/mixalot`](vst3-apps/mixalot) | A mixing suite in five plug-ins: Drum and Guitar for the tracks, Bus for the group buses, Mix Master and Loud for the master. |
 | The Kvantespor Collection (all 4) | [`spor`](spor) | Four programs for making music and what goes with it. Spor records a band and mixes the songs, on Windows. |

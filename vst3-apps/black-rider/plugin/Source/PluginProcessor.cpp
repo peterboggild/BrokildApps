@@ -59,7 +59,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout BlackRiderAudioProcessor::cr
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
-   #if BK_LIVE
     /*  WHAT THE HOST IS OFFERED, and it is the point of this table. Ableton
         Live fills its device panel by itself only when a plug-in has 64
         parameters or fewer; Black Rider has over a hundred, so its panel opens
@@ -68,7 +67,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout BlackRiderAudioProcessor::cr
         eight (a control surface takes the first eight by itself), and the
         rest are still parameters - saved, learnable by CC on the panel - but
         not offered. Keep automatable + 5 macros + JUCE's Bypass <= 64;
-        test/live_host.cpp counts. Never reorder: appending is safe. */
+        test/live_host.cpp and test/host.cpp count. Never reorder: appending is
+        safe. A project finds its automation by the parameter's id, not its
+        place, so the original took this table over in 261227.2. */
     static const char* const STAGE[] = {
         "lpf", "lpeak", "fenv", "e1d", "lrate", "flfo", "drv", "volume",
         "hpf", "hpeak", "e2a", "e2r", "glide", "dlmix", "dlfb", "spmix",
@@ -76,7 +77,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout BlackRiderAudioProcessor::cr
         "#set", "fkey", "lpitch", "lwheel", "lwave", "lsync", "fmodel", "udet",
         "o1wave", "o1oct", "o1pw", "o1pwm", "o2wave", "o2oct", "o2pw", "o2pwm",
         "o2sync", "ringlvl", "e1a", "e1s", "e1r", "e2d", "e2s", "mode",
-        "dltime", "dltone", "dlwow", "dlsync", "chrate", "chdepth", "drvtone", "spdwell" };
+        "dltime", "dltone", "dlwow", "dlsync", "chrate", "chdepth", "drvtone", "spdwell",
+       #if ! BK_LIVE
+        "o1semi", "o2semi",                  // no SET here, so there is room for the tunings
+       #endif
+    };
     const auto add = [&layout] (int i, bool offered)
     {
         const auto& s = bk::paramSpec (i);
@@ -92,7 +97,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout BlackRiderAudioProcessor::cr
     {
         if (juce::String (id) == "#set")
         {
+           #if BK_LIVE
             layout.add (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { "setslot", 1 }, "SET", 1, 8, 1));
+           #endif
             continue;
         }
         for (int i = 0; i < bk::numParams(); ++i)
@@ -100,28 +107,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout BlackRiderAudioProcessor::cr
     }
     bwfx_juce::addMacroParameters (layout);
     for (int i = 0; i < bk::numParams(); ++i) if (! done[(size_t) i]) add (i, false);
-    return layout;
-   #endif
-
-    for (int i = 0; i < bk::numParams(); ++i)
-    {
-        const auto& s = bk::paramSpec (i);
-        const float hi = bk::paramMax (s);
-        const bool stepped = s.kind == bk::KP_LIST || s.kind == bk::KP_INT || s.kind == bk::KP_SW;
-        const juce::String sid (s.id);
-        const bool automatable = ! (sid == "os" || sid == "seed");   // selectors, not lanes
-
-        layout.add (std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { s.id, 1 }, s.name,
-            juce::NormalisableRange<float> (0.0f, hi, stepped ? 1.0f : 0.0f),
-            s.def,
-            juce::AudioParameterFloatAttributes()
-                .withAutomatable (automatable)
-                .withStringFromValueFunction ([i] (float v, int) { return fmtValue (bk::paramSpec (i), v); })));
-    }
-    //  the rack's five automatable macros, declared by shared code so
-    //  every synth carries the identical five (see bwfx_juce.h)
-    bwfx_juce::addMacroParameters (layout);
     return layout;
 }
 
@@ -171,10 +156,8 @@ void BlackRiderAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
         bk::paramSpec (i).get (engine.p) = raw[(size_t) i]->load();
     engine.prepare (sampleRate, samplesPerBlock);
     bwfxRack.prepare (sampleRate, juce::jmax (64, samplesPerBlock));
-   #if BK_LIVE
     preparedBlock = juce::jmax (64, samplesPerBlock);
     poisoned = false;
-   #endif
 }
 
 void BlackRiderAudioProcessor::pushEvent (const UiEvent& e)
@@ -199,20 +182,13 @@ void BlackRiderAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     if (wantPanic.exchange (false))
     {
         engine.reset(); for (auto& h : midiHeld) h = false;
-       #if BK_LIVE
         /*  reset() is about notes; a wheel left up, a bend, a pressure or a
             pedal outlives it. PANIC means everything. */
         engine.allNotesOff(); engine.setWheel (0.0f); engine.setBend (0.0f); engine.setAftertouch (0.0f);
         hostWheel = 0.0f; hostBend = 0.0f; hostAt = 0.0f;
-       #endif
     }
 
-   #if BK_LIVE
     takeParams();
-   #else
-    for (int i = 0; i < bk::numParams(); ++i)
-        bk::paramSpec (i).get (engine.p) = raw[(size_t) i]->load();
-   #endif
 
     // host tempo, for the LFO and delay sync (bpm is not a table param)
     if (auto* ph = getPlayHead())
@@ -267,11 +243,8 @@ void BlackRiderAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         else if (m.isController())
         {
             const int cc = m.getControllerNumber(), v = m.getControllerValue();
-           #if BK_LIVE
             if (cc == 1 && v <= 2) { engine.setWheel (0.0f); hostWheel = 0.0f; }   // a worn wheel does not quite come home
-            else
-           #endif
-            if (cc == 1)       { engine.setWheel (v / 127.0f); hostWheel = v / 127.0f; }
+            else if (cc == 1)       { engine.setWheel (v / 127.0f); hostWheel = v / 127.0f; }
             else if (cc == 64) engine.setSustain (v >= 64);
             else if (cc == 120 || cc == 123) { engine.allNotesOff(); for (auto& h : midiHeld) h = false; }
             else if (! ccReserved (cc))
@@ -305,7 +278,6 @@ void BlackRiderAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     // The world rack: one extra stage after the engine. Empty = returns
     // without touching the buffers (bit-identical, the additive contract).
     bwfx_juce::pushMacros (bwfxRack, apvts);   // the five host macros
-   #if BK_LIVE
     for (int at = 0; at < n; at += preparedBlock)        // a host may send more than it announced
         bwfxRack.process (L + at, R + at, juce::jmin (preparedBlock, n - at));
 
@@ -323,9 +295,6 @@ void BlackRiderAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         juce::FloatVectorOperations::clear (L, n); juce::FloatVectorOperations::clear (R, n);
         poisoned = true;
     }
-   #else
-    bwfxRack.process (L, R, n);
-   #endif
 
     if (nch == 1)
         for (int i = 0; i < n; ++i) L[i] = 0.5f * (L[i] + R[i]);
@@ -359,9 +328,7 @@ void BlackRiderAudioProcessor::setStateInformation (const void* data, int size)
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (apvts.state.getType()))
         {
-           #if BK_LIVE
             const PatchGuard whole (*this);
-           #endif
             // pre-BWFX projects have no attribute -> the default empty rack
             bwfxRack.fromJson (xml->getStringAttribute ("bwfx").toStdString());
             emitBwfx();
@@ -480,13 +447,7 @@ juce::String BlackRiderAudioProcessor::ccTargetName (int i) const
     return i < ids.size() ? ids[i] : "slot" + juce::String (i - ids.size() + 1);
 }
 
-#if BK_LIVE
 //==============================================================================
-/*  A keyboard's knob after a change of patch stands somewhere else than the
-    parameter does. With PICK UP on it is ignored until it passes the value the
-    sound has (or comes within a hair of it), and from there it has it, until
-    something else moves the parameter. Switches and lists always obey: they
-    are sent by buttons, and a button has nowhere to pick up from. */
 void BlackRiderAudioProcessor::takeParams()
 {
     const int s = patchSeq.load (std::memory_order_acquire);
@@ -498,13 +459,33 @@ void BlackRiderAudioProcessor::takeParams()
 }
 
 /*  The macros are the host's, so no patch used to own them and one turned up
-    in the last song bent the next. A Live patch saves its own; one that says
+    in the last song bent the next. A patch saves its own; one that says
     nothing means zero. */
 void BlackRiderAudioProcessor::clearMacros()
 {
     for (int i = 0; i < bwfx::kMacros; ++i) setParamById (bwfx_juce::macroParamId (i), 0.0f);
 }
 
+/*  A sample that is not a number got into a feedback path: processBlock has
+    gone silent, and this builds the sound anew (message thread). */
+void BlackRiderAudioProcessor::rescue()
+{
+    if (! poisoned.load()) return;
+    suspendProcessing (true);
+    engine.reset();
+    bwfxRack.prepare (getSampleRate() > 0 ? getSampleRate() : 48000.0, preparedBlock);
+    poisoned = false;
+    suspendProcessing (false);
+    ++rescues;
+    notice ("SOUND RESTARTED");
+}
+
+#if BK_LIVE
+/*  A keyboard's knob after a change of patch stands somewhere else than the
+    parameter does. With PICK UP on it is ignored until it passes the value the
+    sound has (or comes within a hair of it), and from there it has it, until
+    something else moves the parameter. Switches and lists always obey: they
+    are sent by buttons, and a button has nowhere to pick up from. */
 void BlackRiderAudioProcessor::ccArrived (int cc, int value)
 {
     const int prev = heard[(size_t) cc];
@@ -594,16 +575,6 @@ void BlackRiderAudioProcessor::emitSet()
 void BlackRiderAudioProcessor::liveTimer()
 {
     if (keyboardEdited.exchange (false)) saveKeyboard();
-    if (poisoned.load())
-    {
-        suspendProcessing (true);
-        engine.reset();
-        bwfxRack.prepare (getSampleRate() > 0 ? getSampleRate() : 48000.0, preparedBlock);
-        poisoned = false;
-        suspendProcessing (false);
-        ++rescues;
-        notice ("SOUND RESTARTED");
-    }
     if (restoring.load()) return;
     const int want = wantSlot.exchange (-1);
     if (want >= 0) recallSlot (want);
@@ -653,17 +624,15 @@ void BlackRiderAudioProcessor::applyParamsStruct (const bk::Params& q)
 void BlackRiderAudioProcessor::applySeed (int seed)
 {
     seed = juce::jlimit (0, bk::NUM_SEEDS - 1, seed);
-   #if BK_LIVE
     const PatchGuard whole (*this);
-   #endif
     bk::Params q;
     bk::seedPatch (seed, q);
     applyParamsStruct (q);
     bwfxRack.clearState();                   // a patch stores its own rack; seeds carry none
     emitBwfx();
     setParamById ("seed", (float) seed);
-   #if BK_LIVE
     clearMacros();
+   #if BK_LIVE
     setLiveName (bk::seedName (seed), -1); emitSet();
    #endif
     lastSeedSent = -1;                       // force a fresh seedinfo on the next tick
@@ -802,11 +771,9 @@ void BlackRiderAudioProcessor::handleOne (const juce::var& m)
     else if (k == "recipe")
     {
         const int i = (int) o->getProperty ("i");
-       #if BK_LIVE
         const PatchGuard whole (*this);
-        bwfxRack.clearState(); emitBwfx();   // Black Rider leaves the last sound's rack on here
+        bwfxRack.clearState(); emitBwfx();   // left the last sound's rack on until 261227.2
         clearMacros();
-       #endif
         bk::Params q;
         bk::applyRecipe (i, q);
         applyParamsStruct (q);
@@ -1184,10 +1151,10 @@ juce::String BlackRiderAudioProcessor::patchJson (const juce::String& name)
    #if BK_LIVE
     const auto pad = juce::JSON::parse (getLive()).getProperty ("pad", {});
     if (pad.isObject()) o->setProperty ("pad", pad);             // and what the pad moves; Black Rider ignores it
+   #endif
     juce::Array<juce::var> mv;
     for (int i = 0; i < bwfx::kMacros; ++i) mv.add ((double) apvts.getRawParameterValue (bwfx_juce::macroParamId (i))->load());
     o->setProperty ("macros", mv);
-   #endif
     return juce::JSON::toString (juce::var (o), false);
 }
 
@@ -1200,7 +1167,6 @@ void BlackRiderAudioProcessor::applyPatchJson (const juce::String& json, const j
     { notice ("THAT IS NOT A BLACK RIDER PATCH"); return; }
 
     int applied = 0;
-   #if BK_LIVE
     /*  A file from an older build does not name every parameter, and what it
         does not name would keep the last sound's value. So: defaults first.
         (os is the machine's setting and seed only a label.) */
@@ -1217,7 +1183,6 @@ void BlackRiderAudioProcessor::applyPatchJson (const juce::String& json, const j
             for (int i = 0; i < juce::jmin (mv->size(), (int) bwfx::kMacros); ++i)
                 setParamById (bwfx_juce::macroParamId (i), (float) (double) (*mv)[i]);
     }
-   #endif
     if (auto* o = v.getProperty ("params", juce::var()).getDynamicObject())
         for (const auto& kv : o->getProperties())
             if (apvts.getParameter (kv.name.toString()) != nullptr)

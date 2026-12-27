@@ -316,7 +316,8 @@
     <span class="mono">2&nbsp;kHz</span> &mdash; slow enough for a minutes-long sweep, fast
     enough to be an audio-rate modulation source. Six shapes, including S&amp;H and a smooth
     random DRIFT. <b>PITCH</b> is the standing vibrato it always applies; <b>WHEEL</b> is the
-    vibrato your mod wheel adds on top; <b>KEY RESET</b> restarts its phase on each new note.
+    vibrato your mod wheel adds on top (every factory patch has some, so a wheel that is not
+    quite down is heard; turn WHEEL to zero to disconnect it); <b>KEY RESET</b> restarts its phase on each new note.
     The LFO is also a source in the patch bay, so it can reach anything.</p>
 
     <p>The row along the bottom locks the LFO to the <b>host clock</b>: FREE leaves the RATE
@@ -530,8 +531,8 @@
 
     <p>At the far right, <b>OUTPUT</b> has the master <b>VOLUME</b>, a stereo meter with RMS
     and peak, a <b>CEILING</b> lamp that lights when the transparent output limiter is
-    catching a peak, and a <b>PANIC</b> button that silences every voice and resets the
-    effects. A soft ceiling sits on the master unconditionally, so nothing here &mdash; not
+    catching a peak, and a <b>PANIC</b> button that silences every voice, resets the
+    effects, and brings the mod wheel, the bend, the pressure and the pedal home. A soft ceiling sits on the master unconditionally, so nothing here &mdash; not
     a screaming filter, not a feedback patch &mdash; can put a spike into your monitors.</p>
 
     <div class="plate"><img src="img/output.jpg" alt="Output"><div class="cap">OUTPUT &mdash; volume, meters, the ceiling lamp and panic.</div></div>
@@ -571,11 +572,13 @@
     <tr><td class="k">PAN / DRIVE / DELAY TIME</td><td>stereo position, the drive amount, and the tape time (which bends)</td></tr>
   </table>
 
-  <div class="callout"><b>Everything is automatable</b> from the host except QUALITY (the
-  oversampling), which would glitch if a lane moved it mid-note. Patches save as
-  <code>.json</code> files beside the plugin; the DAW project keeps its own full copy.</div>
+  <div class="callout"><b>In the host</b> there are 62 controls to automate and map, the ones you play with first.
+  Ableton Live fills a device by itself only up to 64: unfold it with the small triangle, press Ctrl+M, click a slider and
+  turn a knob. The other controls are on the panel, and its own MIDI learn (right-click) reaches the knobs. Patches save as
+  <code>.json</code> files in <code>Documents\Brokild patches\Black Rider</code>, with the rack and its macros; a new patch
+  leaves nothing of the last one behind. The DAW project keeps its own full copy.</div>
 
-  <div class="foot-note">Black Rider &mdash; Brokild, August 2026. Built with VS Code and
+  <div class="foot-note">Black Rider &mdash; Brokild, December 2026. Built with VS Code and
   Claude. This is free software given as-is; play unwisely. The number on the header is the
   build id &mdash; quote it if something is wrong and I will know which one you have.</div>
 </div>

@@ -7,7 +7,7 @@
   "icon": "keys",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/black-rider.jpg",
-  "note": "Windows VST3 · build 261024.3 · free download · 200 seed patches · 18-page manual.",
+  "note": "Windows VST3 · build 261227.2 · free download · 200 seed patches · 18-page manual.",
   "tags": [
     "vst3",
     "synth"
@@ -16,8 +16,8 @@
     {
       "name": "Black-Rider-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Black-Rider-VST3-win64.zip",
-      "bytes": 7561418,
-      "sha256": "62cb6123e2fe1fdd667e31f18d3c72d88f2a75a4ad6f06b4dc741765f95a88ab"
+      "bytes": 7588587,
+      "sha256": "adb4cb7d0b2e26ae44dbc68e9a4e624e2ff9da025823bfa647943d937827257f"
     }
   ]
 }

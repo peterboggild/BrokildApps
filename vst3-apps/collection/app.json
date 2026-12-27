@@ -1,14 +1,14 @@
 {
   "slug": "collection",
-  "name": "The Brokild Collection (all 15)",
-  "description": "The instruments and effects that are finished and meant to be used. Nine instruments and six effects for Windows, with their manuals and their standalones. Each plug-in in here is byte-for-byte the same file as its own download.",
+  "name": "The Brokild Collection (all 16)",
+  "description": "The instruments and effects that are finished and meant to be used. Ten instruments and six effects for Windows, with their manuals and their standalones. Each plug-in in here is byte-for-byte the same file as its own download.",
   "status": "live",
   "collection": true,
   "url": "vst3-apps/collection/index.html",
   "icon": "more",
-  "cta": "Download all 15 →",
+  "cta": "Download all 16 →",
   "preview": "assets/app-previews/collection.jpg",
-  "note": "Windows VST3 · 172 MB · nine instruments and six effects · all manuals included.",
+  "note": "Windows VST3 · 180 MB · ten instruments and six effects · all manuals included.",
   "tags": [
     "vst3"
   ],
@@ -16,8 +16,8 @@
     {
       "name": "Brokild-Collection-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Brokild-Collection-win64.zip",
-      "bytes": 180481815,
-      "sha256": "7cacb4e8592bc171ea85969620e3bd924180d035b9f47ae7b78401fb32f394a5"
+      "bytes": 188893787,
+      "sha256": "5a08b18d06d25f8c8742158f5cd040cbb4b3f1032d537626d1676fd67ced7548"
     }
   ]
 }

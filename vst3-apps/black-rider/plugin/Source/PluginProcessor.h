@@ -85,11 +85,33 @@ private:
     void timerCallback() override
     {
         bwfxRack.service();
+        rescue();
        #if BK_LIVE
         liveTimer();
        #endif
     }
     void emitBwfx();
+
+    // ---- safeguards -------------------------------------------------------
+    /*  A patch is a hundred parameters set one after another. While one is
+        going in the count is odd, and the audio thread plays on with the last
+        COMPLETE set instead of something half way between two patches. */
+    std::atomic<int> patchSeq { 0 };
+    int patchDepth = 0;                                  // message thread
+    struct PatchGuard
+    {
+        BlackRiderAudioProcessor& p;
+        explicit PatchGuard (BlackRiderAudioProcessor& q) : p (q) { if (p.patchDepth++ == 0) ++p.patchSeq; }
+        ~PatchGuard()                                             { if (--p.patchDepth == 0) ++p.patchSeq; }
+    };
+    void takeParams();                                   // audio thread
+    void clearMacros();
+    void rescue();
+    int  preparedBlock = 512;
+    std::atomic<bool> poisoned { false };                // a sample that is not a number got out: silence, then rebuild
+public:
+    std::atomic<int>  rescues { 0 };                     // how often the above happened
+private:
 
    #if BK_LIVE
     juce::CriticalSection liveLock;                      // a host may ask for the state off the message thread
@@ -126,27 +148,10 @@ private:
     std::atomic<int>  monCc { -1 }, monVal { 0 }, monCount { 0 }, waitTarget { -1 }, waitCount { 0 };
     std::atomic<bool> keyboardEdited { false };
 
-    // ---- safeguards -------------------------------------------------------
-    /*  A patch is a hundred parameters set one after another. While one is
-        going in the count is odd, and the audio thread plays on with the last
-        COMPLETE set instead of something half way between two patches. */
-    std::atomic<int> patchSeq { 0 };
-    int patchDepth = 0;                                  // message thread
-    struct PatchGuard
-    {
-        BlackRiderAudioProcessor& p;
-        explicit PatchGuard (BlackRiderAudioProcessor& q) : p (q) { if (p.patchDepth++ == 0) ++p.patchSeq; }
-        ~PatchGuard()                                             { if (--p.patchDepth == 0) ++p.patchSeq; }
-    };
-    void takeParams();                                   // audio thread
     void setLiveName (const juce::String& s, int slot) { const juce::ScopedLock sl (liveLock); liveName = s; slotNow = slot; }
-    void clearMacros();
-    int  preparedBlock = 512;
-    std::atomic<bool> poisoned { false };                // a sample that is not a number got out: silence, then rebuild
     std::atomic<bool> scanStop { false };
     juce::ThreadPool  scanPool { juce::ThreadPoolOptions{}.withNumberOfThreads (1) };
 public:
-    std::atomic<int>  rescues { 0 };                     // how often the above happened
     std::atomic<juce::uint32> lastBeat { 0 };            // the page says it is alive
     std::atomic<bool> pageHidden { false };
 private:

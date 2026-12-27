@@ -36,7 +36,7 @@ $plugins = @(
      build = "C:\Users\peter\b\_build\AB104\plugin" },   # source is vst3-apps\proxima-centauri-b\b2311-104; b\ArtefactB2311_104 is the stale copy
   @{ dir = "Hairfryer";        name = "Hairfryer";          group = "Experimental" },
   @{ dir = "BlackRider";       name = "Black Rider";        group = "Brokild collection";
-     build = "C:\Users\peter\b\_build\stucknote-fleet\black-rider" },   # configured from vst3-apps\black-rider\plugin; b\BlackRider is the stale copy
+     build = "C:\Users\peter\b\_build\BlackRiderLive\wt" },   # one build folder for both products of vst3-apps\black-rider\plugin; b\BlackRider is the stale copy
   @{ dir = "BlackRiderLive";   name = "Black Rider Live";   group = "Brokild collection";
      build = "C:\Users\peter\b\_build\BlackRiderLive\wt" },   # second product of the same source
   @{ dir = "BladeRuiner";      name = "Blade Ruiner";       group = "Brokild collection" },

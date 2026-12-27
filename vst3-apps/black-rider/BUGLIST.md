@@ -8,13 +8,22 @@ BWFX-BUGLIST.md at the repo root instead.
 
 ## Open
 
-### What survives a change of patch (measured 2026-12-27, `test/linger_host.cpp`, target `brlinger`)
+Nothing.
+
+## Done
+
+### What survives a change of patch - FIXED in 261227.2 (Peter, 2026-12-27: "yes please fix these")
+
+All five below, and the wheel (PANIC, dead zone of 2/127), by taking the code out of `#if BK_LIVE`. Gate
+`test/host.cpp` (`brhost`, 12). Host list: 62 + Bypass, STAGE[] plus o1semi/o2semi. Of 199 of Peter's Live
+sets with Black Rider, nine parameters are automated, all still offered; 65 different states from those sets
+open with every value unchanged and the same sound (`test/old_projects.cpp`, `bkold`). As it was found:
 
 A player had a vibrato that would not go away. WHEEL > VIBRATO (`lwheel`) never survives a change
 of patch, but **all 200 seeds have it above zero** (the engine's default is 50 %, leads 40-70 %), the
 wheel's own position outlives every patch, and PANIC does not reset it. Fixed in Black Rider Live
-(PANIC, a dead zone of 2/127, WHEEL UP shown on the panel); the original waits for a go. Real leftovers
-in the original, all fixed in Live:
+(PANIC, a dead zone of 2/127, WHEEL UP shown on the panel). Real leftovers
+in the original:
 
 1. **A signature patch leaves the effects rack of the last sound on** (SPECTRA characters and pitch
    vibrato included): the `recipe` message never calls `bwfxRack.clearState()`.
@@ -22,8 +31,6 @@ in the original, all fixed in Live:
 3. A patch file that does not name a parameter leaves the last sound's value there.
 4. A bad sample in the echo or a spring is silence until the plug-in is loaded again (`clean()` hides it).
 5. The host list has over 64 parameters, so Ableton Live's device opens empty (see STAGE[] in PluginProcessor.cpp).
-
-## Done
 
 ### Real legato — FIXED in 261010.1 (Peter, 2026-10-10: "bends on overlapping notes and not on non-overlapping notes")
 

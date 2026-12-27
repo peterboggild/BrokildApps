@@ -41,5 +41,9 @@ BLANK WINDOW
   Install Microsoft's WebView2 runtime:
   https://developer.microsoft.com/microsoft-edge/webview2/
 
+THE HANDBOOK
+  Black-Rider-Live-Manual.pdf: three pages on the stage panel, then the whole
+  Black Rider manual.
+
 Source: https://github.com/peterboggild/BrokildApps
         vst3-apps/black-rider/plugin (one source, two plug-ins)
