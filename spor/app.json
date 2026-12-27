@@ -1,7 +1,7 @@
 {
   "slug": "spor",
   "name": "The Kvantespor Collection (all 4)",
-  "description": "Four programs for making music and what goes with it. Spor records a band and mixes the songs, on Windows. Snit trims a sound file, Syn makes a music video on the beats of a song, and Lydtøj tunes, checks levels and measures a room: those three run in the browser, with nothing to install. All are free, and still being worked on.",
+  "description": "Four programs for making music and what goes with it. Spor is a complete DAW for recorded or electronic music, on Windows, with a host of high-quality effects and unique export features. Snit trims a sound file, Syn makes a music video on the beats of a song, and Lydtøj tunes, checks levels and measures a room: those three run in the browser, with nothing to install. All are free, and still being worked on.",
   "status": "live",
   "collection": true,
   "url": "spor/index.html",
