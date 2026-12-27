@@ -54,7 +54,7 @@ function firstSentence(t) {
 }
 
 for (const [key, c] of Object.entries(SPEC.collections)) {
-  if (key === "proxima") continue;                 /* its survey page IS its page */
+  if (c.ownPage) continue;                         /* a hand-made page IS its page: the survey, the Mixalot suite */
   if (only.length && !only.includes(key)) continue;
 
   const dir = path.join(ROOT, c.folder);
@@ -84,7 +84,13 @@ for (const [key, c] of Object.entries(SPEC.collections)) {
 
   /* ---- the download ----------------------------------------------------- */
   const zipName = fs.readdirSync(dir).find((f) => /Collection-win64\.zip$/i.test(f));
-  const pub = report.find((r) => r.ok && r.name === zipName);
+  /*  No zip of it on this disk, or not published in the last run: what the card
+   *  says now is what is published, and it stays. (Without this every run
+   *  blanked the collections that were not being re-cut: "0 MB", href "#".) */
+  let was = null;
+  try { was = (JSON.parse(fs.readFileSync(path.join(dir, "app.json"), "utf8")).downloads || [])[0]; } catch (e) { /* a new collection */ }
+  const pub = report.find((r) => r.ok && r.name === zipName) ||
+              (was && { ok: true, name: was.name, url: was.url, bytes: was.bytes, hash: was.sha256 });
   const bytes = pub ? pub.bytes : (zipName ? fs.statSync(path.join(dir, zipName)).size : 0);
   const href = pub ? pub.url : (zipName || "#");
   const MB = Math.round(bytes / 1048576);

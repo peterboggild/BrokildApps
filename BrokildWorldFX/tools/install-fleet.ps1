@@ -91,16 +91,16 @@ $plugins = @(
   @{ dir = "MagnetoTransport"; name = "Magneto Transport";  group = "Brokild collection";
      build = "C:\Users\peter\b\_build\MagnetoTransport\plugin" }
   # MIXALOT (MIXALOT-DESIGN.md): five plug-ins, the host shows "Mixalot: Drum" etc.
-  @{ dir = "MixalotDrum";      name = "Mixalot Drum";       group = "Brokild collection";
+  @{ dir = "MixalotDrum";      name = "Mixalot Drum";       group = "Mixalot collection";
      build = "C:\Users\peter\b\_build\DrumEQ\plugin" }
   # (the guitar one is the drum one's source built with DE_FAMILY 1)
-  @{ dir = "MixalotGuitar";    name = "Mixalot Guitar";     group = "Brokild collection";
+  @{ dir = "MixalotGuitar";    name = "Mixalot Guitar";     group = "Mixalot collection";
      build = "C:\Users\peter\b\_build\DrumEQ\plugin" }
-  @{ dir = "MixalotBus";       name = "Mixalot Bus";        group = "Brokild collection";
+  @{ dir = "MixalotBus";       name = "Mixalot Bus";        group = "Mixalot collection";
      build = "C:\Users\peter\b\_build\BusStrip\plugin" }
-  @{ dir = "MixalotMixMaster"; name = "Mixalot Mix Master"; group = "Brokild collection";
+  @{ dir = "MixalotMixMaster"; name = "Mixalot Mix Master"; group = "Mixalot collection";
      build = "C:\Users\peter\b\_build\MixMaster\plugin" }
-  @{ dir = "MixalotLoud";      name = "Mixalot Loud";       group = "Brokild collection";
+  @{ dir = "MixalotLoud";      name = "Mixalot Loud";       group = "Mixalot collection";
      build = "C:\Users\peter\b\_build\MixalotLoud\plugin" }
   # Clone Wars is deliberately absent: its binary comes from a CI-built zip,
   # never a local build (house rule).

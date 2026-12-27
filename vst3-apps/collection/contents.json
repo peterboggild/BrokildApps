@@ -38,15 +38,14 @@
         "rite-of-passage",
         "thin-walls",
         "magneto-transport",
-        "mixalot",
         "rite-of-passage-2"
       ],
       "noStandalone": {
         "rite-of-passage-2": "The transition is the host's loop, so outside a host it has nothing to act on. Its folder holds the plug-in and the manual."
       },
       "claims": {
-        "count": 16,
-        "phrase": "nine instruments, six effects and a five-plug-in mixing suite"
+        "count": 15,
+        "phrase": "nine instruments and six effects"
       }
     },
     "beetmachine": {
@@ -69,6 +68,28 @@
       "claims": {
         "count": 5,
         "phrase": "five drum instruments"
+      }
+    },
+    "mixalot": {
+      "title": "The Mixalot Collection",
+      "folder": "vst3-apps/mixalot",
+      "installGroup": "Mixalot collection",
+      "archive": "Mixalot-VST3-win64",
+      "ownPage": true,
+      "_archiveNote": "The suite always shipped as ONE download with all five plug-ins, so that download is the collection's archive (Peter, 2026-12-27: Mixalot is a collection of its own). There is no second zip and no second card: the suite's hand-made page is the collection's page, and the page builder never writes it.",
+      "blurb": "A mixing suite in five plug-ins that each know what they are on: the tracks, the group buses and the master.",
+      "shape": "bundle + application + one handbook for the suite",
+      "includes": [
+        "mixalot-drum",
+        "mixalot-guitar",
+        "mixalot-bus",
+        "mixalot-mix-master",
+        "mixalot-loud"
+      ],
+      "_includesNote": "The five plug-ins inside the one download, not folders of their own (as the four Artefacts).",
+      "claims": {
+        "count": 5,
+        "phrase": "five plug-ins"
       }
     },
     "experimental": {
@@ -96,6 +117,7 @@
       "folder": "vst3-apps/proxima-centauri-b",
       "installGroup": "Proxima Centauri B findings",
       "archive": "Brokild-Proxima-Centauri-B-Collection-win64",
+      "ownPage": true,
       "sharedDoc": "Proxima Centauri b - Field Findings.pdf",
       "_archiveNote": "All four findings in one download (build-collection.ps1 -Collection proxima): each bundle with its standalone and README, and the one Field Findings PDF at the top. Its button lives on the hand-made survey page, which the page builder never writes.",
       "blurb": "Four alien instruments recovered from one fiction, sharing a survey and a findings document but deliberately sharing no mechanisms.",
