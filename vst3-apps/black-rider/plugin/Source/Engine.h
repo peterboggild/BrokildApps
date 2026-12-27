@@ -768,6 +768,12 @@ public:
     void setWheel (float v)  { wheelIn = clamp01 (v); }
     void setAftertouch (float v) { atIn = clamp01 (v); }
     void setSustain (bool on);
+    float uiWheel() const { return wheelIn; }
+    /*  Samples that were not numbers when they reached the master. It replaces
+        them with zero, so a delay line gone bad would otherwise be silence for
+        good and nobody told. Counted here, cured by the wrapper (Live). */
+    int  badSamples = 0;
+    void poisonForTest() { dlFbL = std::numeric_limits<float>::quiet_NaN(); }
 
     // ---- for the panel
     float outRms = 0.0f, outPeak = 0.0f;

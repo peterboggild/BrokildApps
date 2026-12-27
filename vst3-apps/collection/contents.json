@@ -138,6 +138,7 @@
     }
   },
   "excludes": {
-    "_comment": "Ships a download, deliberately in no collection."
+    "_comment": "Ships a download, deliberately in no collection.",
+    "black-rider-live": "The performer version of Black Rider, published 2026-12-27; joins the Brokild Collection when Peter has decided and it is re-cut."
   }
 }

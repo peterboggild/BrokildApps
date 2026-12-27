@@ -4,6 +4,13 @@
 #include "Engine.h"
 #include "bwfx.h"
 
+/*  One source, two products: BK_LIVE 1 is "Black Rider Live" (the locks, the
+    small performance panel and the pad, see Source/ui-live/live.js). With 0
+    nothing below is compiled and Black Rider is what it always was. */
+#ifndef BK_LIVE
+ #define BK_LIVE 0
+#endif
+
 /*  The processor owns every value; the panel is a view. Same architecture as
     The Mars Wars, Blade Ruiner and Hairfryer: the APVTS layout, the engine
     copy in processBlock, the recipes, the randomiser and the page's
@@ -61,13 +68,96 @@ public:
     std::function<void (bool)> onWide;          // the page opened/closed the patch-bay wing
     std::atomic<bool> uiWide { false };
 
+   #if BK_LIVE
+    /*  The page's own state (mode, locks, pad) is one JSON string that this
+        side only keeps, and saves with the project. */
+    std::function<void (int, int)> onDeck;               // the page changed panel: its size
+    juce::Point<int> liveDeck() const;                   // the size of the panel that is up
+    static int liveSlot (juce::Point<int> deck)          { return deck.y < 700 ? 0 : 1; }
+    std::array<std::atomic<float>, 2> liveScale { 1.0f, 1.0f };   // window zoom, small panel / big panel
+   #endif
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
     // The rack's message-thread work (reverb IR builds) must run with the
     // editor closed too — a project restore can enable the reverb first.
-    void timerCallback() override { bwfxRack.service(); }
+    void timerCallback() override
+    {
+        bwfxRack.service();
+       #if BK_LIVE
+        liveTimer();
+       #endif
+    }
     void emitBwfx();
+
+   #if BK_LIVE
+    juce::CriticalSection liveLock;                      // a host may ask for the state off the message thread
+    juce::String liveState;
+    juce::String getLive() const { const juce::ScopedLock sl (liveLock); return liveState; }
+    void setLive (const juce::String& s)
+    {
+        pickup = (bool) juce::JSON::parse (s).getProperty ("pickup", true);
+        const juce::ScopedLock sl (liveLock); liveState = s;
+    }
+    void emitLive();
+
+    // ---- the set: eight whole patches kept in the project -----------------
+    //  Recalled from the panel, by a learned CC, by the host parameter "SET"
+    //  or by Program Change. The last three arrive on the audio thread, so
+    //  they only leave a request that the timer answers.
+    static constexpr int SLOTS = 8;
+    std::array<juce::String, SLOTS> slots;               // patch JSON, under liveLock
+    juce::String liveName { "SEED 000" };                // what the sound is called now
+    int slotNow = -1;
+    std::atomic<int>  wantSlot { -1 };
+    std::atomic<int>  slotParamSeen { 1 };
+    std::atomic<bool> restoring { false };
+    void storeSlot (int i);
+    void recallSlot (int i);
+    void emitSet();
+    void liveTimer();
+
+    // ---- the keyboard's own knobs -----------------------------------------
+    void ccArrived (int cc, int value);                  // audio thread
+    std::array<int, 128>   heard;                        // last value of each CC, -1 = never
+    std::array<float, 128> wrote;                        // what that CC last set its parameter to
+    std::atomic<bool> pickup { true };
+    std::atomic<int>  monCc { -1 }, monVal { 0 }, monCount { 0 }, waitTarget { -1 }, waitCount { 0 };
+    std::atomic<bool> keyboardEdited { false };
+
+    // ---- safeguards -------------------------------------------------------
+    /*  A patch is a hundred parameters set one after another. While one is
+        going in the count is odd, and the audio thread plays on with the last
+        COMPLETE set instead of something half way between two patches. */
+    std::atomic<int> patchSeq { 0 };
+    int patchDepth = 0;                                  // message thread
+    struct PatchGuard
+    {
+        BlackRiderAudioProcessor& p;
+        explicit PatchGuard (BlackRiderAudioProcessor& q) : p (q) { if (p.patchDepth++ == 0) ++p.patchSeq; }
+        ~PatchGuard()                                             { if (--p.patchDepth == 0) ++p.patchSeq; }
+    };
+    void takeParams();                                   // audio thread
+    void setLiveName (const juce::String& s, int slot) { const juce::ScopedLock sl (liveLock); liveName = s; slotNow = slot; }
+    void clearMacros();
+    int  preparedBlock = 512;
+    std::atomic<bool> poisoned { false };                // a sample that is not a number got out: silence, then rebuild
+    std::atomic<bool> scanStop { false };
+    juce::ThreadPool  scanPool { juce::ThreadPoolOptions{}.withNumberOfThreads (1) };
+public:
+    std::atomic<int>  rescues { 0 };                     // how often the above happened
+    std::atomic<juce::uint32> lastBeat { 0 };            // the page says it is alive
+    std::atomic<bool> pageHidden { false };
+private:
+    void saveKeyboard();
+    bool loadKeyboard();
+   #endif
+
+    //  What a CC can be bound to: every parameter, and in Live the eight slots.
+    int numCcTargets() const;
+    int ccTarget (const juce::String& name) const;
+    juce::String ccTargetName (int i) const;
 
     void handleOne (const juce::var& m);
     void emitInitialState();
@@ -106,7 +196,7 @@ private:
     juce::File presetFolderOrDefault();
     static juce::File installedPresetFolder();
     void rememberPresetFolder (const juce::File& dir);
-    juce::var presetScanDir (const juce::File& dir, int depth);
+    juce::var presetScanDir (const juce::File& dir, int depth, const std::atomic<bool>* stop = nullptr);
     void presetScan();
     void presetPickFolder();
     void presetSaveAs();
@@ -129,5 +219,8 @@ private:
     std::atomic<float> hostBend { 0.0f }, hostWheel { 0.0f }, hostAt { 0.0f };   // for the panel's wheels
     std::array<std::atomic<bool>, 128> midiHeld;
 
+   #if BK_LIVE
+    JUCE_DECLARE_WEAK_REFERENCEABLE (BlackRiderAudioProcessor)
+   #endif
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BlackRiderAudioProcessor)
 };

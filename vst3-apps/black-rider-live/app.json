@@ -1,0 +1,23 @@
+{
+  "slug": "black-rider-live",
+  "name": "Black Rider Live (VST3)",
+  "description": "The performer version of Black Rider. The same synth and the same presets, on a small panel for the stage: filter, oscillators, LFO, effects and volume, an X/Y pad that moves whatever you choose, and a set of eight patches one press away. LOCK freezes every control and a right-click opens the ones you need. The knobs on a keyboard map in Ableton Live straight away, with no Configure and no Max device, and they do not jump after a change of patch. The full panel is behind one switch.",
+  "status": "live",
+  "url": "vst3-apps/black-rider-live/index.html",
+  "icon": "keys",
+  "cta": "Get the plugin →",
+  "preview": "assets/app-previews/black-rider-live.jpg",
+  "note": "Windows VST3 · build 261227.1 · free download · same patches as Black Rider.",
+  "tags": [
+    "vst3",
+    "synth"
+  ],
+  "downloads": [
+    {
+      "name": "Black-Rider-Live-VST3-win64.zip",
+      "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Black-Rider-Live-VST3-win64.zip",
+      "bytes": 7641713,
+      "sha256": "1fa7d88f124af057cea578a15e4af549ba750f094b8b26a531178b23855e87da"
+    }
+  ]
+}

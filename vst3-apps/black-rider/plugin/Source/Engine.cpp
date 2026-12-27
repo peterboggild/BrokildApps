@@ -399,6 +399,7 @@ void Engine::reset()
     dif1.reset(); dif2.reset(); spInSm = 0.0f;
     dnL1.reset(); dnR1.reset(); dnL2.reset(); dnR2.reset();
     drvDcL.reset(); drvDcR.reset(); drvToneL.reset(); drvToneR.reset();
+    badSamples = 0;
     outRms = outPeak = 0.0f; rmsAcc = peakAcc = 0.0f; rmsN = 0;
     scope.fill (0.0f); scopeWrite = 0;
     uiNotes.fill (-1);
@@ -1108,6 +1109,7 @@ void Engine::process (float* L, float* R, int n)
             {
                 float l = outL[i] * g + hissRng.bi() * hiss;
                 float r = outR[i] * g + hissRng.bi() * hiss;
+                if (! std::isfinite (l + r)) ++badSamples;
                 l = ceilSoft (clean (l), 0.985f); r = ceilSoft (clean (r), 0.985f);
                 outL[i] = l; outR[i] = r;
                 const float m = 0.5f * (l + r);

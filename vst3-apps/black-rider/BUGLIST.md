@@ -8,7 +8,20 @@ BWFX-BUGLIST.md at the repo root instead.
 
 ## Open
 
-(nothing open)
+### What survives a change of patch (measured 2026-12-27, `test/linger_host.cpp`, target `brlinger`)
+
+A player had a vibrato that would not go away. WHEEL > VIBRATO (`lwheel`) never survives a change
+of patch, but **all 200 seeds have it above zero** (the engine's default is 50 %, leads 40-70 %), the
+wheel's own position outlives every patch, and PANIC does not reset it. Fixed in Black Rider Live
+(PANIC, a dead zone of 2/127, WHEEL UP shown on the panel); the original waits for a go. Real leftovers
+in the original, all fixed in Live:
+
+1. **A signature patch leaves the effects rack of the last sound on** (SPECTRA characters and pitch
+   vibrato included): the `recipe` message never calls `bwfxRack.clearState()`.
+2. The five BWFX macros keep their values through every change of patch.
+3. A patch file that does not name a parameter leaves the last sound's value there.
+4. A bad sample in the echo or a spring is silence until the plug-in is loaded again (`clean()` hides it).
+5. The host list has over 64 parameters, so Ableton Live's device opens empty (see STAGE[] in PluginProcessor.cpp).
 
 ## Done
 

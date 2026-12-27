@@ -4,6 +4,7 @@ project(BlackRider VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus the build number that day.
 set(BK_BUILD_ID "261024.3")
+set(BKL_BUILD_ID "261227.1")   # Black Rider Live, the second product below
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -80,3 +81,74 @@ target_link_libraries(BlackRider
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# ---------------------------------------------------------------------------
+# BLACK RIDER LIVE - the same engine, patches and panel, plus the stage layer
+# in Source/ui-live (locks, the small performance panel, the pad). Its own
+# plug-in code, so both can sit in one project.
+juce_add_plugin(BlackRiderLive
+    COMPANY_NAME "Brokild"
+    PLUGIN_MANUFACTURER_CODE Brkd
+    PLUGIN_CODE BkRL
+    FORMATS VST3 Standalone
+    PRODUCT_NAME "Black Rider Live"
+    IS_SYNTH TRUE
+    NEEDS_MIDI_INPUT TRUE
+    NEEDS_MIDI_OUTPUT FALSE
+    NEEDS_WEB_BROWSER TRUE
+    NEEDS_WEBVIEW2 TRUE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+    VST3_AUTO_MANIFEST FALSE
+    VST3_CATEGORIES "Instrument" "Synth")
+
+juce_generate_juce_header(BlackRiderLive)
+
+juce_add_binary_data(BlackRiderLiveAssets
+    HEADER_NAME BinaryData.h
+    NAMESPACE BinaryData
+    SOURCES
+        Source/ui/ui.html
+        Source/ui-live/live.js
+        Source/ui-live/live.css
+        "${BWFX_DIR}/ui/bwfx-rack.js")
+
+target_sources(BlackRiderLive
+    PRIVATE
+        Source/Engine.cpp
+        Source/Seed.cpp
+        Source/PluginProcessor.cpp
+        Source/PluginEditor.cpp)
+
+target_compile_definitions(BlackRiderLive
+    PUBLIC
+        JUCE_WEB_BROWSER=1
+        JUCE_USE_WIN_WEBVIEW2=1
+        JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0
+        BK_LIVE=1
+        BK_BUILD_ID="${BKL_BUILD_ID}")
+
+target_link_libraries(BlackRiderLive
+    PRIVATE
+        BlackRiderLiveAssets
+        bwfx
+        juce::juce_audio_utils
+        juce::juce_dsp
+        juce::juce_gui_extra
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
+
+# The Live wrapper's gate: what a host is offered, the keyboard, the set, the state.
+add_executable(brlivehost EXCLUDE_FROM_ALL test/live_host.cpp)
+target_link_libraries(brlivehost PRIVATE BlackRiderLive)
+target_include_directories(brlivehost PRIVATE $<TARGET_PROPERTY:BlackRiderLive,INCLUDE_DIRECTORIES> "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+target_compile_definitions(brlivehost PRIVATE $<TARGET_PROPERTY:BlackRiderLive,COMPILE_DEFINITIONS>)
+
+# What the ORIGINAL keeps of the last sound (prints, for the bug list).
+add_executable(brlinger EXCLUDE_FROM_ALL test/linger_host.cpp)
+target_link_libraries(brlinger PRIVATE BlackRider)
+target_include_directories(brlinger PRIVATE $<TARGET_PROPERTY:BlackRider,INCLUDE_DIRECTORIES> "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+target_compile_definitions(brlinger PRIVATE $<TARGET_PROPERTY:BlackRider,COMPILE_DEFINITIONS>)

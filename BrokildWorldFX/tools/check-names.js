@@ -25,7 +25,7 @@ const DOCS = "C:/Users/peter/Documents/Brokild patches";
     naming fault. */
 const SITE = "C:/Users/peter/Dropbox/ACTIVITIES/00 VSCODE/BrokildApps";
 const DIRS = ["ArtefactB2311_1", "ArtefactB2311", "ArtefactB2311_67", "ArtefactB2311_104",
-              "BlackRider", "BladeRuiner",
+              { name: "BlackRider", root: SITE + "/vst3-apps/black-rider/plugin" }, "BladeRuiner",
               "EscapeRoom", "FullMetalRacket", "Hairfryer",
               "MarsWars", "PhotoSynth", "HighTide", "BrainScan", "ThinWalls", "Nineteen84", "ThirtyThousandYears",
               { name: "CloneWars(site)",    root: SITE + "/vst3-apps/clone-wars/plugin" },
@@ -42,6 +42,10 @@ const DIRS = ["ArtefactB2311_1", "ArtefactB2311", "ArtefactB2311_67", "ArtefactB
     { name: "MixalotMixMaster",   root: SITE + "/vst3-apps/mix-master/plugin" },
     { name: "MixalotLoud",        root: SITE + "/vst3-apps/mixalot-loud/plugin" },
   { name: "Beetmachine",        root: SITE + "/vst3-apps/beetmachine/plugin" }];
+
+/*  Black Rider Live plays Black Rider's own patches, on purpose (Peter: "it
+    should have the same presets"), so it has no folder of its own name. */
+const SHARES = { "Black Rider Live": "Black Rider" };
 
 let bad = 0;
 const claimed = new Set();
@@ -69,10 +73,10 @@ for (const entry of DIRS) {
     }
     folders.forEach(x => claimed.add(x)); formerAll.forEach(x => claimed.add(x));
     for (const product of products) {
-      const ok = folders.has(product);
+      const ok = folders.has(SHARES[product] || product);
       const extra = [...folders].filter(x => !products.includes(x));
       if (!ok || extra.length) bad++;
-      console.log("  " + d.padEnd(18) + product.padEnd(22) + ("patches: " + (ok ? product : "(none)")).padEnd(34)
+      console.log("  " + d.padEnd(18) + product.padEnd(22) + ("patches: " + (ok ? SHARES[product] || product : "(none)")).padEnd(34)
         + (ok && !extra.length ? "ok" : "*** MISMATCH ***" + (extra.length ? " (folder " + extra.join(", ") + " has no product)" : "")));
     }
     continue;
