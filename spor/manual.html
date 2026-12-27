@@ -94,6 +94,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l2" href="#a-midi-track-and-its-instrument">A MIDI track and its instrument</a>
 <a class="l2" href="#playing-and-recording">Playing and recording</a>
 <a class="l2" href="#the-piano-roll">The piano roll</a>
+<a class="l2" href="#drum-rows">Drum rows</a>
 <a class="l2" href="#transpose">Transpose</a>
 <a class="l2" href="#to-audio">To audio</a>
 <a class="l1" href="#effects-and-plugins">Effects and plugins</a>
@@ -102,6 +103,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <a class="l2" href="#selecting-and-grouping-effects">Selecting and grouping effects</a>
 <a class="l2" href="#spor-s-own-effects">Spor's own effects</a>
 <a class="l2" href="#vst3-plugins">VST3 plugins</a>
+<a class="l2" href="#when-a-plugin-stops-spor">When a plugin stops Spor</a>
 <a class="l2" href="#bypass">BYPASS</a>
 <a class="l1" href="#mixing-2">Mixing</a>
 <a class="l2" href="#the-mixer">The mixer</a>
@@ -199,7 +201,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <section class="chapter">
 <h1 id="about-this-manual">About this manual</h1>
 <div data-block>
-<p>This manual is for Spor 0.4.1.</p>
+<p>This manual is for Spor 0.4.5.</p>
 <p>It has two parts. The chapters say how to do things, a task at a time, with only the reasons that save you a mistake. The <a href="#reference">Reference</a> at the end lists every key, menu, control and setting. It is collected from the program each time the manual is built, so it always matches what you see.</p>
 </div>
 <h2 id="how-to-read-it">How to read it</h2>
@@ -446,6 +448,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <li><strong>Freeze</strong> (track menu) renders the track through its effects to a file and plays that instead. Its plugins are unloaded and cost nothing. Its clips and effects are locked until you unfreeze it (the ❄ in its header, or its menu). Use it for a heavy instrument or effects chain while recording.</li>
 <li><strong>Bounce to audio track</strong> renders the track (through its effects, before its fader and pan) onto a new audio track under it. The new track takes over the level, pan and their automation; the original is muted, not removed.</li>
 </ul>
+<p><strong>Names by themselves</strong>: a new, empty track still called <em>MIDI 1</em> or <em>Audio 2</em> takes the name of the first instrument or the first recording you put on it. A track you have named keeps its name.</p>
 </div>
 </section>
 <section class="chapter">
@@ -678,6 +681,9 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <h2 id="the-loop">The loop</h2>
 <div data-block>
 <p>The <strong>loop brace</strong> is the bar in the ruler between the parts and the bar numbers, lit when the loop is on. Drag one of its ends to change it, drag the bar to move it, or drag in the empty strip to draw a new loop. It snaps to the grid (<kbd>Alt</kbd>: freely). Click it to switch the loop on or off. <kbd>L</kbd> loops the selected range, or the part under the playhead, or switches the loop on and off.</p>
+<p>The song goes round the loop when it plays into the loop's end. Start before the loop and it plays up to it, then goes round. Start after the loop, and it just carries on.</p>
+<p><strong>Copy the loop, all tracks</strong>: click the loop bar, then <kbd>Ctrl+C</kbd>. That copies the loop's stretch of every track, whether the click switched the loop on or off. Put the playhead where you want it and press <kbd>Ctrl+V</kbd>: every piece lands on the track it came from, starting at the playhead, whatever track is selected. The loop bar's right-click menu has all of it under <em>The loop's stretch of every track</em>: Cut, Copy and Delete (the clips; the time stays), Cut time, Copy time and Delete time (the stretch itself, so everything after moves), and Paste and Paste time at the playhead. Right-click the bar numbers for <strong>Paste here</strong> and <strong>Paste time here</strong>, at the bar you clicked. A paste lies on top of what is there: the clips underneath are kept under the pasted ones, with their takes, and come back if you delete the pasted clip. A range that covers every track (drag all the way down, or <kbd>Shift</kbd>+drag in the bar numbers) is copied and pasted the same way. With the loop bar clicked, <kbd>Ctrl+X</kbd> cuts the loop's stretch of every track (the time stays, empty), and <em>Copy time</em> (<kbd>Ctrl+Shift+C</kbd>) and <em>Cut time</em> (<kbd>Ctrl+Shift+X</kbd>) take the loop's stretch too, with no range to draw first.</p>
+<p>If some of those tracks have been deleted since the copy, a window says how many and which, and asks: <strong>Put them on new tracks</strong> (with the old names and groups, but not the old effects), <strong>Leave them out</strong> (the rest is pasted), or <strong>Cancel</strong>. The paste is one step of undo, new tracks included. (To make room first, and bring automation and parts along, use <em>Copy time</em> and <em>Paste time</em>.)</p>
 </div>
 <h2 id="comments">Comments</h2>
 <div data-block>
@@ -761,11 +767,23 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <figure class="shot"><a href="shots/pianoroll.jpg" target="_blank"><img src="shots/pianoroll.jpg" alt="The piano roll" loading="lazy"></a><figcaption>The piano roll</figcaption></figure>
 <ul>
 <li><strong>Double-click</strong> for a note one grid step long; drag a note to move it, its end to lengthen it. <kbd>Delete</kbd> removes the selected notes; <kbd>Ctrl+C</kbd>, <kbd>Ctrl+V</kbd>, <kbd>Ctrl+D</kbd> copy, paste and duplicate them; the arrow keys move them.</li>
-<li><strong>Velocity</strong>: the lane under the notes.</li>
+<li><strong>Velocity</strong>: the lane under the notes, each note's line in the colour of its strength: grey for the softest, then blue, orange and red. Where several notes start together, a click there takes the selected one. The mouse wheel over a line makes that note harder or softer (<kbd>Shift</kbd>: one step at a time).</li>
+<li><strong>◂ ▸</strong> move the selected notes (or all of them) a grid step earlier or later; <kbd>Shift</kbd>+click moves them 5 ms.</li>
+<li><strong>Humanise</strong> makes the selected notes (or all) a little early or late and a little harder or softer, as a person plays. Set how much with <em>Timing</em> and <em>Strength</em>; <em>Throw again</em> gives other dice, <em>Take it back</em> the notes as they were.</li>
 <li><strong>Grid</strong>: the same grid as on the timeline (see <a href="#the-grid">The grid</a>), with its button in the piano roll's bar.</li>
 <li><strong>Quantize</strong>: right-click for the grid and Quantize to (1/16 by default, the note ends too if chosen).</li>
 <li><strong>Takes</strong>: the piano roll of a clip with takes shows what you hear, with a line where one take hands over to the next. An edit goes into the take heard there. <strong>Edit a take…</strong> (or a double-click on its take lane) opens one take with all its notes, dimmed where another take is heard; <strong>◂ Comp</strong> goes back.</li>
-<li><strong>Drums</strong>: for a drum instrument (EZdrummer, One Kit Wonder and others are recognised), the keys are named with the General MIDI drum map. Right-click a key to rename it; the names are kept on this PC for that instrument.</li>
+</ul>
+</div>
+<h2 id="drum-rows">Drum rows</h2>
+<div data-block>
+<p>For a drum instrument the piano roll shows <strong>a row for each drum</strong> instead of all the keys: cymbals at the top, then hi-hats, toms, snare, and the kick at the bottom, each kind in its own colour. They are the same MIDI notes; <strong>Drums</strong> in the bar switches back to the keys.</p>
+<ul>
+<li><strong>The names</strong> are the instrument's own where it tells them: Spor's Drum kit names a row by its pad's sample, Beetmachine by its slot ("Kick: Metal Kick v2"). Other drum plugins (EZdrummer, One Kit Wonder) get the General MIDI names. Right-click a drum to rename it, or <em>Add a row…</em> for a note that has none.</li>
+<li><strong>Click</strong> sets a hit, and a click on a hit takes it away. <strong>Drag along a row</strong> to fill it at the grid's step: eighths on the hi-hat in one stroke.</li>
+<li><strong>Drag a hit</strong> sideways to move it in time, or up and down to make it harder or softer. The <strong>mouse wheel</strong> over a hit does the same. A hit is taller and warmer in colour the harder it is: grey, blue, orange, red.</li>
+<li><kbd>Shift</kbd>+drag selects several; <kbd>Ctrl</kbd>+drag copies them, to another drum too. <kbd>Delete</kbd> removes them.</li>
+<li><strong>Right-click</strong> → <em>Repeat this bar in the next</em>, or <em>to the end of the clip</em>.</li>
 </ul>
 <p>A MIDI clip keeps its place in the bars when the tempo changes.</p>
 </div>
@@ -799,7 +817,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <div data-block>
 <figure class="shot"><a href="shots/effects.jpg" target="_blank"><img src="shots/effects.jpg" alt="The effects of the selected track, beside the browser: 1 on/off · 2 the effect's name (right-click it for its menu) · 3 move, fold, remove" loading="lazy"></a><figcaption>The effects of the selected track, beside the browser: 1 on/off · 2 the effect's name (right-click it for its menu) · 3 move, fold, remove</figcaption></figure>
 <p>An effect's header has its on/off switch (⏻), its name, and buttons to move it, fold it to a narrow strip, and remove it. Double-click the header to fold or open it. A VST3 plugin shows a <strong>picture of its own window</strong>: click it to open the window, which opens where you left it last time (and at its size, if it can be resized). The picture is taken a moment after the window opens and again as you close it, and is kept with the song; a plugin never opened shows its name instead. (A plugin that draws past Windows may give no picture; it then keeps its name.)</p>
-<p>To the right of the picture are its <strong>Controls</strong>, as Ableton's Configure: the plugin's own knobs you have put on the card, to turn here without opening its window. Click <strong>+ Control</strong> (the plugin's window opens), then turn a knob or a slider in the window: it comes onto the card, and so does each one you turn while the button is lit; click it again when done. Right-click a control on the card for its automation, or <em>Remove from the card</em>. <strong>Controls</strong> folds them away. They are kept with the song, and come along when the plugin is copied.</p>
+<p>Under the picture is the <strong>Controls</strong> switch, off at first so the plugin takes little room in the chain. Switched on (it changes colour), the plugin's Controls show to the right of the picture, as Ableton's Configure: the plugin's own knobs you have put on the card, to turn here without opening its window. Click <strong>+ Control</strong> (the plugin's window opens), then turn a knob or a slider in the window: it comes onto the card, and so does each one you turn while the button is lit; click it again when done. Right-click a control on the card for its automation, or <em>Remove from the card</em>. The <strong>Controls</strong> switch folds them away again; it shows how many there are. A <strong>?</strong> under the picture opens the plugin's manual, when it carries one (the Brokild plugins from Spor's larger installer do); the same is in a right-click on the plugin in the list. They are kept with the song, and come along when the plugin is copied.</p>
 <p>Right-click the header for: on/off, its window, copy, paste after it, duplicate, earlier and later in the chain, remove, and <strong>presets</strong>: <em>Save preset…</em> keeps Spor's own effect's settings for any song, <em>Load</em> lists them. A VST3 plugin keeps its presets in its own window.</p>
 <p>Right-click a knob of Spor's own effects to show its automation, or add a first point at the playhead. An automated knob shows a dot. The on switch ⏻ of any effect (a VST3's too) has the same on a right-click, and <em>Automate On</em> in the header's menu: see <a href="#automation">Automation</a>.</p>
 </div>
@@ -873,6 +891,16 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <p>Plugins are tried out in a separate process when they are found. One that crashes, or hangs for three minutes, is marked bad and left out.</p>
 <p>A plugin's settings are saved in the song (in its <code>plugins</code> folder). A plugin is known by its class id, so it is found wherever it is installed. If a song is opened on a PC without the plugin, its settings are kept untouched and it stays in its chain, silent: its name is in italics with a dashed frame (in the strip, in the panel, and in the mixer, where a strip's effects line says "· 1 missing"), and a window says which plugins did not start, with <strong>Look for plugins again</strong>. Install the plugin and look again: it starts with the song's settings, with no need to open the song again (see <a href="#moving-a-song-to-another-pc">Moving a song to another PC</a>).</p>
 <p class="provisional"><strong>Provisional:</strong> VST3 hosting has been tried with only a few plugins so far.</p>
+</div>
+<h2 id="when-a-plugin-stops-spor">When a plugin stops Spor</h2>
+<div data-block>
+<p>A plugin runs inside Spor, so one that crashes or hangs can take Spor with it. Spor notes which plugin it was working with, and at its next start:</p>
+<ul>
+<li>a window says which plugin it was, and that it is <strong>switched off for now</strong>;</li>
+<li>it stays in the list, marked <strong>⚠</strong>, and on its card you can read what happened. The tracks that use it are silent; its settings are kept;</li>
+<li><strong>Try it again</strong> (in that window, on the card, or with a right-click in the list) switches it on. A new version of the plugin is switched on by itself.</li>
+</ul>
+<p>If Spor itself stops answering for half a minute, a message says so, names the plugin it is waiting for if there is one, and offers to close Spor. Your song is kept up to your last change. <em>No</em> waits on: a big song can take a while.</p>
 </div>
 <h2 id="bypass">BYPASS</h2>
 <div data-block>
@@ -1346,7 +1374,7 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>Show automation lane</td><td>under the group (its A does the same)</td><td></td></tr>
 <tr><td>All groups ▸</td><td></td><td></td></tr>
 <tr><td>↳ Open all groups</td><td>every group shows its tracks</td><td></td></tr>
-<tr><td>↳ Fold all groups</td><td>only the group rows are left</td><td></td></tr>
+<tr><td>↳ Fold all groups</td><td>only the group rows are left; the returns fold under Sends</td><td></td></tr>
 <tr><td>Its tracks ▸</td><td></td><td></td></tr>
 <tr><td>↳ Open all its tracks</td><td></td><td></td></tr>
 <tr><td>↳ Fold all its tracks</td><td></td><td></td></tr>
@@ -1429,8 +1457,18 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <p><em>Right-click the bar numbers.</em></p>
 <table><thead><tr><th>Item</th><th>What it does</th><th>Key</th></tr></thead><tbody>
 <tr><td>Time signature from bar 20…</td><td>4/4 now; it holds until the next change</td><td></td></tr>
+<tr><td>Paste here</td><td>on top of what is there (the clips underneath are kept); the playhead moves here</td><td></td></tr>
+<tr><td>Paste time here</td><td>room is made here for the copied stretch; everything after moves on</td><td></td></tr>
 <tr><td>Loop, punch and recording ▸</td><td>also: right-click the loop bar</td><td></td></tr>
 <tr><td>↳ Loop</td><td>the song goes round between the loop markers (click the bar: the same)</td><td></td></tr>
+<tr><td>↳ Cut</td><td>the clips, cut at the loop's edges; the time stays, empty</td><td><kbd>Ctrl+X</kbd></td></tr>
+<tr><td>↳ Copy</td><td>Paste then puts every piece on its own track</td><td><kbd>Ctrl+C</kbd></td></tr>
+<tr><td>↳ Delete</td><td>the clips, cut at the loop's edges; the time stays, empty</td><td></td></tr>
+<tr><td>↳ Cut time</td><td>taken out of the song, with its automation and parts; everything after moves up</td><td><kbd>Ctrl+Shift+X</kbd></td></tr>
+<tr><td>↳ Copy time</td><td>with its automation and parts</td><td><kbd>Ctrl+Shift+C</kbd></td></tr>
+<tr><td>↳ Delete time</td><td>taken out of the song; everything after moves up</td><td></td></tr>
+<tr><td>↳ Paste at the playhead</td><td>on top of what is there: the clips underneath are kept, under the pasted ones</td><td><kbd>Ctrl+V</kbd></td></tr>
+<tr><td>↳ Paste time at the playhead</td><td>room is made for the copied stretch; everything after moves on</td><td><kbd>Ctrl+Shift+V</kbd></td></tr>
 <tr><td>↳ Punch in/out</td><td>a recording takes only the loop's stretch; what is sung before and after is kept hidden under the clip's edges</td><td><kbd>Shift+P</kbd></td></tr>
 <tr><td>↳ Record from 1 bar before the loop</td><td>the song plays up to the loop first (with Punch on, only the loop's stretch is taken)</td><td></td></tr>
 <tr><td>↳ Record from 2 bars before the loop</td><td></td><td></td></tr>
@@ -1464,8 +1502,18 @@ figure.shot{margin:12px 0}figure.shot img{max-width:100%;border:1px solid var(--
 <tr><td>Rename…</td><td>or double-click it</td><td></td></tr>
 <tr><td>Delete part</td><td>the part before it runs on; undo brings it back</td><td></td></tr>
 <tr><td>Time signature from bar 20…</td><td>4/4 now; it holds until the next change</td><td></td></tr>
+<tr><td>Paste here</td><td>on top of what is there (the clips underneath are kept); the playhead moves here</td><td></td></tr>
+<tr><td>Paste time here</td><td>room is made here for the copied stretch; everything after moves on</td><td></td></tr>
 <tr><td>Loop, punch and recording ▸</td><td>also: right-click the loop bar</td><td></td></tr>
 <tr><td>↳ Loop</td><td>the song goes round between the loop markers (click the bar: the same)</td><td></td></tr>
+<tr><td>↳ Cut</td><td>the clips, cut at the loop's edges; the time stays, empty</td><td><kbd>Ctrl+X</kbd></td></tr>
+<tr><td>↳ Copy</td><td>Paste then puts every piece on its own track</td><td><kbd>Ctrl+C</kbd></td></tr>
+<tr><td>↳ Delete</td><td>the clips, cut at the loop's edges; the time stays, empty</td><td></td></tr>
+<tr><td>↳ Cut time</td><td>taken out of the song, with its automation and parts; everything after moves up</td><td><kbd>Ctrl+Shift+X</kbd></td></tr>
+<tr><td>↳ Copy time</td><td>with its automation and parts</td><td><kbd>Ctrl+Shift+C</kbd></td></tr>
+<tr><td>↳ Delete time</td><td>taken out of the song; everything after moves up</td><td></td></tr>
+<tr><td>↳ Paste at the playhead</td><td>on top of what is there: the clips underneath are kept, under the pasted ones</td><td><kbd>Ctrl+V</kbd></td></tr>
+<tr><td>↳ Paste time at the playhead</td><td>room is made for the copied stretch; everything after moves on</td><td><kbd>Ctrl+Shift+V</kbd></td></tr>
 <tr><td>↳ Punch in/out</td><td>a recording takes only the loop's stretch; what is sung before and after is kept hidden under the clip's edges</td><td><kbd>Shift+P</kbd></td></tr>
 <tr><td>↳ Record from 1 bar before the loop</td><td>the song plays up to the loop first (with Punch on, only the loop's stretch is taken)</td><td></td></tr>
 <tr><td>↳ Record from 2 bars before the loop</td><td></td><td></td></tr>
