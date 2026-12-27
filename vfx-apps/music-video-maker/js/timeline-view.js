@@ -1,7 +1,7 @@
 /* The strip under the preview. On a phone the playhead stands still in the middle and the film slides under it. On a large
    screen (tall) the film stands still and the playhead moves; `view` is then the time at the left edge. */
 import { matter } from './fractal.js';
-import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, sourceTime, fadeInto, duration, gapOf, gapAt, moveCut, moveClip, edgeState, dragFade, moveOver, trimOver, snapTime, LANES } from './timeline.js';
+import { niceName, beatTime, beatAt, barAt, barStart, gridStep, place, clipStart, sourceTime, fadeInto, duration, gapOf, gapAt, moveCut, moveClip, moveMany, edgeState, dragFade, moveOver, trimOver, snapTime, LANES } from './timeline.js';
 import { speedAt } from './speed.js';
 import { RATE } from './beat.js';
 import { steer, zoomTo } from './time-view.js';
@@ -15,7 +15,7 @@ export class TimelineView {
     this.c = canvas; this.player = player; this.get = get; this.on = on;
     this.tall = false; this.ch = CLIP_H; this.lh = LANE; // tall = a large screen: all lanes open, and rows as high as there is room for
     this.view = 0; this.w = 0; this.seen = 0; this.loose = false; this.drop = null;
-    this.zoom = 60; this.held1 = null; this.drag = null; this.selected = -1; this.trans = -1; this.layer = null; this.lanes = 0; this.more = 0; this.wh = 0; this.gap = -1; this.song = false;
+    this.zoom = 60; this.held1 = null; this.drag = null; this.selected = -1; this.trans = -1; this.layer = null; this.lanes = 0; this.more = 0; this.wh = 0; this.gap = -1; this.song = false; this.many = []; this.band = null;
     new ResizeObserver(() => this.draw()).observe(canvas);
     steer(this);
     canvas.addEventListener('pointerdown', (e) => this.down(e));
@@ -199,11 +199,13 @@ export class TimelineView {
     const edge = !slide && this.edgeNear(x, y), near = edge || slide ? null : this.cutNear(x, y);
     if (this.player.playing) this.player.pause();
     const d = this.drag = { cut: near ? near.cut : -1, at: near && near.at, from: near && near.t, edge, slide, base: edgeState(p), up: !near && !edge && !slide ? on : -1, in0: slide ? p.clips[k].in : 0, x0: x, y0: y, slack: e.pointerType === 'mouse' ? 4 : 7, mouse: e.pointerType === 'mouse', touch: e.pointerType === 'touch', t0: this.t(x), v0: this.view, time0: this.player.time, moved: false };
+    if (d.mouse && on < 0 && !near && !edge && !slide && y >= this.cy && y <= this.cy + this.ch && this.t(x) >= 0) d.band = true; // from an empty place on the clips row: a rectangle that chooses what it touches
     // held still for a moment: the clip itself is taken hold of
     if (d.up >= 0) setTimeout(() => {
       if (this.drag !== d || d.moved || d.up < 0) return;
       if (navigator.vibrate) navigator.vibrate(12);
-      this.on.select(on); d.from = clipStart(this.get().project, on); d.hold = on; this.draw();
+      if (this.many.length > 1 && this.many.includes(on)) d.group = true; else this.on.select(on);
+      d.from = clipStart(this.get().project, on); d.hold = on; this.draw();
     }, HOLD);
     this.draw();
   }
@@ -225,6 +227,7 @@ export class TimelineView {
       this.player.seek(Math.max(0, this.moveMark(d, t))); this.on.moved(); this.draw(); return;
     }
     // a clip taken upwards leaves the row and becomes a layer under the same finger
+    if (d.up >= 0 && this.many.length > 1 && this.many.includes(d.up) && y < d.y0 - 16 && Math.abs(x - d.x0) < 30 && d.y0 - y > Math.abs(x - d.x0)) { this.drag = null; this.on.liftMany(); return; }
     if (d.up >= 0 && y < d.y0 - 16 && Math.abs(x - d.x0) < 30 && d.y0 - y > Math.abs(x - d.x0)) {
       const at = this.t(d.x0), o = this.on.lift(d.up);
       d.up = -1;
@@ -233,7 +236,7 @@ export class TimelineView {
     }
     if (!d.moved && Math.abs(x - d.x0) < (d.slack || 4) && !(d.item && Math.abs(y - d.y0) > 8)) return;
     // with a mouse on a large screen a clip is simply dragged; there is no need to hold it first
-    if (this.tall && d.mouse && d.up >= 0 && !d.moved) { const i = d.up; d.up = -1; this.on.select(i); d.from = clipStart(this.get().project, i); d.hold = i; }
+    if (this.tall && d.mouse && d.up >= 0 && !d.moved) { const i = d.up; d.up = -1; if (this.many.length > 1 && this.many.includes(i)) d.group = true; else this.on.select(i); d.from = clipStart(this.get().project, i); d.hold = i; }
     d.moved = true;
     if (d.item && !d.slide) {
       const p = this.get().project, o = d.item, t = this.t(x) - d.grab;
@@ -241,6 +244,17 @@ export class TimelineView {
       d.down = !d.side && o.asset && y > this.cy + 8 && y < this.sy + 30 ? Math.max(0, this.t(x)) : null;
       if (d.down === null && (d.side ? trimOver(p, o, d.side, t, this.step) : moveOver(p, o, t, y < this.cy ? this.laneAt(y) : o.lane, this.step))) { this.on.moved(); this.player.show(); }
       this.draw(); return;
+    }
+    if (d.band) {
+      const p = this.get().project, a = Math.min(this.t(d.x0), this.t(x)), b = Math.max(this.t(d.x0), this.t(x)), y0 = Math.min(d.y0, y), y1 = Math.max(d.y0, y);
+      this.band = { x0: Math.min(d.x0, x), x1: Math.max(d.x0, x), y0, y1 };
+      this.many = y1 >= this.cy && y0 <= this.cy + this.ch ? p.clips.map((_, i) => i).filter((i) => clipStart(p, i) < b && p.cuts[i] > a) : [];
+      this.draw(); return;
+    }
+    if (d.group) {
+      const p = this.get().project, o = { base: d.base }, t = d.from + this.t(x) - d.t0, to = p.snap === 'off' ? t : snapTime(p.song, t, p.snap, this.step);
+      if (moveMany(p, this.many, to - d.from, o)) { this.on.cut(); this.player.show(); }
+      this.on.why(o.why); this.draw(); return;
     }
     if (d.slide) { this.on.slide(d.in0 - (x - d.x0) / this.zoom); } else if (d.edge) {
       if (dragFade(this.get().project, this.trans, this.t(x), this.step)) { this.on.trans(this.trans, true); this.player.show(); }
@@ -269,6 +283,8 @@ export class TimelineView {
     if (d && (d.bar || d.scrub)) { this.draw(); return; }
     if (d && d.mark) { if (d.moved) this.on.marked(); this.draw(); return; }
     if (d && d.slide && d.moved) this.on.slid();
+    if (d && d.band && d.moved) { this.band = null; this.on.many(this.many); this.draw(); return; }
+    if (d && d.group && d.moved) { this.draw(); return; }
     if (d && d.into) { this.drop = null; if (e.type === 'pointerup') this.on.into(d.hold, d.into.t, d.into.s); this.draw(); return; }
     if (d && d.item && d.down != null && e.type === 'pointerup') this.on.lower(d.item, d.down);
     if (d && d.item && !d.moved && e.type === 'pointerup') { if (d.slide) this.on.slid(); else { const t = this.t(d.x0); this.on.layer(d.item.id); if (d.touch) this.player.seek(t); } this.draw(); return; }
@@ -345,6 +361,7 @@ export class TimelineView {
       if (!isEmpty(clip.look)) { g.fillStyle = '#5ef0da'; g.fillText('✦', Math.max(x0, this.left) + 8, this.cy + this.ch - 7); }
       g.restore();
       if (i === this.selected && this.slide) { g.fillStyle = 'rgba(255,180,84,.3)'; g.fillRect(x0 + 1, this.cy, x1 - x0 - 2, this.ch); g.fillStyle = '#fff'; g.font = '600 13px system-ui'; g.textAlign = 'center'; g.fillText('◀ slide ▶', (Math.max(this.left, x0) + Math.min(w, x1)) / 2, this.cy + 34); }
+      if (this.many.length > 1 && this.many.includes(i)) { g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.fillStyle = 'rgba(255,180,84,.18)'; g.beginPath(); g.roundRect(x0 + 2, this.cy + 1, x1 - x0 - 4, this.ch - 2, 6); g.fill(); g.stroke(); }
       if (i === this.selected) { g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.beginPath(); g.roundRect(x0 + 2, this.cy + 1, x1 - x0 - 4, this.ch - 2, 6); if (this.drag && this.drag.hold === i) { g.lineWidth = 4; g.fillStyle = 'rgba(255,180,84,.2)'; g.fill(); } g.stroke(); }
     });
     g.restore();
@@ -435,6 +452,7 @@ export class TimelineView {
     }
     const now = this.tall ? this.x(this.player.time) : w / 2;
     if (this.drop) this.drawDrop(g, w);
+    if (this.band) { const q = this.band; g.fillStyle = 'rgba(255,180,84,.12)'; g.strokeStyle = '#ffb454'; g.lineWidth = 1; g.setLineDash([5, 4]); g.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); g.strokeRect(q.x0 + 0.5, q.y0 + 0.5, q.x1 - q.x0, q.y1 - q.y0); g.setLineDash([]); }
     if (now >= this.left - 1 && now <= w + 6) { g.fillStyle = '#ff6b35'; g.fillRect(now - 1, 0, 2, h); g.beginPath(); g.moveTo(now - 6, 0); g.lineTo(now + 6, 0); g.lineTo(now, 8); g.fill(); }
     if (this.tall) this.drawSides(g, w, h, end);
   }

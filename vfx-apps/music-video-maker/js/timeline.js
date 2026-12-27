@@ -394,6 +394,25 @@ export function moveClip(p, i, t, o = {}) {
   for (let k = i; k <= Math.max(end, last ? i : i + 1); k += 1) if (trouble(p, k)) return no(`Clip ${k + 1} has too little footage for the transition there. Make it a cut first`);
   return differs(p, before);
 }
+/* Several clips of the main row moved together by so many seconds. The others stay where they are, and are walls. */
+export function moveMany(p, idx, by, o = {}) {
+  const before = edgeState(p), n = p.clips.length, sel = new Set(idx); putState(p, o.base || before);
+  const no = (why) => { o.why = why; putState(p, before); return false; };
+  let lo = -Infinity, hi = Infinity;
+  for (const i of sel) {
+    const first = !sel.has(i - 1), end = i < n - 1 && !sel.has(i + 1);
+    if ((first && i > 0 && p.trans[i - 1].lock) || (end && p.trans[i].lock)) return no('A cut beside these clips is locked');
+    if (first) lo = Math.max(lo, -gapOf(p, i));
+    if (end) hi = Math.min(hi, gapOf(p, i + 1));
+  }
+  by = Math.max(lo, Math.min(hi, by));
+  const fades = p.clips.map((_, k) => fadeInto(p, k));
+  for (let i = 0; i < n; i += 1) { const a = sel.has(i), b = sel.has(i - 1); if (a && !b) setGap(p, i, gapOf(p, i) + by); else if (!a && b) setGap(p, i, gapOf(p, i) - by); }
+  for (const i of sel) p.cuts[i] += by;
+  for (let k = 0; k < n; k += 1) { const f = fadeInto(p, k); if (Math.abs(f - fades[k]) > 1e-9) refade(p, p.clips[k], fades[k], f); }
+  for (let k = 0; k < n; k += 1) if (trouble(p, k)) return no(`Clip ${k + 1} has too little footage for the transition there. Make it a cut first`);
+  return differs(p, before);
+}
 /* The gap t is in: the number of the clip after it, or -1. */
 export const gapAt = (p, t) => p.clips.findIndex((c, i) => gapOf(p, i) >= MIN_CLIP - 1e-6 && t < clipStart(p, i) && t >= clipStart(p, i) - gapOf(p, i));
 /* Take clip i out of its place and put it into the gap at t, beginning at s if there is room for that. A gap too short

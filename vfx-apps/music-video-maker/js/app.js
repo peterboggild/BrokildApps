@@ -83,6 +83,8 @@ try {
     into: (i, t, s) => { const p = S.project, n = p.cuts[i] - clipStart(p, i), j = moveInto(p, i, t, snapTime(p.song, s, p.snap, line.step)); if (j === false) { say('It cannot go there: a locked cut or a transition is in the way'); return; } if (p.cuts[j] - clipStart(p, j) < n - 1e-6) say('It fills the gap, from its beginning. Slip chooses another part of it'); line.selected = j; changed(true); ui(); },
     lower: (o, t) => { const n = o.end - o.start, i = lower(S.project, o, t); if (i === false) { say('A locked cut leaves no room for it here'); return; } if (S.project.cuts[i] - clipStart(S.project, i) < n - 1e-6) say('It fills the gap, from its beginning. Slip chooses another part of it'); line.layer = null; line.selected = i; changed(true); ui(); },
     select: (i) => { if (i !== line.selected || !line.slide) slipEnd(); pick('clip', i); ui(); },
+    many: (ids) => { slipEnd(); if (ids.length === 1) pick('clip', ids[0]); else { pick('all'); line.many = ids.slice(); if (ids.length) S.tab = null; } ui(); },
+    liftMany,
     trans: (i, dragging) => { slipEnd(); if (line.trans !== i || !S.tab) { pick('trans', i); S.tab = 'Transitions'; } if (dragging) { liveTrans(); clock(); acts(); } else { showTrans(); ui(); } }
   });
 } catch (err) { say(err.message, true); throw err; }
@@ -649,7 +651,13 @@ function doPaste() {
   line.layer = null; line.selected = i + 1; player.seek(clipStart(p, i + 1) + 0.05); changed(true); ui();
 }
 function shutGap(i) { player.pause(); if (!closeGap(S.project, i)) { say('The gap cannot be closed: a locked cut is in the way'); return; } line.gap = -1; changed(); ui(); }
-function doDelete() { player.pause(); slipEnd(); if (line.hole >= 0) { shutGap(line.hole); return; } if (line.item) { S.project.over = S.project.over.filter((o) => o !== line.item); line.layer = null; changed(); ui(); return; } removeClip(S.project, line.selected); line.selected = -1; line.trans = -1; changed(); ui(); }
+/* All the chosen clips up onto lanes; one clip must stay in the bottom row. */
+function liftMany() {
+  const ids = line.many.slice().sort((a, b) => b - a); let n = 0; player.pause();
+  for (const i of ids) { if (S.project.clips.length < 2) { say('One clip must stay in the bottom row'); break; } if (!lifted(i)) break; n += 1; }
+  pick('all'); if (n) changed(true); ui();
+}
+function doDelete() { player.pause(); slipEnd(); if (line.many.length > 1) { const p = S.project, ids = line.many.slice().sort((a, b) => b - a); for (const i of ids) removeClip(p, i); pick('all'); changed(true); ui(); return; } if (line.hole >= 0) { shutGap(line.hole); return; } if (line.item) { S.project.over = S.project.over.filter((o) => o !== line.item); line.layer = null; changed(); ui(); return; } removeClip(S.project, line.selected); line.selected = -1; line.trans = -1; changed(); ui(); }
 
 // ---------- undo ----------
 /* A copy is kept after every touch, click or key that changed the edit. Switches such as snapping are not steps to undo. */
@@ -757,15 +765,16 @@ BIG.addEventListener('change', () => { if (S.ready) { grown(); ui(); } });
 WIDE.addEventListener('change', () => { if (S.ready) ui(); });
 /* What is chosen decides which tools there are. Only one thing is chosen at a time. */
 function pick(what, id) {
-  line.selected = what === 'clip' ? id : -1; line.layer = what === 'layer' ? id : null; line.trans = what === 'trans' ? id : -1; line.gap = what === 'gap' ? id : -1; line.song = what === 'song';
+  line.many = []; line.selected = what === 'clip' ? id : -1; line.layer = what === 'layer' ? id : null; line.trans = what === 'trans' ? id : -1; line.gap = what === 'gap' ? id : -1; line.song = what === 'song';
   if (HEAD.includes(S.tab)) S.tab = null;
 }
 const HEAD = ['Render', 'Projects', 'Keys'];
 function chosen() {
   const n = S.project.clips.length;
+  if (line.many.length > 1 && line.many.every((i) => i < n)) return 'many';
   return line.item ? 'layer' : line.selected >= 0 && line.selected < n ? 'clip' : line.trans >= 0 && line.trans < n - 1 ? 'trans' : line.hole >= 0 ? 'gap' : line.song ? 'song' : 'all';
 }
-const NAMES = { layer: () => (line.item.kind === 'text' ? 'Text' : line.item.kind === 'photo' ? 'Photo' : line.item.fractal ? 'Fractal' : line.item.kind === 'fx' ? 'Effect' : 'Layer'), clip: () => `${S.project.clips[line.selected].fractal ? 'Fractal' : 'Clip'} ${line.selected + 1}`, trans: () => `${line.trans + 1} to ${line.trans + 2}`, gap: () => 'Gap', song: () => 'Song', all: () => 'Whole video' };
+const NAMES = { layer: () => (line.item.kind === 'text' ? 'Text' : line.item.kind === 'photo' ? 'Photo' : line.item.fractal ? 'Fractal' : line.item.kind === 'fx' ? 'Effect' : 'Layer'), clip: () => `${S.project.clips[line.selected].fractal ? 'Fractal' : 'Clip'} ${line.selected + 1}`, trans: () => `${line.trans + 1} to ${line.trans + 2}`, gap: () => 'Gap', song: () => 'Song', all: () => 'Whole video', many: () => `${line.many.length} clips` };
 /* A tool: icon, name, and either the panel it opens or what it does. say: its longer name. */
 const open = (icon, name, tab = name, o = {}) => ({ icon, name, tab, ...o }), does = (icon, name, fn, o = {}) => ({ icon, name, fn, ...o });
 function tools(c) {
@@ -781,12 +790,13 @@ function tools(c) {
   if (it && it.kind === 'fx') return [...looks, open('fade', 'Fades'), split, copy, bin];
   if (c === 'layer') return [...(it.kind === 'text' ? [open('text', 'Words', 'Text', { say: 'The words, the letters and the colours' })] : it.fractal ? shaping : []), open('blend', 'Blend'), open('place', 'Place'), ...(it.kind === 'video' ? [open('speed', 'Speed'), slipping_, sound(it)] : []), ...looks, split, copy, bin];
   if (c === 'trans') { const t = p.trans[line.trans]; return [split, open('trans', 'Change', 'Transitions'), does('play', 'Try', playAround), does('lock', t.lock ? 'Locked' : 'Lock', () => { t.lock = !t.lock; say(t.lock ? 'Cut locked: it stays here, whatever is moved before it' : 'Cut unlocked'); line.draw(); acts(); }, { on: !!t.lock, say: t.lock ? 'Unlock this cut' : 'Lock this cut: ripple stops here' }), does('all', 'Use for all', () => { p.trans = p.trans.map((x) => ({ ...t, lock: x.lock })); settle(p); changed(); say('All transitions are now like this one'); })]; }
+  if (c === 'many') return [does('up', 'Lift', liftMany, { say: 'Lift them onto lanes above' }), does('bin', 'Delete', doDelete, { say: 'Delete these clips' })];
   if (c === 'gap') return [does('bin', 'Close', () => shutGap(line.hole), { say: 'Close the gap' })];
   if (c === 'song') return S.song ? [...(any ? [split] : []), open(p.songOff ? 'mute' : 'sound', 'Level', 'Song'), open('beat', 'Tempo'), open('bars', 'Bars', 'Bars', { say: 'Time signature and bars' }), open('flag', 'Start', 'Start', { say: 'Where in the song the video starts' }), does('song', 'Change', () => $('pickSong').click(), { say: 'Another song' })] : [does('song', 'Add song', () => $('pickSong').click())];
   return [any ? open('add', 'Add') : does('add', 'Add', () => pickVideos('pickClips')), ...(any ? [split] : []), does('song', 'Song', () => { if (!S.song) { $('pickSong').click(); return; } pick('song'); S.tab = 'Song'; ui(); }), ...(any ? [...looks, open('finish', 'Finish', 'Finish', { say: 'Finish: brightness, contrast, hue and the rest, over everything' })] : []), open('canvas', 'Canvas'), ...(any ? [...(BIG.matches ? [] : [open('clips', 'Clips')]), open('snap', 'Grid', 'Grid', { say: 'Snapping and ripple' }), ...(p.trans.length ? [does('trans', 'Transitions', () => { pick('trans', nearestCut()); S.tab = 'Transitions'; showTrans(); ui(); })] : [])] : [])];
 }
 /* The panel for what is chosen when no tool has been opened: only where there is room for it, beside the picture. */
-const FIRST = { all: () => (BIG.matches && S.project.clips.length ? 'Filters' : 'Clips'), song: 'Song', trans: 'Transitions', gap: 'Gap', clip: () => { const a = S.assets[S.project.clips[line.selected].asset]; return a.id === FRACTAL ? 'Shape' : a.photo ? 'Movement' : a.sound ? 'Sound' : 'Filters'; }, layer: () => ({ text: 'Text', fx: 'Filters', fractal: 'Shape' }[line.item.kind] || 'Blend') };
+const FIRST = { many: 'Many', all: () => (BIG.matches && S.project.clips.length ? 'Filters' : 'Clips'), song: 'Song', trans: 'Transitions', gap: 'Gap', clip: () => { const a = S.assets[S.project.clips[line.selected].asset]; return a.id === FRACTAL ? 'Shape' : a.photo ? 'Movement' : a.sound ? 'Sound' : 'Filters'; }, layer: () => ({ text: 'Text', fx: 'Filters', fractal: 'Shape' }[line.item.kind] || 'Blend') };
 const small = () => innerWidth < 600; // no room for the camera under the picture: there it is on only with its tool
 function openTab(t) { if (t !== 'Slip') slipEnd(); S.eye = t === 'Camera' || (S.eye && t !== 'Place' && !small()); S.tab = t; ui(); $('panel').scrollTop = 0; }
 function shut() { slipEnd(); if (small()) S.eye = false; S.tab = null; ui(); }
@@ -1428,6 +1438,7 @@ const TABS = {
   Sound: () => ownSound(line.item || S.project.clips[line.selected]),
   Movement() { const c = S.project.clips[line.selected]; return [seg('Movement', [['', 'Still'], ['in', 'Slowly in'], ['out', 'Slowly out']], c.move || '', (v) => { if (v) c.move = v; else delete c.move; player.show(); }), note('The photo grows or shrinks a little for as long as it is seen.')]; },
   Speed: () => speedPanel(),
+  Many: () => [note(`${line.many.length} clips are chosen. Drag one of them sideways to move them all, or upwards to lift them all onto lanes.`), row(btn('Lift onto lanes', liftMany), btn('Delete', doDelete))],
   Gap: () => [note('Nothing here: black in the video.'), row(btn('Close the gap', () => shutGap(line.hole)))],
   Text: () => LAYER.Text(line.item), Place: () => LAYER.Place(line.item), Blend: () => LAYER.Blend(line.item), Fades: () => LAYER.Fades(line.item),
   Add() {
