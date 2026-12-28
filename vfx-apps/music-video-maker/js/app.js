@@ -18,6 +18,7 @@ import { helper } from './help.js';
 import { exampleClip, exampleSong, wavFile } from './example.js';
 import { FRACTAL, newShelf, matter, newFractal, ownPace, isPlanet, heightOf, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, surprise, scenesIn, SOUNDS, rangeOf, baseOf, setBase, setKeys, setMod, keyed, valueAt, loose, COMBOS, comboOf, comboFace, HOWS, TILES, endless, withB, swapped, kindOf, calledShape } from './fractal.js';
 import { cleanProject, usedBy, topId } from './project.js';
+import * as area from './area.js';
 import * as disk from './storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -398,7 +399,7 @@ async function openDoc(r) {
   } catch (err) { for (const a of Object.values(assets)) if (a.input) a.input.dispose(); if (song) song.dispose(); await claim(S.doc.id); throw err; }
   clearDesk();
   Object.assign(S.assets, assets); S.song = song; S.doc = { id: r.id, name: String(r.name || 'Video').slice(0, 60) };
-  S.project = cleanProject(r.project, new Set(Object.keys(assets)));
+  S.project = cleanProject(r.project, new Set(Object.keys(assets))); area.ready(S.project).then(() => { if (!player.playing) player.show(); });
   // a clip can never be longer than its file, whatever is written
   for (const c of [...S.project.clips, ...S.project.over]) if (c.asset && c.kind !== 'photo' && c.asset !== FRACTAL) { c.len = Math.min(c.len, assets[c.asset].duration); c.in = Math.min(c.in, Math.max(0, c.len - 0.05)); }
   S.feats = song && Array.isArray(r.heard) ? { env: Float32Array.from(r.heard, (v) => v / 255), hits: S.project.song.hits } : null; comp.heardId += 1;
@@ -600,8 +601,9 @@ function favourite(id) {
 function sliders(e, remove, more = []) {
   const d = defOf(e.id);
   return [
-    el('div', { class: 'head' }, el('b', {}, d.name), ...more, d.kind === 'colour' ? null : favourite(e.id), btn('Reset', () => { wear(e, make(e.id)); done(); }), btn('Remove', remove, { class: 'takeoff' })),
+    el('div', { class: 'head' }, el('b', {}, d.name), ...more, d.kind === 'colour' ? null : favourite(e.id), btn('Reset', () => { const a = e.area; wear(e, make(e.id)); if (a) e.area = a; done(); }), btn('Remove', remove, { class: 'takeoff' })),
     ...(d.hint ? [note(d.hint)] : []),
+    ...(d.area ? areaTools(e) : []),
     ...(d.kick ? [seg('Kick with', FOLLOWS().map(([v, n]) => [v, v === 'off' ? 'Nothing' : n]), e.kick, (v) => { e.kick = v; if (PARTS.includes(v)) hearParts(); player.show(); })] : []),
     ...Object.entries(d.params).map(([k, [label, , show]]) => knob(e, k, label, show || (d.kind === 'colour' && k !== 'vig' ? k === 'hue' ? (v) => degrees((v - 0.5) * 360) : half : pct), 0, 1)),
     knob(e, 'strength', 'Strength', pct, 0, 1)
@@ -979,6 +981,79 @@ function grasp() {
   hold = q && a ? { q, a: { ...a }, b: b && { ...b }, x: o.x, y: o.y, scale: o.scale, turn: o.turn } : null;
 }
 $('screen').addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+
+// ---------- marking on the picture: the area an effect works on, and where it blows (js/area.js, js/effects-blow.js) ----------
+/* While brush.e is an effect, the picture is painted on: a drag paints or rubs out its area, the round end of the arrow is dragged to say where it blows. */
+const brush = { e: null, c: null, erase: false, size: 0.07, drag: null, at: null };
+const FAR = [0.12, 1.5]; // "How far" 0..1 in parts of the short side, as in the shader
+function brushOn(e) {
+  player.pause(); const v = $('view'), old = e.area && area.pictureOf(e.area.png);
+  brush.e = e; brush.c = old ? area.copyOf(old) : area.blank(v.width, v.height); brush.drag = null; brush.at = null;
+  for (const id of ['mark', 'aim']) if (!$(id)) $('screen').append(el('canvas', { id }));
+  if (S.eye) S.eye = false; markDraw(); say(phone ? 'Paint over what is to dissolve' : 'Paint over what is to dissolve. Drag the round end of the arrow to turn the wind', true);
+}
+function brushOff() { if (!brush.e) return; brush.e = null; brush.c = null; for (const id of ['mark', 'aim']) if ($(id)) $(id).remove(); say(''); }
+/* Where the arrow begins and ends, in points of the screen. */
+function aimNow(v) {
+  const e = brush.e, b = e.area ? e.area.box : [0.3, 0.3, 0.7, 0.7], unit = Math.min(v.width, v.height), a = e.p.dir * 2 * Math.PI, d = (FAR[0] + (FAR[1] - FAR[0]) * e.p.far) * unit;
+  const from = [v.left + (b[0] + b[2]) / 2 * v.width, v.top + (b[1] + b[3]) / 2 * v.height]; let k = 1;
+  // an end outside the picture is shown at its edge
+  for (const [p, q, lo, hi] of [[from[0], Math.cos(a) * d, v.left + 14, v.right - 14], [from[1], -Math.sin(a) * d, v.top + 14, v.bottom - 14]]) { if (p + q * k > hi) k = Math.max(0, (hi - p) / q); if (p + q * k < lo) k = Math.max(0, (lo - p) / q); }
+  return { from, to: [from[0] + Math.cos(a) * d * k, from[1] - Math.sin(a) * d * k], unit };
+}
+function markDraw() {
+  if (!brush.e || !$('mark')) return;
+  const v = $('view').getBoundingClientRect(), s = $('screen').getBoundingClientRect(), m = $('mark'), aim = $('aim'), k = devicePixelRatio || 1;
+  for (const c of [m, aim]) Object.assign(c.style, { left: v.left - s.left + 'px', top: v.top - s.top + 'px', width: v.width + 'px', height: v.height + 'px' });
+  if (m.width !== brush.c.width || m.height !== brush.c.height) { m.width = brush.c.width; m.height = brush.c.height; }
+  const g = m.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.drawImage(brush.c, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ff9a2e'; g.fillRect(0, 0, m.width, m.height);
+  const w = Math.round(v.width * k), h = Math.round(v.height * k); if (aim.width !== w || aim.height !== h) { aim.width = w; aim.height = h; }
+  const x = aim.getContext('2d'), { from, to } = aimNow(v), P = (p) => [(p[0] - v.left) * k, (p[1] - v.top) * k], [a, b] = [P(from), P(to)];
+  x.clearRect(0, 0, w, h); x.lineCap = 'round';
+  for (const [col, wide] of [['rgba(0,0,0,.6)', 5 * k], ['#fff', 2 * k]]) { x.strokeStyle = col; x.lineWidth = wide; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); x.beginPath(); x.arc(...b, 9 * k, 0, 7); x.stroke(); }
+  x.fillStyle = '#ff9a2e'; x.beginPath(); x.arc(...b, 7 * k, 0, 7); x.fill();
+  if (brush.at && brush.drag !== 'aim') { const r = brush.size * Math.min(v.width, v.height) * k; x.strokeStyle = 'rgba(0,0,0,.7)'; x.lineWidth = 3 * k; x.beginPath(); x.arc(...P(brush.at), r, 0, 7); x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 1.2 * k; x.stroke(); }
+}
+function brushKeep() { const e = brush.e, a = area.keep(brush.c); if (a) e.area = a; else delete e.area; changed(); player.show(); ui(); }
+$('screen').addEventListener('pointerdown', (ev) => {
+  if (!brush.e || S.busy || (ev.button !== 0 && ev.pointerType === 'mouse') || ev.target.closest('button') || brush.drag) return;
+  ev.stopImmediatePropagation(); ev.preventDefault(); $('screen').setPointerCapture(ev.pointerId);
+  const v = $('view').getBoundingClientRect(), { to } = aimNow(v), at = [ev.clientX, ev.clientY];
+  brush.id = ev.pointerId; brush.at = at; brush.drag = Math.hypot(at[0] - to[0], at[1] - to[1]) < 22 ? 'aim' : 'paint';
+  if (brush.drag === 'paint') { const p = [(at[0] - v.left) / v.width, (at[1] - v.top) / v.height]; area.stroke(brush.c, p, p, brush.size, brush.erase || ev.altKey); brush.last = p; }
+  markDraw();
+});
+$('screen').addEventListener('pointermove', (ev) => {
+  if (!brush.e) return; ev.stopImmediatePropagation();
+  const v = $('view').getBoundingClientRect(), at = [ev.clientX, ev.clientY]; brush.at = at;
+  if (brush.drag === 'paint' && ev.pointerId === brush.id) { const p = [(at[0] - v.left) / v.width, (at[1] - v.top) / v.height]; area.stroke(brush.c, brush.last, p, brush.size, brush.erase || ev.altKey); brush.last = p; }
+  if (brush.drag === 'aim' && ev.pointerId === brush.id) {
+    const e = brush.e, { from, unit } = aimNow(v), dx = at[0] - from[0], dy = from[1] - at[1];
+    if ((e.keys && (e.keys.dir || e.keys.far)) || (e.mod && (e.mod.dir || e.mod.far))) say('Direction or How far has markers here: use the sliders');
+    else if (Math.hypot(dx, dy) > 4) { e.p.dir = ((Math.atan2(dy, dx) / (2 * Math.PI)) % 1 + 1) % 1; e.p.far = Math.max(0, Math.min(1, (Math.hypot(dx, dy) / unit - FAR[0]) / (FAR[1] - FAR[0]))); player.show(); }
+  }
+  markDraw();
+});
+for (const n of ['pointerup', 'pointercancel']) $('screen').addEventListener(n, (ev) => {
+  if (!brush.e || ev.pointerId !== brush.id || !brush.drag) return; ev.stopImmediatePropagation();
+  const was = brush.drag; brush.drag = null; brush.id = null; if (was === 'paint') brushKeep(); else { changed(); ui(); } markDraw();
+});
+$('screen').addEventListener('pointerleave', () => { if (brush.e && !brush.drag) { brush.at = null; markDraw(); } });
+addEventListener('resize', markDraw);
+/* The panel is made anew all the time; when it no longer shows the effect that is being marked, marking ends. */
+new MutationObserver(() => queueMicrotask(() => { if (brush.e && !$('panel').querySelector('.areaon')) brushOff(); else markDraw(); })).observe($('panel'), { childList: true });
+/* What stands in an effect's settings when it works on an area. */
+function areaTools(e) {
+  const on = brush.e === e, ramp = () => { const { a, b, off } = where(e); setKeys(e, 'gone', [[a + off, 0], [b + off, 1]]); changed(); done(); say('Dissolved now goes from 0 to 100 % over the whole stretch'); };
+  return [
+    row(btn(on ? 'Done marking' : 'Mark on the picture', () => { if (on) brushOff(); else brushOn(e); ui(); }, { class: on ? 'areaon' : 'main', 'aria-pressed': on }), btn('From 0 to 100 %', ramp, { title: 'Puts two markers on Dissolved: nothing at the beginning of the stretch, all of it at the end' })),
+    ...(on ? [seg('Brush', [['paint', 'Paints'], ['erase', 'Rubs out']], brush.erase ? 'erase' : 'paint', (v) => { brush.erase = v === 'erase'; }),
+      slide('Brush size', brush.size, 0.25, (v) => Math.round(v * 100) + '', (v) => { brush.size = Math.max(0.005, v); }),
+      row(btn('Clear the area', () => { brush.c = area.blank($('view').width, $('view').height); brushKeep(); markDraw(); }))] : []),
+    ...(e.area ? [] : [note('Nothing is painted yet: an oval in the middle stands in.')])
+  ];
+}
+
 /* While the camera under the picture is lit (S.eye; opening the Camera tool lights it, Place puts it out), the picture is the chosen fractal's camera: a drag turns it, the wheel or two fingers come closer, on a planet Shift
    and the wheel fly in. As with a slider, a setting that has markers gets one at the playhead; with "Set markers" on, all of them do. */
 const eye = { hands: new Map(), from: null };
@@ -1675,6 +1750,7 @@ function pcJob() {
 async function doPC(kind) {
   slipEnd(); player.pause(); if (player.showing) await player.showing;
   if (lost().length) { showLost(); say('Pick the missing clips first'); return; }
+  await area.ready(S.project);
   const p = structuredClone(S.project), o = S.out, size = outputSize(p.canvas, o.short), end = duration(p); abort = new AbortController();
   $('cover').hidden = false; $('coverText').textContent = 'Starting'; $('coverSub').textContent = ''; $('bar').value = 0; const shutOff = ['tools', 'transport', 'strip', 'toRender', 'toProjects']; for (const id of shutOff) $(id).inert = true;
   try {
@@ -1701,6 +1777,7 @@ async function doRender() {
   if (player.showing) await player.showing;
   if (lost().length) { showLost(); say('Pick the missing clips first'); return; }
   if (S.result) { URL.revokeObjectURL(S.result.url); S.result = null; }
+  await area.ready(S.project);
   const p = structuredClone(S.project), o = S.out, size = outputSize(p.canvas, o.short), end = duration(p);
   abort = new AbortController();
   player.busy = true; frame();

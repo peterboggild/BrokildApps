@@ -15,9 +15,12 @@
    mips    ask for blurred copies of the picture (textureLod)      before   a pass of its own first, on a sheet called tex
    lines   how fine that sheet is (absent = 480 lines)
    history also gets the last finished picture, as last(uv), with dt  hint     shown under the sliders
+   area    works on a part of the picture that is painted on it (js/area.js, js/effects-blow.js)
    echo    shows the picture as it was a moment ago (see Rhythm); a slider may have a third entry: how its value is written */
 
 import { dark, darkLooks } from './effects-dark.js';
+import { blow } from './effects-blow.js';
+import { clean as cleanArea } from './area.js';
 import { SOURCES, valueAt, baseOf, setBase, keyed, cleanMoves } from './fractal.js';
 
 export const HEAD = `#version 300 es
@@ -403,7 +406,8 @@ vec3 effect(vec2 uv,float x){ vec2 q=uv-.5; float e=x<.5?4.*x*x*x:1.-pow(2.-2.*x
     glsl: `vec3 effect(vec2 uv,float x){ float w=sin(3.14159*clamp(x,0.,1.)); int fr=int(floor(time*30.+.001)),L=int(uv.y*240.); float roll=smoothstep(0.,1.,x); vec2 p=uv; float y=uv.y+roll*3.; bool b=x>.5; p.y=fract(y); p.x+=(wave(uv.y*5.+time*9.,251,0)*.10+(rnd(ivec3(L,fr,252))-.5)*.07)*w*w; float seam=smoothstep(.05,0.,min(p.y,1.-p.y))*w;
   p=mir(p); float s=.012*w; vec3 c=b?vec3(B(mir(p+vec2(s,0.))).r,B(p).g,B(mir(p-vec2(s,0.))).b):vec3(A(mir(p+vec2(s,0.))).r,A(p).g,A(mir(p-vec2(s,0.))).b); float sn=rnd(ivec3(int(uv.x*size.x/unit*150.),L,fr)),a=smoothstep(.25,.95,w); a*=a; c=mix(c,vec3(sn*sn),a*.8*step(.25,rnd(ivec3(L/9,fr,253)))); return mix(c,vec3(.04),seam*.8); }` },
 
-  ...dark(FILM) // Dark: effects-dark.js
+  ...dark(FILM), // Dark: effects-dark.js
+  ...blow() // a part of the picture blown away: effects-blow.js
 };
 
 /* The colour sliders: always there beside the filter. .5 is "leave it". */
@@ -488,6 +492,7 @@ export function cleanLook(x) {
     for (const k of Object.keys(m.p)) m.p[k] = num(e.p && e.p[k], m.p[k]);
     m.strength = num(e.strength, 1);
     if (d.kick && ['off', ...SOURCES].includes(e.kick)) m.kick = e.kick;
+    if (d.area) { const a = cleanArea(e.area); if (a) m.area = a; }
     return cleanMoves(m, e, -1e6);
   };
   const l = { colour: one(x.colour, 'colour'), filter: one(x.filter, 'filter'), fx: (Array.isArray(x.fx) ? x.fx : []).map((e) => one(e, 'fx')).filter(Boolean).slice(0, 12), amount: num(x.amount, 1) };

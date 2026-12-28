@@ -3,6 +3,7 @@
 import { HEAD, defOf, chain, settle, gone, ownSecond, finishing } from './effects.js';
 import { period, pulseAt, transitionAt, LANES, zoomAt, placeOf, beatAt, clipStart, eventsBefore } from './timeline.js';
 import { BLENDS, baseSize } from './layers.js';
+import { pictureOf } from './area.js';
 import { settled, SOUNDS, fractalFrame, shaderOf, kindOf, tell, UNIFORMS, EFFORT } from './fractal.js';
 
 const VERT = `#version 300 es
@@ -82,7 +83,7 @@ export class Compositor {
     this.slots = Array.from({ length: 2 + LANES }, () => ({ tex: this.texture(), w: 1, h: 1, key: null }));
     this.raw = this.texture(); this.fb = gl.createFramebuffer();
     this.pool = []; this.history = new Map(); this.rings = new Map(); this.thumbs = new Map(); this.frame = 0;
-    this.shapes = new Map(); this.side = gl.getExtension('KHR_parallel_shader_compile');
+    this.areas = new Map(); this.shapes = new Map(); this.side = gl.getExtension('KHR_parallel_shader_compile');
   }
 
   /* Shaders are made the first time they are needed: with many effects, making all of them would hold up the start. */
@@ -247,6 +248,7 @@ export class Compositor {
     const u = { ...e.p, ...ran, src: from.tex, size: [w, h], unit, time, pulse, drive: e.kick === 'off' ? 1 : pulse, strength: e.strength };
     let tape, past;
     if (def.mips) this.filter(from.tex, true);
+    if (def.area) this.areaFor(e, u, w, h);
     if (def.before) {
       // The tape has the same number of lines whatever size is drawn, so preview and render look alike.
       const k = (def.lines || 480) / unit; u.tape = [Math.round(w * k), Math.round(h * k)];
@@ -267,6 +269,23 @@ export class Compositor {
     if (ring) this.remember(ring, from, time);
     this.give(from);
     return out;
+  }
+
+  /* The area an effect works on (js/area.js), as the shader wants it: the small picture, its middle and how far it reaches from there
+     in parts of the short side. bare: 0 = painted, 1 = nothing painted, an oval stands in, 2 = painted but not read yet. */
+  areaFor(e, u, w, h) {
+    const gl = this.gl, unit = Math.min(w, h), a = e.area;
+    u.area = u.src; u.bare = a ? 2 : 1; u.mid = [0.5 * w / unit, 0.5 * h / unit]; u.reach = 0.3;
+    if (!a) return;
+    const [x0, y0, x1, y1] = a.box;
+    u.mid = [(x0 + x1) / 2 * w / unit, (1 - (y0 + y1) / 2) * h / unit]; u.reach = Math.max(0.02, Math.hypot((x1 - x0) * w, (y1 - y0) * h) / 2 / unit);
+    const pic = pictureOf(a.png, () => { if (this.onready) this.onready(); }); if (!pic) return;
+    let t = this.areas.get(a.png);
+    if (!t) {
+      if (this.areas.size > 12) { for (const old of this.areas.values()) gl.deleteTexture(old); this.areas.clear(); }
+      t = this.texture(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); this.areas.set(a.png, t);
+    }
+    u.area = t; u.bare = 0;
   }
 
   /* s: the look's own second, where its markers lie. alpha: how much of it there is just now, beside its own strength */

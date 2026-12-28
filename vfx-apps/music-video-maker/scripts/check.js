@@ -366,5 +366,11 @@ test('the parts of a song are told apart, and followed smoothly', () => {
   ['bass', 'mid', 'high'].forEach((k, i) => { for (let j = 0; j < 3; j += 1) { const v = mean(bands[k], j); assert.ok(i === j ? v > 0.85 : v < 0.1, `${k} ${j} ${v}`); } });
   const e = new Float32Array(300); e.fill(1, 100, 200); const quick = B.followed(e, false), slow = B.followed(e, true); assert.ok(quick[104] > 0.9 && quick[215] < 0.4 && slow[110] < 0.4 && slow[215] > 0.7 && quick[99] === 0);
 });
+test('an effect on a part of the picture keeps its painted area', () => {
+  const png = 'data:image/png;base64,AAAA', e = E.make('blowaway'); e.area = { png, box: [0.1, 0.2, 0.5, 0.6], more: 1 }; F.setKeys(e, 'gone', [[0, 0], [4, 1]]);
+  const l = E.cleanLook(JSON.parse(JSON.stringify({ fx: [e, { ...E.make('intowall'), area: { png: 'javascript:1', box: [0, 0, 1, 1] } }, { ...E.make('glow'), area: { png, box: [0, 0, 1, 1] } }] })));
+  assert.deepEqual(l.fx[0].area, { png, box: [0.1, 0.2, 0.5, 0.6] }); assert.ok(l.fx[0].keys.gone); assert.equal(l.fx[1].area, undefined, 'only a small picture is kept'); assert.equal(l.fx[2].area, undefined, 'only where it is used');
+  for (const id of ['blowaway', 'intowall']) { const d = E.defOf(id); assert.ok(d.area && d.before && d.params.gone && d.params.dir && d.params.far, id); assert.ok(!/[^\x00-\x7f]/.test(d.glsl + d.before), 'plain letters in the shader'); }
+});
 test('output sizes', () => { assert.deepEqual(T.outputSize('9:16', 1080), { w: 1080, h: 1920 }); assert.deepEqual(T.outputSize('16:9', 720), { w: 1280, h: 720 }); assert.deepEqual(T.outputSize('4:5', 1080), { w: 1080, h: 1350 }); });
 console.log(`\n${n} checks passed`);
