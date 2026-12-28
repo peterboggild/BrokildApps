@@ -7,7 +7,7 @@
    area: true asks for the area painted on the picture (js/area.js); the Compositor then also gives `mid` and `reach`, the middle of the
    area and how far it reaches from there, in parts of the short side. With nothing painted, an oval in the middle stands in.
 
-   How it is drawn. The picture is laid out in small squares along the wind. Each square leaves when the front reaches it (`gone` moves
+   How it is drawn. The picture is laid out in small upright squares. Each square leaves when the front reaches it (`gone` moves
    the front; the first pass draws where the front goes, and the area, on a small sheet). From then on a square only depends on how long
    ago that was (u, 0..1), so any moment can be drawn without the ones before it. Squares come in M kinds, each with its own pace and
    its own lean to the side. A point of the finished picture asks, for each kind: where would a square of this kind have to come from to
@@ -29,22 +29,38 @@ float U(vec2 q){ float n=texture(tex,clamp(q*unit/size,0.,1.)).r,al=clamp(.5-dot
 vec2 off(vec2 q,float u,float k){ vec2 a=q*2.7+vec2(time*.06,time*.02); float n1=cloud(a,921)-.5,n2=cloud(a+31.7,922)-.5,n3=cloud(q*9.+time*.17,923)-.5;
   return ((P_*n1+W_*n2*.4)*.6+P_*n3*.07)*swirl*u*k+vec2(0.,-1.)*fall*D_*.6*u*u; }
 int cls(ivec2 c){ return int(mod(float(c.x)+floor(rnd(ivec3(c.y,931,0))*float(M)),float(M))); }
-vec2 lat(vec2 q){ return vec2(dot(q,W_),dot(q,P_))/G_; }
-vec2 mid_(ivec2 c){ return (W_*(float(c.x)+.5)+P_*(float(c.y)+.5))*G_; }
+vec2 lat(vec2 q){ return q/G_; }
+vec2 mid_(ivec2 c){ return (vec2(c)+.5)*G_; }
 // how far short of q a square of this kind falls, when it comes from d upwind; s: where it comes from, u: how long it has been on its way
 #ifdef LAND
 float ev(vec2 q,float d,float sp,float lt,float ua,out vec2 s,out float u){ float x=d/D_,b=4.*x*(1.-x); vec2 s1=q-W_*d-P_*lt*(.03+.14*swirl)*D_*b; float u1=U(s1); s=s1-off(s1,u1,b); u=U(s); return d-D_*min(pow(u/ua,1.5),1.); }
 #else
 float ev(vec2 q,float d,float sp,float lt,float ua,out vec2 s,out float u){ vec2 s1=q-(W_+P_*lt*(.05+.3*swirl))*d; float u1=U(s1); s=s1-off(s1,u1,1.); u=U(s); return d-D_*sp*u*sqrt(u); }
 #endif
+// where the square that lies at s is now
+vec2 fwd(vec2 s,float sp,float lt,float ua){ float u=U(s);
+#ifdef LAND
+  float x=min(pow(u/ua,1.5),1.),b=4.*x*(1.-x); return s+W_*D_*x+P_*lt*(.03+.14*swirl)*D_*b+off(s,u,b);
+#else
+  return s+(W_+P_*lt*(.05+.3*swirl))*D_*sp*u*sqrt(u)+off(s,u,1.);
+#endif
+}
 // what lies behind a piece that has left: the picture around the area, drawn in from all sides
 vec3 behind(vec2 q){ vec3 sum=vec3(0.); float ws=0.;
   float turn=rnd(ivec3(ivec2(floor(q*1080.)),953)); // each point looks out in its own directions, so no rays show
   for(int i=0;i<16;i++){ float a=(float(i)+turn)*.392699; vec2 dr=vec2(cos(a),sin(a)); float t=.01,open=1.;
     for(int k=0;k<13;k++){ vec2 x=q+dr*t; float w=(1.-smoothstep(.3,.7,mk(x)))*open/t; if(w>0.){ sum+=w*textureLod(src,clamp((x+dr*.012)*unit/size,0.,1.),max(0.,log2(t*unit*.45))).rgb; ws+=w; open*=.45; } t*=1.5; } }
   return ws>0.?sum/ws:vec3(.02); }
+// a piece on its way: its colour, taken from the picture at p, and how much of it is left
+vec4 piece(vec2 p,float u,float ua){ vec3 c=textureLod(src,clamp(p*unit/size,0.,1.),0.).rgb;
+#ifdef LAND
+  float A=min(pow(u/ua,1.5),1.); return vec4(c*mix(1.,.4,ash*A),1.-smoothstep(.9,1.,A));
+#else
+  return vec4(mix(c,vec3(grey(c))*vec3(.62,.58,.54)+.03,ash*smoothstep(0.,.7,u)),1.-smoothstep(.55,1.,u));
+#endif
+}
 vec3 effect(vec2 uv){
-  float an=dir*6.28318; W_=vec2(cos(an),sin(an)); P_=vec2(-W_.y,W_.x); G_=max(mix(.0016,.024,grain*grain),1.6/unit); L_=mix(.12,.8,trail); D_=mix(.12,1.5,far);
+  float an=dir*6.28318; W_=vec2(cos(an),sin(an)); P_=vec2(-W_.y,W_.x); G_=max(mix(.0004,.07,pow(grain,2.2)),1./unit); L_=mix(.12,.8,trail); D_=mix(.12,1.5,far); // G_: from one point of the finished picture to squares a fourteenth of its short side across
   vec2 q=uv*size/unit; vec3 base=textureLod(src,uv,0.).rgb; if(gone<=0.) return base;
   vec2 l=lat(q); ivec2 c=ivec2(floor(l)); vec2 pc=mid_(c);
   if(mk(pc)>.5){ float u=U(pc); if(u>0.){ float see=under*plate; vec3 h=see<1.?mix(vec3(.015),behind(q)+(cloud(q*310.,951)-.5)*.02,hole):vec3(0.); h=mix(h,textureLod(below,uv,0.).rgb,see); base=mix(base,h,smoothstep(0.,.05,u)); } }
@@ -66,16 +82,17 @@ vec3 effect(vec2 uv){
     if(!got) continue;
     for(int k=0;k<5;k++){ float dc=.5*(d0+d1),fc=ev(q,dc,sp,lt,ua,s,u); if(fc<0.){ d0=dc; f0=fc; } else { d1=dc; f1=fc; } }
     ev(q,f1-f0>1e-7?d0-f0*(d1-d0)/(f1-f0):d0,sp,lt,ua,s,u);
-    vec2 ls=lat(s); ivec2 cs=ivec2(floor(ls)); if(u<=0.||cls(cs)!=m) continue;
+    vec2 ls=lat(s);
+    if(G_>.004){ // squares large enough to be seen as squares fly whole and upright: each of the four lying nearest is drawn where it is now, with its own piece of the picture
+      ivec2 c0=ivec2(floor(ls-.5));
+      for(int k=0;k<4;k++){ ivec2 cc=c0+ivec2(k&1,k>>1); vec2 pk=mid_(cc); if(mk(pk)<.5) continue; float uk=U(pk); if(uk<=0.) continue;
+        float fk=float(cls(cc)),uak=.5+.5*fract(fk*.445+.2); vec2 dv=q-fwd(pk,.5+fract(fk*.618034+.31),fract(fk*.754878+.13)*2.-1.,uak); if(max(abs(dv.x),abs(dv.y))>G_*.5*(1.-.35*uk)) continue;
+        vec4 pc4=piece(pk+dv,uk,uak); base=mix(base,pc4.rgb,pc4.a); }
+      continue; }
+    ivec2 cs=ivec2(floor(ls)); if(u<=0.||cls(cs)!=m) continue;
     vec2 ps=mid_(cs); if(mk(ps)<.5) continue;
-    vec2 fr=abs(fract(ls)-.5); float st=max((f1-f0)/max(d1-d0,1e-6),1.),hs=.5*(1.-.5*u); if(fr.y>hs||fr.x>hs*min(st,2.2)/st) continue; // a piece is not drawn out as far as the wind pulls the cloud apart
-    vec3 pcol=textureLod(src,clamp(ps*unit/size,0.,1.),0.).rgb;
-#ifdef LAND
-    float A=min(pow(u/ua,1.5),1.),a=1.-smoothstep(.9,1.,A); pcol*=mix(1.,.4,ash*A);
-#else
-    float a=1.-smoothstep(.55,1.,u); pcol=mix(pcol,vec3(grey(pcol))*vec3(.62,.58,.54)+.03,ash*smoothstep(0.,.7,u));
-#endif
-    base=mix(base,pcol,a);
+    vec2 fc=fract(ls)-.5; float st=max((f1-f0)/max(d1-d0,1e-6),1.),hs=.5*(1.-.5*u); if(max(abs(fc.x),abs(fc.y))>hs||abs(dot(fc,W_))>hs*1.3*min(st,2.2)/st) continue; // a piece is not drawn out as far as the wind pulls the cloud apart
+    vec4 pc4=piece(ps,u,ua); base=mix(base,pc4.rgb,pc4.a);
   }
   return base;
 }`;
