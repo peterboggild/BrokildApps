@@ -1,6 +1,9 @@
 /* A part of the picture goes to pieces and is carried off by a wind: Blow away (the pieces thin out and are gone) and Into the wall
    (they land a distance away and leave a shadow of the same shape there). Plain mathematics, nothing learned from pictures.
 
+   Behind a piece that has left, the picture around the area is drawn in; or, with `under` turned up and the clip lying on a lane, what
+   lies below that lane shows (`below`, with plate = 1 when there is something below).
+
    area: true asks for the area painted on the picture (js/area.js); the Compositor then also gives `mid` and `reach`, the middle of the
    area and how far it reaches from there, in parts of the short side. With nothing painted, an oval in the middle stands in.
 
@@ -18,7 +21,7 @@ void main(){ vec2 q=uv*size/unit; float n=.55*cloud(q*4.,901)+.3*cloud(q*11.,902
   o=vec4(n,m,0.,1.); }`;
 
 const body = (land) => `${land ? '#define LAND\nconst float fall=0.;\n' : ''}
-uniform sampler2D tex; uniform vec2 mid; uniform float reach;
+uniform sampler2D tex,below; uniform vec2 mid; uniform float reach,plate;
 const int M=32;
 vec2 W_,P_; float G_,L_,D_;
 float mk(vec2 q){ vec2 p=q*unit/size; return (p.x<0.||p.y<0.||p.x>1.||p.y>1.)?0.:texture(tex,p).g; }
@@ -44,7 +47,7 @@ vec3 effect(vec2 uv){
   float an=dir*6.28318; W_=vec2(cos(an),sin(an)); P_=vec2(-W_.y,W_.x); G_=max(mix(.0016,.024,grain*grain),1.6/unit); L_=mix(.12,.8,trail); D_=mix(.12,1.5,far);
   vec2 q=uv*size/unit; vec3 base=textureLod(src,uv,0.).rgb; if(gone<=0.) return base;
   vec2 l=lat(q); ivec2 c=ivec2(floor(l)); vec2 pc=mid_(c);
-  if(mk(pc)>.5){ float u=U(pc); if(u>0.){ vec3 h=mix(vec3(.015),behind(q)+(cloud(q*310.,951)-.5)*.02,hole); base=mix(base,h,smoothstep(0.,.05,u)); } }
+  if(mk(pc)>.5){ float u=U(pc); if(u>0.){ float see=under*plate; vec3 h=see<1.?mix(vec3(.015),behind(q)+(cloud(q*310.,951)-.5)*.02,hole):vec3(0.); h=mix(h,textureLod(below,uv,0.).rgb,see); base=mix(base,h,smoothstep(0.,.05,u)); } }
 #ifdef LAND
   { vec2 s=q-W_*D_; ivec2 ci=ivec2(floor(lat(s))); vec2 pi=mid_(ci);
     if(mk(pi)>.5){ float ua=.5+.5*fract(float(cls(ci))*.445+.2),imp=smoothstep(ua-.02,ua+.02,U(pi)),tone=.75+.5*cloud(q*70.,941);
@@ -81,11 +84,11 @@ const shared = { gone: ['Dissolved', 0.5], grain: ['Dust to pixels', 0.22], dir:
 
 export const blow = () => ({
   blowaway: { kind: 'fx', group: 'Dissolve', name: 'Blow away', area: true, mips: true, lines: 540, before: BEFORE,
-    params: { ...shared, fall: ['Fall', 0.1], ash: ['Ash', 0.35], hole: ['Filled in behind', 1] },
+    params: { ...shared, fall: ['Fall', 0.1], ash: ['Ash', 0.35], hole: ['Filled in behind', 1], under: ['What lies below', 0] },
     hint: 'A part of the picture turns to dust and blows away. Paint the part on the picture, then put markers on Dissolved: from 0 to 100 %.',
     glsl: body(false) },
   intowall: { kind: 'fx', group: 'Dissolve', name: 'Into the wall', area: true, mips: true, lines: 540, before: BEFORE,
-    params: { ...shared, far: ['How far', 0.3], ash: ['Darkens on the way', 0.5], shade: ['Shadow', 0.6], relief: ['Relief', 0.4], hole: ['Filled in behind', 1] },
+    params: { ...shared, far: ['How far', 0.3], ash: ['Darkens on the way', 0.5], shade: ['Shadow', 0.6], relief: ['Relief', 0.4], hole: ['Filled in behind', 1], under: ['What lies below', 0] },
     hint: 'The part blows over to another place in the picture and stays there as a shadow of the same shape. The arrow on the picture shows where.',
     glsl: body(true) }
 });

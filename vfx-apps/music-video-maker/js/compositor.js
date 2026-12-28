@@ -1,6 +1,6 @@
 /* Draws one finished frame: each clip fitted to the canvas with its own look, the transition,
    then the look of the whole video. Preview and render use this same code at different sizes. */
-import { HEAD, defOf, chain, settle, gone, ownSecond, finishing } from './effects.js';
+import { HEAD, defOf, chain, settle, gone, ownSecond, finishing, parts } from './effects.js';
 import { period, pulseAt, transitionAt, LANES, zoomAt, placeOf, beatAt, clipStart, eventsBefore } from './timeline.js';
 import { BLENDS, baseSize } from './layers.js';
 import { pictureOf } from './area.js';
@@ -54,6 +54,10 @@ void main(){
   else if(mode==6) r=max(b,t); else if(mode==7) r=min(b,t); else if(mode==8) r=abs(b-t);
   o=vec4(mix(b,r,a),1.);
 }`;
+
+/* What is drawn so far, as the layer that comes next sees it from its own place: for an effect on the layer that lets it show (below). */
+const UNDER = HEAD + `uniform sampler2D base; uniform vec2 size,centre,half_; uniform float turn;
+void main(){ vec2 q=(uv-.5)*2.*half_; float c=cos(turn),s=sin(turn); vec2 d=vec2(q.x*c+q.y*s,q.y*c-q.x*s); o=vec4(texture(base,(d+centre)/size).rgb,1.); }`;
 
 /* No larger than it is seen, in few steps so that pinching does not make it anew all the time. */
 const sizeFor = (scale, W, H) => { const k = scale > 1 ? 1 : scale > 0.7 ? scale > 0.99 ? 1 : 0.85 : scale > 0.4 ? 0.6 : 0.35; return [W * k, H * k]; };
@@ -275,6 +279,7 @@ export class Compositor {
      in parts of the short side. bare: 0 = painted, 1 = nothing painted, an oval stands in, 2 = painted but not read yet. */
   areaFor(e, u, w, h) {
     const gl = this.gl, unit = Math.min(w, h), a = e.area;
+    u.below = this.below || u.src; u.plate = this.below ? 1 : 0;
     u.area = u.src; u.bare = a ? 2 : 1; u.mid = [0.5 * w / unit, 0.5 * h / unit]; u.reach = 0.3;
     if (!a) return;
     const [x0, y0, x1, y1] = a.box;
@@ -337,8 +342,12 @@ export class Compositor {
     // Drawn no larger than it is seen, in few sizes so that pinching does not fill the memory.
     const q = (i.scale > 1 ? 2 : i.scale > 0.5 ? 1 : 0.5) * Math.min(1, 2048 / Math.max(w, h) / 2), sheet = this.take(Math.max(2, Math.round(w * q)), Math.max(2, Math.round(h * q)));
     this.pass(this.program('fit', () => FIT), sheet, { a: slot.tex, sa: [sheet.w, sheet.h], size: [sheet.w, sheet.h], fitMode: 0, zoom: 1 });
+    const at = { size: [W, H], centre: [(0.5 + i.x) * W, (0.5 - i.y) * H], half_: [Math.max(0.5, w * i.scale / 2), Math.max(0.5, h * i.scale / 2)], turn: i.turn * Math.PI / 180 };
+    let under = null; // an effect on this layer may let what lies below show
+    if (!plain && parts(i.look).some((e) => defOf(e.id).area && (e.p.under > 0 || (e.keys && e.keys.under) || (e.mod && e.mod.under)))) { under = this.take(sheet.w, sheet.h); this.pass(this.program('under', () => UNDER), under, { base: base.tex, ...at }); this.below = under.tex; }
     const pic = plain ? sheet : this.look(i.look, sheet, time, pulseOf, 'over' + i.id, ownSecond(i, i.start, time), this.hearing(p)), out = this.take(W, H);
-    this.pass(this.program('over', () => OVER), out, { base: base.tex, pic: pic.tex, mask: slot.tex, size: [W, H], centre: [(0.5 + i.x) * W, (0.5 - i.y) * H], half_: [Math.max(0.5, w * i.scale / 2), Math.max(0.5, h * i.scale / 2)], turn: i.turn * Math.PI / 180, alpha, mode: Math.max(0, BLENDS.findIndex(([b]) => b === i.blend)), masked: slot.alpha ? 1 : 0 });
+    this.below = null; if (under) this.give(under);
+    this.pass(this.program('over', () => OVER), out, { base: base.tex, pic: pic.tex, mask: slot.tex, ...at, alpha, mode: Math.max(0, BLENDS.findIndex(([b]) => b === i.blend)), masked: slot.alpha ? 1 : 0 });
     this.give(pic); this.give(base);
     return out;
   }
