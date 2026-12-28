@@ -1051,7 +1051,7 @@ function areaTools(e) {
       slide('Brush size', brush.size, 0.25, (v) => Math.round(v * 100) + '', (v) => { brush.size = Math.max(0.005, v); }),
       row(btn('Clear the area', () => { brush.c = area.blank($('view').width, $('view').height); brushKeep(); markDraw(); }))] : []),
     ...(e.area ? [] : [note('Nothing is painted yet: an oval in the middle stands in.')]),
-    note(line.item && parts(line.item.look).includes(e) ? 'This clip lies on a lane. Turn up “What lies below”, and the clips and lanes under it show where it has dissolved.' : 'To show a picture of the empty place behind what dissolves: put this clip on a lane, the empty picture under it, and turn up “What lies below” here.')
+    note(line.item && parts(line.item.look).includes(e) ? 'This clip lies on a lane: the clips and lanes under it show where it has dissolved (“What lies below”).' : 'Behind what dissolves, the picture is only guessed from its surroundings here. For the real background: put this clip on a lane, and a picture of the empty place under it.')
   ];
 }
 

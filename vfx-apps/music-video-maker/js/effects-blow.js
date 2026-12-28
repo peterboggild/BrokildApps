@@ -84,11 +84,11 @@ const shared = { gone: ['Dissolved', 0.5], grain: ['Dust to pixels', 0.22], dir:
 
 export const blow = () => ({
   blowaway: { kind: 'fx', group: 'Dissolve', name: 'Blow away', area: true, mips: true, lines: 540, before: BEFORE,
-    params: { ...shared, fall: ['Fall', 0.1], ash: ['Ash', 0.35], hole: ['Filled in behind', 1], under: ['What lies below', 0] },
+    params: { ...shared, fall: ['Fall', 0.1], ash: ['Ash', 0.35], hole: ['Filled in behind', 1], under: ['What lies below', 1] },
     hint: 'A part of the picture turns to dust and blows away. Paint the part on the picture, then put markers on Dissolved: from 0 to 100 %.',
     glsl: body(false) },
   intowall: { kind: 'fx', group: 'Dissolve', name: 'Into the wall', area: true, mips: true, lines: 540, before: BEFORE,
-    params: { ...shared, far: ['How far', 0.3], ash: ['Darkens on the way', 0.5], shade: ['Shadow', 0.6], relief: ['Relief', 0.4], hole: ['Filled in behind', 1], under: ['What lies below', 0] },
+    params: { ...shared, far: ['How far', 0.3], ash: ['Darkens on the way', 0.5], shade: ['Shadow', 0.6], relief: ['Relief', 0.4], hole: ['Filled in behind', 1], under: ['What lies below', 1] },
     hint: 'The part blows over to another place in the picture and stays there as a shadow of the same shape. The arrow on the picture shows where.',
     glsl: body(true) }
 });
