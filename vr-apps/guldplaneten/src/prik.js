@@ -145,9 +145,21 @@ function prikTownBuild(){
     cityResolve(p,.5);
     const g=new THREE.Group();g.position.set(p.x,0,p.z);
     const orb=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),lit(0xfff2a0));orb.position.y=1;g.add(orb);
-    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,9,8,1,true),
-      new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:.28,depthWrite:false}));
-    beam.position.y=5.6;g.add(beam);g.userData={orb:orb,beam:beam};
+    /* A searchlight straight up from each pearl, tall enough to stand
+     * over the rooftops, and a fainter copy that is drawn through walls
+     * and roofs, so a pearl indoors still shows where it is. */
+    const geo=new THREE.CylinderGeometry(.75,.14,48,12,1,true);
+    const bm=(op,through)=>{
+      const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:op,
+        depthWrite:false,depthTest:!through,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+        toneMapped:false,fog:false}));
+      m.position.y=25;m.renderOrder=through?6:5;m.userData.op=op;g.add(m);return m;
+    };
+    const beam=bm(.42,false), ghost=bm(.17,true);
+    const star=new THREE.Mesh(new THREE.SphereGeometry(.9,12,8),
+      new THREE.MeshBasicMaterial({color:0xfff6c0,transparent:true,opacity:.9,depthTest:false,toneMapped:false,fog:false}));
+    star.position.y=49.5;star.renderOrder=6;g.add(star);
+    g.userData={orb:orb,beam:beam,ghost:ghost,star:star};
     g.visible=false;CITY.root.add(g);return g;
   });
   const b=new THREE.Group();b.position.set(170,150,-520);
@@ -196,6 +208,10 @@ function prikTown(dt){
     const want=s===1&&PRIK.data.pearls.indexOf(i)<0;
     g.visible=want;if(!want)return;
     g.userData.orb.position.y=1+Math.sin(CITY.t*2.5+i)*.12;
+    const pulse=.75+.25*Math.sin(CITY.t*3+i*2);
+    g.userData.beam.material.opacity=g.userData.beam.userData.op*pulse;
+    g.userData.ghost.material.opacity=g.userData.ghost.userData.op*pulse;
+    g.userData.star.scale.setScalar(.8+.3*pulse);
     if(onFoot&&!WALK.fly&&!WALK.air&&Math.hypot(x-g.position.x,z-g.position.z)<1.25){
       PRIK.data.pearls.push(i);prikSave();Audio_.ok();PRIK.queue.length=0;
       const n=PRIK.data.pearls.length;
