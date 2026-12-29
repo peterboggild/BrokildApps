@@ -2156,7 +2156,7 @@ function menuGlobe(k,size,turn){
     const lit=Math.max(0,-.45*x+.42*y+.79*z), sh=.14+1.02*lit, rim=Math.pow(1-z,3)*70*d.atmo;
     let r=src[si]*sh+rim*.6, gg=src[si+1]*sh+rim*.8, b=src[si+2]*sh+rim;
     if(hz){                                                  /* a veil of air, thickest toward the edge */
-      const a=Math.min(.92,(.16+.74*Math.pow(1-z,1.6))*(.35+.65*lit)+.1*Math.pow(1-z,4));
+      const a=Math.min(.95,(.27+.78*Math.pow(1-z,1.4))*(.4+.6*lit)+.16*Math.pow(1-z,3));
       r+=(hz[0]-r)*a;gg+=(hz[1]-gg)*a;b+=(hz[2]-b)*a;
     }
     o[oi]=Math.min(255,r);o[oi+1]=Math.min(255,gg);o[oi+2]=Math.min(255,b);
@@ -3147,7 +3147,7 @@ function buildBody(key){
   if(d.atmo>0){
     bodyHalo=new THREE.Mesh(new THREE.SphereGeometry(d.radius*1.035,24,16),
       new THREE.MeshBasicMaterial({color:key==="mars"?0xd9a07a:key==="city"?0xffb2e2:0xf0d48a,
-        transparent:true,opacity:(key==="city"?.26:.16)*Math.min(1,d.atmo*3),side:THREE.BackSide,depthWrite:false}));
+        transparent:true,opacity:(key==="city"?.34:.16)*Math.min(1,d.atmo*3),side:THREE.BackSide,depthWrite:false}));
     bodyHalo.visible=false;shell.add(bodyHalo);
   }else bodyHalo=null;
 }
@@ -8986,7 +8986,7 @@ function siteCard(g,W,H){
   g.strokeStyle="#1d4a63";g.lineWidth=6;g.strokeRect(10,10,W-20,H-20);
   const cx=490, cy=330, R=250, pic=menuGlobe("city",R,2.2);
   const gl=g.createRadialGradient(cx,cy,R*.8,cx,cy,R*1.25);
-  gl.addColorStop(0,"rgba(255,178,226,.5)");gl.addColorStop(1,"rgba(0,0,0,0)");
+  gl.addColorStop(0,"rgba(255,178,226,.7)");gl.addColorStop(1,"rgba(0,0,0,0)");
   g.fillStyle=gl;g.fillRect(cx-R*1.3,cy-R*1.3,R*2.6,R*2.6);
   if(pic)g.drawImage(pic,cx-R,cy-R);
   g.textAlign="center";g.textBaseline="middle";
