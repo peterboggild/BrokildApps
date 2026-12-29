@@ -141,6 +141,18 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  await p.keyboard.press('KeyK');await p.waitForTimeout(5000);await p.screenshot({path:out+'/prik_fireworks.png'});
  await p.reload();await p.waitForFunction(()=>typeof PRIK!=='undefined',null,{timeout:120000});
  ok('the friendship is remembered',await p.evaluate(()=>PRIK.data.stage===4&&PRIK.data.tr));
+ /* the finer quality: the same town with grain, a shadow-casting evening sun, smoke and fireflies */
+ await p.goto('http://127.0.0.1:8792/?gfx=flot');
+ await p.waitForFunction(()=>typeof St!=='undefined'&&document.getElementById('stageHint').textContent.length>5,null,{timeout:120000});
+ await p.click('#btnFlat');
+ await p.evaluate(()=>{setMode('auto');stopMission();commitDest('city');pressHyper();
+  let n=0;while(St.phase!=='approach'&&n++<4000){St.t+=.05;updateFlight(.05);}
+  pressLand();let i=0;while(St.phase!=='landed'&&i++<8000)updateFlight(.05);exitShip();});
+ await p.waitForFunction(()=>WALK.active&&CITY.shadowDue===0,null,{timeout:240000});
+ await p.waitForTimeout(4000);await p.screenshot({path:out+'/city_flot.png'});
+ const hi=await p.evaluate(()=>({gfx:GFX,sun:!!CITY.sun,map:!!(CITY.sun&&CITY.sun.shadow.map),detail:!!CITY.lit.geometry.attributes.detail,
+  smoke:CITY.chimneys.length,pressed:document.getElementById('gfxHigh').getAttribute('aria-pressed')}));
+ ok('Flot: grain, evening sun with a shadow picture, smoke',hi.gfx==='high'&&hi.sun&&hi.map&&hi.detail&&hi.smoke>5&&hi.pressed==='true',JSON.stringify(hi));
  ok('no errors',errs.length===0,errs.slice(0,3).join(' | '));
  await b.close();srv.close();process.exit(fails?1:0);
 })();
