@@ -5,7 +5,7 @@ const fs=require('fs');
 const page=process.argv[2];
 if(!page){console.error('usage: node inline.js <page.html>');process.exit(1);}
 let html=fs.readFileSync(page,'utf8');
-for(const mod of ['planetgen','city','prik']){
+for(const mod of ['planetgen','city','prik','ufo']){
   const src=fs.readFileSync(__dirname+'/'+mod+'.js','utf8');
   const a='/* ===== '+mod.toUpperCase()+' (inlined from src/'+mod+'.js) ===== */';
   const b='/* ===== END '+mod.toUpperCase()+' ===== */';

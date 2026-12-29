@@ -1442,6 +1442,7 @@ function cityUnbuild(){
   CITY.last=null;CITY.built=false;
   sun.intensity=1.25;
   PRIK.pearls=null;PRIK.balloon=null;PRIK.fire=null;PRIK.fireN=0;
+  UFO.list=[];
 }
 function cityBuild(){
   if(CITY.built&&CITY.builtSite===CITY.site){cityReset();return;}
@@ -1461,6 +1462,7 @@ function cityBuild(){
   CITY.built=true;
   cityGraph();cityFolk();cityFxBuild();cityDevice();cityBubble();citySky();
   if(GFX==="high")cityFine();
+  ufoBuild();
   cityReset();
 }
 /* ---------- the finer town: evening sun, smoke, fireflies ---------- */
@@ -1585,6 +1587,7 @@ function updateCity(dt){
   }
   CITY.t+=dt;CITY.cool-=dt;
   cityDusk();
+  ufoUpdate(dt);
   if(CITY.sun)cityFineUpdate();
   const vx=WALK.active?WALK.pos.x:SHIP.pos.x, vz=WALK.active?WALK.pos.z:SHIP.pos.z;
   const low=WALK.active&&!WALK.fly&&!WALK.air;

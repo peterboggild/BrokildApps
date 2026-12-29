@@ -225,7 +225,7 @@ function prikBurst(){
 }
 function prikTown(dt){
   if(!PRIK.pearls)prikTownBuild();
-  const s=PRIK.data.stage, x=WALK.pos.x, z=WALK.pos.z, onFoot=WALK.active;
+  const s=PRIK.data.stage, x=WALK.pos.x, z=WALK.pos.z, onFoot=WALK.active&&UFO.in===null;
   PRIK.pearls.forEach((g,i)=>{
     const want=s===1&&PRIK.data.pearls.indexOf(i)<0;
     g.visible=want;if(!want)return;
