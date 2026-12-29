@@ -40,6 +40,26 @@ const CITY={built:false,root:null,walls:[],circles:[],houses:[],nodes:[],
   t:0,cool:0,bubble:null,devicePos:{x:-6.2,z:-23.5},spoke:0};
 const CITY_WALL_H=3.2, CITY_DOOR_H=2.45, CITY_DOOR_W=2.0;
 
+/* Two qualities, chosen on the start page: "low" is the town as flat
+ * colour, "high" adds grain to the surfaces, a low evening sun with real
+ * shadows, smoke and fireflies. ?gfx=flot or ?gfx=enkel overrides. */
+const GFX_KEY="guldplaneten.gfx";
+let GFX="low";
+(function(){
+  try{GFX=localStorage.getItem(GFX_KEY)==="high"?"high":"low";}catch(e){}
+  const m=/[?&]gfx=(\w+)/.exec(location.search);
+  if(m)GFX=m[1]==="flot"||m[1]==="high"?"high":"low";
+})();
+function setGfx(k){
+  if(k===GFX)return;
+  GFX=k;try{localStorage.setItem(GFX_KEY,k);}catch(e){}
+  if(CITY.built)location.reload();           /* the town is built once */
+}
+/* What a surface is made of: 1 plaster, 2 wood, 3 roof tiles, 4 stone.
+ * 0 lets cityPut guess from the shape and the colour. */
+let CITY_KIND=0;
+const CITY_TILE=[0,.4,1,.5,.7];
+
 /* Flat where the town is, rolling green hills beyond it. */
 function cityGroundH(x,z){
   const d=Math.hypot(x,z+60);
@@ -192,9 +212,21 @@ function cityPut(b,shape,hex,x,y,z,sx,sy,sz,rx,ry,rz,flip){
   _cyce.set(rx||0,ry||0,rz||0,"YXZ");
   _cycm.compose(_cycv.set(x,y,z),_cycq.setFromEuler(_cyce),_cycs.set(sx,sy,sz));
   _cycm.premultiply(_cyframe);
+  const hi=GFX==="high"&&b!=="glow";
+  let kind=0, lp=null, ln=null, uv=null;
+  _cycc.setHex(hex);
+  if(hi){
+    kind=CITY_KIND;
+    if(!kind){
+      if(shape==="dome"&&b==="lit")kind=3;
+      else if(_cycc.r>_cycc.g&&_cycc.g>_cycc.b&&_cycc.r-_cycc.b>.15&&_cycc.r<.75)kind=2;
+    }
+    if(kind){lp=g.attributes.position.array.slice();ln=g.attributes.normal.array.slice();uv=g.attributes.uv.array;}
+  }
   g.applyMatrix4(_cycm);
   const p=g.attributes.position.array, n=g.attributes.normal.array, B=CITY_BUF[b];
-  _cycc.setHex(hex);
+  const flatShape=shape==="box"||shape==="quad"||shape==="disc", tile=CITY_TILE[kind];
+  const round=Math.max(1,Math.round(6.283*Math.max(sx,sz)*tile)), ox=(x*.37+z*.61)%1;
   const order=flip?[0,2,1]:[0,1,2];
   for(let t=0;t<p.length;t+=9)for(const k of order){
     const i=t+k*3, ny=flip?-n[i+1]:n[i+1], nx=flip?-n[i]:n[i];
@@ -204,6 +236,19 @@ function cityPut(b,shape,hex,x,y,z,sx,sy,sz,rx,ry,rz,flip){
     if(b==="lit"&&ny<.5)s=.80+.22*Math.max(0,Math.min(1,p[i+1]/3.2));
     if(b==="flat")s=(0.80+0.14*ny+0.07*nx)*(0.80+0.20*Math.max(0,Math.min(1,p[i+1]/2.6)));
     B.c.push(s2l(Math.min(1,_cycc.r*s)),s2l(Math.min(1,_cycc.g*s)),s2l(Math.min(1,_cycc.b*s)));
+    if(!hi)continue;
+    if(!kind){B.d.push(0,0,0);continue;}
+    /* where on the surface this corner is, in metres */
+    let u,v;
+    if(flatShape){
+      const qx=lp[i]*sx, qy=lp[i+1]*sy, qz=lp[i+2]*sz, ax=Math.abs(ln[i]), ay=Math.abs(ln[i+1]);
+      if(ay>.7){u=qx;v=qz;}else if(ax>.7){u=qz;v=qy;}else{u=qx;v=qy;}
+      u=u*tile+ox;v=v*tile;
+    }else{
+      const j=i/3*2;
+      u=uv[j]*round;v=uv[j+1]*sy*(shape==="dome"?1.5:1)*tile;
+    }
+    B.d.push(u,v,kind);
   }
   g.dispose();
 }
@@ -276,11 +321,71 @@ function cityFxBuild(){
     depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),CITY.folk.length);
   CITY.shadows.frustumCulled=false;CITY.shadows.renderOrder=-3;CITY.root.add(CITY.shadows);
 }
+/* ---------- grain: one small picture, four materials ---------- */
+let CITY_GRAIN=null;
+function cityGrainTex(){
+  if(CITY_GRAIN)return CITY_GRAIN;
+  const N=256, D=new Uint8Array(N*N*4), R=mulberry32(77), H=new Float32Array(4096);
+  for(let i=0;i<4096;i++)H[i]=R();
+  /* value noise that repeats every "per" cells, so the picture tiles */
+  const vn=(x,y,per,seed)=>{
+    const xi=Math.floor(x), yi=Math.floor(y), fx=x-xi, fy=y-yi;
+    const h=(a,b)=>H[(((a%per+per)%per)*57+((b%per+per)%per)*131+seed*17)&4095];
+    const sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy);
+    return (h(xi,yi)*(1-sx)+h(xi+1,yi)*sx)*(1-sy)+(h(xi,yi+1)*(1-sx)+h(xi+1,yi+1)*sx)*sy;
+  };
+  const c8=v=>Math.max(0,Math.min(255,Math.round(v*255)));
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const u=i/N, v=j/N, k=(j*N+i)*4;
+    /* plaster: soft blotches and a fine tooth */
+    D[k]=c8(.5+(vn(u*4,v*4,4,1)-.5)*.7+(vn(u*16,v*16,16,2)-.5)*.4+(vn(u*64,v*64,64,3)-.5)*.35);
+    /* wood: four planks, each its own shade, grain running along them */
+    const pl=Math.floor(v*4), pv=v*4-pl, sh=H[pl*7+3]*.3;
+    let w=.42+sh+(vn(u*6+pl*3.1,pv*22,6,4+pl)-.5)*.5+(vn(u*2,pv*64,2,9)-.5)*.2;
+    if(pv<.06||pv>.94)w=.06;
+    if(Math.abs(u-H[pl*11+5])<.006)w=.1;                       /* where two boards meet end to end */
+    D[k+1]=c8(w);
+    /* roof tiles: six rows, every other row shifted half a tile */
+    const row=Math.floor(v*6), fy=v*6-row, tx=u*6+(row%2)*.5, col=Math.floor(tx), fx=tx-col;
+    let t=.78-.5*fy*fy+(H[(row*13+((col%6+6)%6)*29)&4095]-.5)*.26;
+    const edge=Math.abs(fx-.5);
+    if(edge>.46)t=.16;
+    if(fy<.3&&edge>.34+fy*.4)t=.2;                           /* the lower corners cut off */
+    if(fy>.93)t=.12;
+    D[k+2]=c8(t);
+    /* stone: speckle and a few pits */
+    let s=.52+(vn(u*8,v*8,8,5)-.5)*.5+(vn(u*48,v*48,48,6)-.5)*.5;
+    if(vn(u*24,v*24,24,7)>.86)s-=.3;
+    D[k+3]=c8(s);
+  }
+  const t=new THREE.DataTexture(D,N,N,THREE.RGBAFormat);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=true;
+  t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
+  t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;
+  return CITY_GRAIN=t;
+}
+function cityGrain(mat){
+  const tx=cityGrainTex();
+  mat.onBeforeCompile=sh=>{
+    sh.uniforms.uDet={value:tx};
+    sh.vertexShader=sh.vertexShader
+      .replace("#include <common>","#include <common>\nattribute vec3 detail;varying vec3 vDet;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\nvDet=detail;");
+    sh.fragmentShader=sh.fragmentShader
+      .replace("#include <common>","#include <common>\nuniform sampler2D uDet;varying vec3 vDet;")
+      .replace("#include <color_fragment>","#include <color_fragment>\n"+
+        "if(vDet.z>.5){vec4 dt=texture2D(uDet,vDet.xy);float k=vDet.z;"+
+        "float d=k<1.5?dt.r:(k<2.5?dt.g:(k<3.5?dt.b:dt.a));"+
+        "float a=k<1.5?.22:(k<2.5?.62:(k<3.5?.72:.36));"+
+        "diffuseColor.rgb*=1.-a*.5+a*d;}");
+  };
+}
 function cityMerge(b,mat){
   const B=CITY_BUF[b], g=new THREE.BufferGeometry();
   g.setAttribute("position",new THREE.Float32BufferAttribute(B.p,3));
   g.setAttribute("normal",new THREE.Float32BufferAttribute(B.n,3));
   g.setAttribute("color",new THREE.Float32BufferAttribute(B.c,3));
+  if(B.d.length){g.setAttribute("detail",new THREE.Float32BufferAttribute(B.d,3));cityGrain(mat);}
   g.computeBoundingSphere();
   const m=new THREE.Mesh(g,mat);CITY.root.add(m);return m;
 }
@@ -302,8 +407,10 @@ function cityPanel(ax,az,bx,bz,outHex,inHex,y0,y1,win){
   let nx=(bz-az)/len, nz=-(bx-ax)/len;
   if(nx*mx+nz*mz<0){nx=-nx;nz=-nz;}            // outwards from the middle
   const ry=Math.atan2(nx,nz), h=y1-y0, ym=(y0+y1)/2;
+  CITY_KIND=1;
   cityPut("lit","quad",outHex,mx+nx*.11,ym,mz+nz*.11,len+.14,h,1,0,ry,0);
   cityPut("flat","quad",inHex,mx-nx*.11,ym,mz-nz*.11,len,h,1,0,ry+Math.PI,0);
+  CITY_KIND=0;
   if(win){
     /* a proper window: frame, glazing bars, a sill, shutters outside and
      * curtains inside, and now and then a box of flowers */
@@ -559,13 +666,14 @@ function cityHouse(o){
     /* seams in the roof, a chimney on the homes, and its shadow on the ground */
     for(const f of [.5,1.0]){
       const rr=(R+.47)*Math.cos(f);
-      cityPut("lit","band",cityTint(h.roof,.72),0,CITY_WALL_H+R*.62*Math.sin(f),0,rr,rr,3,Math.PI/2,0,0);
+      cityPut("lit","band",cityTint(h.roof,.72),0,CITY_WALL_H+R*.62*Math.sin(f),0,rr,rr,1.6,Math.PI/2,0,0);
     }
     if(h.type==="home"||h.type==="baker"||h.type==="cafe"){
       const cx=-R*.5, cz=-R*.42, cy=CITY_WALL_H+R*.62*Math.sqrt(1-(cx*cx+cz*cz)/((R+.45)*(R+.45)));
       cityPut("lit","cyl",0xe8d8c0,cx,cy+.75,cz,.3,1.3,.3);
       cityPut("lit","cyl",cityTint(h.roof,.8),cx,cy+1.34,cz,.38,.12,.38);
       cityPut("lit","cyl",0x2a2030,cx,cy+1.41,cz,.24,.02,.24);
+      const cw=cityWorld(h.x,h.z,h.ry,cx,cz);CITY.chimneys.push({x:cw.x,y:cy+1.45,z:cw.z});
     }
     cityFx("shade",0,.052,0,2*R+3.4,2*R+3.4,0,0x140a28,.62);
     h.front=R;h.reach=R;
@@ -590,7 +698,7 @@ function cityHouse(o){
       cityPut("lit","cyl",0xf4e3b0,sx*x,CITY_WALL_H/2+.1,sz*z,.3,CITY_WALL_H+.2,.3);
       cityPut("glow","ball",h.trim,sx*x,CITY_WALL_H+.45,sz*z,.24,.24,.24);
     }
-    cityPut("lit","box",h.roof,0,CITY_WALL_H+.2,0,h.w+.7,.4,h.d+.7);
+    CITY_KIND=3;cityPut("lit","box",h.roof,0,CITY_WALL_H+.2,0,h.w+.7,.4,h.d+.7);CITY_KIND=0;
     cityPut("flat","quad",0xf0d8f0,0,CITY_WALL_H-.01,0,h.w,h.d,1,Math.PI/2,0,0);
     for(let u=-x+1.5;u<x-1;u+=2.4)cityPut("flat","box",0xa87850,u,CITY_WALL_H-.12,0,.22,.2,h.d-.2);
     for(const s of [-1,1])cityPut("glow","box",0xffe2a0,0,CITY_WALL_H-.14,s*(z-.18),h.w-.5,.05,.05);
@@ -638,16 +746,17 @@ function cityLampPost(x,z){
   cityRound(x,z,.2,3.8);
 }
 function cityTree(x,z,s,col){
+  CITY_KIND=2;
   cityPut("lit","taper",0x8a6a9a,x,1.1*s,z,.22*s,2.2*s,.22*s);
   cityPut("lit","cone",0x7a5a8a,x,.22*s,z,.42*s,.5*s,.42*s);                   // roots
-  for(const k of [0,2.1,4.2])cityPut("lit","taper",0x8a6a9a,x+Math.cos(k)*.32*s,1.9*s,z+Math.sin(k)*.32*s,
-    .07*s,.9*s,.07*s,Math.sin(k)*.7,0,-Math.cos(k)*.7);                         // boughs
+  CITY_KIND=1;
   cityPut("lit","blob",cityTint(col,.62),x,2.35*s,z,1.0*s,.5*s,1.0*s);          // the shaded underside
   cityPut("lit","blob",col,x,2.75*s,z,1.15*s,1.0*s,1.15*s);
   cityPut("lit","blob",cityTint(col,1.1),x+.7*s,2.25*s,z+.2*s,.62*s,.55*s,.62*s);
   cityPut("lit","blob",cityTint(col,.9),x-.55*s,2.3*s,z-.4*s,.66*s,.6*s,.66*s);
   cityPut("lit","blob",cityTint(col,1.18),x+.15*s,3.3*s,z-.2*s,.7*s,.55*s,.7*s);
   cityPut("lit","blob",cityTint(col,.96),x-.2*s,2.5*s,z+.75*s,.55*s,.5*s,.55*s);
+  CITY_KIND=0;
   cityFlat("disc",0x3a6a54,x,.035,z,.9*s,.9*s);                                  // a bed of earth
   cityFx("shade",x,.07,z,4.2*s,4.2*s,0,0x140a28,.55);
   for(let i=0;i<5;i++)cityPut("glow","ball",0xffe58a,x+Math.cos(i*1.9)*1.05*s,2.55*s+(i%3)*.3*s,z+Math.sin(i*1.9)*1.05*s,.09,.09,.09);
@@ -695,6 +804,7 @@ function cityBunting(ax,az,bx,bz,y){
 }
 function cityStreets(){
   const pave=0x9d8cc4, edge=0xe8dcb0, stone=0xc8b8e4;
+  CITY_KIND=4;
   /* laid stone by stone, no two quite the same colour, with a kerb */
   const street=(x,z,w,d)=>{
     cityFlat("quad",cityTint(pave,.62),x,.02,z,w,d);
@@ -854,7 +964,7 @@ function cityPlan(){
   H({x:-12,z:-103,face:E,wall:0xe8c0e0,roof:0x4a9a78,R:4.2});
   H({x:12,z:-103,face:W,wall:0xc0e8b8,roof:0x7a54b8,R:4.2});
   H({x:0,z:-124,face:S,round:false,w:15,d:11,type:"mayor",name:"RÅDHUS",wall:0xfbeac0,roof:0x9a3a6a,rug:0x9a2a4a,trim:0xffd860,floor:0xd8c0e8});
-  cityStreets();
+  cityStreets();CITY_KIND=0;
   cityDecor();
 }
 
@@ -1130,16 +1240,89 @@ function cityTexture(){
 function cityBuild(){
   if(CITY.built){cityReset();return;}
   CITY.root=new THREE.Group();world.add(CITY.root);
-  for(const k in CITY_BUF)CITY_BUF[k]={p:[],n:[],c:[]};
+  for(const k in CITY_BUF)CITY_BUF[k]={p:[],n:[],c:[],d:[]};
+  CITY.chimneys=[];CITY_KIND=0;
   CITY_FX.shade={p:[],u:[],t:[]};CITY_FX.pool={p:[],u:[],t:[]};CITY_FX.halo={p:[],c:[]};
   cityPlan();
-  cityMerge("lit",new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x0c0816}));
+  CITY.lit=cityMerge("lit",new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x0c0816}));
   cityMerge("flat",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
   cityMerge("glow",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
   for(const k in CITY_BUF)CITY_BUF[k]=null;
   CITY.built=true;
   cityGraph();cityFolk();cityFxBuild();cityDevice();cityBubble();citySky();
+  if(GFX==="high")cityFine();
   cityReset();
+}
+/* ---------- the finer town: evening sun, smoke, fireflies ---------- */
+function cityFine(){
+  /* A low sun that belongs to the town, not to the pilot's seat, and one
+   * picture of the shadows, taken once: nothing that casts one moves. */
+  const L=new THREE.DirectionalLight(0xffb27a,1.05);
+  L.position.set(-150,118,125);L.target.position.set(0,0,-72);
+  L.castShadow=true;
+  L.shadow.mapSize.set(2048,2048);
+  const c=L.shadow.camera;c.left=-105;c.right=105;c.top=105;c.bottom=-105;c.near=40;c.far=520;
+  c.updateProjectionMatrix();
+  L.shadow.bias=-.0012;L.shadow.normalBias=.06;
+  CITY.root.add(L);CITY.root.add(L.target);CITY.sun=L;
+  CITY.lit.castShadow=true;CITY.lit.receiveShadow=true;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate=false;CITY.shadowDue=3;
+  /* The whole world is carried round the player, so the shadow picture
+   * has to be told each frame where the town now is. */
+  const prev=scene.onBeforeRender;
+  scene.onBeforeRender=function(){
+    if(prev)prev.apply(this,arguments);
+    if(CITY.root.visible)L.shadow.updateMatrices(L);
+  };
+  /* smoke from the chimneys */
+  const n=CITY.chimneys.length*6, g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(n*3),3));
+  g.setAttribute("aA",new THREE.BufferAttribute(new Float32Array(n),1));
+  g.setAttribute("aS",new THREE.BufferAttribute(new Float32Array(n),1));
+  const d=cvs(64,64), g2=d.getContext("2d"), r2=g2.createRadialGradient(32,32,0,32,32,32);
+  r2.addColorStop(0,"rgba(255,255,255,1)");r2.addColorStop(.5,"rgba(255,255,255,.55)");r2.addColorStop(1,"rgba(255,255,255,0)");
+  g2.fillStyle=r2;g2.fillRect(0,0,64,64);
+  const soft=tex(d);
+  CITY.smoke=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+    uniforms:{map:{value:soft},uH:{value:400}},
+    vertexShader:"attribute float aA;attribute float aS;uniform float uH;varying float vA;void main(){vA=aA;"+
+      "vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=aS*uH*projectionMatrix[1][1]/-mv.z;gl_Position=projectionMatrix*mv;}",
+    fragmentShader:"uniform sampler2D map;varying float vA;void main(){"+
+      "gl_FragColor=vec4(.86,.80,.92,texture2D(map,gl_PointCoord).a*vA);}"}));
+  CITY.smoke.frustumCulled=false;CITY.smoke.renderOrder=2;CITY.root.add(CITY.smoke);
+  /* fireflies over the grass and round the trees */
+  const F=90, fg=new THREE.BufferGeometry(), R=mulberry32(31), home=new Float32Array(F*4);
+  for(let i=0;i<F;i++){
+    const a=R()*Math.PI*2, rr=18+R()*58;
+    home[i*4]=Math.sin(a)*rr;home[i*4+1]=-70+Math.cos(a)*rr;home[i*4+2]=R()*6.28;home[i*4+3]=.5+R();
+  }
+  fg.setAttribute("position",new THREE.BufferAttribute(new Float32Array(F*3),3));
+  CITY.flies=new THREE.Points(fg,new THREE.PointsMaterial({map:soft,size:.34,sizeAttenuation:true,color:0xfff2a0,
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,fog:false}));
+  CITY.flies.userData.home=home;CITY.flies.frustumCulled=false;CITY.root.add(CITY.flies);
+}
+function cityFineUpdate(){
+  if(CITY.shadowDue>0&&--CITY.shadowDue===0)renderer.shadowMap.needsUpdate=true;
+  const t=CITY.t, S=CITY.smoke.geometry.attributes, p=S.position.array;
+  CITY.chimneys.forEach((c,k)=>{
+    for(let j=0;j<6;j++){
+      const i=k*6+j, u=(t*.16+j/6+k*.37)%1;
+      p[i*3]=c.x+u*u*2.6+Math.sin(t*.8+j+k)*.18*u;p[i*3+1]=c.y+u*3.6;p[i*3+2]=c.z+u*u*1.2+Math.cos(t*.7+j)*.18*u;
+      S.aS.array[i]=.45+1.5*u;S.aA.array[i]=.4*(1-u)*Math.min(1,u*7);
+    }
+  });
+  S.position.needsUpdate=S.aS.needsUpdate=S.aA.needsUpdate=true;
+  const s=renderer.xr.isPresenting&&renderer.xr.getSession().renderState.baseLayer;
+  CITY.smoke.material.uniforms.uH.value=(s?s.framebufferHeight:renderer.domElement.height)*.5;
+  const f=CITY.flies.geometry.attributes.position, q=f.array, h=CITY.flies.userData.home;
+  for(let i=0;i<q.length/3;i++){
+    const ph=h[i*4+2], sp=h[i*4+3];
+    q[i*3]=h[i*4]+Math.sin(t*.5*sp+ph)*1.6;
+    q[i*3+1]=1.0+Math.sin(t*.9*sp+ph*2)*.6+(Math.sin(t*2.3*sp+ph)>.3?0:-40);   /* they wink out */
+    q[i*3+2]=h[i*4+1]+Math.cos(t*.4*sp+ph)*1.6;
+  }
+  f.needsUpdate=true;
 }
 /* Once you have the translator he stays with you; until then he waits on
  * his stand. */
@@ -1156,8 +1339,10 @@ function updateCity(dt){
   if(!CITY.built)return;
   const here=terrainKey==="city";
   CITY.root.visible=here;
+  if(CITY.sun)sun.intensity=here?.5:1.25;    /* the seat's own sun steps back for the town's */
   if(!here)return;
   CITY.t+=dt;CITY.cool-=dt;
+  if(CITY.sun)cityFineUpdate();
   const vx=WALK.active?WALK.pos.x:SHIP.pos.x, vz=WALK.active?WALK.pos.z:SHIP.pos.z;
   const low=WALK.active&&!WALK.fly&&!WALK.air;
   if(!CITY.translator&&WALK.active){
