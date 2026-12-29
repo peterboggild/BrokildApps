@@ -1321,7 +1321,24 @@ function citySpeak(i,forced){
 /* The translator's voice: the device's own Danish voice if the browser
  * has one, otherwise the recorded clips in voice.js. */
 const CITY_AUDIO={loading:false,buf:{},src:null};
+/* The player's own recordings, made on indtal.html and kept in the
+ * browser. Where there is one for a sentence it is used, and the machine
+ * voice is left for the rest. */
+function cityLoadOwn(){
+  if(CITY_AUDIO.own)return;
+  CITY_AUDIO.own={};
+  try{
+    const r=indexedDB.open("guldplaneten-stemmer",1);
+    r.onupgradeneeded=()=>r.result.createObjectStore("clips");
+    r.onsuccess=()=>{
+      const c=r.result.transaction("clips").objectStore("clips").openCursor();
+      c.onsuccess=()=>{const x=c.result;if(!x)return;
+        const k=x.key;x.value.arrayBuffer().then(b=>{CITY_AUDIO.own[k]=b;});x.continue();};
+    };
+  }catch(e){}
+}
 function cityLoadVoice(){
+  cityLoadOwn();
   if(CITY_AUDIO.loading||window.CITY_VOICE)return;
   CITY_AUDIO.loading=true;
   const s=document.createElement("script");s.src="voice.js?v=4";
@@ -1329,9 +1346,9 @@ function cityLoadVoice(){
   document.head.appendChild(s);
 }
 function cityVoice(text,a){
-  const sy=window.speechSynthesis;
+  const sy=window.speechSynthesis, own=CITY_AUDIO.own&&CITY_AUDIO.own[text];
   const da=sy&&sy.getVoices().find(v=>/^da([-_]|$)/i.test(v.lang));
-  if(da&&!renderer.xr.isPresenting){
+  if(da&&!own&&!renderer.xr.isPresenting){
     sy.cancel();
     const u=new SpeechSynthesisUtterance(text);u.voice=da;u.lang=da.lang;
     u.pitch=(a.role==="child"||a.role==="prik")?1.7:1.3;u.rate=.95;
@@ -1339,17 +1356,18 @@ function cityVoice(text,a){
   }
   CITY_AUDIO.want=text;
   const ctx=Audio_.ctx, b64=window.CITY_VOICE&&window.CITY_VOICE[text];
-  if(!ctx||!b64)return;
+  if(!ctx||!(b64||own))return;
   const play=buf=>{
     if(CITY_AUDIO.want!==text)return;
     if(CITY_AUDIO.src){try{CITY_AUDIO.src.stop();}catch(e){}}
     const s=ctx.createBufferSource();s.buffer=buf;
-    s.playbackRate.value=a.role==="child"?1.12:(a.role==="mayor"?.94:1);
+    s.playbackRate.value=own?1:(a.role==="child"?1.12:(a.role==="mayor"?.94:1));   /* a real voice is left as it is */
     if(a.role==="prik"&&CITY.bubble){CITY.bubble.t=Math.min(CITY.bubble.t,.01);}
     const g=ctx.createGain();g.gain.value=1.25;s.connect(g);g.connect(Audio_.master);
     s.start(ctx.currentTime+.4);CITY_AUDIO.src=s;
   };
   if(CITY_AUDIO.buf[text]){play(CITY_AUDIO.buf[text]);return;}
+  if(own){ctx.decodeAudioData(own.slice(0),buf=>{CITY_AUDIO.buf[text]=buf;play(buf);},()=>{});return;}
   const bin=atob(b64), bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   ctx.decodeAudioData(bytes.buffer,buf=>{CITY_AUDIO.buf[text]=buf;play(buf);},()=>{});
