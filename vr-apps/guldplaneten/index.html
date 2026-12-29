@@ -4630,7 +4630,10 @@ function cityGeo(k){
   }
   return CITY_GEO[k];
 }
-const CITY_BUF={lit:null,flat:null,glow:null};
+const CITY_BUF={lit:null,flat:null,glow:null,lamp:null};
+/* Lights that are switched on when evening comes: windows, street lamps,
+ * the lamps in the rooms. They are told apart by their colour. */
+const CITY_LAMPS={0xffd98a:1,0xffc060:1,0xfff0b8:1};
 const _cycm=new THREE.Matrix4(),_cycq=new THREE.Quaternion(),_cycv=new THREE.Vector3(),
       _cycs=new THREE.Vector3(),_cyce=new THREE.Euler(),_cycc=new THREE.Color();
 /* A frame is where a house stands and which way it faces. */
@@ -4644,12 +4647,13 @@ function cityWorld(x,z,ry,lx,lz){
 function cityPut(b,shape,hex,x,y,z,sx,sy,sz,rx,ry,rz,flip){
   if(shape==="ball"&&Math.max(sx,sy,sz)<.3)shape="pea";
   if(shape==="torus"&&Math.max(sx,sy)<1)shape="hoop";
+  if(b==="glow"&&CITY_LAMPS[hex])b="lamp";
   const src=cityGeo(shape);
   const g=src.index?src.toNonIndexed():src.clone();
   _cyce.set(rx||0,ry||0,rz||0,"YXZ");
   _cycm.compose(_cycv.set(x,y,z),_cycq.setFromEuler(_cyce),_cycs.set(sx,sy,sz));
   _cycm.premultiply(_cyframe);
-  const hi=GFX==="high"&&b!=="glow";
+  const hi=GFX==="high"&&b!=="glow"&&b!=="lamp";
   let kind=0, lp=null, ln=null, uv=null;
   _cycc.setHex(hex);
   if(hi){
@@ -4730,15 +4734,15 @@ function cityFxBuild(){
     geo.setAttribute("position",new THREE.Float32BufferAttribute(B.p,3));
     geo.setAttribute("uv",new THREE.Float32BufferAttribute(B.u,2));
     geo.setAttribute("tint",new THREE.Float32BufferAttribute(B.t,4));
-    const m=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:{map:{value:t}},transparent:true,
+    const m=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:{map:{value:t},uK:{value:1}},transparent:true,
       depthWrite:false,blending:blend,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
       vertexShader:"attribute vec4 tint;varying vec4 vT;varying vec2 vU;void main(){vT=tint;vU=uv;"+
         "gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader:"uniform sampler2D map;varying vec4 vT;varying vec2 vU;void main(){"+
-        "gl_FragColor=vec4(vT.rgb,texture2D(map,vU).a*vT.a);}"}));
+      fragmentShader:"uniform sampler2D map;uniform float uK;varying vec4 vT;varying vec2 vU;void main(){"+
+        "gl_FragColor=vec4(vT.rgb,texture2D(map,vU).a*vT.a*uK);}"}));
     m.renderOrder=-5;m.frustumCulled=false;CITY.root.add(m);return m;
   };
-  mk("shade",THREE.NormalBlending);mk("pool",THREE.AdditiveBlending);
+  mk("shade",THREE.NormalBlending);CITY.pool=mk("pool",THREE.AdditiveBlending);
   const d=cvs(64,64), g2=d.getContext("2d"), r2=g2.createRadialGradient(32,32,0,32,32,32);
   r2.addColorStop(0,"rgba(255,255,255,.9)");r2.addColorStop(.25,"rgba(255,255,255,.34)");
   r2.addColorStop(.6,"rgba(255,255,255,.08)");r2.addColorStop(1,"rgba(255,255,255,0)");
@@ -4748,7 +4752,7 @@ function cityFxBuild(){
   hg.setAttribute("color",new THREE.Float32BufferAttribute(H.c,3));
   const pts=new THREE.Points(hg,new THREE.PointsMaterial({map:tex(d),size:2.6,sizeAttenuation:true,
     vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,fog:false}));
-  pts.frustumCulled=false;pts.renderOrder=-4;CITY.root.add(pts);
+  pts.frustumCulled=false;pts.renderOrder=-4;CITY.root.add(pts);CITY.halo=pts;
   /* and one soft shadow for each of the townsfolk, moved with them */
   const sc=cvs(64,64), g3=sc.getContext("2d"), r3=g3.createRadialGradient(32,32,0,32,32,32);
   r3.addColorStop(0,"rgba(20,10,40,.62)");r3.addColorStop(.6,"rgba(20,10,40,.3)");r3.addColorStop(1,"rgba(20,10,40,0)");
@@ -5880,6 +5884,7 @@ function cityBuild(){
   CITY.lit=cityMerge("lit",new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x0c0816}));
   cityMerge("flat",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
   cityMerge("glow",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
+  CITY.lamp=cityMerge("lamp",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
   for(const k in CITY_BUF)CITY_BUF[k]=null;
   CITY.built=true;
   cityGraph();cityFolk();cityFxBuild();cityDevice();cityBubble();citySky();
@@ -5962,6 +5967,32 @@ function cityFineUpdate(){
 }
 /* Once you have the translator he stays with you; until then he waits on
  * his stand. */
+/* Day and evening. The town has a day of seven minutes: bright afternoon,
+ * then the light goes, the lamps and windows come on, and after a while it
+ * is day again. Never night. ?tid=dag or ?tid=aften holds it still. */
+const CITY_TID=(/[?&]tid=(\w+)/.exec(location.search)||[])[1];
+const _cydA=new THREE.Color(),_cydB=new THREE.Color();
+function cityEvening(){
+  if(CITY_TID)return CITY_TID==="aften"?1:0;
+  const u=(CITY.t/420)%1, s=x=>x*x*(3-2*x);
+  return u<.18?0:u<.30?s((u-.18)/.12):u<.72?1:u<.84?1-s((u-.72)/.12):0;
+}
+function cityDusk(){
+  const e=CITY.eve=cityEvening();
+  skyUniforms.top.value.copy(_cydA.setHex(0x4a78dc)).lerp(_cydB.setHex(0x1f2468),e);
+  skyUniforms.bottom.value.copy(_cydA.setHex(0xc4e2f6)).lerp(_cydB.setHex(0xf09ab8),e);
+  /* everything the sun lights grows dimmer; whatever shines by itself
+   * does not, which is what makes the lamps come out */
+  renderer.toneMappingExposure=1.08*(1.1-.46*e);CITY.dimmed=true;
+  CITY.lamp.material.color.setScalar(.3+.7*e);
+  CITY.pool.material.uniforms.uK.value=e;
+  CITY.halo.material.opacity=.12+.88*e;
+  if(CITY.sun){
+    CITY.sun.intensity=1.15-.55*e;
+    CITY.sun.color.copy(_cydA.setHex(0xfff0d8)).lerp(_cydB.setHex(0xffa070),e);
+    CITY.flies.material.opacity=e;
+  }
+}
 function cityReset(){
   CITY.translator=PRIK.data.tr;
   CITY.device.gadget.visible=CITY.device.sign.visible=CITY.device.hit.visible=!CITY.translator;
@@ -5976,8 +6007,12 @@ function updateCity(dt){
   const here=terrainKey==="city";
   CITY.root.visible=here;
   if(CITY.sun)sun.intensity=here?.5:1.25;    /* the seat's own sun steps back for the town's */
-  if(!here)return;
+  if(!here){
+    if(CITY.dimmed){CITY.dimmed=false;renderer.toneMappingExposure=1.08;}
+    return;
+  }
   CITY.t+=dt;CITY.cool-=dt;
+  cityDusk();
   if(CITY.sun)cityFineUpdate();
   const vx=WALK.active?WALK.pos.x:SHIP.pos.x, vz=WALK.active?WALK.pos.z:SHIP.pos.z;
   const low=WALK.active&&!WALK.fly&&!WALK.air;
