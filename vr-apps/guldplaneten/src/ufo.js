@@ -11,6 +11,9 @@
  * saucer's seat, so everything that works on foot (Prik, the cards, the
  * binoculars) works on board.
  * =================================================================== */
+/* What you are riding when it is not a saucer: the coaster or a kart. */
+const RIDES={cur:null,coaster:null,race:null};
+function aboard(){return UFO.in!==null||!!RIDES.cur;}
 const UFO={off:{x:0,z:0},list:[],in:null,stick:0,tap:0,tapT:0,flash:null,warned:0,sig:""};
 const UFO_SPOTS=[[-25.5,-7.5,-.5],[25.5,-7.5,.5]];
 const UFO_ALT=14, UFO_SPEED=16, UFO_FLOOR=.55;
@@ -91,7 +94,7 @@ function ufoLanded(s){return !s.on&&!s.landing&&!s.auto;}
 
 /* ---------- getting in and out ---------- */
 function ufoEnter(i){
-  if(UFO.in!==null||!WALK.active)return;
+  if(aboard()||!WALK.active)return;
   const s=UFO.list[i];if(!s)return;
   if(Math.hypot(WALK.pos.x-s.x,WALK.pos.z-s.z)>REACH){showMsg("Gå tættere på ufoen.",3);return;}
   blink(()=>{
@@ -254,7 +257,7 @@ function ufoUpdate(dt){
     s.wheel.rotation.z=-s.turn*1.3;
     s.lamps.forEach((m,k)=>{m.scale.setScalar((s.on||s.landing)?(.7+.6*((Math.floor(t*6)+k)%4===0?1:0)):.8);});
     const riding=s===mine;
-    s.sign.visible=!riding&&UFO.in===null;s.door.visible=s.sign.visible;
+    s.sign.visible=!riding&&!aboard();s.door.visible=s.sign.visible;
     if(s.sign.visible)s.sign.rotation.y=Math.atan2(WALK.pos.x-s.x,WALK.pos.z-s.z)-s.yaw;
     for(const b of [s.start,s.leave,s.hop])b.hit.visible=riding;
     const set=(b,text,bg,ink,w)=>{if(b.text===text+bg)return;b.text=text+bg;
@@ -267,19 +270,27 @@ function ufoUpdate(dt){
 }
 /* For the buttons on a flat screen. */
 function ufoNear(){
-  if(UFO.in!==null||!WALK.active)return -1;
+  if(aboard()||!WALK.active)return -1;
   let best=-1,bd=8;
   UFO.list.forEach((s,i)=>{const d=Math.hypot(WALK.pos.x-s.x,WALK.pos.z-s.z);if(d<bd){bd=d;best=i;}});
   return best;
 }
 function ufoSig(){
   const s=ufoMine();
-  return (terrainKey==="city"?1:0)+"u"+(s?UFO.in+(s.on?"f":s.landing?"l":s.auto?"a":"g"):"n"+ufoNear())+CITY.site;
+  return (terrainKey==="city"?1:0)+"u"+(s?UFO.in+(s.on?"f":s.landing?"l":s.auto?"a":"g"):"n"+ufoNear())+CITY.site+
+    (RIDES.cur?RIDES.cur.sig():"n"+ridesNear());
 }
 function ufoTouchbar(add){
   if(terrainKey!=="city")return false;
+  if(RIDES.cur){RIDES.cur.bar(add);return true;}
   const s=ufoMine();
-  if(!s){const n=ufoNear();if(n>=0)add(mkBtn("GÅ IND I UFOEN","lit",()=>ufoEnter(n)));return false;}
+  if(!s){
+    const n=ufoNear(), r=ridesNear();
+    if(n>=0)add(mkBtn("GÅ IND I UFOEN","lit",()=>ufoEnter(n)));
+    if(r==="c")add(mkBtn("GÅ IND I RUTSJEBANEN","lit",()=>coasterBoard()));
+    if(r==="r")add(mkBtn("GÅ IND I RACERBILEN","lit",()=>raceBoard()));
+    return false;
+  }
   add(mkBtn(s.on?"LAND":(s.landing?"LANDER …":"START"),"lit",()=>ufoToggle()));
   add(mkHold("◀ DREJ","ArrowLeft"));add(mkHold("DREJ ▶","ArrowRight"));
   add(mkBtn("FLYV TIL "+CITY_SITES[CITY.site==="so"?"lys":"so"].name.toUpperCase(),"",()=>ufoHop()));
