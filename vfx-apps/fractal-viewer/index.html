@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>FractalViewer</title>
+<meta name="description" content="Fly round 3D fractals, colour them and give them filters and effects. Runs in the browser, made for iPhone.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FractalViewer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="view" aria-label="The fractal. One finger turns it, two zoom, move and roll it."></canvas>
+  <canvas id="paint" hidden></canvas>
+  <header id="top">
+    <b id="title">FractalViewer</b>
+    <button id="play" aria-label="Pause the motion">❚❚</button>
+    <button id="home" aria-label="Reset the view">⌂</button>
+    <button id="shot" aria-label="Make a picture">⤓</button>
+    <button id="full" aria-label="Full screen">⛶</button>
+  </header>
+  <button id="leave" aria-label="Leave full screen" hidden>✕</button>
+  <i id="focus" hidden></i>
+  <p id="msg" role="status"></p>
+  <div id="paintBar" hidden><button data-p="paint" class="on">Paint</button><button data-p="erase">Erase</button><button data-p="clear">Clear</button><button data-p="done" class="main">Done</button></div>
+</main>
+<section id="dock">
+  <div id="panel" hidden></div>
+  <nav id="tabs" role="toolbar" aria-label="Tools"></nav>
+</section>
+<div id="cover" hidden><p id="coverText"></p><progress id="bar" max="1" value="0"></progress><p id="coverSub"></p><button id="stop">Stop</button></div>
+<div id="sheet" hidden><img alt="The finished picture"><p id="about"></p><p>Press and hold the picture to save it to Photos.</p><div><button id="share" class="main">Share…</button><a id="save" class="btn">Download</a><button id="closeSheet">Close</button></div></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
