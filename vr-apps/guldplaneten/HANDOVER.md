@@ -81,6 +81,36 @@ all clear.
 - **BRÆNDSTOF** sits on the passenger side, about 1.5 m from the pilot's eye. The refuelling question comes up by
   itself when you board with cores, so it is only needed if the child answers NEJ.
 
+## Wanted next: Autopilot until the pilot takes the wheel (the owner, 2026-12-29)
+
+Not built. The owner's words: "let the spaceship be on Autopilot, until the pilot grabs the steering wheel - then
+it switches to Let. After 5 seconds, it switches back to Autopilot. Please put that in handover document, to figure
+out the logic for that."
+
+The idea: no mode to choose for a child. The ship flies itself; grabbing the wheel hands it over; letting go hands
+it back. What has to be worked out before building:
+
+- **When the 5 seconds start.** Most likely from letting go of the wheel (grip released, in VR; keys released, in the
+  browser), not from grabbing it, or the ship would take the wheel out of the pilot's hands mid-turn. Holding the
+  wheel keeps it in Let for as long as it is held.
+- **How the handover feels.** Today `MODE` is switched in one go (`setMode`). From Let back to Autopilot the
+  autopilot steers from wherever the ship is (it already eases with `aimPitch` / `levelWings` / `aimAt`), so a soft
+  return should come for free, but check the approach and descent phases, where the two modes control the ship
+  differently: Autopilot commands a sink rate and flies to `St.touchAt`; Let flies on thrust and lift. A handover in
+  the last hundred metres of a landing must not drop the ship.
+- **The throttle.** In Let the pilot also has the throttle. Does grabbing the throttle count as taking over too?
+  Probably yes, the same rule as the wheel.
+- **What is shown.** The cockpit switch (`modePlate`) and the readouts should say who is flying ("AUTOPILOT" /
+  "DU FLYVER" with the seconds counting down), so the child understands why the ship stops answering.
+- **The start sequence.** Autopilot has the five switches; Let does not (`skipSequence`). With this behaviour the
+  ship would be on Autopilot on the pad, so the sequence would come back for children. Decide together with the
+  open question below: probably no start sequence at all in this new behaviour.
+- **The start page and the cockpit switch.** Is this a third choice beside Autopilot and Let, or does it replace
+  both? Ask the owner.
+- **The wheel already grabs with the trigger** when the hand is within 30 cm (`onSelect` / `onSqueeze`,
+  `startGrab`). The handover hook belongs in `startGrab` (take over) and where `grabs` loses the wheel (start the
+  5-second clock). In the browser, the A/D/W/S keys in `updateFlight` are the wheel.
+
 ## Where things are in index.html
 
 Search for these names (line numbers move):
