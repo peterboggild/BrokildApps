@@ -2010,6 +2010,10 @@ const DEST={
   world:{name:"Ukendt verden",orb:"#8fe0c0",orbHi:"#e6fff6",orbLo:"#06302a",
         dist:4.2e13,radius:900,grav:5.0,hud:"#9ff0d0",
         sky:0x204050,ground:0x6f8f7a,amp:1.4,atmo:.5,tex:null},
+  /* The town planet: soft, green, lived in. Fri leg only. */
+  city:{name:"Byplaneten",orb:"#4fc0a8",orbHi:"#ffe6f4",orbLo:"#1c1450",
+        dist:9.45e12,radius:850,grav:5.5,hud:"#8affd8",
+        sky:0x2c3a8c,ground:0x1c5a44,amp:1.0,atmo:.8,tex:null},
   earth:{name:"Jorden",orb:"#4f9ae0",orbHi:"#dff0ff",orbLo:"#06203a",
         dist:0,radius:900,grav:9.8,hud:"#9fd0ff",
         sky:0x1f5fa8,ground:0x6f8f4a,amp:1,atmo:1.0,tex:null}
@@ -2031,6 +2035,7 @@ const GAME={mode:"free",mapHeld:false,mapDone:false,
             open:{moon:true,mars:true,gold:false}};
 function destOpen(k){
   if(GAME.mode==="free")return true;
+  if(k==="city")return false;
   /* The tank first, for every destination: home is the one trip that
    * can be out of reach while it is also the only one you want. */
   if(jumpCost(k)>GAME.fuel)return false;
@@ -2047,6 +2052,7 @@ function destOpen(k){
   return GAME.open[k];
 }
 function lockedWhy(k){
+  if(k==="city")return "Byplaneten kan kun besøges i Fri leg.";
   const short=jumpCost(k)>GAME.fuel;
   if(short){
     const why=GAME.cores>0
@@ -2093,18 +2099,18 @@ menu.position.set(PILOT_X,1.20,-.88);menu.visible=false;ship.add(menu);
 (function buildMenu(){
   /* Five worlds now, not four: the planet the medal opens had no row at
    * all, so the mission existed and there was no way to fly it. */
-  menu.add(new THREE.Mesh(new THREE.PlaneGeometry(1.0,.80),
+  menu.add(new THREE.Mesh(new THREE.PlaneGeometry(1.0,.82),
     new THREE.MeshBasicMaterial({color:0x0a2030,transparent:true,opacity:.55,side:THREE.DoubleSide})));
   const title=new THREE.Mesh(new THREE.PlaneGeometry(.8,.09),
     new THREE.MeshBasicMaterial({map:tex(labelCanvas("VÆLG DESTINATION",{w:512,h:64,size:34,bg:"#07131d",border:"#1d4a63",color:"#7fd4e8"})),transparent:true}));
   title.position.set(0,.315,.002);menu.add(title);
-  ["moon","mars","gold","earth","world"].forEach((k,i)=>{
+  ["moon","mars","gold","city","earth","world"].forEach((k,i)=>{
     const d=DEST[k];
-    const g=new THREE.Group();g.position.set(0,.165-i*.118,.004);menu.add(g);
-    const plate=new THREE.Mesh(new THREE.PlaneGeometry(.82,.10),
+    const g=new THREE.Group();g.position.set(0,.205-i*.108,.004);menu.add(g);
+    const plate=new THREE.Mesh(new THREE.PlaneGeometry(.82,.094),
       new THREE.MeshBasicMaterial({transparent:true}));
     g.add(plate);d.plate=plate;
-    const hit=new THREE.Mesh(new THREE.PlaneGeometry(.86,.125),new THREE.MeshBasicMaterial({visible:false}));
+    const hit=new THREE.Mesh(new THREE.PlaneGeometry(.86,.106),new THREE.MeshBasicMaterial({visible:false}));
     hit.position.z=.004;g.add(hit);
     makeInteractive(hit,{onPress:()=>chooseDest(k),poke:.08});
     MENU_HITS.push(hit);
@@ -2113,7 +2119,7 @@ menu.position.set(PILOT_X,1.20,-.88);menu.visible=false;ship.add(menu);
 /* A locked world still shows, greyed, with its own name: hiding it would
  * leave no clue that there is anywhere else to go. */
 function refreshMenu(){
-  ["moon","mars","gold","earth","world"].forEach(k=>{
+  ["moon","mars","gold","city","earth","world"].forEach(k=>{
     const d=DEST[k];if(!d.plate)return;
     const ok=destOpen(k);
     if(d.plate.material.map)d.plate.material.map.dispose();
@@ -2588,6 +2594,11 @@ const CLOUDS={
     stratus:{color:0xb268e8,lo:2300,hi:4200,size:1050,op:.46,n: 80},
     cirrus :{color:0xd8a0ff,lo:5000,hi:8200,size:1600,op:.32,n: 70}
   },
+  city:{
+    cumulus:{color:0xffc8e0,lo: 420,hi:1900,size:520,op:.42,n: 80},
+    stratus:{color:0xd8c8ff,lo:2300,hi:4200,size:980,op:.26,n: 50},
+    cirrus :{color:0xfff0f8,lo:5000,hi:8200,size:1500,op:.22,n: 50}
+  },
   moon:null                                   // no air, no clouds
 };
 const CLOUD_MAX=160, CLOUD_R=3200;
@@ -2781,7 +2792,9 @@ const LIMBS={
   moon :{R: 900000,tex:null,make:moonTexture, glow:new THREE.Color(0x9aa0aa),atmo:0.0,relief:0.95},
   mars :{R:1100000,tex:null,make:marsTexture, glow:new THREE.Color(0xe08a52),atmo:0.22,relief:0.85},
   gold :{R:1250000,tex:null,make:goldTexture, glow:new THREE.Color(0xbb70ff),atmo:0.8,relief:0.55,
-         cloud:0.5,cloudTint:new THREE.Color(0xc79bff)}
+         cloud:0.5,cloudTint:new THREE.Color(0xc79bff)},
+  city :{R:1150000,tex:null,make:()=>cityTexture(),glow:new THREE.Color(0x9ac8ff),atmo:0.8,relief:0.5,
+         cloud:0.45,cloudTint:new THREE.Color(0xffd8ec)}
 };
 /* THE DEPTH PROBLEM, and why these are hand-written shaders.
  *
@@ -2943,7 +2956,7 @@ function setLimb(key){
     if(d&&!d.tex)d.tex=L.tex;
   }
   limbBodyU.map.value=L.tex;
-  limbBodyU.hasSea.value=(key==="earth"||key==="gold")?1:0;
+  limbBodyU.hasSea.value=(key==="earth"||key==="gold"||key==="city")?1:0;
   limbCloudU.tint.value.copy(L.cloudTint||WHITE1);
   limbAtmoU.glow.value.copy(L.glow);
   /* Turn the globe so the place you launched from is the place underneath
@@ -3029,7 +3042,7 @@ function buildBody(key){
   if(bodyHalo)shell.remove(bodyHalo);
   const d=DEST[key];
   if(!d.tex)d.tex=tex(key==="moon"?moonTexture():key==="mars"?marsTexture():
-                      key==="earth"?earthTexture():goldTexture());
+                      key==="earth"?earthTexture():key==="city"?cityTexture():goldTexture());
   /* Guldplaneten used to be metalness .8 here, which is the same mistake
    * that once turned its ground black: a metal with no environment map
    * has no diffuse term and nothing to reflect, so the globe came out
@@ -3041,7 +3054,7 @@ function buildBody(key){
   bodyMesh.visible=false;shell.add(bodyMesh);
   if(d.atmo>0){
     bodyHalo=new THREE.Mesh(new THREE.SphereGeometry(d.radius*1.035,24,16),
-      new THREE.MeshBasicMaterial({color:key==="mars"?0xd9a07a:0xf0d48a,
+      new THREE.MeshBasicMaterial({color:key==="mars"?0xd9a07a:key==="city"?0xaad4ff:0xf0d48a,
         transparent:true,opacity:.16*Math.min(1,d.atmo*3),side:THREE.BackSide,depthWrite:false}));
     bodyHalo.visible=false;shell.add(bodyHalo);
   }else bodyHalo=null;
@@ -3254,6 +3267,7 @@ function villFlat(x,z,h){
 }
 function groundH(key,x,z){
   if(key==="world")return planetGroundH(x,z);
+  if(key==="city")return cityGroundH(x,z);
   if(key==="earth"){
     const d=Math.hypot(x,z);
     /* The pad is a slab standing 40 cm proud of the apron, and the apron
@@ -3453,7 +3467,8 @@ function buildFarRing(key){
   const SKY=earthy?[0.27,0.42,0.66]
     :(key==="mars"?[s2l(0.55),s2l(0.36),s2l(0.26)]
     :(key==="gold"?[s2l(0.52),s2l(0.42),s2l(0.62)]
-    :[Math.min(1,base.r*1.06),Math.min(1,base.g*1.06),Math.min(1,base.b*1.06)]));
+    :(key==="city"?[s2l(0.62),s2l(0.52),s2l(0.72)]
+    :[Math.min(1,base.r*1.06),Math.min(1,base.g*1.06),Math.min(1,base.b*1.06)])));
   const verts=(NR+1)*NA;
   const pos=new Float32Array(verts*3), col=new Float32Array(verts*3);
   /* The long haze is carried per-vertex as an AMOUNT rather than baked
@@ -3816,7 +3831,7 @@ function groundMat(key){
      * Guldplaneten rendered near-black except for one band where the sun
      * glinted off it. It is golden SAND now, with a sheen. */
     m=new THREE.MeshStandardMaterial({color:key==="earth"?0xffffff:d.ground,
-      map:key==="earth"?fieldMap():grainMap(),vertexColors:key==="earth",
+      map:(key==="earth"||key==="city")?fieldMap():grainMap(),vertexColors:key==="earth",
       roughness:key==="gold"?.58:1,metalness:key==="gold"?.22:.02,flatShading:true});
     GMAT.set(key,m);
   }
@@ -3833,6 +3848,8 @@ function boulderMat(key){
   return m;
 }
 const BOULDER=new THREE.IcosahedronGeometry(1,0);SHARED.add(BOULDER);
+const CTREE={trunk:new THREE.MeshLambertMaterial({color:0x4a2a5a}),
+             leaf:new THREE.MeshLambertMaterial({color:0xffffff})};
 /* A chunk is no longer built in one go. At CSEG 72 the height loop alone
  * is several milliseconds, and a 72 fps frame has 13.9 to spend on
  * everything; one chunk per frame would drop a visible hitch into the
@@ -3902,7 +3919,20 @@ function finishChunk(J){
   /* Props only on the inner ring. At two chunks out they are a few pixels
    * tall and cost the same as they do underfoot. */
   const near=Math.abs(ci-Math.round(SHIP.pos.x/CH))<=1&&Math.abs(cj-Math.round(SHIP.pos.z/CH))<=1;
-  if(near){
+  if(near&&key==="city"){
+    const rr=mulberry32((ci*2654435761^cj*40503)>>>0), n=46;
+    const trunk=new THREE.InstancedMesh(HOUSE.trunk,CTREE.trunk,n),
+          crown=new THREE.InstancedMesh(HOUSE.orb,CTREE.leaf,n);
+    const mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),s3=new THREE.Vector3(),p=new THREE.Vector3();
+    for(let i=0;i<n;i++){
+      const x=ox+(rr()-.5)*CH, z=oz+(rr()-.5)*CH, sc=1+rr()*1.6;
+      const y=Math.hypot(x,z+60)<165?-9999:groundH(key,x,z);
+      mtx.compose(p.set(x,y+sc*1.4,z),q,s3.set(sc*.35,sc*2.8,sc*.35));trunk.setMatrixAt(i,mtx);
+      mtx.compose(p.set(x,y+sc*3.4,z),q,s3.set(sc*1.5,sc*1.3,sc*1.5));crown.setMatrixAt(i,mtx);
+      crown.setColorAt(i,new THREE.Color([0x1f8a72,0xa83a80,0x4a40a8,0x2a7ab0][(rr()*4)|0]));
+    }
+    g.add(trunk);g.add(crown);
+  }else if(near){
     const rr=mulberry32((ci*2654435761^cj*40503)>>>0), n=20;
     const inst=new THREE.InstancedMesh(BOULDER,boulderMat(key),n);
     const mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),s3=new THREE.Vector3(),p=new THREE.Vector3();
@@ -4293,6 +4323,1005 @@ function updateCores(dt){
 function clearMarsMap(){
   mapProp.visible=false;trail.visible=false;MAPAT.live=false;beams.visible=false;
 }
+
+/* ===== CITY (inlined from src/city.js) ===== */
+/* ===================================================================
+ * city.js — BYPLANETEN: a soft green world with a small town on it.
+ *
+ * Inlined into index.html by inline.js, like planetgen.js.
+ *
+ * Everything that stands still is merged into three meshes, so the
+ * whole town is a handful of draw calls on a Quest:
+ *   lit   outsides, shaded by the sun
+ *   flat  insides, shading painted into the colours (the sun would
+ *         otherwise light a room straight through its roof)
+ *   glow  windows, lamps and trim
+ * Walls are also 2D line segments, which is all the walking, the
+ * teleport and the townsfolk need in order not to pass through them.
+ *
+ * Town coordinates: the landing pad is at (0,0), the town lies towards
+ * -z, which is what the pilot sees out of the windscreen.
+ * =================================================================== */
+
+/* The one list of what is said. make-voices.py reads it to record the
+ * translator's voice, so change a line here and run that again. */
+const CITY_LINES=/*LINES*/{
+ "hello":["Hej, pilot! Velkommen til byen.","Goddag! Har du haft en god tur?","Hej! Sikke et flot rumskib.","Velkommen! Kig endelig indenfor."],
+ "walker":["Jeg skal ned på torvet.","Har du set springvandet?","I aften tænder vi alle lamperne.","Min fætter bor på Guldplaneten.","Jeg går en tur. Vil du med?"],
+ "baker":["Brødet er lige bagt!","Vil du smage en stjernebolle?","Jeg står op, før solen gør."],
+ "cafe":["Sæt dig ned og få en kop.","Vores månesaft er den bedste.","Her er altid plads til en pilot."],
+ "school":["Vi lærer om planeterne i dag.","Kan du tælle til ti?","Ræk hånden op, hvis du vil spørge."],
+ "library":["Hys! Her læser vi.","Jeg har en bog om Jorden.","Bøgerne her kan godt lide dig."],
+ "music":["Hør min nye sang!","Bum bum! Jeg spiller tromme.","Vil du synge med?"],
+ "workshop":["Jeg reparerer en flyvende tallerken.","Pas på, der ligger tandhjul.","Dit skib ser ud til at have det godt."],
+ "flower":["Mine blomster lyser om natten.","Den lilla er min yndlingsblomst.","Husk at vande dem med stjernestøv."],
+ "home":["Velkommen i mit hjem.","Du må gerne sidde på sengen.","Jeg har lige gjort rent.","Vil du blive til aftensmad?"],
+ "mayor":["Velkommen til rådhuset!","Jeg er borgmester her i byen.","Du er altid velkommen hos os."],
+ "child":["Fang mig, hvis du kan!","Se, hvor højt jeg kan hoppe!","Er du en rigtig astronaut?"],
+ "thanks":["Oversætteren virker! Nu forstår du os."]
+}/*END LINES*/;
+
+const CITY={built:false,root:null,walls:[],circles:[],houses:[],nodes:[],
+  folk:[],parts:null,translator:false,device:null,saucers:null,jets:null,
+  t:0,cool:0,bubble:null,devicePos:{x:-6.2,z:-23.5},spoke:0};
+const CITY_WALL_H=3.2, CITY_DOOR_H=2.45, CITY_DOOR_W=2.0;
+
+/* Flat where the town is, rolling green hills beyond it. */
+function cityGroundH(x,z){
+  const d=Math.hypot(x,z+60);
+  if(d<150)return 0;
+  const t=Math.min(1,(d-150)/280), e=t*t*(3-2*t);
+  return e*(10+70*noiseC(x/240+3,z/240,4))+(noiseA(x/60,z/60,3)-.5)*5*e;
+}
+
+/* ---------- walls ---------- */
+function cityWall(x1,z1,x2,z2){CITY.walls.push({x1:x1,z1:z1,x2:x2,z2:z2});}
+function cityRound(x,z,r){CITY.circles.push({x:x,z:z,r:r});}
+/* Push a point out of anything solid. */
+function cityResolve(p,rad){
+  if(!CITY.built)return;
+  for(let it=0;it<3;it++){
+    for(const s of CITY.walls){
+      const dx=s.x2-s.x1, dz=s.z2-s.z1, L=dx*dx+dz*dz;
+      const t=L?Math.max(0,Math.min(1,((p.x-s.x1)*dx+(p.z-s.z1)*dz)/L)):0;
+      const ex=p.x-(s.x1+dx*t), ez=p.z-(s.z1+dz*t), d=Math.hypot(ex,ez);
+      if(d<rad&&d>1e-5){p.x+=ex/d*(rad-d);p.z+=ez/d*(rad-d);}
+    }
+    for(const c of CITY.circles){
+      const ex=p.x-c.x, ez=p.z-c.z, d=Math.hypot(ex,ez), m=c.r+rad;
+      if(d<m&&d>1e-5){p.x=c.x+ex/d*m;p.z=c.z+ez/d*m;}
+    }
+  }
+}
+/* How far along a straight line before it hits a wall: 1 means never. */
+function cityClip(x0,z0,x1,z1){
+  let best=1;
+  if(!CITY.built)return best;
+  const rx=x1-x0, rz=z1-z0;
+  for(const s of CITY.walls){
+    const sx=s.x2-s.x1, sz=s.z2-s.z1, den=rx*sz-rz*sx;
+    if(Math.abs(den)<1e-9)continue;
+    const t=((s.x1-x0)*sz-(s.z1-z0)*sx)/den, u=((s.x1-x0)*rz-(s.z1-z0)*rx)/den;
+    if(t>=0&&t<best&&u>=0&&u<=1)best=t;
+  }
+  return best;
+}
+
+/* ---------- the builder ---------- */
+const CITY_GEO={};
+function cityGeo(k){
+  if(!CITY_GEO[k]){
+    CITY_GEO[k]=
+      k==="box"?new THREE.BoxGeometry(1,1,1):
+      k==="quad"?new THREE.PlaneGeometry(1,1):
+      k==="cyl"?new THREE.CylinderGeometry(1,1,1,14):
+      k==="taper"?new THREE.CylinderGeometry(.6,1,1,14):
+      k==="cone"?new THREE.ConeGeometry(1,1,14):
+      k==="ball"?new THREE.SphereGeometry(1,14,10):
+      k==="pea"?new THREE.SphereGeometry(1,7,5):
+      k==="dome"?new THREE.SphereGeometry(1,28,8,0,Math.PI*2,0,Math.PI/2):
+      k==="disc"?new THREE.CircleGeometry(1,32):
+      k==="torus"?new THREE.TorusGeometry(1,.09,8,32):
+      new THREE.TorusGeometry(1,.28,8,12);
+  }
+  return CITY_GEO[k];
+}
+const CITY_BUF={lit:null,flat:null,glow:null};
+const _cycm=new THREE.Matrix4(),_cycq=new THREE.Quaternion(),_cycv=new THREE.Vector3(),
+      _cycs=new THREE.Vector3(),_cyce=new THREE.Euler(),_cycc=new THREE.Color();
+/* A frame is where a house stands and which way it faces. */
+let _cyframe=new THREE.Matrix4();
+function cityFrame(x,z,ry){_cyframe.makeRotationY(ry||0).setPosition(x,0,z);}
+function cityNoFrame(){_cyframe.identity();}
+function cityWorld(x,z,ry,lx,lz){
+  return {x:x+lx*Math.cos(ry)+lz*Math.sin(ry), z:z-lx*Math.sin(ry)+lz*Math.cos(ry)};
+}
+/* put(bucket, shape, colour, position, size, rotation, inside-out) */
+function cityPut(b,shape,hex,x,y,z,sx,sy,sz,rx,ry,rz,flip){
+  if(shape==="ball"&&Math.max(sx,sy,sz)<.3)shape="pea";
+  const src=cityGeo(shape);
+  const g=src.index?src.toNonIndexed():src.clone();
+  _cyce.set(rx||0,ry||0,rz||0,"YXZ");
+  _cycm.compose(_cycv.set(x,y,z),_cycq.setFromEuler(_cyce),_cycs.set(sx,sy,sz));
+  _cycm.premultiply(_cyframe);
+  g.applyMatrix4(_cycm);
+  const p=g.attributes.position.array, n=g.attributes.normal.array, B=CITY_BUF[b];
+  _cycc.setHex(hex);
+  const order=flip?[0,2,1]:[0,1,2];
+  for(let t=0;t<p.length;t+=9)for(const k of order){
+    const i=t+k*3, ny=flip?-n[i+1]:n[i+1], nx=flip?-n[i]:n[i];
+    B.p.push(p[i],p[i+1],p[i+2]);
+    B.n.push(nx,ny,flip?-n[i+2]:n[i+2]);
+    let s=1;
+    if(b==="flat")s=(0.80+0.14*ny+0.07*nx)*(0.80+0.20*Math.max(0,Math.min(1,p[i+1]/2.6)));
+    B.c.push(s2l(Math.min(1,_cycc.r*s)),s2l(Math.min(1,_cycc.g*s)),s2l(Math.min(1,_cycc.b*s)));
+  }
+  g.dispose();
+}
+function cityMerge(b,mat){
+  const B=CITY_BUF[b], g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(B.p,3));
+  g.setAttribute("normal",new THREE.Float32BufferAttribute(B.n,3));
+  g.setAttribute("color",new THREE.Float32BufferAttribute(B.c,3));
+  g.computeBoundingSphere();
+  const m=new THREE.Mesh(g,mat);CITY.root.add(m);return m;
+}
+function citySign(text,x,y,z,ry,w,col){
+  const c=labelCanvas(text,{w:512,h:96,size:54,weight:600,bg:"#1b1440",
+    border:col||"#ffd978",color:col||"#ffe7a8",glow:false});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*96/512),
+    new THREE.MeshBasicMaterial({map:tex(c),toneMapped:false}));
+  const q=_cycv.set(x,y,z).applyMatrix4(_cyframe);
+  m.position.copy(q);
+  m.rotation.y=ry+new THREE.Euler().setFromRotationMatrix(_cyframe,"YXZ").y;
+  CITY.root.add(m);return m;
+}
+
+/* A flat stretch of wall between two local points: one face out in the
+ * sun, one face in, and optionally a window through it. */
+function cityPanel(ax,az,bx,bz,outHex,inHex,y0,y1,win){
+  const mx=(ax+bx)/2, mz=(az+bz)/2, len=Math.hypot(bx-ax,bz-az);
+  let nx=(bz-az)/len, nz=-(bx-ax)/len;
+  if(nx*mx+nz*mz<0){nx=-nx;nz=-nz;}            // outwards from the middle
+  const ry=Math.atan2(nx,nz), h=y1-y0, ym=(y0+y1)/2;
+  cityPut("lit","quad",outHex,mx+nx*.11,ym,mz+nz*.11,len+.14,h,1,0,ry,0);
+  cityPut("flat","quad",inHex,mx-nx*.11,ym,mz-nz*.11,len,h,1,0,ry+Math.PI,0);
+  if(win){
+    const ww=Math.min(1.1,len*.6);
+    cityPut("glow","quad",0xffd98a,mx+nx*.13,1.75,mz+nz*.13,ww,.85,1,0,ry,0);
+    cityPut("lit","box",0x5b3f8c,mx+nx*.14,1.75,mz+nz*.14,.08,.85,.04,0,ry,0);
+    cityPut("lit","box",0x5b3f8c,mx+nx*.15,1.27,mz+nz*.15,ww+.2,.12,.14,0,ry,0);
+    cityPut("glow","quad",0x86a8ff,mx-nx*.13,1.75,mz-nz*.13,ww,.85,1,0,ry+Math.PI,0);
+    cityPut("flat","box",0xfff0d0,mx-nx*.14,1.75,mz-nz*.14,.07,.85,.03,0,ry,0);
+    cityPut("flat","box",0xfff0d0,mx-nx*.15,1.29,mz-nz*.15,ww+.16,.1,.14,0,ry,0);
+  }
+}
+function cityDoorFrame(zd,trim){
+  const hw=CITY_DOOR_W/2;
+  for(const s of [-1,1]){
+    cityPut("lit","box",0xf4e3b0,s*(hw+.1),CITY_DOOR_H/2,zd,.22,CITY_DOOR_H,.42);
+    cityPut("glow","box",trim,s*(hw+.1),CITY_DOOR_H/2,zd+.23,.07,CITY_DOOR_H,.04);
+  }
+  cityPut("lit","box",0xf4e3b0,0,CITY_DOOR_H+.1,zd,CITY_DOOR_W+.42,.22,.42);
+  cityPut("glow","box",trim,0,CITY_DOOR_H+.1,zd+.23,CITY_DOOR_W+.3,.07,.04);
+  cityPut("lit","box",0xb8a6d8,0,.04,zd+.7,CITY_DOOR_W+.6,.08,1.2);
+}
+
+/* ---------- what is in the rooms ----------
+ * All in house coordinates, door towards +z. The strip from the door to
+ * the middle of the room is left empty, so you and they can walk in. */
+function cityLamp(y){
+  cityPut("flat","cyl",0x6a5a8a,0,y+.35,0,.02,.7,.02);
+  cityPut("glow","ball",0xfff0b8,0,y,0,.22,.18,.22);
+  cityPut("flat","cone",0xe86f8f,0,y+.14,0,.42,.22,.42);
+}
+function citySolid(h,lx,lz,r){const q=cityWorld(h.x,h.z,h.ry,lx,lz);cityRound(q.x,q.z,r);}
+function cityBed(h,x,z,col){
+  cityPut("flat","box",0x8a5a3c,x,.25,z,1.1,.3,1.9);
+  cityPut("flat","box",col,x,.45,z+.2,1.12,.16,1.4);
+  cityPut("flat","ball",0xfff8ee,x,.5,z-.68,.38,.14,.24);
+  cityPut("flat","box",0x8a5a3c,x,.62,z-.98,1.15,.75,.1);
+  citySolid(h,x,z,.8);
+}
+function cityTable(h,x,z,col){
+  cityPut("flat","cyl",0x8a5a3c,x,.3,z,.08,.6,.08);
+  cityPut("flat","cyl",col,x,.63,z,.62,.08,.62);
+  for(const s of [-1,1]){
+    cityPut("flat","cyl",0x5cc8b8,x+s*.92,.22,z,.24,.44,.24);
+    cityPut("flat","cyl",0xfff4e0,x+s*.25,.73,z+s*.12,.09,.13,.09);
+  }
+  cityPut("glow","ball",0xffb45e,x,.76,z-.12,.09,.09,.09);
+  citySolid(h,x,z,.7);
+}
+function cityShelf(h,x,z,ry,books){
+  const c=Math.cos(ry), s=Math.sin(ry);
+  cityPut("flat","box",0x7a4c34,x,1.05,z,1.7,2.1,.3,0,ry,0);
+  const cols=[0xe0566a,0x4fb0e0,0xf0c04a,0x7ad07a,0xb482f5,0xff9a5a];
+  for(let r=0;r<4;r++){
+    cityPut("flat","box",0xc89870,x+s*.18,.32+r*.48,z+c*.18,1.62,.05,.1,0,ry,0);
+    for(let i=0;i<9;i++){
+      const u=-.72+i*.18, hh=books?.3+((i*7+r*3)%4)*.03:.18;
+      cityPut("flat",books?"box":"ball",cols[(i+r*2)%6],x+c*u+s*.19,.36+r*.48+hh/2,z-s*u+c*.19,
+        books?.13:.08,books?hh:.09,books?.08:.08,0,ry,0);
+    }
+  }
+  citySolid(h,x,z,.75);
+}
+function cityPot(x,y,z,col){
+  cityPut("flat","taper",0xc06a48,x,y+.18,z,.24,.36,.24,Math.PI,0,0);
+  cityPut("flat","ball",0x4aa878,x,y+.45,z,.22,.18,.22);
+  for(let i=0;i<5;i++){
+    const a=i*1.26;
+    cityPut("glow","ball",col,x+Math.cos(a)*.17,y+.6+(i%2)*.08,z+Math.sin(a)*.17,.08,.08,.08);
+  }
+}
+function cityFurnish(h){
+  const bx=h.w/2-.85, bz=-(h.d/2-.95);        // as far back and out as is safe
+  const R=h.round?h.R:0;
+  const back=h.round?-(R-1.25):bz, side=h.round?R*.60:bx-.1;
+  cityLamp(2.75);
+  cityPut("flat","disc",h.rug,0,.075,-.2,h.round?R*.55:1.9,h.round?R*.55:1.5,1,-Math.PI/2,0,0);
+  cityPut("flat","disc",0xfff0c8,0,.085,-.2,h.round?R*.28:.9,h.round?R*.28:.7,1,-Math.PI/2,0,0);
+  switch(h.type){
+    case "home":
+      cityBed(h,-side,-.9,h.rug);cityTable(h,side*.95,-.6,0xf0c878);
+      cityShelf(h,0,back-.05,0,false);cityPot(side*.8,0,h.round?R*.45:1.6,0xff7ab8);
+      break;
+    case "baker":
+      cityPut("flat","box",0x8a5a3c,0,.45,back+.75,2.6,.9,.6);
+      cityPut("flat","box",0xfff0d8,0,.93,back+.75,2.75,.08,.72);
+      for(let i=0;i<6;i++)cityPut("flat","ball",i%2?0xd9963f:0xc47a2c,-1+i*.4,1.08,back+.75,.17,.12,.24);
+      cityPut("flat","dome",0x9a5a5a,-side,.6,-.8,.9,1.0,.9);
+      cityPut("flat","cyl",0x6a4a4a,-side,.3,-.8,.95,.6,.95);
+      cityPut("glow","ball",0xff8a2a,-side+.6,.8,-.45,.28,.24,.28);
+      citySolid(h,-side,-.8,1.0);for(const u of [-.8,0,.8])citySolid(h,u,back+.75,.45);
+      cityShelf(h,side,-.8,-Math.PI/2,false);
+      break;
+    case "cafe":
+      cityTable(h,-side*.85,-.9,0x9ad8ff);cityTable(h,side*.85,-.9,0xff9ac0);
+      cityPut("flat","box",0x4a8a8a,0,.5,back+.5,2.4,1.0,.55);
+      for(let i=0;i<5;i++)cityPut("glow","cyl",[0x7affd0,0xff8ad0,0xffd860][i%3],-.8+i*.4,1.18,back+.5,.08,.32,.08);
+      for(const u of [-.7,0,.7])citySolid(h,u,back+.5,.42);
+      break;
+    case "school":
+      for(let r=0;r<2;r++)for(const u of [-1,1]){
+        const x=u*(side*.62), z=-.5-r*1.3+.5;
+        cityPut("flat","box",0xf0b060,x,.55,z,1.0,.08,.6);
+        cityPut("flat","box",0x7a4c34,x,.27,z,.1,.52,.1);
+        cityPut("flat","cyl",0x5cc8b8,x,.2,z+.55,.2,.4,.2);
+        citySolid(h,x,z,.45);
+      }
+      cityPut("flat","box",0x1f4a44,0,1.7,-h.d/2+.22,3.2,1.5,.08);
+      for(let i=0;i<4;i++){
+        cityPut("glow","torus",0xfff4d0,-1.1+i*.72,1.9,-h.d/2+.29,.17+.04*(i%2),.17+.04*(i%2),.2);
+        cityPut("glow","ball",[0xffd860,0x7ad8ff,0xff8a6a,0x9affb0][i],-1.1+i*.72,1.45,-h.d/2+.29,.09,.09,.04);
+      }
+      break;
+    case "library":
+      cityShelf(h,-1.6,bz-.55,0,true);cityShelf(h,1.6,bz-.55,0,true);cityShelf(h,0,bz-.55,0,true);
+      cityShelf(h,-bx-.45,-.6,Math.PI/2,true);cityShelf(h,bx+.45,-.6,-Math.PI/2,true);
+      cityTable(h,side*.55,.2,0xd0a070);
+      break;
+    case "music":
+      for(let i=0;i<3;i++){
+        const x=-side+i*.15, z=-1.3+i*.75;
+        cityPut("flat","cyl",[0xe0566a,0x4fb0e0,0xf0c04a][i],x,.3,z,.34-i*.04,.6,.34-i*.04);
+        cityPut("flat","cyl",0xfff4e0,x,.62,z,.35-i*.04,.05,.35-i*.04);
+        citySolid(h,x,z,.4);
+      }
+      cityPut("flat","cone",0xf0c04a,side,1.1,-.8,.55,1.0,.55,0,0,2.2);
+      cityPut("flat","cyl",0xc89030,side+.25,.55,-.8,.07,1.1,.07);
+      for(let i=0;i<7;i++)cityPut("glow","box",0xfff0a8,-.45+i*.15,1.0,back,.02,1.0+i*.09,.02);
+      cityPut("flat","torus",0xc89030,0,1.1,back,.75,.85,1);
+      citySolid(h,side,-.8,.6);citySolid(h,0,back,.7);
+      break;
+    case "workshop":
+      cityPut("flat","box",0x7a5a44,0,.45,back+.55,2.4,.9,.7);
+      for(let i=0;i<4;i++)cityPut("flat","ring",i%2?0xc9d0dc:0xf0b04a,-.8+i*.55,1.05,back+.55,.18,.18,.3,Math.PI/2,0,0);
+      for(let i=0;i<5;i++)cityPut("flat","ring",0x9aa4b8,-1.1+i*.55,1.8+(i%2)*.25,back-.1,.22,.22,.3);
+      cityPut("flat","ball",0xb8c4d8,side*.75,.55,-.7,.85,.2,.85);
+      cityPut("glow","dome",0x7ad8ff,side*.75,.66,-.7,.38,.32,.38);
+      cityPut("flat","cyl",0x6a7080,side*.75,.2,-.7,.2,.4,.2);
+      citySolid(h,side*.75,-.7,.9);for(const u of [-.75,0,.75])citySolid(h,u,back+.55,.42);
+      break;
+    case "flower":
+      for(let i=0;i<4;i++){
+        cityPot(-side-.1,0,-1.4+i*.7,[0xff7ab8,0xb482f5,0x7affd0,0xffd860][i]);
+        cityPot(side+.1,0,-1.4+i*.7,[0x7ad8ff,0xff8a6a,0xfff07a,0xd07aff][i]);
+        citySolid(h,-side-.1,-1.4+i*.7,.35);citySolid(h,side+.1,-1.4+i*.7,.35);
+      }
+      for(let i=0;i<5;i++)cityPot(-1.2+i*.6,0,back+.2,[0xff7ab8,0xffd860,0x7affd0][i%3]);
+      break;
+    case "mayor":
+      cityPut("flat","box",0x8a3a5a,0,.45,-2.4,2.6,.9,.9);
+      cityPut("flat","box",0xffd978,0,.93,-2.4,2.8,.08,1.0);
+      cityPut("glow","ball",0x9affd8,.8,1.15,-2.4,.18,.18,.18);
+      cityPut("flat","box",0xc03a5a,0,1.1,bz,1.4,2.2,.3);
+      cityPut("glow","ball",0xffe070,0,2.4,bz,.22,.22,.22);
+      for(const s of [-1,1]){
+        cityPut("flat","box",0x4a2a8a,s*3.4,1.8,-h.d/2+.2,1.3,2.4,.08);
+        cityPut("glow","torus",0xffe070,s*3.4,2.1,-h.d/2+.28,.4,.4,.3);
+        cityShelf(h,s*(bx+.45),-1.0,-s*Math.PI/2,true);
+        cityPot(s*3.0,0,h.d/2-1.0,0xffd860);
+      }
+      for(const u of [-.9,0,.9])citySolid(h,u,-2.4,.55);
+      break;
+  }
+}
+
+/* ---------- houses ---------- */
+function cityHouse(o){
+  const h=Object.assign({round:true,R:4.4,w:9,d:8,wall:0xf2d9a0,inner:0xffe6c4,
+    roof:0x7a54b8,floor:0xb98a62,rug:0x4fb0c8,trim:0x6affd8,type:"home",name:null},o);
+  h.ry=Math.atan2(h.face[0],h.face[1]);
+  if(!o.inner)h.inner={home:0xffe2c0,baker:0xffd2a8,cafe:0xc4ecdf,school:0xfff0b8,library:0xd8d4f6,
+    music:0xf4d2ee,workshop:0xd6e6cc,flower:0xdcf2c8,mayor:0xf8e0c8}[h.type];
+  if(h.type==="home")h.inner=[0xffe2c0,0xffd6dc,0xd4ecf6,0xe4f2cc,0xead8f8][CITY.houses.length%5];
+  cityFrame(h.x,h.z,h.ry);
+  const wall=(ax,az,bx,bz)=>{
+    const a=cityWorld(h.x,h.z,h.ry,ax,az), b=cityWorld(h.x,h.z,h.ry,bx,bz);
+    cityWall(a.x,a.z,b.x,b.z);
+  };
+  const hw=CITY_DOOR_W/2;
+  let zd;
+  if(h.round){
+    const R=h.R, th=Math.asin((hw+.12)/R), N=18, span=Math.PI*2-th*2;
+    zd=R*Math.cos(th);
+    for(let i=0;i<N;i++){
+      const a=th+span*i/N, b=th+span*(i+1)/N;
+      const ax=R*Math.sin(a), az=R*Math.cos(a), bx=R*Math.sin(b), bz=R*Math.cos(b);
+      cityPanel(ax,az,bx,bz,h.wall,h.inner,0,CITY_WALL_H,i%3===1);
+      wall(ax,az,bx,bz);
+      /* a painted foot and a glowing band under the roof */
+      const m=(a+b)/2, l=Math.hypot(bx-ax,bz-az);
+      cityPut("lit","box",h.roof,(R+.16)*Math.sin(m),.25,(R+.16)*Math.cos(m),l+.1,.5,.12,0,m,0);
+      cityPut("glow","box",h.trim,(R+.17)*Math.sin(m),2.92,(R+.17)*Math.cos(m),l+.05,.09,.06,0,m,0);
+    }
+    cityPanel(-hw-.12,zd,hw+.12,zd,h.wall,h.inner,CITY_DOOR_H,CITY_WALL_H,false);
+    cityPut("lit","dome",h.roof,0,CITY_WALL_H,0,R+.45,R*.62,R+.45);
+    cityPut("flat","dome",0xf0d8f0,0,CITY_WALL_H-.01,0,R+.08,R*.55,R+.08,0,0,0,true);
+    cityPut("lit","torus",0xf4e3b0,0,CITY_WALL_H,0,R+.4,R+.4,1.6,Math.PI/2,0,0);
+    cityPut("flat","disc",h.floor,0,.06,0,R,R,1,-Math.PI/2,0,0);
+    const top=CITY_WALL_H+R*.62;
+    cityPut("lit","cyl",0xf4e3b0,0,top+.5,0,.09,1.0,.09);
+    cityPut("glow","ball",h.trim,0,top+1.2,0,.3,.3,.3);
+    cityPut("lit","torus",0xffd978,0,top+1.2,0,.55,.55,.6,1.25,0,0);
+    h.front=R;h.reach=R;
+  }else{
+    const x=h.w/2, z=h.d/2;
+    zd=z;
+    const run=(ax,az,bx,bz,windows)=>{
+      const L=Math.hypot(bx-ax,bz-az), n=Math.max(1,Math.round(L/1.8));
+      for(let i=0;i<n;i++){
+        const px=ax+(bx-ax)*i/n, pz=az+(bz-az)*i/n, qx=ax+(bx-ax)*(i+1)/n, qz=az+(bz-az)*(i+1)/n;
+        cityPanel(px,pz,qx,qz,h.wall,h.inner,0,CITY_WALL_H,windows&&i%2===(n>2?1:0));
+      }
+      wall(ax,az,bx,bz);
+    };
+    run(-x,-z,x,-z,h.type!=="school"&&h.type!=="library"&&h.type!=="mayor");
+    run(-x,-z,-x,z,h.type!=="library");
+    run(x,-z,x,z,h.type!=="library");
+    run(-x,z,-hw-.12,z,true);
+    run(hw+.12,z,x,z,true);
+    cityPanel(-hw-.12,z,hw+.12,z,h.wall,h.inner,CITY_DOOR_H,CITY_WALL_H,false);
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      cityPut("lit","cyl",0xf4e3b0,sx*x,CITY_WALL_H/2+.1,sz*z,.3,CITY_WALL_H+.2,.3);
+      cityPut("glow","ball",h.trim,sx*x,CITY_WALL_H+.45,sz*z,.24,.24,.24);
+    }
+    cityPut("lit","box",h.roof,0,CITY_WALL_H+.2,0,h.w+.7,.4,h.d+.7);
+    cityPut("flat","quad",0xf0d8f0,0,CITY_WALL_H-.01,0,h.w,h.d,1,Math.PI/2,0,0);
+    for(let u=-x+1.5;u<x-1;u+=2.4)cityPut("flat","box",0xa87850,u,CITY_WALL_H-.12,0,.22,.2,h.d-.2);
+    for(const s of [-1,1])cityPut("glow","box",0xffe2a0,0,CITY_WALL_H-.14,s*(z-.18),h.w-.5,.05,.05);
+    cityPut("lit","dome",h.roof,0,CITY_WALL_H+.4,0,h.w*.36,h.w*.24,h.d*.36);
+    cityPut("glow","ball",h.trim,0,CITY_WALL_H+.45+h.w*.24,0,.3,.3,.3);
+    cityPut("glow","box",h.trim,0,CITY_WALL_H+.02,z+.37,h.w+.6,.09,.04);
+    cityPut("flat","quad",h.floor,0,.06,0,h.w,h.d,1,-Math.PI/2,0,0);
+    for(let i=1;i<h.w/1.2;i++)cityPut("flat","quad",0x9a6e4c,-x+i*1.2,.065,0,.04,h.d,1,-Math.PI/2,0,0);
+    h.front=z;h.reach=Math.hypot(x,z);
+  }
+  cityDoorFrame(zd,h.trim);
+  if(h.name){
+    cityPut("lit","box",0x3a2a66,0,CITY_DOOR_H+.55,zd+.2,2.5,.55,.14);
+    citySign(h.name,0,CITY_DOOR_H+.55,zd+.29,0,2.4);
+  }
+  cityFurnish(h);
+  cityNoFrame();
+  CITY.houses.push(h);
+  return h;
+}
+
+/* ---------- streets and street furniture ---------- */
+function cityFlat(shape,hex,x,y,z,sx,sz,ry){
+  cityPut("lit",shape,hex,x,y,z,sx,sz,1,-Math.PI/2,ry||0,0);
+}
+function cityLampPost(x,z){
+  cityPut("lit","taper",0x5b3f8c,x,1.5,z,.13,3.0,.13);
+  cityPut("lit","torus",0xffd978,x,3.0,z,.28,.28,1,Math.PI/2,0,0);
+  cityPut("glow","ball",0xfff0b8,x,3.22,z,.27,.27,.27);
+  cityFlat("disc",0xd8c8f0,x,.05,z,.55,.55);
+  cityRound(x,z,.15);
+}
+function cityTree(x,z,s,col){
+  cityPut("lit","taper",0x8a6a9a,x,1.1*s,z,.22*s,2.2*s,.22*s);
+  cityPut("lit","ball",col,x,2.7*s,z,1.15*s,1.0*s,1.15*s);
+  cityPut("lit","ball",col,x+.7*s,2.2*s,z+.2*s,.6*s,.55*s,.6*s);
+  cityPut("lit","ball",col,x-.55*s,2.3*s,z-.4*s,.65*s,.6*s,.65*s);
+  for(let i=0;i<5;i++)cityPut("glow","ball",0xffe58a,x+Math.cos(i*1.9)*1.05*s,2.55*s+(i%3)*.3*s,z+Math.sin(i*1.9)*1.05*s,.09,.09,.09);
+  cityRound(x,z,.25*s);
+}
+function cityBench(x,z,ry){
+  cityFrame(x,z,ry);
+  cityPut("lit","box",0x5cc8b8,0,.42,0,1.6,.12,.5);
+  cityPut("lit","box",0x5cc8b8,0,.75,-.24,1.6,.4,.1);
+  for(const s of [-1,1])cityPut("lit","box",0x5b3f8c,s*.65,.2,0,.12,.4,.45);
+  cityNoFrame();
+  for(const s of [-.5,.5]){const q=cityWorld(x,z,ry,s,0);cityRound(q.x,q.z,.35);}
+}
+function cityStall(x,z,ry,a){
+  cityFrame(x,z,ry);
+  cityPut("lit","box",0x9a6a48,0,.5,0,2.4,1.0,.8);
+  for(const s of [-1,1])cityPut("lit","cyl",0xf4e3b0,s*1.15,1.4,-.3,.06,2.8,.06);
+  for(let i=0;i<6;i++)cityPut("lit","box",i%2?a:0xfff4e4,-1.1+i*.44,2.75,.1,.45,.08,1.5,.22,0,0);
+  for(let i=0;i<8;i++)cityPut("glow","ball",[0xffb45e,0xff7ab8,0x9affb0,0xffe070][i%4],-.95+i*.27,1.12,.08*(i%3),.13,.13,.13);
+  cityNoFrame();
+  for(const s of [-.8,0,.8]){const q=cityWorld(x,z,ry,s,0);cityRound(q.x,q.z,.5);}
+}
+/* Little flags on a string between two points. */
+function cityBunting(ax,az,bx,bz,y){
+  const n=18, ry=Math.atan2(bx-ax,bz-az)+Math.PI/2;
+  const cols=[0xff6a8a,0xffd860,0x6ae0c0,0x8ab0ff,0xd08aff];
+  for(let i=0;i<=n;i++){
+    const u=i/n, x=ax+(bx-ax)*u, z=az+(bz-az)*u, sag=Math.sin(u*Math.PI)*.45;
+    cityPut("glow","cone",cols[i%5],x,y-sag-.13,z,.1,.22,.02,Math.PI,ry,0);
+    if(i<n){ /* the string itself, one short piece to the next flag */
+      const v=(i+1)/n, x2=ax+(bx-ax)*v, z2=az+(bz-az)*v, y2=y-Math.sin(v*Math.PI)*.45;
+      const len=Math.hypot(x2-x,z2-z), rise=y2-(y-sag);
+      cityPut("flat","box",0xf4e3b0,(x+x2)/2,(y-sag+y2)/2,(z+z2)/2,Math.hypot(len,rise),.018,.018,0,
+        Math.atan2(-(z2-z),x2-x),Math.atan2(rise,len));
+    }
+  }
+}
+function cityStreets(){
+  const pave=0x9d8cc4, edge=0xe8dcb0, stone=0xc8b8e4;
+  const street=(x,z,w,d)=>{
+    cityFlat("quad",edge,x,.02,z,w+(w<d?.5:0),d+(w<d?0:.5));
+    cityFlat("quad",pave,x,.03,z,w,d);
+  };
+  street(0,-34,7,28);                     // the avenue from the pad
+  street(0,-62,124,7);                    // the cross street
+  street(0,-97,7,40);                     // up to the town hall
+  cityFlat("disc",edge,0,.035,-62,17,17);
+  cityFlat("disc",stone,0,.04,-62,16.4,16.4);
+  cityFlat("disc",pave,0,.042,-62,11,11);
+  cityFlat("disc",stone,0,.044,-62,8,8);
+  for(const h of CITY.houses){
+    const a=cityWorld(h.x,h.z,h.ry,0,h.front+2.6);
+    cityPut("lit","quad",stone,a.x,.048,a.z,2.2,4.6,1,-Math.PI/2,h.ry,0);
+  }
+  /* the landing pad: rings, spokes and lamps */
+  cityFlat("disc",0xf4e3b0,0,.045,0,21,21);
+  cityFlat("disc",0x4a3c78,0,.05,0,20.2,20.2);
+  cityFlat("disc",0x6a58a0,0,.055,0,13,13);
+  cityPut("glow","torus",0x6affd8,0,.1,0,13,13,.6,Math.PI/2,0,0);
+  cityPut("glow","torus",0xffd978,0,.1,0,20.4,20.4,.9,Math.PI/2,0,0);
+  cityFlat("disc",0xf4e3b0,0,.06,0,3,3);
+  cityFlat("disc",0x4a3c78,0,.062,0,2.3,2.3);
+  cityFlat("disc",0xffd978,0,.064,0,1.0,1.0);
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2;
+    cityPut("lit","quad",0xf4e3b0,Math.sin(a)*8,.066,Math.cos(a)*8,.5,7,1,-Math.PI/2,a,0);
+  }
+  for(let i=0;i<16;i++){
+    const a=(i+.5)/16*Math.PI*2, x=Math.sin(a)*21.6, z=Math.cos(a)*21.6;
+    cityPut("lit","cyl",0x5b3f8c,x,.35,z,.22,.7,.22);
+    cityPut("glow","ball",i%2?0x6affd8:0xff8ad0,x,.82,z,.2,.2,.2);
+  }
+}
+function cityDecor(){
+  /* the gate */
+  for(const s of [-1,1]){
+    cityPut("lit","taper",0xf2d9a0,s*4.6,2.6,-25.5,.55,5.2,.55);
+    cityPut("glow","ball",0x6affd8,s*4.6,5.6,-25.5,.45,.45,.45);
+    cityRound(s*4.6,-25.5,.55);
+  }
+  cityPut("lit","box",0x3a2a66,0,4.55,-25.5,9.2,1.05,.35);
+  cityPut("glow","box",0xffd978,0,5.12,-25.5,9.2,.1,.4);
+  citySign("VELKOMMEN TIL LYSBY",0,4.55,-25.3,0,8.2);
+  citySign("PÅ GENSYN",0,4.55,-25.7,Math.PI,4.6);
+  /* fountain with a golden villager on top */
+  cityPut("lit","cyl",0xf4e3b0,0,.32,-62,4.3,.55,4.3);
+  cityPut("lit","torus",0xf4e3b0,0,.62,-62,4.2,4.2,3,Math.PI/2,0,0);
+  cityFlat("disc",0x54c8e8,0,.64,-62,3.95,3.95);
+  cityPut("glow","torus",0xaaf4ff,0,.66,-62,2.7,2.7,.25,Math.PI/2,0,0);
+  cityPut("lit","taper",0xc8b8e4,0,1.5,-62,.8,2.0,.8);
+  cityPut("lit","cyl",0xf4e3b0,0,2.55,-62,1.5,.2,1.5);
+  cityPut("lit","ball",0xf0c050,0,3.4,-62,.75,.75,.75);
+  cityPut("lit","ball",0xf0c050,0,4.45,-61.9,.42,.42,.42);
+  for(const s of [-1,1]){
+    cityPut("glow","ball",0xfff6e0,s*.17,4.52,-61.52,.13,.13,.08);
+    cityPut("lit","ball",0x6327b4,s*.17,4.52,-61.44,.065,.065,.04);
+  }
+  cityRound(0,-62,4.55);
+  /* lamps, set between the front paths */
+  for(const s of [-1,1]){
+    for(const z of [-28.5,-38.2])cityLampPost(s*4.4,z);
+    for(const x of [20,33.5,46.5,60]){cityLampPost(s*x,-57.6);cityLampPost(s*x,-66.4);}
+    for(const z of [-82,-96.5,-110])cityLampPost(s*4.4,z);
+  }
+  for(let i=0;i<8;i++){
+    const a=(i+.5)/8*Math.PI*2;
+    cityLampPost(Math.sin(a)*15,-62+Math.cos(a)*15);
+    if(i%2===0)cityBench(Math.sin(a)*13.4,-62+Math.cos(a)*13.4,a+Math.PI);
+  }
+  cityStall(-10.2,-54.5,.75,0xe0566a);cityStall(10.2,-54.5,-.75,0x4fb0e0);
+  cityStall(-10.2,-69.5,2.4,0xf0a030);cityStall(10.2,-69.5,-2.4,0x7ac060);
+  const leaf=[0x3fc0a8,0xe878b8,0x8a7ae8,0x58b8e8,0xf0a060];
+  const trees=[[-20,-29],[20,-29],[-24,-38],[24,-38],[-33.5,-45],[33.5,-45],[-46.5,-45],[46.5,-45],
+    [-33.5,-79],[33.5,-79],[-46.5,-79],[46.5,-79],[-20,-82],[20,-82],[-24,-96],[24,-96],
+    [-27,-16],[27,-16],[-30,0],[30,0],[-26,16],[26,16],[-63,-45],[63,-45],[-63,-79],[63,-79],
+    [-22,-113],[22,-113],[-38,-100],[38,-100],[-40,-24],[40,-24]];
+  trees.forEach((t,i)=>cityTree(t[0],t[1],1+((i*7)%5)*.12,leaf[i%5]));
+  cityBunting(-7,-33,7,-33,4.3);cityBunting(-9,-43,9,-43,4.3);
+  for(const x of [-33.5,-20,20,33.5,46.5])cityBunting(x,-57.6,x,-66.4,3.9);
+  cityBunting(-6,-90,6,-90,4.0);cityBunting(-6,-103,6,-103,4.0);
+  /* the great tower behind the town hall */
+  cityPut("lit","taper",0xf2d9a0,0,13,-140,6.5,26,6.5);
+  cityPut("lit","taper",0xc9a8e8,0,31,-140,3.6,12,3.6);
+  for(const y of [7,13,19,25,31])cityPut("glow","torus",0x6affd8,0,y,-140,6.6-y*.11,6.6-y*.11,2,Math.PI/2,0,0);
+  cityPut("lit","ball",0xf0c050,0,39,-140,3.2,3.2,3.2);
+  cityPut("lit","torus",0xffd978,0,39,-140,5.4,5.4,3,1.2,0,.25);
+  cityPut("glow","ball",0xfff0b8,0,44,-140,.8,.8,.8);
+  cityRound(0,-140,6.6);
+  /* and the rest of the city round about */
+  const r=mulberry32(2718), walls=[0xf2d9a0,0xc9a8e8,0x9ad0d8,0xf0b8b0,0xb8e0b0];
+  const roofs=[0x7a54b8,0xc0587a,0x3a8aa8,0xd08a40,0x4a9a78];
+  for(let i=0;i<64;i++){
+    const a=i/64*Math.PI*2+(r()-.5)*.06, rad=88+r()*48;
+    const x=Math.sin(a)*rad, z=-66+Math.cos(a)*rad;
+    if(Math.hypot(x,z)<52||(Math.abs(x)<14&&z<-105))continue;   // keep the pad's sky open
+    const w=2.5+r()*3.5, hh=5+r()*15, c=walls[(r()*5)|0], rc=roofs[(r()*5)|0];
+    cityPut("lit","taper",c,x,hh/2,z,w,hh,w);
+    if(r()<.55)cityPut("lit","dome",rc,x,hh,z,w*.72,w*.62,w*.72);
+    else cityPut("lit","cone",rc,x,hh+w*.7,z,w*.85,w*1.4,w*.85);
+    cityPut("glow","ball",0x6affd8,x,hh+w*1.45,z,.35,.35,.35);
+    const face=Math.atan2(-x,-66-z);
+    for(let y=2;y<hh-1.5;y+=2.6)for(let k=-1;k<=1;k++){
+      const b=face+k*.55, rr=w*(1-.4*y/hh)+.04;
+      if(r()<.72)cityPut("glow","quad",0xffd98a,x+Math.sin(b)*rr,y,z+Math.cos(b)*rr,.6,.9,1,0,b,0);
+    }
+    cityRound(x,z,w);
+  }
+}
+
+/* ---------- the plan ---------- */
+function cityPlan(){
+  const H=(o)=>cityHouse(o);
+  const E=[1,0],W=[-1,0],S=[0,1],N=[0,-1];
+  H({x:-11,z:-33,face:E,type:"baker",name:"BAGERI",wall:0xf6c8a0,roof:0xc0587a,rug:0xf0a030});
+  H({x:11,z:-33,face:W,type:"cafe",name:"CAFÉ",wall:0x9ad8d0,roof:0x3a8aa8,rug:0xe878b8});
+  H({x:-14,z:-43,face:E,wall:0xf2d9a0,roof:0x4a9a78,R:4.0});
+  H({x:14,z:-43,face:W,wall:0xf0b8c8,roof:0x7a54b8,R:4.0,rug:0x7ac060});
+  H({x:-27,z:-51,face:N,round:false,type:"school",name:"SKOLE",wall:0xffd890,roof:0xc0587a,rug:0x8ab0ff});
+  H({x:27,z:-51,face:N,round:false,type:"library",name:"BIBLIOTEK",wall:0xb8c8f0,roof:0x4a3c98,rug:0xc0587a});
+  H({x:-27,z:-73,face:S,type:"music",name:"MUSIK",wall:0xd8b8f0,roof:0xd08a40,R:4.8,rug:0xe0566a});
+  H({x:27,z:-73,face:S,type:"workshop",name:"VÆRKSTED",wall:0xc8d8b0,roof:0x3a6a88,R:4.8,rug:0xd0a030});
+  H({x:-40,z:-51,face:N,wall:0xa8e0c0,roof:0x7a54b8});
+  H({x:40,z:-51,face:N,wall:0xf2d9a0,roof:0xd08a40,rug:0x8a7ae8});
+  H({x:-40,z:-73,face:S,wall:0xf6c8a0,roof:0x3a8aa8,rug:0x7ac060,R:4.1});
+  H({x:40,z:-73,face:S,wall:0x9ad0e8,roof:0xc0587a,rug:0xf0a030,R:4.1});
+  H({x:-53,z:-51,face:N,type:"flower",name:"BLOMSTER",wall:0xc8f0b8,roof:0xe878a8,rug:0x4a9a78});
+  H({x:53,z:-51,face:N,wall:0xd8b8f0,roof:0x4a9a78});
+  H({x:-53,z:-73,face:S,wall:0xf0b8b0,roof:0x4a3c98});
+  H({x:53,z:-73,face:S,wall:0xf2d9a0,roof:0x7a54b8,rug:0xe878b8});
+  H({x:-12,z:-90,face:E,wall:0xb8e0e8,roof:0xd08a40});
+  H({x:12,z:-90,face:W,wall:0xf6d0a0,roof:0x3a8aa8,rug:0xc0587a});
+  H({x:-12,z:-103,face:E,wall:0xe8c0e0,roof:0x4a9a78,R:4.2});
+  H({x:12,z:-103,face:W,wall:0xc0e8b8,roof:0x7a54b8,R:4.2});
+  H({x:0,z:-124,face:S,round:false,w:15,d:11,type:"mayor",name:"RÅDHUS",wall:0xfbeac0,roof:0x9a3a6a,rug:0x9a2a4a,trim:0xffd860,floor:0xd8c0e8});
+  cityStreets();
+  cityDecor();
+}
+
+/* ---------- where the townsfolk may walk ---------- */
+function cityNode(x,z){CITY.nodes.push({x:x,z:z,to:[]});return CITY.nodes.length-1;}
+function cityLink(a,b){CITY.nodes[a].to.push(b);CITY.nodes[b].to.push(a);}
+function cityGraph(){
+  const n=cityNode, chain=a=>{for(let i=1;i<a.length;i++)cityLink(a[i-1],a[i]);};
+  const gate=n(0,-24), a1=n(0,-33), a2=n(0,-43);
+  const ring=[];
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;ring.push(n(Math.sin(a)*8.2,-62+Math.cos(a)*8.2));}
+  for(let i=0;i<8;i++)cityLink(ring[i],ring[(i+1)%8]);
+  chain([gate,a1,a2,ring[0]]);
+  const we=[ring[6],n(-20,-62),n(-27,-62),n(-40,-62),n(-53,-62)];chain(we);
+  const ea=[ring[2],n(20,-62),n(27,-62),n(40,-62),n(53,-62)];chain(ea);
+  const no=[ring[4],n(0,-80),n(0,-90),n(0,-103),n(0,-114)];chain(no);
+  const streets=CITY.nodes.length;
+  CITY.houses.forEach(h=>{
+    let best=0,bd=1e9;
+    const q=cityWorld(h.x,h.z,h.ry,0,h.front+2.2);
+    for(let i=0;i<streets;i++){
+      const d=Math.hypot(CITY.nodes[i].x-q.x,CITY.nodes[i].z-q.z);
+      if(d<bd){bd=d;best=i;}
+    }
+    const p=cityWorld(h.x,h.z,h.ry,0,h.front-1.3), m=cityWorld(h.x,h.z,h.ry,0,.2);
+    const out=n(q.x,q.z), ins=n(p.x,p.z), mid=n(m.x,m.z);
+    chain([best,out,ins,mid]);
+    h.mid=mid;
+  });
+}
+
+/* ---------- the townsfolk ----------
+ * The same golden snowmen as on Guldplaneten, with hats. */
+function cityFolk(){
+  const r=mulberry32(5150), F=CITY.folk;
+  const add=o=>{
+    F.push(Object.assign({yaw:r()*Math.PI*2,sc:.9+r()*.3,speed:0,think:r()*3,talk:0,
+      blink:1+r()*5,blinkT:0,lean:0,line:(r()*9)|0,hat:(r()*4)|0,
+      col:(r()*ALIEN_TINT.length)|0,path:null,prev:-1,hop:0},o));
+  };
+  /* someone at home in every house */
+  CITY.houses.forEach((h,i)=>{
+    /* a step to one side, so whoever comes in can see the room */
+    const side=(i%2?1:-1)*(h.type==="mayor"?1.4:.95);
+    const p=cityWorld(h.x,h.z,h.ry,side+(r()-.5)*.3,h.type==="mayor"?-1.1:-.5);
+    add({mode:"home",role:h.type,x:p.x,z:p.z,ax:p.x,az:p.z,house:i,
+      yaw:Math.atan2(-Math.sin(h.ry),-Math.cos(h.ry)),sc:h.type==="mayor"?1.3:.95+r()*.2,
+      hat:h.type==="mayor"?3:(h.type==="baker"?1:(r()*4)|0)});
+  });
+  /* out in the streets */
+  for(let i=0;i<18;i++){
+    let k=(i*5+3)%CITY.nodes.length;
+    const N=CITY.nodes[k];
+    add({mode:"walk",role:"walker",x:N.x,z:N.z,node:k,goal:k});
+  }
+  /* one to meet you at the gate, and children round the fountain */
+  add({mode:"post",role:"hello",x:2.6,z:-23.2,ax:2.6,az:-23.2,yaw:Math.PI,sc:1.1,hat:3});
+  for(let i=0;i<5;i++)add({mode:"play",role:"child",x:0,z:-62,a:i*1.256,sc:.55+r()*.1,hat:2});
+  const n=F.length;
+  const gold=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.44,metalness:.3,
+    emissive:0x3a2806,vertexColors:true});
+  const white=g=>{const a=new Float32Array(g.attributes.position.count*3);a.fill(1);
+    g.setAttribute("color",new THREE.BufferAttribute(a,3));return g;};
+  const mk=(geo,mat,count)=>{const m=new THREE.InstancedMesh(geo,mat,count||n);
+    m.frustumCulled=false;CITY.root.add(m);return m;};
+  const eye=new THREE.MeshBasicMaterial({color:0xf6eedd});
+  const pup=new THREE.MeshBasicMaterial({color:0x5a1faa});
+  const hatMat=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});
+  CITY.parts={
+    body:mk(white(new THREE.SphereGeometry(1,20,14)),gold),
+    head:mk(white(new THREE.SphereGeometry(1,18,12)),gold),
+    eyeL:mk(new THREE.CircleGeometry(1,12),eye),eyeR:mk(new THREE.CircleGeometry(1,12),eye),
+    pupL:mk(new THREE.CircleGeometry(1,10),pup),pupR:mk(new THREE.CircleGeometry(1,10),pup),
+    scarf:mk(white(new THREE.TorusGeometry(1,.26,8,18)),hatMat),
+    hats:[mk(white(new THREE.ConeGeometry(.75,1.3,14)),hatMat),
+          mk(white(new THREE.CylinderGeometry(.75,.55,.85,14)),hatMat),
+          mk(white(new THREE.SphereGeometry(.28,10,8)),hatMat),
+          mk(white(new THREE.CylinderGeometry(.55,.6,1.1,14)),hatMat)]
+  };
+  const hatCol=[0xe0566a,0xfff4e4,0x6ae0c0,0x3a2a8a], scarf=[0xe0566a,0x4fb0e0,0x7ac060,0xd08aff,0xf0a030];
+  const c=new THREE.Color(), P=CITY.parts;
+  const zero=new THREE.Matrix4().makeScale(0,0,0);
+  F.forEach((a,i)=>{
+    c.setHex(ALIEN_TINT[a.col]);P.body.setColorAt(i,c);P.head.setColorAt(i,c);
+    c.setHex(scarf[i%5]).convertSRGBToLinear();P.scarf.setColorAt(i,c);
+    P.hats.forEach((m,k)=>{c.setHex(hatCol[k]).convertSRGBToLinear();m.setColorAt(i,c);m.setMatrixAt(i,zero);});
+    /* something to point at or touch */
+    const hit=new THREE.Mesh(new THREE.SphereGeometry(.55,8,6),
+      new THREE.MeshBasicMaterial({visible:false}));
+    CITY.root.add(hit);a.hit=hit;
+    makeInteractive(hit,{poke:.45,onPress:()=>citySpeak(i)});
+  });
+}
+
+/* ---------- the translator ---------- */
+function cityDevice(){
+  const d=CITY.devicePos, g=new THREE.Group();g.position.set(d.x,0,d.z);
+  const lam=c=>new THREE.MeshLambertMaterial({color:c});
+  const lit=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false});
+  const stand=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,.9,14),lam(0x5b3f8c));
+  stand.position.y=.45;g.add(stand);
+  const gadget=new THREE.Group();gadget.position.y=1.2;g.add(gadget);
+  gadget.add(new THREE.Mesh(new THREE.BoxGeometry(.34,.44,.14),lam(0xf0c050)));
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(.26,.2),lit(0x6affd8));scr.position.set(0,.07,.075);gadget.add(scr);
+  for(let i=0;i<3;i++){const k=new THREE.Mesh(new THREE.CircleGeometry(.033,10),lit(0xff6a8a));
+    k.position.set(-.08+i*.08,-.11,.075);gadget.add(k);}
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.26,6),lam(0xf4e3b0));ant.position.set(.1,.33,0);gadget.add(ant);
+  const orb=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),lit(0xff8ad0));orb.position.set(.1,.48,0);gadget.add(orb);
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.34),
+    new THREE.MeshBasicMaterial({map:tex(labelCanvas("OVERSÆTTER",{w:512,h:116,size:60,
+      bg:"#1b1440",border:"#6affd8",color:"#cffff0",glow:false})),toneMapped:false,side:THREE.DoubleSide}));
+  sg.position.y=2.05;g.add(sg);
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(.8,1.1,.8),
+    new THREE.MeshBasicMaterial({visible:false}));
+  hit.position.y=1.2;g.add(hit);
+  makeInteractive(hit,{poke:.45,onPress:cityTake});
+  CITY.root.add(g);
+  CITY.device={group:g,gadget:gadget,sign:sg,hit:hit};
+  cityRound(d.x,d.z,.35);
+}
+function cityTake(){
+  if(CITY.translator)return;
+  CITY.translator=true;
+  CITY.device.gadget.visible=false;CITY.device.sign.visible=false;CITY.device.hit.visible=false;
+  Audio_.ok();setTimeout(()=>Audio_.ok(),220);
+  log("OVERSÆTTER TAGET");
+  showMsg("Du har fået oversætteren! Peg på en beboer og tryk, eller gå hen til en.",9);
+  let best=0,bd=1e9;
+  CITY.folk.forEach((a,i)=>{const d=Math.hypot(a.x-WALK.pos.x,a.z-WALK.pos.z);if(d<bd){bd=d;best=i;}});
+  citySpeak(best,CITY_LINES.thanks[0]);
+}
+
+/* ---------- speech ---------- */
+function cityBubble(){
+  const c=cvs(640,288);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(2.0,.9),
+    new THREE.MeshBasicMaterial({map:tex(c),transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));
+  m.renderOrder=60;m.visible=false;CITY.root.add(m);
+  CITY.bubble={mesh:m,c:c,g:c.getContext("2d"),t:0,who:-1,text:""};
+}
+function cityDrawBubble(text,understood){
+  const g=CITY.bubble.g,W=640,H=288;
+  g.clearRect(0,0,W,H);
+  g.fillStyle="rgba(24,16,58,.94)";g.strokeStyle=understood?"#6affd8":"#ffb45e";g.lineWidth=7;
+  const x=8,y=8,w=W-16,h=H-56,r=34;
+  g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);
+  g.lineTo(x+w*.55,y+h);g.lineTo(x+w*.49,y+h+40);g.lineTo(x+w*.43,y+h);
+  g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fill();g.stroke();
+  g.textAlign="center";g.textBaseline="middle";
+  if(understood){
+    g.font='600 22px "Chivo Mono", monospace';g.fillStyle="#6affd8";g.fillText("OVERSÆTTER",W/2,40);
+    g.fillStyle="#fffaf0";g.font='600 42px "Chivo Mono", monospace';
+    const lines=[];let line="";
+    for(const wd of text.split(" ")){
+      const t=line?line+" "+wd:wd;
+      if(g.measureText(t).width>W-70&&line){lines.push(line);line=wd;}else line=t;
+    }
+    lines.push(line);
+    const top=138-(lines.length-1)*26;
+    lines.slice(0,3).forEach((l,i)=>g.fillText(l,W/2,top+i*52));
+  }else{
+    /* their own writing: rings, strokes and dots */
+    const r2=mulberry32(text.length*97+text.charCodeAt(0));
+    g.strokeStyle="#ffd978";g.fillStyle="#ffd978";g.lineWidth=5;
+    for(let row=0;row<2;row++)for(let i=0;i<9;i++){
+      const cx=80+i*60, cy=72+row*66;
+      g.beginPath();g.arc(cx,cy,10+r2()*14,r2()*6,r2()*6+2+r2()*3);g.stroke();
+      g.beginPath();g.moveTo(cx-16+r2()*32,cy-22);g.lineTo(cx-16+r2()*32,cy+22);g.stroke();
+      if(r2()<.6){g.beginPath();g.arc(cx-10+r2()*20,cy-6+r2()*12,5,0,7);g.fill();}
+    }
+    g.font='600 24px "Chivo Mono", monospace';g.fillStyle="#ffb45e";
+    g.fillText("hent oversætteren ved pladsen",W/2,204);
+  }
+  CITY.bubble.mesh.material.map.needsUpdate=true;
+}
+function citySpeak(i,forced){
+  const a=CITY.folk[i], B=CITY.bubble;
+  if(!a||!B)return;
+  if(B.t>1.2&&B.who===i&&!forced)return;           // let him finish
+  const pool=CITY_LINES[a.role]||CITY_LINES.walker;
+  /* now and then a plain hello, otherwise what belongs to the job */
+  const n=a.line++;
+  const text=forced||(n%4===3?CITY_LINES.hello[(n+i)%CITY_LINES.hello.length]:pool[n%pool.length]);
+  B.who=i;B.t=5;B.text=text;a.talk=4;CITY.spoke++;
+  cityDrawBubble(text,CITY.translator);B.mesh.visible=true;
+  Audio_.alienVoice(0,.32,3);
+  if(CITY.translator)cityVoice(text,a);
+}
+/* The translator's voice: the device's own Danish voice if the browser
+ * has one, otherwise the recorded clips in voice.js. */
+const CITY_AUDIO={loading:false,buf:{},src:null};
+function cityLoadVoice(){
+  if(CITY_AUDIO.loading||window.CITY_VOICE)return;
+  CITY_AUDIO.loading=true;
+  const s=document.createElement("script");s.src="voice.js?v=1";
+  s.onerror=()=>{CITY_AUDIO.loading=false;};
+  document.head.appendChild(s);
+}
+function cityVoice(text,a){
+  const sy=window.speechSynthesis;
+  const da=sy&&sy.getVoices().find(v=>/^da([-_]|$)/i.test(v.lang));
+  if(da&&!renderer.xr.isPresenting){
+    sy.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.voice=da;u.lang=da.lang;
+    u.pitch=a.role==="child"?1.7:1.3;u.rate=.95;
+    setTimeout(()=>sy.speak(u),350);return;
+  }
+  const ctx=Audio_.ctx, b64=window.CITY_VOICE&&window.CITY_VOICE[text];
+  if(!ctx||!b64)return;
+  const play=buf=>{
+    if(CITY.bubble.text!==text)return;
+    if(CITY_AUDIO.src){try{CITY_AUDIO.src.stop();}catch(e){}}
+    const s=ctx.createBufferSource();s.buffer=buf;
+    s.playbackRate.value=a.role==="child"?1.12:(a.role==="mayor"?.94:1);
+    const g=ctx.createGain();g.gain.value=1.25;s.connect(g);g.connect(Audio_.master);
+    s.start(ctx.currentTime+.4);CITY_AUDIO.src=s;
+  };
+  if(CITY_AUDIO.buf[text]){play(CITY_AUDIO.buf[text]);return;}
+  const bin=atob(b64), bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  ctx.decodeAudioData(bytes.buffer,buf=>{CITY_AUDIO.buf[text]=buf;play(buf);},()=>{});
+}
+
+/* ---------- the sky ---------- */
+function citySky(){
+  const flat=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false,fog:false});
+  const moon=new THREE.Mesh(new THREE.SphereGeometry(95,28,18),flat(0xf3d8f0));
+  moon.position.set(-620,520,-1400);CITY.root.add(moon);
+  const gold=new THREE.Mesh(new THREE.SphereGeometry(55,24,16),
+    new THREE.MeshLambertMaterial({color:0xf0c050,emissive:0x3a2806}));
+  gold.position.set(560,640,-1300);CITY.root.add(gold);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(95,5,6,48),flat(0xffe6a8));
+  ring.position.copy(gold.position);ring.rotation.set(1.25,.3,0);CITY.root.add(ring);
+  /* saucers on their rounds, and water from the fountain */
+  const hull=new THREE.InstancedMesh(new THREE.SphereGeometry(1,16,10),
+    new THREE.MeshLambertMaterial({color:0xc9c0e8,emissive:0x201840}),5);
+  const cup=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,8),flat(0x8affe0),5);
+  hull.frustumCulled=cup.frustumCulled=false;CITY.root.add(hull);CITY.root.add(cup);
+  CITY.saucers={hull:hull,cup:cup};
+  const jets=new THREE.InstancedMesh(new THREE.SphereGeometry(1,6,5),flat(0xcff6ff),72);
+  jets.frustumCulled=false;CITY.root.add(jets);CITY.jets=jets;
+}
+/* The planet as you see it from orbit: seas, green land, lit towns. */
+function cityTexture(){
+  const W=1024,H=512,c=cvs(W,H),g=c.getContext("2d"),img=g.createImageData(W,H),d=img.data;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const lon=x/W*Math.PI*2, lat=(y/H-.5)*Math.PI, cl=Math.cos(lat);
+    const px=Math.cos(lon)*cl*2.4, py=Math.sin(lat)*2.4, pz=Math.sin(lon)*cl*2.4;
+    const v=noiseA(px+py*.7+9,pz-py*.4,5), w=noiseC(px*4+3,(pz+py)*4,3);
+    const i=(y*W+x)*4;
+    let col;
+    if(v<.47)col=[44,78+w*30,150+w*40];
+    else if(v<.50)col=[226,205,170];
+    else col=[62+w*60,150+w*40,128-w*20];
+    d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255;
+  }
+  g.putImageData(img,0,0);
+  const r=mulberry32(99);
+  for(let k=0;k<46;k++){
+    const cx=r()*W, cy=H*.2+r()*H*.6;
+    for(let j=0;j<40;j++){
+      g.fillStyle=j%3?"#ffe9a0":"#ff9ad0";
+      g.fillRect(cx+(r()-.5)*(r()*50),cy+(r()-.5)*(r()*30),2,2);
+    }
+  }
+  return c;
+}
+
+/* ---------- build once, then only move what moves ---------- */
+function cityBuild(){
+  if(CITY.built){cityReset();return;}
+  CITY.root=new THREE.Group();world.add(CITY.root);
+  for(const k in CITY_BUF)CITY_BUF[k]={p:[],n:[],c:[]};
+  cityPlan();
+  cityMerge("lit",new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x0c0816}));
+  cityMerge("flat",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
+  cityMerge("glow",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
+  for(const k in CITY_BUF)CITY_BUF[k]=null;
+  CITY.built=true;
+  cityGraph();cityFolk();cityDevice();cityBubble();citySky();
+}
+/* A new visit starts with the translator back on its stand. */
+function cityReset(){
+  CITY.translator=false;
+  CITY.device.gadget.visible=CITY.device.sign.visible=CITY.device.hit.visible=true;
+  CITY.bubble.t=0;CITY.bubble.mesh.visible=false;
+}
+
+const _cyk={m:new THREE.Matrix4(),q:new THREE.Quaternion(),p:new THREE.Vector3(),s:new THREE.Vector3(),
+  up:new THREE.Vector3(0,1,0),flat:new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2)};
+function updateCity(dt){
+  if(!CITY.built)return;
+  const here=terrainKey==="city";
+  CITY.root.visible=here;
+  if(!here)return;
+  CITY.t+=dt;CITY.cool-=dt;
+  const vx=WALK.active?WALK.pos.x:SHIP.pos.x, vz=WALK.active?WALK.pos.z:SHIP.pos.z;
+  const low=WALK.active&&!WALK.fly&&!WALK.air;
+  if(!CITY.translator&&WALK.active){
+    const d=CITY.devicePos;
+    CITY.device.gadget.rotation.y+=dt*.9;
+    CITY.device.gadget.position.y=1.2+Math.sin(CITY.t*2.2)*.05;
+    markAt(d.x,2.55,d.z,"!",20,cityTake);
+    if(low&&Math.hypot(vx-d.x,vz-d.z)<1.3)cityTake();
+  }
+  const P=CITY.parts, K=_cyk;
+  const set=(mesh,i,x,y,z,sx,sy,sz,q)=>{K.m.compose(K.p.set(x,y,z),q||K.q,K.s.set(sx,sy,sz));mesh.setMatrixAt(i,K.m);};
+  let near=-1,nd=2.6;
+  CITY.folk.forEach((a,i)=>{
+    const dx=vx-a.x, dz=vz-a.z, dist=Math.hypot(dx,dz);
+    const bearing=Math.atan2(-dx,-dz);
+    let want=a.yaw, v=0, hop=0;
+    if(a.talk>0){a.talk-=dt;want=bearing;}
+    else if(a.mode==="walk"){
+      const T=CITY.nodes[a.goal], tx=T.x-a.x, tz=T.z-a.z, td=Math.hypot(tx,tz);
+      if(a.think>0){a.think-=dt;if(dist<4)want=bearing;}
+      else if(td<.2){
+        const opt=CITY.nodes[a.node=a.goal].to;
+        let pick=opt[(Math.random()*opt.length)|0];
+        if(pick===a.prev&&opt.length>1)pick=opt[(opt.indexOf(pick)+1)%opt.length];
+        a.prev=a.node;a.goal=pick;
+        if(Math.random()<.18)a.think=1+Math.random()*3;
+      }else{
+        want=Math.atan2(-tx,-tz);
+        /* step aside is not needed: he simply waits for you */
+        v=(dist<1.1&&low)?0:Math.min(1.0+(i%4)*.18,td/Math.max(dt,.001));
+        a.x+=tx/td*v*dt;a.z+=tz/td*v*dt;
+      }
+    }else if(a.mode==="play"){
+      a.a+=dt*.55;
+      const x=Math.sin(a.a)*6.1, z=-62+Math.cos(a.a)*6.1;
+      want=Math.atan2(-(x-a.x),-(z-a.z));v=3;
+      a.x=x;a.z=z;hop=Math.abs(Math.sin(CITY.t*5+i))*.35;
+    }else{
+      /* at home: looks about, and at you when you come in */
+      a.think-=dt;
+      if(dist<6&&cityClip(a.x,a.z,vx,vz)>=1)want=bearing;
+      else if(a.think<=0){a.think=2+Math.random()*4;a.turnTo=a.yaw+(Math.random()-.5)*1.6;}
+      else if(a.turnTo!==undefined)want=a.turnTo;
+    }
+    let d=want-a.yaw;
+    while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
+    a.yaw+=d*Math.min(1,dt*4);
+    a.lean+=(Math.min(v,1.6)*.09-a.lean)*Math.min(1,dt*3);
+    if(low&&dist<nd&&cityClip(a.x,a.z,vx,vz)>=1){nd=dist;near=i;}
+
+    const bR=.42*a.sc, hR=.22*a.sc, fx=-Math.sin(a.yaw), fz=-Math.cos(a.yaw);
+    const bob=v>0?Math.abs(Math.sin(CITY.t*7+i))*.05:0, y=hop+bob;
+    K.q.setFromAxisAngle(K.up,a.yaw);
+    set(P.body,i,a.x,y+bR,a.z,bR,bR,bR);
+    const hx=a.x+fx*a.lean, hz=a.z+fz*a.lean, hy=y+bR*1.55+hR;
+    set(P.head,i,hx,hy,hz,hR,hR,hR);
+    a.hit.position.set(a.x,y+bR*1.4,a.z);
+    K.m.compose(K.p.set(a.x+fx*a.lean*.5,y+bR*1.82,a.z+fz*a.lean*.5),
+      K.q.clone().multiply(K.flat),K.s.set(hR*.9,hR*.9,hR*.9));
+    P.scarf.setMatrixAt(i,K.m);
+    const hh=[.65,.42,.28,.55][a.hat]*hR*1.0, hy2=hy+hR*.86+hh*(a.hat===2?1.1:.9);
+    set(P.hats[a.hat],i,hx,hy2,hz,hR,hR,hR);
+    a.blink-=dt;
+    if(a.blink<=0){a.blink=2.5+Math.random()*6;a.blinkT=.16;}
+    let open=1;
+    if(a.blinkT>0){a.blinkT-=dt;open=.06+.94*Math.abs(Math.max(0,a.blinkT)/.16*2-1);}
+    K.q.setFromAxisAngle(K.up,a.yaw+Math.PI);
+    const sx=-fz, sz=fx, off=hR*.42, er=hR*.34, ey=hy+hR*.14;
+    const e=hR*.97, pe=hR*1.02, pr=er*.52;
+    for(const s of [1,-1]){
+      set(s>0?P.eyeL:P.eyeR,i,hx+fx*e+sx*off*s,ey,hz+fz*e+sz*off*s,er,er*open,er);
+      set(s>0?P.pupL:P.pupR,i,hx+fx*pe+sx*off*s,ey,hz+fz*pe+sz*off*s,pr,pr*open,pr);
+    }
+  });
+  for(const k of ["body","head","eyeL","eyeR","pupL","pupR","scarf"])P[k].instanceMatrix.needsUpdate=true;
+  P.hats.forEach(m=>m.instanceMatrix.needsUpdate=true);
+  /* walk up to someone and he says something */
+  if(near>=0&&CITY.cool<=0&&CITY.bubble.t<=0){CITY.cool=8;citySpeak(near);}
+  const B=CITY.bubble;
+  if(B.t>0){
+    B.t-=dt;
+    const a=CITY.folk[B.who], dist=Math.hypot(vx-a.x,vz-a.z);
+    const s=THREE.MathUtils.clamp(dist/3.4,.6,2.6);
+    B.mesh.scale.setScalar(s);
+    B.mesh.position.set(a.x,.95*a.sc+.25+.45*s,a.z);
+    B.mesh.rotation.y=Math.atan2(vx-a.x,vz-a.z);
+    if(B.t<=0||dist>20)B.mesh.visible=false;
+  }
+  /* saucers */
+  for(let i=0;i<5;i++){
+    const w=CITY.t*(.09+i*.015)*(i%2?1:-1)+i*1.9, rad=34+i*14;
+    const x=Math.sin(w)*rad, z=-66+Math.cos(w)*rad, y=20+i*3+Math.sin(CITY.t*.8+i)*1.2;
+    K.q.identity();
+    set(CITY.saucers.hull,i,x,y,z,2.6,.55,2.6);
+    set(CITY.saucers.cup,i,x,y+.4,z,1.0,.8,1.0);
+  }
+  CITY.saucers.hull.instanceMatrix.needsUpdate=CITY.saucers.cup.instanceMatrix.needsUpdate=true;
+  for(let i=0;i<72;i++){
+    const j=i%8, u=(CITY.t*.7+(i/8|0)/9)%1, a=j/8*Math.PI*2;
+    const rr=1.3+u*2.0, y=2.7+u*1.6-u*u*3.6;
+    K.q.identity();
+    set(CITY.jets,i,Math.sin(a)*rr,y,-62+Math.cos(a)*rr,.07,.11,.07);
+  }
+  CITY.jets.instanceMatrix.needsUpdate=true;
+}
+
+/* ===== END CITY ===== */
 
 /* ---------- the locals ---------- *
  *  Golden snowmen: a body ball with a head ball riding above and slightly
@@ -5939,6 +6968,12 @@ function newSequence(){
 }
 function objectiveText(){
   const auto=MODE.dof===0;
+  if(St.dest==="city"&&!St.seqing){
+    if(St.phase==="descent"&&!St.climbing&&St.alt<=2500)return "BYENS AUTOPILOT LANDER PÅ PLADSEN";
+    if(St.phase==="landed")return "GÅ UD OG BESØG LYSBY";
+    if(St.phase==="eva")return CITY.translator?"SNAK MED BEBOERNE · GÅ IND I HUSENE"
+                                              :"HENT OVERSÆTTEREN VED PORTEN";
+  }
   switch(St.phase){
     case "preflight": return bigBtn.armed
       ? "TRYK PÅ DEN STORE RØDE KNAP"
@@ -6611,12 +7646,16 @@ function pressLand(){
    * where you left it the descent began by climbing, which is a strange
    * way to start a landing - the first thing that should happen is the
    * ground coming up at you, and then the gas is obviously the brake. */
-  if(MODE.dof>0){
+  /* The town has one landing pad and houses round it, so its tower takes
+   * the controls all the way down, in Let as well as in Autopilot. */
+  St.towed=(St.dest==="city");
+  if(MODE.dof>0&&!St.towed){
     throttle.value=0;
     if(SHIP.vel.y>-26)SHIP.vel.y=-26;
   }
   GAME.beenOut=false;
-  const spot=home?{x:0,z:0}:flatSpot(St.dest,0,0,420);
+  const spot=(home||St.towed)?{x:0,z:0}:flatSpot(St.dest,0,0,420);
+  if(St.towed){cityBuild();cityLoadVoice();}
   /* Home has a target too, now that home has terrain. While Jorden was
    * a flat plane it did not matter where you came down; with hills and
    * lakes out there, a null target meant the autopilot blind-pushed
@@ -6664,6 +7703,7 @@ function pressLand(){
   landBtn.group.visible=false;
   skyUniforms.top.value.setHex(d.sky);
   skyUniforms.bottom.value.setHex(d.ground).multiplyScalar(.45);
+  if(St.towed)skyUniforms.bottom.value.setHex(0xf0a8c0);   // a pink evening
   /* The sky is as thick as the air is. The Moon's stays black, and Mars
    * keeps its stars faintly through a thin dusty one. */
   skyUniforms.alpha.value=Math.min(1,d.atmo*4);
@@ -6679,7 +7719,8 @@ function pressLand(){
   }
   ensureChunks(St.dest,0,0);
   log("NEDSTIGNING");
-  showMsg(MODE.dof===0?"Autopiloten sætter den ned.":"Flyv den ned — den kan ikke smadres.");
+  showMsg(St.towed?"Byens autopilot tager over og lander dig midt på pladsen. Læn dig tilbage."
+    :MODE.dof===0?"Autopiloten sætter den ned.":"Flyv den ned — den kan ikke smadres.",8);
 }
 function pressLift(){
   /* Lifting off was possible but going anywhere was not: in autopilot the
@@ -7491,8 +8532,8 @@ function buildTouchbar(){
      * there the sequence IS the game's first move. */
     if(St.seqing)tbMain.appendChild(mkBtn("AFBRYD","",()=>cancelSeq()));
   }else if(St.phase==="space"){
-    ["moon","mars","gold","earth","world"].forEach(k=>{
-      if((k==="earth"||k==="world")&&!destOpen(k))return;
+    ["moon","mars","gold","city","earth","world"].forEach(k=>{
+      if((k==="earth"||k==="world"||k==="city")&&!destOpen(k))return;
       tbMain.appendChild(mkBtn(DEST[k].name,"lit",()=>chooseDest(k)));
     });
   }else if(St.phase==="course"){
@@ -7746,6 +8787,16 @@ function aimGround(originLocal,dirLocal,maxDist){
       }
       const ft=(lo+hi)/2;
       tpMark.point.set(_ro.x+_rd.x*ft,0,_ro.z+_rd.z*ft);
+      /* In town you cannot blink through a wall, only through a doorway. */
+      if(terrainKey==="city"&&!WALK.fly){
+        const P=tpMark.point, L=Math.hypot(P.x-WALK.pos.x,P.z-WALK.pos.z);
+        const u=cityClip(WALK.pos.x,WALK.pos.z,P.x,P.z);
+        if(u<1){
+          const k=Math.max(0,u-.45/Math.max(L,.01));
+          P.x=WALK.pos.x+(P.x-WALK.pos.x)*k;P.z=WALK.pos.z+(P.z-WALK.pos.z)*k;
+        }
+        cityResolve(P,.34);
+      }
       tpMark.point.y=walkH(tpMark.point.x,tpMark.point.z);
       /* And you cannot aim into one either. */
       if(terrainKey==="earth"&&
@@ -8464,6 +9515,9 @@ function updateEVA(dt){
      * and the village is something you stand among rather than fly past. */
     WALK.pos.y+=((h+WALK.eye)-WALK.pos.y)*Math.min(1,dt*9);
   }
+  /* Walls stop you; over the rooftops on the jet pack they do not. */
+  if(terrainKey==="city"&&WALK.pos.y-WALK.eye-walkH(WALK.pos.x,WALK.pos.z)<2.6)
+    cityResolve(WALK.pos,.34);
   St.alt=0;
   if(MAPAT.live){
     setBeams([{x:MAPAT.x,z:MAPAT.z}],MAPAT.key);
@@ -8575,7 +9629,7 @@ function updateFlight(dt){
   throttle.arm.rotation.x=.6-throttle.value*1.15;
   St.thrust=throttle.value;
 
-  const ph=St.phase, auto=MODE.dof===0;
+  const ph=St.phase, auto=MODE.dof===0||(!!St.towed&&St.phase==="descent"&&!St.climbing);
   axes();
 
   /* One steering function for every flying phase. The mode decides how many
@@ -8877,6 +9931,14 @@ function updateFlight(dt){
       }
       autoThrottle(THREE.MathUtils.clamp(.15-wantSink/70,0,1),dt);
       SHIP.pos.addScaledVector(SHIP.vel,dt);
+      /* The last stretch over the town: square up and settle dead centre. */
+      if(St.towed&&St.alt<90){
+        const c=Math.min(1,dt*1.6);
+        /* gently: never more than 14 m/s sideways, this is a headset */
+        const off=Math.hypot(SHIP.pos.x,SHIP.pos.z), back=Math.min(1,14*dt/Math.max(off*c,1e-6))*c;
+        SHIP.pos.x-=SHIP.pos.x*back;SHIP.pos.z-=SHIP.pos.z*back;
+        SHIP.quat.slerp(QID,c);
+      }
     }else{
       /* ---- flying it yourself ----
        * This was unflyable, and the numbers say why. Thrust was a flat
@@ -9012,7 +10074,10 @@ function updateFlight(dt){
         const vy=Math.abs(SHIP.vel.y);
         Audio_.thud(Math.min(1,vy/55));
         /* If this is a hillside, slide down it before anyone gets out. */
-        beginSettle(terrainKey||St.dest,SHIP.pos.x,SHIP.pos.z);
+        if(St.towed){
+          St.towed=false;
+          SHIP.pos.x=0;SHIP.pos.z=0;SHIP.quat.identity();SHIP.vel.set(0,0,0);
+        }else beginSettle(terrainKey||St.dest,SHIP.pos.x,SHIP.pos.z);
         haptic(controllers[0],.9,120);haptic(controllers[1],.9,120);
         St.landQuality=vy<9?"BLØD":vy<26?"FAST":"HÅRD";
         if(St.dest==="gold"&&!alienRoot.visible){
@@ -9084,6 +10149,8 @@ function updateFlight(dt){
               }else showMsg("Velkommen hjem, Konge af Guldplaneten.",8);
             });
           }else showMsg("Hjemme på rampen igen.",6);
+        }else if(St.dest==="city"){
+          showMsg("Landet midt på pladsen i Lysby. Gå ud, og hent oversætteren ved porten.",10);
         }else{
           showMsg(St.landQuality==="BLØD"?"Blød landing. Pænt fløjet.":
                   St.landQuality==="FAST"?"Nede. Lidt fast, men intet gik i stykker.":
@@ -9361,6 +10428,7 @@ function frame(){
   updateClouds(dt);
   try{updateAliens(dt);}catch(e){}
   try{updateCores(dt);}catch(e){}
+  try{updateCity(dt);}catch(e){if(!CITY.fault){CITY.fault=1;console.error("city:",e);}}
   renderBulb(dt);
   screenClock+=dt;
   /* The HUD is on the glass while there is ground to hit and nowhere
@@ -9383,7 +10451,7 @@ function frame(){
   refreshHud();
   const osig=St.phase+"|"+St.step+"|"+(bigBtn.armed?1:0)+"|"+MODE.key+"|"+
     (questRoot.visible?questLabel():"")+"|"+(MAPAT.live?1:0)+(GAME.mapHeld?1:0)+"|"+
-    (St.seqing?1:0)+"|"+GAME.cores+"/"+GAME.fuel+"|"+
+    (St.seqing?1:0)+"|"+GAME.cores+"/"+GAME.fuel+"|"+(CITY.translator?1:0)+"|"+
     (St.phase==="descent"&&St.alt>2500?Math.round(St.alt/500):0);
   if(osig!==objSig){
     objSig=osig;
