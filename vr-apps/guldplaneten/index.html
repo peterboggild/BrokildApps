@@ -2102,41 +2102,116 @@ const menu=new THREE.Group();
  * port the whole board sat off to his right, and with a fourth world on
  * it the top of the list went off the top of the windscreen. */
 menu.position.set(PILOT_X,1.20,-.88);menu.visible=false;ship.add(menu);
+/* Peter: "it would be cooler with a dialogue showing the planets and the
+ * Moon, the Earth too, as pictures with the text under, in a grid; those
+ * you cannot reach greyed out." So the list of names is a board of six
+ * globes, each drawn from the very map its world wears in the sky. */
+const MENU_KEYS=["earth","moon","mars","gold","city","world"];
 (function buildMenu(){
-  /* Five worlds now, not four: the planet the medal opens had no row at
-   * all, so the mission existed and there was no way to fly it. */
-  menu.add(new THREE.Mesh(new THREE.PlaneGeometry(1.0,.82),
-    new THREE.MeshBasicMaterial({color:0x0a2030,transparent:true,opacity:.55,side:THREE.DoubleSide})));
-  const title=new THREE.Mesh(new THREE.PlaneGeometry(.8,.09),
-    new THREE.MeshBasicMaterial({map:tex(labelCanvas("VÆLG DESTINATION",{w:512,h:64,size:34,bg:"#07131d",border:"#1d4a63",color:"#7fd4e8"})),transparent:true}));
-  title.position.set(0,.315,.002);menu.add(title);
-  ["moon","mars","gold","city","earth","world"].forEach((k,i)=>{
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(1.0,.78),
+    new THREE.MeshBasicMaterial({color:0x0a2030,transparent:true,opacity:.6,side:THREE.DoubleSide}));
+  back.position.y=-.005;menu.add(back);
+  const title=new THREE.Mesh(new THREE.PlaneGeometry(.8,.08),
+    new THREE.MeshBasicMaterial({map:tex(labelCanvas("VÆLG DESTINATION",{w:512,h:56,size:32,bg:"#07131d",border:"#1d4a63",color:"#7fd4e8"})),transparent:true}));
+  title.position.set(0,.335,.002);title.scale.y=.85;menu.add(title);
+  MENU_KEYS.forEach((k,i)=>{
     const d=DEST[k];
-    const g=new THREE.Group();g.position.set(0,.205-i*.108,.004);menu.add(g);
-    const plate=new THREE.Mesh(new THREE.PlaneGeometry(.82,.094),
-      new THREE.MeshBasicMaterial({transparent:true}));
-    g.add(plate);d.plate=plate;
-    const hit=new THREE.Mesh(new THREE.PlaneGeometry(.86,.106),new THREE.MeshBasicMaterial({visible:false}));
+    const g=new THREE.Group();g.position.set(-.318+(i%3)*.318,.125-Math.floor(i/3)*.33,.004);menu.add(g);
+    const c=cvs(256,272);
+    const plate=new THREE.Mesh(new THREE.PlaneGeometry(.30,.319),
+      new THREE.MeshBasicMaterial({map:tex(c),transparent:true}));
+    g.add(plate);d.plate=plate;d.tile=c;
+    const hit=new THREE.Mesh(new THREE.PlaneGeometry(.314,.328),new THREE.MeshBasicMaterial({visible:false}));
     hit.position.z=.004;g.add(hit);
     makeInteractive(hit,{onPress:()=>chooseDest(k),poke:.08});
     MENU_HITS.push(hit);
   });
 })();
+/* A globe as you would see it from the cockpit: the world's own map
+ * wrapped on a ball and lit from the upper left. Made once per world;
+ * the unknown world is redrawn when it has been generated. */
+const MENU_GLOBE={};
+function menuGlobe(k){
+  const d=DEST[k], R=84, N=R*2;
+  if(k==="world"&&!d.tex)return null;
+  const have=MENU_GLOBE[k];
+  if(have&&have.src===d.tex)return have.c;
+  if(!d.tex)d.tex=tex(k==="moon"?moonTexture():k==="mars"?marsTexture():
+                      k==="earth"?earthTexture():k==="city"?cityTexture():goldTexture());
+  const im=d.tex.image;
+  if(!im||!im.getContext)return null;
+  const W=im.width, H=im.height, src=im.getContext("2d").getImageData(0,0,W,H).data;
+  const c=cvs(N,N), g=c.getContext("2d"), out=g.createImageData(N,N), o=out.data;
+  const lon0={earth:.3,moon:0,mars:1.2,gold:.6,city:2.2,world:.9}[k]||0;
+  for(let py=0;py<N;py++)for(let px=0;px<N;px++){
+    const x=(px+.5-R)/R, y=(R-py-.5)/R, rr=x*x+y*y;
+    if(rr>1)continue;
+    const z=Math.sqrt(1-rr);
+    let u=(Math.atan2(x,z)+lon0)/(Math.PI*2)+.5;u-=Math.floor(u);
+    const v=.5-Math.asin(y)/Math.PI;
+    const si=(Math.min(H-1,v*H|0)*W+Math.min(W-1,u*W|0))*4, oi=(py*N+px)*4;
+    const lit=Math.max(0,-.45*x+.42*y+.79*z), sh=.14+1.02*lit, rim=Math.pow(1-z,3)*70*d.atmo;
+    o[oi]=Math.min(255,src[si]*sh+rim*.6);o[oi+1]=Math.min(255,src[si+1]*sh+rim*.8);
+    o[oi+2]=Math.min(255,src[si+2]*sh+rim);
+    o[oi+3]=rr>.96?255*(1-rr)/.04:255;                       /* a soft edge */
+  }
+  g.putImageData(out,0,0);
+  MENU_GLOBE[k]={c:c,src:d.tex};
+  return c;
+}
+let MENU_PICS=false, MENU_SIG="";
+/* Redrawn only when something on it has changed: which worlds are open,
+ * where you are, whether the unknown world now has a face. */
+function menuTick(){
+  let sig=GAME.at+(MENU_PICS?1:0)+(DEST.world.tex?1:0);
+  for(const k of MENU_KEYS)sig+=destOpen(k)?1:0;
+  if(sig!==MENU_SIG)refreshMenu();
+}
 /* A locked world still shows, greyed, with its own name: hiding it would
  * leave no clue that there is anywhere else to go. */
 function refreshMenu(){
-  ["moon","mars","gold","city","earth","world"].forEach(k=>{
+  MENU_SIG=GAME.at+(MENU_PICS?1:0)+(DEST.world.tex?1:0);
+  for(const k of MENU_KEYS)MENU_SIG+=destOpen(k)?1:0;
+  MENU_KEYS.forEach(k=>{
     const d=DEST[k];if(!d.plate)return;
-    const ok=destOpen(k);
-    if(d.plate.material.map)d.plate.material.map.dispose();
-    d.plate.material.map=tex(labelCanvas(ok?d.name.toUpperCase():"\u2715 "+d.name.toUpperCase(),
-      {w:512,h:72,size:ok?34:30,bg:ok?"#0b2434":"#121820",
-       border:ok?"#2a6a8c":"#2b3542",color:ok?d.hud:"#6c7a88",
-       orb:ok?d.orb:"#55606c",orbHi:ok?d.orbHi:"#8d98a4",orbLo:ok?d.orbLo:"#1b2028",
-       glow:ok}));
-    d.plate.material.needsUpdate=true;
+    const ok=destOpen(k), here=GAME.at===k, c=d.tile, g=c.getContext("2d"), W=256, H=272;
+    g.clearRect(0,0,W,H);g.filter="none";
+    g.fillStyle=ok?"#0b2434":"#121820";g.fillRect(0,0,W,H);
+    g.strokeStyle=here?"#ffd34d":(ok?d.hud:"#2b3542");g.lineWidth=here?8:4;g.strokeRect(4,4,W-8,H-8);
+    const pic=MENU_PICS?menuGlobe(k):null;
+    if(ok){                                                    /* a glow of the world's own colour behind it */
+      const gl=g.createRadialGradient(128,112,60,128,112,112);
+      gl.addColorStop(0,d.orb);gl.addColorStop(1,"rgba(0,0,0,0)");
+      g.globalAlpha=.4;g.fillStyle=gl;g.fillRect(8,8,W-16,208);g.globalAlpha=1;
+    }
+    if(pic){
+      if(!ok){g.filter="grayscale(1) brightness(.5)";}
+      g.drawImage(pic,128-84,112-84);g.filter="none";
+    }else{
+      const rg=g.createRadialGradient(100,84,8,128,112,86);
+      rg.addColorStop(0,ok?(d.orbHi||"#ffffff"):"#8d98a4");rg.addColorStop(.45,ok?d.orb:"#55606c");
+      rg.addColorStop(1,ok?(d.orbLo||"#101820"):"#1b2028");
+      g.fillStyle=rg;g.beginPath();g.arc(128,112,84,0,7);g.fill();
+      if(k==="world"){g.fillStyle=ok?"#06302a":"#2b3542";g.font='800 96px "Chivo Mono", monospace';
+        g.textAlign="center";g.textBaseline="middle";g.fillText("?",128,118);}
+    }
+    g.textAlign="center";g.textBaseline="middle";
+    if(!ok){                                                   /* a padlock, drawn */
+      g.strokeStyle="#c8d2dc";g.lineWidth=9;g.beginPath();g.arc(128,100,22,Math.PI,0);g.stroke();
+      g.fillStyle="#c8d2dc";g.fillRect(96,100,64,48);
+      g.fillStyle="#121820";g.beginPath();g.arc(128,122,7,0,7);g.fill();
+    }
+    let name=d.name.toUpperCase(), size=30;
+    g.font='700 '+size+'px "Chivo Mono", monospace';
+    while(g.measureText(name).width>W-28&&size>16){size-=2;g.font='700 '+size+'px "Chivo Mono", monospace';}
+    g.fillStyle=ok?d.hud:"#6c7a88";g.fillText(name,128,here?226:236);
+    if(here){g.font='600 17px "Chivo Mono", monospace';g.fillStyle="#ffd34d";g.fillText("DU ER HER",128,252);}
+    d.plate.material.map.needsUpdate=true;
   });
 }
+/* The maps take a moment to paint, so the globes arrive just after the
+ * page does, not before it. */
+setTimeout(()=>{MENU_PICS=true;try{refreshMenu();}catch(e){console.error("menu:",e);}},1200);
 
 /* ---------- cockpit mode switch ---------- */
 const modePlate=(function(){
@@ -10645,7 +10720,7 @@ function updateFlight(dt){
     St.speed=SHIP.vel.length()+(ph==="course"?7800:0);
     St.alt=SHIP.pos.y;
     updateLimb(dt,Math.max(0,SHIP.pos.y),1);
-    if(St.phase==="space")menu.visible=true;
+    if(St.phase==="space"){menu.visible=true;menuTick();}
     if(ph==="course"){
       St.distance=Math.max(0,St.distance-St.speed*dt*40);
       hyperBtn.mat.emissive.setHex(Math.sin(St.t*5)>0?0x1a4e66:0x000000);
