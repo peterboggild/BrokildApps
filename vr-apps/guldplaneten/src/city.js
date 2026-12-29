@@ -31,7 +31,8 @@ const CITY_LINES=/*LINES*/{
  "home":["Velkommen i mit hjem.","Du må gerne sidde på sengen.","Jeg har lige gjort rent.","Vil du blive til aftensmad?"],
  "mayor":["Velkommen til rådhuset!","Jeg er borgmester her i byen.","Du er altid velkommen hos os."],
  "child":["Fang mig, hvis du kan!","Se, hvor højt jeg kan hoppe!","Er du en rigtig astronaut?"],
- "thanks":["Oversætteren virker! Nu forstår du os."]
+ "thanks":["Oversætteren virker! Nu forstår du os."],
+ "prik":["Psst! Det er mig, oversætteren.","Jeg hedder Prik. Vil du være min ven?","Hurra! Nu er vi venner.","Det er okay. Spørg mig bare senere.","Jeg har tabt tre lysperler. Vil du finde dem?","Snak lidt med folk. Jeg lytter med.","Én perle! Der mangler to.","To perler! Der mangler én.","Alle tre! Tusind tak.","Vis mig musikhuset og biblioteket.","Jeg har lavet et venskabsbånd til dig.","Sikke en fin lyd! Nu mangler biblioteket.","Sikke mange bøger! Nu mangler musikhuset.","Tak for turen!","Her får du min bedste kikkert.","Min ballon er fløjet væk. Kan du finde den?","Kig til højre for det store tårn.","Der er den! Du er verdens bedste ven.","Nu skal der være fyrværkeri!","Venner holder sammen. Se op!"]
 }/*END LINES*/;
 
 const CITY={built:false,root:null,walls:[],circles:[],houses:[],nodes:[],
@@ -715,6 +716,7 @@ function cityDevice(){
 function cityTake(){
   if(CITY.translator)return;
   CITY.translator=true;
+  PRIK.data.tr=true;prikSave();
   CITY.device.gadget.visible=false;CITY.device.sign.visible=false;CITY.device.hit.visible=false;
   Audio_.ok();setTimeout(()=>Audio_.ok(),220);
   log("OVERSÆTTER TAGET");
@@ -778,7 +780,7 @@ function citySpeak(i,forced){
   B.who=i;B.t=5;B.text=text;a.talk=4;CITY.spoke++;
   cityDrawBubble(text,CITY.translator);B.mesh.visible=true;
   Audio_.alienVoice(0,.32,3);
-  if(CITY.translator)cityVoice(text,a);
+  if(CITY.translator){cityVoice(text,a);if(!forced)prikHeard(i);}
 }
 /* The translator's voice: the device's own Danish voice if the browser
  * has one, otherwise the recorded clips in voice.js. */
@@ -786,7 +788,7 @@ const CITY_AUDIO={loading:false,buf:{},src:null};
 function cityLoadVoice(){
   if(CITY_AUDIO.loading||window.CITY_VOICE)return;
   CITY_AUDIO.loading=true;
-  const s=document.createElement("script");s.src="voice.js?v=1";
+  const s=document.createElement("script");s.src="voice.js?v=2";
   s.onerror=()=>{CITY_AUDIO.loading=false;};
   document.head.appendChild(s);
 }
@@ -796,7 +798,7 @@ function cityVoice(text,a){
   if(da&&!renderer.xr.isPresenting){
     sy.cancel();
     const u=new SpeechSynthesisUtterance(text);u.voice=da;u.lang=da.lang;
-    u.pitch=a.role==="child"?1.7:1.3;u.rate=.95;
+    u.pitch=(a.role==="child"||a.role==="prik")?1.7:1.3;u.rate=.95;
     setTimeout(()=>sy.speak(u),350);return;
   }
   const ctx=Audio_.ctx, b64=window.CITY_VOICE&&window.CITY_VOICE[text];
@@ -872,11 +874,13 @@ function cityBuild(){
   for(const k in CITY_BUF)CITY_BUF[k]=null;
   CITY.built=true;
   cityGraph();cityFolk();cityDevice();cityBubble();citySky();
+  cityReset();
 }
-/* A new visit starts with the translator back on its stand. */
+/* Once you have the translator he stays with you; until then he waits on
+ * his stand. */
 function cityReset(){
-  CITY.translator=false;
-  CITY.device.gadget.visible=CITY.device.sign.visible=CITY.device.hit.visible=true;
+  CITY.translator=PRIK.data.tr;
+  CITY.device.gadget.visible=CITY.device.sign.visible=CITY.device.hit.visible=!CITY.translator;
   CITY.bubble.t=0;CITY.bubble.mesh.visible=false;
 }
 

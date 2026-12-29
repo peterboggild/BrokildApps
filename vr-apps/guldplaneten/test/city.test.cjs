@@ -65,6 +65,38 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  s=await p.evaluate(()=>({text:CITY.bubble.text,voice:Object.keys(window.CITY_VOICE||{}).length,
    missing:[].concat(...Object.values(CITY_LINES)).filter(t=>!(window.CITY_VOICE||{})[t])}));
  ok('translator taken, every line has a voice',/Oversætteren virker/.test(s.text)&&s.missing.length===0,JSON.stringify(s));
+ /* Prik: three residents, yes to friendship, three pearls, two houses, the balloon */
+ const stage=()=>p.evaluate(()=>PRIK.data.stage);
+ const at=(x,z)=>p.evaluate(([x,z])=>{WALK.pos.set(x,1.15,z);},[x,z]);
+ await p.evaluate(()=>{CITY.cool=1e9;[3,4,5].forEach(i=>{CITY.bubble.t=0;citySpeak(i);});});
+ await p.waitForFunction(()=>overlay.state==='up',null,{timeout:240000});
+ await p.screenshot({path:out+'/prik_invite.png'});
+ await p.evaluate(()=>overlay.yes.userData.onPress());
+ ok('Prik asks to be friends after three residents',await stage()===1,await p.evaluate(()=>prikObjective()));
+ for(let i=0;i<3;i++){
+  const q=await p.evaluate(i=>({x:PRIK.pearls[i].position.x,z:PRIK.pearls[i].position.z}),i);
+  const free=await p.evaluate(q=>{const c={x:q.x,z:q.z};cityResolve(c,.34);return Math.hypot(c.x-q.x,c.z-q.z);},q);
+  ok('pearl '+i+' is not inside a wall',free<1,String(free));
+  await at(q.x,q.z);await p.waitForFunction(i=>PRIK.data.pearls.indexOf(i)>=0,i,{timeout:240000});
+ }
+ ok('three pearls give the band',await stage()===2);
+ for(const t of ['music','library']){
+  const h=await p.evaluate(t=>{const h=CITY.houses.find(h=>h.type===t);return {x:h.x,z:h.z};},t);
+  await at(h.x,h.z);await p.waitForFunction(t=>PRIK.data.seen.indexOf(t)>=0,t,{timeout:240000});
+ }
+ ok('two houses give the binoculars',await stage()===3&&await p.evaluate(()=>binoOwned()));
+ await p.evaluate(()=>{msgTimer=0;msgEl.style.opacity=0;msgPlate.visible=false;PRIK.queue.length=0;PRIK.t=0;});
+ await at(0,-45);
+ const aim=()=>p.evaluate(()=>{const b=PRIK.balloon.position,dx=b.x-WALK.pos.x,dz=b.z-WALK.pos.z;
+  WALK.yaw=Math.atan2(-dx,-dz);yaw=0;pitch=Math.atan2(b.y-WALK.pos.y,Math.hypot(dx,dz));});
+ await aim();await p.waitForTimeout(3000);await p.screenshot({path:out+'/prik_naked_eye.png'});
+ ok('looking without them does not find it',await stage()===3);
+ await p.keyboard.press('KeyK');await aim();await p.waitForTimeout(3000);await p.screenshot({path:out+'/prik_binoculars.png'});
+ await p.waitForFunction(()=>PRIK.data.stage===4,null,{timeout:240000});
+ ok('the balloon is found with the binoculars',true);
+ await p.keyboard.press('KeyK');await p.waitForTimeout(5000);await p.screenshot({path:out+'/prik_fireworks.png'});
+ await p.reload();await p.waitForFunction(()=>typeof PRIK!=='undefined',null,{timeout:120000});
+ ok('the friendship is remembered',await p.evaluate(()=>PRIK.data.stage===4&&PRIK.data.tr));
  ok('no errors',errs.length===0,errs.slice(0,3).join(' | '));
  await b.close();srv.close();process.exit(fails?1:0);
 })();
