@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guldplaneten – indtal replikker</title>
+<meta name="description" content="Indtal dine egne stemmer til beboerne og Prik på Byplaneten.">
+<meta name="robots" content="noindex">
+<style>
+  :root{--bg:#0b1220;--card:#131d33;--ink:#f3f6ff;--dim:#9fb0cf;--line:#2a3a5c;--red:#e5484d;--ok:#3fe08a;--gold:#ffd34d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding:16px 16px calc(24px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+  h1{font-size:22px;margin:4px 0 2px}
+  p{color:var(--dim);margin:6px 0}
+  .bar{height:10px;background:#1b2740;border-radius:6px;overflow:hidden;margin:12px 0 4px}
+  .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;text-align:center}
+  .who{color:var(--gold);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+  .line{font-size:clamp(24px,6vw,36px);font-weight:700;line-height:1.25;margin:14px 0 6px;min-height:2.5em;
+    display:flex;align-items:center;justify-content:center}
+  .state{min-height:1.5em;color:var(--dim)}
+  #rec{width:132px;height:132px;border-radius:50%;border:6px solid #fff;background:var(--red);color:#fff;font-weight:800;
+    font-size:15px;margin:14px auto 6px;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+  #rec.on{background:#ff8085;transform:scale(1.08);box-shadow:0 0 0 14px rgba(229,72,77,.3)}
+  #rec:disabled{opacity:.4}
+  .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+  button.b{background:#1d2b4a;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font:inherit;font-weight:600;cursor:pointer}
+  button.b:disabled{opacity:.4}
+  button.go{background:#14603f;border-color:var(--ok)}
+  ol{list-style:none;padding:0;margin:10px 0}
+  ol li{display:flex;gap:10px;align-items:baseline;padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+  ol li.cur{background:#1b2740;border-radius:8px}
+  ol li b{flex:0 0 1.2em;color:var(--dim)}
+  ol li.done b{color:var(--ok)}
+  ol li small{color:var(--dim);margin-left:auto;white-space:nowrap}
+  a{color:#8fd0ff}
+  .warn{color:#ffb4a8}
+</style>
+</head>
+<body>
+<h1>Indtal replikker</h1>
+<p>Giv beboerne og Prik din egen stemme. Hold den røde knap nede, mens du siger sætningen, og slip.
+Optagelserne gemmes på denne enhed, og spillet bruger dem her med det samme. Det, du ikke har indtalt, beholder maskinstemmen.</p>
+<div class="bar"><i id="prog"></i></div>
+<p id="count"></p>
+
+<div class="card">
+  <div class="who" id="who"></div>
+  <div class="line" id="line"></div>
+  <button id="rec" disabled>HOLD NEDE<br>OG TAL</button>
+  <div class="state" id="state">Giver du lov til mikrofonen?</div>
+  <div class="row">
+    <button class="b" id="prev">◀ Forrige</button>
+    <button class="b" id="play" disabled>▶ Hør min</button>
+    <button class="b" id="robot">▶ Hør maskinen</button>
+    <button class="b go" id="next">Næste ▶</button>
+  </div>
+</div>
+
+<div class="row">
+  <button class="b" id="save">Hent fil med mine optagelser</button>
+  <button class="b" id="load">Hent optagelser fra fil</button>
+  <button class="b" id="wipe">Slet alle mine optagelser</button>
+  <input type="file" id="file" accept="application/json,.json" hidden>
+</div>
+<p>Filen kan du sende til den, der bygger spillet, så alle får din stemme. Du kan også flytte den til en anden enhed med "Hent optagelser fra fil".</p>
+<p><a href="./">← Tilbage til Guldplaneten</a></p>
+
+<ol id="list"></ol>
+
+<script src="lines.js?v=1"></script>
+<script>
+"use strict";
+const ROLE={hello:"Portvagten",walker:"Beboer på gaden",baker:"Bageren",cafe:"Caféværten",school:"Læreren",
+  library:"Bibliotekaren",music:"Musikeren",workshop:"Værkstedsmesteren",flower:"Blomsterhandleren",
+  home:"Beboer derhjemme",mayor:"Borgmesteren",child:"Et barn",thanks:"Beboer, når du får oversætteren",prik:"Prik"};
+const LINES=window.CITY_ROLES||[];           /* [[role, sentence], ...] */
+const $=id=>document.getElementById(id);
+let cur=0, stream=null, rec=null, chunks=[], t0=0, have=new Map(), player=null, robot=null;
+
+/* ---- the store: one clip per sentence, shared with the game on this device ---- */
+function db(){
+  return new Promise((ok,no)=>{
+    const r=indexedDB.open("guldplaneten-stemmer",1);
+    r.onupgradeneeded=()=>r.result.createObjectStore("clips");
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);
+  });
+}
+async function tx(mode,fn){
+  const d=await db();
+  return new Promise((ok,no)=>{
+    const t=d.transaction("clips",mode), s=t.objectStore("clips"), out=fn(s);
+    t.oncomplete=()=>ok(out&&out.result);t.onerror=()=>no(t.error);
+  });
+}
+const put=(k,blob)=>tx("readwrite",s=>s.put(blob,k));
+const del=k=>tx("readwrite",s=>s.delete(k));
+async function loadAll(){
+  const d=await db();
+  return new Promise(ok=>{
+    const m=new Map(), c=d.transaction("clips").objectStore("clips").openCursor();
+    c.onsuccess=()=>{const x=c.result;if(x){m.set(x.key,x.value);x.continue();}else ok(m);};
+    c.onerror=()=>ok(m);
+  });
+}
+
+/* ---- the page ---- */
+function draw(){
+  const L=LINES[cur];
+  $("who").textContent=(ROLE[L[0]]||L[0])+"  ·  "+(cur+1)+" af "+LINES.length;
+  $("line").textContent=L[1];
+  $("play").disabled=!have.has(L[1]);
+  const n=LINES.filter(l=>have.has(l[1])).length;
+  $("prog").style.width=(100*n/LINES.length)+"%";
+  $("count").textContent=n===LINES.length?"Alle "+n+" replikker er indtalt. Flot!":n+" af "+LINES.length+" er indtalt.";
+  [...$("list").children].forEach((li,i)=>{
+    li.className=(i===cur?"cur ":"")+(have.has(LINES[i][1])?"done":"");
+    li.firstChild.textContent=have.has(LINES[i][1])?"✓":"·";
+  });
+}
+function go(i){cur=(i+LINES.length)%LINES.length;stopSound();draw();$("state").textContent=have.has(LINES[cur][1])?"Indtalt. Hold knappen nede for at tage den om.":"Hold den røde knap nede, og sig sætningen.";}
+function stopSound(){for(const a of [player,robot])if(a){a.pause();}}
+function playBlob(b){stopSound();player=new Audio(URL.createObjectURL(b));player.play().catch(()=>{});}
+
+async function mic(){
+  if(stream)return true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    $("rec").disabled=false;$("state").textContent="Hold den røde knap nede, og sig sætningen.";return true;
+  }catch(e){
+    $("state").innerHTML='<span class="warn">Jeg fik ikke lov til at bruge mikrofonen. Giv siden lov i browseren, og prøv igen.</span>';
+    return false;
+  }
+}
+function start(e){
+  e.preventDefault();
+  if(!stream||rec)return;
+  stopSound();chunks=[];
+  rec=new MediaRecorder(stream);
+  rec.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data);};
+  rec.onstop=async()=>{
+    const type=rec.mimeType||"audio/webm", long=performance.now()-t0;rec=null;
+    $("rec").classList.remove("on");
+    if(long<350){$("state").textContent="Det var for kort. Hold knappen nede, mens du taler.";return;}
+    const blob=new Blob(chunks,{type:type}), key=LINES[cur][1];
+    await put(key,blob);have.set(key,blob);
+    $("state").textContent="Gemt. Sådan lyder den – tag den om, eller gå videre.";
+    draw();playBlob(blob);
+  };
+  t0=performance.now();rec.start();
+  $("rec").classList.add("on");$("state").textContent="Optager … slip, når du er færdig.";
+}
+function stop(e){if(e)e.preventDefault();if(rec&&rec.state==="recording")rec.stop();}
+
+const R=$("rec");
+R.addEventListener("pointerdown",start);
+for(const ev of ["pointerup","pointercancel","pointerleave"])R.addEventListener(ev,stop);
+R.addEventListener("contextmenu",e=>e.preventDefault());
+$("prev").onclick=()=>go(cur-1);
+$("next").onclick=()=>go(cur+1);
+$("play").onclick=()=>{const b=have.get(LINES[cur][1]);if(b)playBlob(b);};
+$("robot").onclick=()=>{
+  const run=()=>{const b=window.CITY_VOICE&&window.CITY_VOICE[LINES[cur][1]];
+    if(!b){$("state").textContent="Maskinen har ikke den sætning endnu.";return;}
+    stopSound();robot=new Audio("data:audio/mpeg;base64,"+b);robot.play().catch(()=>{});};
+  if(window.CITY_VOICE)return run();
+  const s=document.createElement("script");s.src="voice.js?v=4";s.onload=run;document.head.appendChild(s);
+};
+/* out to a file, and in again */
+const toB64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b);});
+$("save").onclick=async()=>{
+  const o={};for(const [k,b] of have)o[k]=await toB64(b);
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({guldplaneten:1,clips:o})],{type:"application/json"}));
+  a.download="guldplaneten-stemmer.json";a.click();
+};
+$("load").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  try{
+    const o=JSON.parse(await e.target.files[0].text()).clips||{};let n=0;
+    for(const k in o){const b=await (await fetch(o[k])).blob();await put(k,b);have.set(k,b);n++;}
+    $("state").textContent=n+" optagelser hentet fra filen.";draw();
+  }catch(err){$("state").innerHTML='<span class="warn">Den fil kunne jeg ikke læse.</span>';}
+};
+$("wipe").onclick=async()=>{
+  if(!confirm("Slet alle dine optagelser på denne enhed?"))return;
+  for(const k of [...have.keys()])await del(k);have.clear();draw();$("state").textContent="Alt er slettet.";
+};
+
+(async function(){
+  if(!LINES.length){$("line").textContent="Replikkerne kunne ikke hentes.";return;}
+  LINES.forEach((l,i)=>{
+    const li=document.createElement("li");
+    li.innerHTML="<b>·</b><span></span><small></small>";
+    li.children[1].textContent=l[1];li.children[2].textContent=ROLE[l[0]]||l[0];
+    li.onclick=()=>{go(i);scrollTo({top:0,behavior:"smooth"});};
+    $("list").appendChild(li);
+  });
+  have=await loadAll();
+  cur=Math.max(0,LINES.findIndex(l=>!have.has(l[1])));
+  go(cur);
+  if(!navigator.mediaDevices||!window.MediaRecorder){
+    $("state").innerHTML='<span class="warn">Denne browser kan ikke optage lyd.</span>';return;
+  }
+  /* ask on the first touch: browsers want a tap before they will show the question */
+  $("state").textContent="Tryk et sted for at give lov til mikrofonen.";
+  const first=()=>{removeEventListener("pointerdown",first,true);mic();};
+  addEventListener("pointerdown",first,true);
+  mic();
+})();
+</script>
+</body>
+</html>

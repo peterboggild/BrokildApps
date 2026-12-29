@@ -23,4 +23,14 @@ for role, text in dict((t, (role, t)) for role, group in lines.items() for t in 
 (here.parent / "voice.js").write_text(
     "/* Made by src/make-voices.py with espeak-ng. Do not edit by hand. */\n"
     "window.CITY_VOICE=" + json.dumps(out, ensure_ascii=False) + ";\n", encoding="utf-8")
+# The same sentences with who says them, for the recording page (indtal.html).
+seen, roles = set(), []
+for role, group in lines.items():
+    for t in group:
+        if t not in seen:
+            seen.add(t)
+            roles.append([role, t])
+(here.parent / "lines.js").write_text(
+    "/* Made by src/make-voices.py from CITY_LINES. Do not edit by hand. */\n"
+    "window.CITY_ROLES=" + json.dumps(roles, ensure_ascii=False) + ";\n", encoding="utf-8")
 print(len(out), "lines")
