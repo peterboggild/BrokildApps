@@ -1,0 +1,171 @@
+/* Draws the fractal and everything worn over it, with Syn's own shaders and effects. */
+import { Compositor } from '../syn/js/compositor.js';
+import { fractalFrame, EFFORT, shaderOf, tell, UNIFORMS } from '../syn/js/fractal.js';
+import { chain, finishing, HEAD } from '../syn/js/effects.js';
+
+/* Syn writes a fractal upside down, as pictures from a file are; this turns it upright. */
+const FLIP = HEAD + 'uniform sampler2D src; void main(){ o=vec4(texture(src,vec2(uv.x,1.-uv.y)).rgb,1.); }';
+const VERT = `#version 300 es
+out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
+const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+const TILE = 224;
+/* Points that fill a square evenly, however many are taken. */
+const halton = (i, b) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
+const disc = (a, b) => { const r = Math.sqrt(a), t = 2 * Math.PI * b; return [r * Math.cos(t), r * Math.sin(t)]; };
+const TO_LIGHT = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+const fromLight = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+
+export class Engine {
+  constructor(canvas) {
+    this.canvas = canvas; this.comp = new Compositor(canvas); this.sheet = null; this.is = ''; this.shot = null;
+    this.comp.onrestore = () => { this.sheet = null; this.is = ''; };
+  }
+  forget() { if (this.sheet) this.comp.give(this.sheet); this.sheet = null; this.is = ''; }
+  /* f: the fractal; returns false while its shader is still being made (comp.onready tells when to come back).
+     scale: how much smaller than the screen the fractal is worked out. */
+  draw({ f, beats, x, look, finish, time, effort, scale }) {
+    const c = this.comp;
+    if (c.lost) return false;
+    c.sweep();
+    const shot = fractalFrame(f, { beats, x }), e = EFFORT[effort];
+    const W = this.canvas.width, H = this.canvas.height, w = Math.max(2, Math.round(W * scale)), h = Math.max(2, Math.round(H * scale));
+    const is = JSON.stringify([shot, w, h, effort]);
+    let traced = false;
+    if (is !== this.is) {
+      const s = c.shape(shot.shape);
+      if (!s) return false;
+      if (!this.sheet || this.sheet.w !== w || this.sheet.h !== h) { this.forget(); this.sheet = c.take(w, h); }
+      c.trace(s, this.sheet, { ...shot, clear: false }, e);
+      this.is = is; this.shot = shot; traced = true;
+    }
+    this.sheet.used = c.frame;
+    let pic = c.take(W, H);
+    c.pass(c.program('fv-flip', () => FLIP), pic, { src: this.sheet.tex });
+    const none = () => 0, hear = Object.assign(() => 0, { bar: 2, id: 0 });
+    pic = c.look(look, pic, time, none, 'all', time, hear);
+    if (finishing(finish)) pic = c.look({ colour: finish, filter: null, fx: [], amount: 1 }, pic, time, none, 'finish', time, hear);
+    c.copy(pic.tex, null);
+    c.give(pic);
+    return traced ? 'traced' : true;
+  }
+  /* The shader of a shape for the finished picture: it may walk much further and look for shadow much longer than the one for the screen,
+     and it can tell how far away the shape is at one point (for the focus). */
+  async fineShader(kind) {
+    const c = this.comp, gl = c.gl;
+    if (this.fine && this.fine.kind === kind && gl.isProgram(this.fine.p)) return this.fine;
+    if (this.fine) gl.deleteProgram(this.fine.p);
+    let src = shaderOf(kind);
+    const swap = (a, b) => { if (src.split(a).length !== 2) return false; src = src.replace(a, () => b); return true; };
+    swap('for(int i=0;i<400;i++){', 'for(int i=0;i<2000;i++){');
+    swap('for(int i=0;i<64;i++){ if(i>=uShadowSteps) break;', 'for(int i=0;i<256;i++){ if(i>=uShadowSteps) break;');
+    const at = 'if(!hit&&t<uMaxDist&&d<pix*t*12.0) hit=true;';
+    const probe = swap('uniform vec2 uRes,uJitter,uFrom;', 'uniform int uProbe; uniform vec2 uRes,uJitter,uFrom;')
+      && swap(at, at + '\n  if(uProbe==1){ float v=hit?clamp(t/uMaxDist,0.0,0.999):1.0; vec3 e=fract(v*vec3(1.0,255.0,65025.0)); e.xy-=e.yz/255.0; o=vec4(e,1.0); return; }');
+    const p = gl.createProgram();
+    for (const [type, text] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, src]]) { const x = gl.createShader(type); gl.shaderSource(x, text); gl.compileShader(x); gl.attachShader(p, x); gl.deleteShader(x); }
+    gl.linkProgram(p);
+    if (c.side) for (let n = 0; n < 1200 && !gl.isContextLost() && !gl.getProgramParameter(p, c.side.COMPLETION_STATUS_KHR); n += 1) await pause(50);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const why = gl.isContextLost() ? 'lost' : 'shader: ' + gl.getProgramInfoLog(p); gl.deleteProgram(p); throw new Error(why); }
+    const u = Object.fromEntries([...UNIFORMS, 'uProbe'].map((n) => [n, gl.getUniformLocation(p, n)]));
+    return (this.fine = { kind, p, u, probe });
+  }
+
+  /* The finished picture, as a canvas of o.W x o.H. Every point is looked at o.samples times, each time through a slightly different place
+     in the point, in the lens (o.blur) and in the sun (o.soft), and the answers are averaged as light. It is worked out a small tile at a
+     time, so that no piece of work is long and the phone's memory holds little more than the picture itself.
+     o: { W, H, samples, steps, shadow, rough, blur, soft, focus: [x, y] in the shader's own measure, shift, stop() }; progress(done 0..1, text) */
+  async render(m, o, progress) {
+    const c = this.comp, gl = c.gl, { W, H, samples } = o;
+    const lost = () => { if (c.lost || gl.isContextLost()) throw new Error('lost'); if (o.stop()) throw new Error('stop'); };
+    progress(0, 'Preparing the shape');
+    const shot = { ...fractalFrame(m.f, m), clear: false }, g = shot.gpu, s = await this.fineShader(shot.shape), u = s.u;
+    lost();
+    const out = document.createElement('canvas'); out.width = W; out.height = H;
+    const pen = out.getContext('2d'); if (!pen) throw new Error('big');
+    const sheet = c.take(TILE, TILE), px = new Uint8Array(TILE * TILE * 4), sum = new Float32Array(TILE * TILE * 3);
+    const set = () => { gl.useProgram(s.p); gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.fb); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); };
+    try {
+      set(); tell(gl, u, shot, { steps: o.steps, shadow: o.shadow, rough: o.rough }, false); gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uJitter, 0, 0);
+      // how far away is what should be sharp
+      const high = Math.min(H, W * 1.35), add = (a, b, k) => a.map((v, i) => v + b[i] * k);
+      let far = Math.max(1e-3, Math.hypot(...g.camPos));
+      if (s.probe && o.blur > 0) {
+        const seen = []; gl.viewport(0, 0, 1, 1); gl.uniform1i(u.uProbe, 1);
+        for (const [dx, dy] of [[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]]) {
+          const x = o.focus[0] + dx, y = o.focus[1] + dy;
+          gl.uniform2f(u.uFrom, 0.5 - (0.5 * W + x * 0.5 * high), 0.5 - (H - (0.5 * H + y * 0.5 * high))); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          const v = px[0] / 255 + px[1] / 65025 + px[2] / 16581375; if (v < 0.9985) seen.push(v * g.maxDist / Math.hypot(1, g.fovT * x, g.fovT * y));
+        }
+        if (seen.length) far = seen.sort((a, b) => a - b)[Math.floor(seen.length / 2)];
+      }
+      far *= 2 ** (o.shift || 0); gl.uniform1i(u.uProbe, 0);
+      const lens = o.blur * 0.04 * far, cone = o.soft * 0.06;
+      const sunX = (() => { const [x, y, z] = g.sunDir, n = Math.hypot(z, x) || 1; return Math.abs(y) > 0.999 ? [1, 0, 0] : [z / n, 0, -x / n]; })(), [a, b, d] = g.sunDir;
+      const sunY = [b * sunX[2] - d * sunX[1], d * sunX[0] - a * sunX[2], a * sunX[1] - b * sunX[0]];
+      const one = (n) => { // sample n: the same for every tile, so that each is one whole picture
+        gl.uniform2f(u.uJitter, samples > 1 ? halton(n + 1, 2) - 0.5 : 0, samples > 1 ? halton(n + 1, 3) - 0.5 : 0);
+        if (lens > 0) { const [x, y] = disc(halton(n + 1, 5), halton(n + 1, 7)), off = add(g.camRight.map((v) => v * x), g.camUp, y); gl.uniform3fv(u.uCamPos, add(g.camPos, off, lens)); gl.uniform3fv(u.uCamFwd, add(g.camFwd, off, -lens / far)); }
+        if (cone > 0) { const [x, y] = disc(halton(n + 1, 11), halton(n + 1, 13)), v = add(add(g.sunDir, sunX, x * cone), sunY, y * cone), l = Math.hypot(...v); gl.uniform3fv(u.uSunDir, v.map((q) => q / l)); }
+      };
+      const cols = Math.ceil(W / TILE), rows = Math.ceil(H / TILE), all = cols * rows * samples, began = performance.now(); let done = 0, breath = began;
+      for (let ty = 0; ty < H; ty += TILE) for (let tx = 0; tx < W; tx += TILE) {
+        const w = Math.min(TILE, W - tx), h = Math.min(TILE, H - ty), n3 = w * h * 3; sum.fill(0, 0, n3);
+        set(); gl.viewport(0, 0, w, h); gl.uniform2f(u.uFrom, -tx, -ty);
+        for (let n = 0; n < samples; n += 1) {
+          one(n); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          for (let i = 0, j = 0; j < n3; i += 4, j += 3) { sum[j] += TO_LIGHT[px[i]]; sum[j + 1] += TO_LIGHT[px[i + 1]]; sum[j + 2] += TO_LIGHT[px[i + 2]]; }
+          done += 1;
+          if (performance.now() - breath > 60) { // let the screen and the Stop button have a turn
+            const left = (performance.now() - began) / done * (all - done) / 1000;
+            progress(done / all * 0.94, left > 90 ? `About ${Math.round(left / 60)} min left` : left > 5 ? `About ${Math.ceil(left / 5) * 5} s left` : 'Nearly there');
+            await pause(); lost(); breath = performance.now(); set(); gl.viewport(0, 0, w, h);
+          }
+        }
+        const img = pen.createImageData(w, h), q = img.data; let seed = (tx * 73856093) ^ (ty * 19349663);
+        for (let i = 0, j = 0; j < n3; i += 4, j += 3) {
+          seed = (Math.imul(seed, 1664525) + 1013904223) | 0; const noise = ((seed >>> 8) & 0xffff) / 65536 - 0.5; // hides the steps between 256 levels
+          q[i] = fromLight(sum[j] / samples) * 255 + noise + 0.5; q[i + 1] = fromLight(sum[j + 1] / samples) * 255 + noise + 0.5; q[i + 2] = fromLight(sum[j + 2] / samples) * 255 + noise + 0.5; q[i + 3] = 255;
+        }
+        pen.putImageData(img, tx, ty);
+      }
+    } finally { c.give(sheet); gl.uniform1i(u.uProbe, 0); }
+    lost();
+    if (chain(m.look).length || finishing(m.finish)) { progress(0.95, 'Filters and effects'); await pause(30); await this.dress(out, pen, m, lost); }
+    progress(1, 'Saving'); await pause(30);
+    return out;
+  }
+  /* The look and the finish over the whole finished picture, on the graphics chip, and back again in strips. */
+  async dress(out, pen, m, lost) {
+    const c = this.comp, gl = c.gl, W = out.width, H = out.height, none = () => 0, hear = Object.assign(() => 0, { bar: 2, id: 0 });
+    while (gl.getError()) { /* not ours */ }
+    let pic = null;
+    try {
+      const tex = c.texture(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, out);
+      pic = c.take(W, H);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.deleteTexture(tex); throw new Error('big'); }
+      c.pass(c.program('fv-flip', () => FLIP), pic, { src: tex }); gl.deleteTexture(tex);
+      pic = c.look(m.look, pic, m.time, none, 'fv-render', m.time, hear);
+      if (finishing(m.finish)) pic = c.look({ colour: m.finish, filter: null, fx: [], amount: 1 }, pic, m.time, none, 'fv-render-finish', m.time, hear);
+      if (gl.getError() === gl.OUT_OF_MEMORY) throw new Error('big');
+      const R = 256, buf = new Uint8Array(W * R * 4);
+      for (let y = 0; y < H; y += R) {
+        const r = Math.min(R, H - y), img = pen.createImageData(W, r);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, pic.fb); gl.readPixels(0, y, W, r, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        for (let k = 0; k < r; k += 1) img.data.set(buf.subarray(k * W * 4, (k + 1) * W * 4), (r - 1 - k) * W * 4);
+        pen.putImageData(img, 0, H - y - r);
+        if (y % (R * 4) === 0) { await pause(); lost(); }
+      }
+    } finally {
+      if (pic) c.give(pic); c.forgetTrails();
+      c.pool = c.pool.filter((t) => { if (t.busy) return true; gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); return false; }); // the large sheets are not needed again
+    }
+  }
+  /* What this device can hold: the longest side of a picture, and how many points in all. */
+  limits() {
+    const gl = this.comp.gl, apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    return { side: Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096, apple ? 4096 : 8192), area: apple ? 16.7e6 : 67e6 };
+  }
+  moving(look) { return chain(look).some((e) => e.id !== 'colour'); } // filters and FX have grain, flicker and drift of their own
+  /* Small pictures of one shape with different settings. */
+  minis(list, n, beats) { return this.comp.minis(list, n, beats); }
+}
