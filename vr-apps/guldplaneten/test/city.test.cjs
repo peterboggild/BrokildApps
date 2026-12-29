@@ -6,6 +6,7 @@ const fs=require('fs'),path=require('path'),http=require('http');
 const {chromium}=require(process.env.PLAYWRIGHT||'playwright-core');
 const root=path.join(__dirname,'..')+path.sep;
 const out=process.env.SHOTS||require('os').tmpdir();
+const SITE=process.env.SITE||'lys';      /* which of the two towns: lys or so */
 let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!c)fails++;};
 (async()=>{
  const srv=http.createServer((q,r)=>{
@@ -18,7 +19,7 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  p.on('pageerror',e=>errs.push(e.message));
  p.on('console',m=>{if(m.type()==='error'&&!/favicon|404|ERR_/.test(m.text()))errs.push(m.text());});
  if(process.env.THREE_JS)await p.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(process.env.THREE_JS),contentType:'application/javascript'}));
- await p.goto('http://127.0.0.1:8792/');
+ await p.goto('http://127.0.0.1:8792/?by='+SITE);
  await p.waitForFunction(()=>typeof St!=='undefined'&&document.getElementById('stageHint').textContent.length>5,null,{timeout:120000});
  await p.click('#gameStory');
  ok('Historie: the town is shut',await p.evaluate(()=>!destOpen('city')&&/Fri leg/.test(lockedWhy('city'))));
@@ -55,7 +56,7 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
   return {bad,stuck,leaks,houses:CITY.houses.length,folk:CITY.folk.length};
  });
  ok('townsfolk paths are clear',g.bad.length===0,JSON.stringify(g.bad.slice(0,8)));
- ok('every doorway lets you in',g.houses===21&&g.stuck.length===0,JSON.stringify(g));
+ ok('every doorway lets you in',g.houses===(SITE==='so'?15:21)&&g.stuck.length===0,JSON.stringify(g));
  ok('walls hold',g.leaks.length===0,JSON.stringify(g.leaks));
  await p.evaluate(()=>exitShip());await p.waitForFunction(()=>WALK.active,null,{timeout:240000});
  let s=await p.evaluate(()=>{CITY.cool=0;citySpeak(0);return {tr:CITY.translator,walk:WALK.active,obj:objectiveText()};});
@@ -142,7 +143,7 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  await p.reload();await p.waitForFunction(()=>typeof PRIK!=='undefined',null,{timeout:120000});
  ok('the friendship is remembered',await p.evaluate(()=>PRIK.data.stage===4&&PRIK.data.tr));
  /* the finer quality: the same town with grain, a shadow-casting evening sun, smoke and fireflies */
- await p.goto('http://127.0.0.1:8792/?gfx=flot');
+ await p.goto('http://127.0.0.1:8792/?gfx=flot&by='+SITE);
  await p.waitForFunction(()=>typeof St!=='undefined'&&document.getElementById('stageHint').textContent.length>5,null,{timeout:120000});
  await p.click('#btnFlat');
  await p.evaluate(()=>{setMode('auto');stopMission();commitDest('city');pressHyper();
