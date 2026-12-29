@@ -120,6 +120,7 @@ function prikPress(){
   if(PRIK.cool>0)return;
   PRIK.cool=1;PRIK.queue.length=0;PRIK.t=0;
   const s=PRIK.data.stage;
+  if(terrainKey!=="city"){prikSay(s===0?20:(s<4?21:22));return;}
   if(s===0){
     if(PRIK.data.chats.length>=3)prikInvite();else prikSay(5);
   }else if(s===1)prikSay(4);
@@ -141,6 +142,7 @@ function prikTownBuild(){
   const at=(type,lx,lz)=>{const h=CITY.houses.find(h=>h.type===type);return cityWorld(h.x,h.z,h.ry,lx,lz(h));};
   const spots=[at("baker",0,h=>-h.front-1.6),{x:-8.6,z:-69},at("school",1.2,h=>.6)];
   PRIK.pearls=spots.map(p=>{
+    cityResolve(p,.5);
     const g=new THREE.Group();g.position.set(p.x,0,p.z);
     const orb=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),lit(0xfff2a0));orb.position.y=1;g.add(orb);
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,9,8,1,true),
@@ -194,7 +196,7 @@ function prikTown(dt){
     const want=s===1&&PRIK.data.pearls.indexOf(i)<0;
     g.visible=want;if(!want)return;
     g.userData.orb.position.y=1+Math.sin(CITY.t*2.5+i)*.12;
-    if(onFoot&&Math.hypot(x-g.position.x,z-g.position.z)<1.25){
+    if(onFoot&&!WALK.fly&&!WALK.air&&Math.hypot(x-g.position.x,z-g.position.z)<1.25){
       PRIK.data.pearls.push(i);prikSave();Audio_.ok();PRIK.queue.length=0;
       const n=PRIK.data.pearls.length;
       if(n<3)prikSay(5+n);

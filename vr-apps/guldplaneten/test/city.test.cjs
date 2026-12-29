@@ -57,9 +57,53 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  ok('townsfolk paths are clear',g.bad.length===0,JSON.stringify(g.bad.slice(0,8)));
  ok('every doorway lets you in',g.houses===21&&g.stuck.length===0,JSON.stringify(g));
  ok('walls hold',g.leaks.length===0,JSON.stringify(g.leaks));
- await p.evaluate(()=>exitShip());await p.waitForTimeout(3000);
+ await p.evaluate(()=>exitShip());await p.waitForFunction(()=>WALK.active,null,{timeout:240000});
  let s=await p.evaluate(()=>{CITY.cool=0;citySpeak(0);return {tr:CITY.translator,walk:WALK.active,obj:objectiveText()};});
  ok('out of the ship, no translator yet',s.walk&&!s.tr&&/OVERSÆTTEREN/.test(s.obj),JSON.stringify(s));
+ /* the player's own body against the walls: on foot, jumping, from the air */
+ const body=await p.evaluate(()=>{
+  const head=()=>{const o=cityHeadOff();return {x:WALK.pos.x+o.x,z:WALK.pos.z+o.z};};
+  const feet=()=>WALK.pos.y-WALK.eye;
+  const run=(n,f)=>{for(let i=0;i<n;i++){if(f)f(i);updateEVA(.02);}};
+  const out={walked:[],jump:[],roof:[],off:[],door:[]};
+  CITY.houses.forEach((h,k)=>{
+   /* walk at the back wall, and at it from an angle, for eight seconds each */
+   for(const side of [0,.9,-.9]){
+    const a=cityWorld(h.x,h.z,h.ry,side*h.reach,-h.reach-3);
+    WALK.pos.set(a.x,WALK.eye,a.z);WALK.air=false;WALK.fly=false;WALK.vy=0;CITY.last=null;
+    WALK.yaw=Math.atan2(-(h.x-a.x),-(h.z-a.z));
+    keys.ArrowUp=true;run(400);keys.ArrowUp=false;
+    const q=head();if(cityHouseAt(q.x,q.z))out.walked.push([k,side]);
+   }
+   /* in by the door on foot, properly */
+   const d=cityWorld(h.x,h.z,h.ry,.46,h.front+3);
+   WALK.pos.set(d.x,WALK.eye,d.z);CITY.last=null;WALK.yaw=h.ry;
+   keys.ArrowUp=true;run(Math.round((h.front+2.5)/3.4/.02));keys.ArrowUp=false;
+   let q=head();if(cityHouseAt(q.x,q.z)!==h)out.door.push(k);
+   /* jump indoors: the ceiling holds, and you come down where you were */
+   let top=0;jumpWalker();run(300,()=>{top=Math.max(top,feet());});
+   q=head();if(top>2.45||cityHouseAt(q.x,q.z)!==h||feet()>.05)out.jump.push([k,top,feet()]);
+   /* the jet pack goes out indoors */
+   toggleFly();run(100);if(WALK.fly||feet()>2.45)out.jump.push([k,'fly',feet()]);run(200);
+   /* down from the sky: onto the roof, not through it */
+   WALK.pos.set(h.x+.46*Math.cos(h.ry),WALK.eye+14,h.z-.46*Math.sin(h.ry));CITY.last=null;WALK.air=true;WALK.vy=0;
+   run(500);if(Math.abs(feet()-cityRoofH(h,h.x,h.z))>.3)out.roof.push([k,feet()]);
+   /* and off the edge: down outside */
+   keys.ArrowUp=true;run(500);keys.ArrowUp=false;run(200);
+   q=head();if(feet()>.05||cityHouseAt(q.x,q.z))out.off.push([k,feet()]);
+  });
+  /* something that moves you three metres in one frame does not get you in either */
+  const h=CITY.houses[2], a=cityWorld(h.x,h.z,h.ry,0,-h.reach-1);
+  WALK.pos.set(a.x,WALK.eye,a.z);CITY.last=null;WALK.air=false;run(2);
+  WALK.pos.x+=(h.x-a.x)*.6;WALK.pos.z+=(h.z-a.z)*.6;run(2);
+  const q=head();out.leap=!!cityHouseAt(q.x,q.z);
+  return out;});
+ ok('walking at a wall never gets you in',body.walked.length===0,JSON.stringify(body.walked));
+ ok('walking in by the door does',body.door.length===0,JSON.stringify(body.door));
+ ok('a jump or the jet pack indoors stops at the ceiling',body.jump.length===0,JSON.stringify(body.jump));
+ ok('from the air you land on the roof',body.roof.length===0,JSON.stringify(body.roof));
+ ok('and step off it to the ground outside',body.off.length===0,JSON.stringify(body.off));
+ ok('a three-metre lurch does not get you in',!body.leap);
  await p.evaluate(()=>{WALK.pos.set(CITY.devicePos.x,1.15,CITY.devicePos.z+1);});
  await p.waitForFunction(()=>CITY.translator,null,{timeout:120000});
  s=await p.evaluate(()=>({text:CITY.bubble.text,voice:Object.keys(window.CITY_VOICE||{}).length,
