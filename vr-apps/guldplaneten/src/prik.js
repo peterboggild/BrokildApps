@@ -37,7 +37,7 @@ function prikDraw(text){
   g.beginPath();g.rect(6,6,W-12,H-12);g.fill();g.stroke();
   g.textAlign="center";g.textBaseline="middle";
   g.font='700 26px "Chivo Mono", monospace';g.fillStyle="#ffb0d0";
-  g.fillText(PRIK.data.stage?("PRIK  "+"♥".repeat(n)+"♡".repeat(3-n)):"OVERSÆTTER",W/2,36);
+  g.fillText(PRIK.data.stage?("PRIK  "+"♥".repeat(n)+"♡".repeat(3-n)):"PRIK",W/2,36);
   g.fillStyle="#fffaf0";g.font='600 38px "Chivo Mono", monospace';
   const lines=[];let line="";
   for(const w of text.split(" ")){
@@ -106,7 +106,7 @@ function prikInviteCard(g,W,H){
   drawCardButton(g,672,522,"NEJ","#3a1a1a","#c06a6a","#ffd9d9");
 }
 function prikInvite(){
-  prikSay(0,1);
+  prikSay(24);
   showChoice(prikInviteCard,()=>{
     PRIK.data.stage=1;prikSave();PRIK.queue.length=0;
     prikSay(2,4);log("PRIK ER DIN VEN");
@@ -137,6 +137,15 @@ function prikObjective(){
 }
 
 /* ---------- things that live in the town ---------- */
+let _prikGlow=null;
+function prikGlowTex(){
+  if(_prikGlow)return _prikGlow;
+  const c=cvs(128,128), g=c.getContext("2d"), r=g.createRadialGradient(64,64,0,64,64,64);
+  r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(.18,"rgba(255,255,255,.7)");
+  r.addColorStop(.45,"rgba(255,255,255,.22)");r.addColorStop(1,"rgba(255,255,255,0)");
+  g.fillStyle=r;g.fillRect(0,0,128,128);
+  return _prikGlow=tex(c);
+}
 function prikTownBuild(){
   const lit=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false,fog:false});
   const at=(type,lx,lz)=>{const h=CITY.houses.find(h=>h.type===type);return cityWorld(h.x,h.z,h.ry,lx,lz(h));};
@@ -144,7 +153,20 @@ function prikTownBuild(){
   PRIK.pearls=spots.map(p=>{
     cityResolve(p,.5);
     const g=new THREE.Group();g.position.set(p.x,0,p.z);
-    const orb=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),lit(0xfff2a0));orb.position.y=1;g.add(orb);
+    const orb=new THREE.Mesh(new THREE.SphereGeometry(.24,18,14),lit(0xfff8c8));orb.position.y=1;g.add(orb);
+    /* a pearl of light should look like one: a glow round it that you can
+     * see from across the square, a fainter one that shows through walls,
+     * and its light on the ground */
+    const sp=(size,op,through)=>{
+      const m=new THREE.Sprite(new THREE.SpriteMaterial({map:prikGlowTex(),color:0xffe890,transparent:true,opacity:op,
+        depthWrite:false,depthTest:!through,blending:THREE.AdditiveBlending,toneMapped:false,fog:false}));
+      m.scale.setScalar(size);m.userData.size=size;m.renderOrder=through?6:5;orb.add(m);return m;
+    };
+    const glow=[sp(2.6,.95,false),sp(1.2,1,false),sp(3.4,.3,true)];
+    const pool=new THREE.Mesh(new THREE.CircleGeometry(2.6,24),new THREE.MeshBasicMaterial({map:prikGlowTex(),color:0xffe890,
+      transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,fog:false,
+      polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+    pool.rotation.x=-Math.PI/2;pool.position.y=.13;g.add(pool);
     /* A searchlight straight up from each pearl, tall enough to stand
      * over the rooftops, and a fainter copy that is drawn through walls
      * and roofs, so a pearl indoors still shows where it is. */
@@ -159,7 +181,7 @@ function prikTownBuild(){
     const star=new THREE.Mesh(new THREE.SphereGeometry(.9,12,8),
       new THREE.MeshBasicMaterial({color:0xfff6c0,transparent:true,opacity:.9,depthTest:false,toneMapped:false,fog:false}));
     star.position.y=49.5;star.renderOrder=6;g.add(star);
-    g.userData={orb:orb,beam:beam,ghost:ghost,star:star};
+    g.userData={orb:orb,beam:beam,ghost:ghost,star:star,glow:glow,pool:pool};
     g.visible=false;CITY.root.add(g);return g;
   });
   const b=new THREE.Group();b.position.set(170,150,-520);
@@ -212,6 +234,8 @@ function prikTown(dt){
     g.userData.beam.material.opacity=g.userData.beam.userData.op*pulse;
     g.userData.ghost.material.opacity=g.userData.ghost.userData.op*pulse;
     g.userData.star.scale.setScalar(.8+.3*pulse);
+    g.userData.glow.forEach(m=>m.scale.setScalar(m.userData.size*(.85+.3*pulse)));
+    g.userData.pool.material.opacity=.35+.35*pulse;
     if(onFoot&&!WALK.fly&&!WALK.air&&Math.hypot(x-g.position.x,z-g.position.z)<1.25){
       PRIK.data.pearls.push(i);prikSave();Audio_.ok();PRIK.queue.length=0;
       const n=PRIK.data.pearls.length;
