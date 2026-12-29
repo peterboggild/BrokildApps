@@ -7,6 +7,10 @@ import { chain, finishing, HEAD } from '../syn/js/effects.js';
 const FLIP = HEAD + 'uniform sampler2D src; void main(){ o=vec4(texture(src,vec2(uv.x,1.-uv.y)).rgb,1.); }';
 const VERT = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
+/* Every fractal shader also gets a way to tell how far off the shape is at one point, as a colour. */
+const AT = 'if(!hit&&t<uMaxDist&&d<pix*t*12.0) hit=true;', RES = 'uniform vec2 uRes,uJitter,uFrom;';
+const probing = (src) => (src.includes('uProbe') || src.split(AT).length !== 2 || src.split(RES).length !== 2 ? src : src.replace(RES, 'uniform int uProbe; ' + RES)
+  .replace(AT, AT + '\n  if(uProbe==1){ float v=hit?clamp(t/uMaxDist,0.0,0.999):1.0; vec3 e=fract(v*vec3(1.0,255.0,65025.0)); e.xy-=e.yz/255.0; o=vec4(e,1.0); return; }'));
 const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const TILE = 224;
 /* Points that fill a square evenly, however many are taken. */
@@ -17,15 +21,39 @@ const fromLight = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 
 
 export class Engine {
   constructor(canvas) {
-    this.canvas = canvas; this.comp = new Compositor(canvas); this.sheet = null; this.is = ''; this.shot = null;
+    this.canvas = canvas; this.comp = new Compositor(canvas); this.sheet = null; this.is = ''; this.shot = null; this.spot = new Uint8Array(4);
+    const gl = this.comp.gl, was = gl.shaderSource.bind(gl); gl.shaderSource = (x, src) => was(x, probing(src));
     this.comp.onrestore = () => { this.sheet = null; this.is = ''; };
+  }
+  get gone() { return this.comp.lost || this.comp.gl.isContextLost(); }
+  /* How far it is to the shape straight ahead, in the shape's own measure: 0 when the eye is inside it, Infinity when nothing is there,
+     null when it cannot be told. inside: the same all round the middle, not only at one point. */
+  ahead() {
+    const c = this.comp, gl = c.gl, shot = this.shot, s = shot && !this.gone && c.shape(shot.shape); if (!s) return null;
+    s.probe ??= gl.getUniformLocation(s.p, 'uProbe'); if (!s.probe) return null;
+    const g = shot.gpu, t = c.take(2, 2), W = this.canvas.width, H = this.canvas.height, high = Math.min(H, W * 1.35), px = this.spot, far = [];
+    gl.useProgram(s.p); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.viewport(0, 0, 1, 1);
+    tell(gl, s.u, { ...shot, clear: false }, EFFORT.still, false); gl.uniform2f(s.u.uRes, W, H); gl.uniform2f(s.u.uJitter, 0, 0); gl.uniform1i(s.probe, 1);
+    for (const [x, y] of [[0, 0], [0.5, 0.4], [-0.5, 0.4], [0.5, -0.4], [-0.5, -0.4]]) {
+      gl.uniform2f(s.u.uFrom, 0.5 - (0.5 * W + x * 0.5 * high), 0.5 - (H - (0.5 * H + y * 0.5 * high))); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const v = px[0] / 255 + px[1] / 65025 + px[2] / 16581375; far.push(v < 0.9985 ? v * g.maxDist : Infinity);
+    }
+    gl.uniform1i(s.probe, 0); c.give(t);
+    return { way: far[0], inside: far.every((v) => v < 0.002 * g.size), size: g.size };
+  }
+  /* Whether there is nothing but one dark colour on the screen. */
+  blank(pic) {
+    const c = this.comp, gl = c.gl, t = c.take(24, 24), px = new Uint8Array(24 * 24 * 4); let m = 0, q = 0;
+    c.copy(pic.tex, t); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.readPixels(0, 0, 24, 24, gl.RGBA, gl.UNSIGNED_BYTE, px); c.give(t);
+    for (let i = 0; i < px.length; i += 4) { const v = (px[i] + px[i + 1] + px[i + 2]) / 3; m += v / 576; q += v * v / 576; }
+    return m < 10 && Math.sqrt(Math.max(0, q - m * m)) < 3;
   }
   forget() { if (this.sheet) this.comp.give(this.sheet); this.sheet = null; this.is = ''; }
   /* f: the fractal; returns false while its shader is still being made (comp.onready tells when to come back).
      scale: how much smaller than the screen the fractal is worked out. */
-  draw({ f, beats, x, look, finish, time, effort, scale }) {
+  draw({ f, beats, x, look, finish, time, effort, scale, check }) {
     const c = this.comp;
-    if (c.lost) return false;
+    if (this.gone) return false;
     c.sweep();
     const shot = fractalFrame(f, { beats, x }), e = EFFORT[effort];
     const W = this.canvas.width, H = this.canvas.height, w = Math.max(2, Math.round(W * scale)), h = Math.max(2, Math.round(H * scale));
@@ -45,6 +73,7 @@ export class Engine {
     pic = c.look(look, pic, time, none, 'all', time, hear);
     if (finishing(finish)) pic = c.look({ colour: finish, filter: null, fx: [], amount: 1 }, pic, time, none, 'finish', time, hear);
     c.copy(pic.tex, null);
+    if (check) this.dark = this.blank(pic);
     c.give(pic);
     return traced ? 'traced' : true;
   }
@@ -58,9 +87,7 @@ export class Engine {
     const swap = (a, b) => { if (src.split(a).length !== 2) return false; src = src.replace(a, () => b); return true; };
     swap('for(int i=0;i<400;i++){', 'for(int i=0;i<2000;i++){');
     swap('for(int i=0;i<64;i++){ if(i>=uShadowSteps) break;', 'for(int i=0;i<256;i++){ if(i>=uShadowSteps) break;');
-    const at = 'if(!hit&&t<uMaxDist&&d<pix*t*12.0) hit=true;';
-    const probe = swap('uniform vec2 uRes,uJitter,uFrom;', 'uniform int uProbe; uniform vec2 uRes,uJitter,uFrom;')
-      && swap(at, at + '\n  if(uProbe==1){ float v=hit?clamp(t/uMaxDist,0.0,0.999):1.0; vec3 e=fract(v*vec3(1.0,255.0,65025.0)); e.xy-=e.yz/255.0; o=vec4(e,1.0); return; }');
+    src = probing(src); const probe = src.includes('uProbe');
     const p = gl.createProgram();
     for (const [type, text] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, src]]) { const x = gl.createShader(type); gl.shaderSource(x, text); gl.compileShader(x); gl.attachShader(p, x); gl.deleteShader(x); }
     gl.linkProgram(p);

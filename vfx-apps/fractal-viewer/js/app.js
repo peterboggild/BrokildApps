@@ -23,7 +23,10 @@ function whole(x) {
 }
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
-let S; try { S = whole(read('fractalviewer', null) || first()); } catch { S = first(); }
+/* Twice in a row without ever getting a picture up: what was saved is left alone and it starts afresh. ?fresh in the address does the same. */
+const tries = Number(read('fractalviewer-tries', 0)) || 0; write('fractalviewer-tries', tries + 1);
+const afresh = tries >= 2 || /[?&]fresh\b/.test(location.search);
+let S; try { S = whole((!afresh && read('fractalviewer', null)) || first()); } catch { S = first(); }
 let saved = read('fractalviewer-saved', []), tab = null, part = 'a', fxAt = 0, group = null;
 const QUALITY = [['Fast', 4, 300, 48, 1], ['Good', 9, 450, 64, 0.9], ['Fine', 20, 700, 96, 0.8], ['Superb', 48, 1000, 128, 0.65], ['Fabulous', 120, 1500, 200, 0.5]];
 const SHAPES_OF = [['screen', 'As on screen'], ['1:1', 'Square'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9'], ['3:2', '3:2']], SIZES = [['screen', 'Screen'], [1920, 'HD'], [2560, '2.5K'], [3840, '4K'], [5760, '6K'], [7680, '8K']];
@@ -34,11 +37,13 @@ const keepPic = () => write('fractalviewer-picture', pic);
 let saveLater = 0; const keepState = () => { clearTimeout(saveLater); saveLater = setTimeout(() => write('fractalviewer', S), 500); };
 
 // ---------- drawing ----------
+const pointers = new Map(); let brush = null;
 const view = $('view'); let engine;
 try { engine = new Engine(view); } catch (err) { $('msg').textContent = 'This browser cannot draw it (no WebGL2).'; throw err; }
 /* From quickest to finest; the step used while things move follows how fast the phone manages. */
 const STEPS = [['play', 0.3], ['play', 0.42], ['play', 0.55], ['play', 0.72], ['still', 0.7], ['still', 0.9]];
 let level = 2, slow = 0, fast = 0;
+let goneAt = 0, waitAt = 0, looked = 0, probed = 0, darkAt = 0, drawn = 0, retreat = false;
 let paused = matchMedia('(prefers-reduced-motion: reduce)').matches, clock = 0, phase = 0, flowed = 0;
 let dirty = true, touched = 0, sharp = false, last = 0, busy = false, lastDrew = false;
 
@@ -49,8 +54,9 @@ function moment() {
   return { f: g, beats: clock * 2, x: k < 1 ? k : 2 - k, look: S.look, finish: S.finish, time: clock };
 }
 function changed() { dirty = true; sharp = false; touched = performance.now(); keepState(); }
+engine.comp.onrestore = () => { engine.sheet = null; engine.is = ''; goneAt = 0; changed(); };
 engine.comp.onready = () => { dirty = true; sharp = false; };
-engine.comp.onbad = () => say('This phone cannot draw that shape.', 3000);
+engine.comp.onbad = () => { say('This phone cannot draw that shape.', 4000); setTimeout(() => rescue(true), 0); };
 let sayUntil = 0; function say(t, ms = 0) { $('msg').textContent = t; sayUntil = ms ? performance.now() + ms : 0; }
 
 function size() {
@@ -59,9 +65,34 @@ function size() {
 }
 new ResizeObserver(() => { size(); mark(); }).observe(view);
 
+/* Always a way back: another start for the fractal, and new graphics if the phone has taken them away. */
+function restart() { clearTimeout(saveLater); write('fractalviewer', S); write('fractalviewer-again', Date.now()); location.reload(); }
+function rescue(shapeToo) {
+  const f = S.f;
+  if (shapeToo) S = first();
+  else { S = { f: own(F.newFractal({ shape: f.shape, colours: f.colours })), look: emptyLook(), finish: make('colour') }; }
+  phase = clock = flowed = 0; darkAt = 0; paused = matchMedia('(prefers-reduced-motion: reduce)').matches; playFace(); $('rescue').hidden = true; changed(); panel();
+  if (engine.gone) restart();
+}
+$('rescue').onclick = () => rescue(false);
+/* The phone has taken the graphics away. It mostly gives them back by itself; if not, the page is opened again, once. */
+function gone(now) {
+  goneAt ||= now;
+  if (now - goneAt < 1500) return;
+  if (Date.now() - read('fractalviewer-again', 0) > 30000) { restart(); return; }
+  say('The phone stopped the graphics.'); $('rescue').hidden = false;
+}
+/* The eye never stays inside the shape, where all is dark: it backs out until it is free. */
+function backOut(now) {
+  const f = S.f; if (F.isPlanet(f) || f.near <= 0.5) { retreat = false; return; }
+  if (!retreat && now - probed < 250) return;
+  probed = now; const a = engine.ahead(); retreat = !!(a && a.inside);
+  if (retreat) { f.near = Math.max(0.5, f.near - 0.02); if (pointers.size) grab(); changed(); }
+}
 function tick(now) {
   requestAnimationFrame(tick);
-  if (busy || document.hidden) { last = 0; return; }
+  if (busy || document.hidden) { last = 0; goneAt = 0; return; }
+  if (engine.gone) { gone(now); return; }
   const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
   if (!paused) { clock += dt; if (S.f.move === 'orbit' || S.f.move === 'fly') phase += dt * 0.5 * S.f.pace; flowed += dt * 0.5 * S.f.flow; }
   if (sayUntil && now > sayUntil) say('');
@@ -74,18 +105,22 @@ function tick(now) {
   const active = moves() || pointers.size > 0 || now - touched < 250;
   if (!dirty && !active && sharp) return;
   const [effort, scale] = active ? STEPS[level] : ['still', 1];
-  const r = engine.draw({ ...moment(), effort, scale });
-  if (!r) { if (!engine.comp.lost) say('Preparing the shape…'); return; }
+  const check = !active || now - looked > 600; if (check) looked = now;
+  const r = engine.draw({ ...moment(), effort, scale, check });
+  if (!r) { waitAt ||= now; say('Preparing the shape…'); if (now - waitAt > 30000) $('rescue').hidden = false; return; }
+  waitAt = 0; if ((drawn += 1) === 1) setTimeout(() => write('fractalviewer-tries', 0), 3000);
+  if (check) { darkAt = engine.dark ? darkAt || now : 0; $('rescue').hidden = !darkAt || !!brush; }
+  backOut(now);
   if ($('msg').textContent === 'Preparing the shape…') say('');
-  lastDrew = active && r === 'traced'; dirty = false; sharp = !active;
+  lastDrew = active && r === 'traced'; if (!retreat) { dirty = false; sharp = !active; }
 }
 
 // ---------- fingers ----------
-const pointers = new Map(); let from = null, moved = false, tapped = 0;
+let from = null, moved = false, tapped = 0;
 const snapshot = () => [...pointers.values()].map((p) => ({ ...p }));
 function grab() {
   const c = S.f.scene.camera;
-  from = { at: snapshot(), angle: S.f.angle, tilt: S.f.tilt, near: S.f.near, land: S.f.land, roll: c.roll, t: [c.tx, c.ty, c.tz], shot: engine.shot };
+  from = { at: snapshot(), angle: S.f.angle, tilt: S.f.tilt, near: S.f.near, land: S.f.land, roll: c.roll, t: [c.tx, c.ty, c.tz], shot: engine.shot, free: F.isPlanet(S.f) ? null : engine.ahead() };
 }
 const pair = ([a, b]) => ({ d: Math.max(24, Math.hypot(b.x - a.x, b.y - a.y)), a: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 /* Closer by this many doublings. Over a planet one comes down to the ground instead. */
@@ -93,7 +128,14 @@ function closer(doublings, at = from) {
   if (F.isPlanet(S.f)) {
     const land = at.land + doublings / 6.5;
     S.f.land = clamp(land, 0, 1); S.f.near = clamp(at.near + Math.min(0, land) * 6.5 / 4, -0.25, at.near > 0.5 ? at.near : 0.5);
-  } else S.f.near = clamp(at.near + doublings / 4, -0.25, 1.75);
+  } else {
+    let near = at.near + doublings / 4; const g = at.shot && at.shot.gpu, a = at.free;
+    if (g && a && a.way < Infinity && near > at.near) { // no closer than just before the surface
+      const d = Math.hypot(g.camPos[0] - at.t[0], g.camPos[1] - at.t[1], g.camPos[2] - at.t[2]), least = d - a.way + Math.min(a.way, 0.01 * a.size);
+      if (least > 0) near = Math.min(near, at.near + Math.log2(d / least) / 4);
+    }
+    S.f.near = clamp(near, -0.25, 1.75);
+  }
 }
 function turn(dx, dy) {
   const f = S.f, k = 0.35 * (F.isPlanet(f) ? clamp(F.heightOf(f) / 1.4, 0.015, 1) : 1), pitch = f.scene.camera.pitch;
@@ -137,9 +179,10 @@ const lift = (e) => {
   if (document.body.classList.contains('full')) showLeave();
 };
 view.addEventListener('pointerup', lift); view.addEventListener('pointercancel', lift);
-view.addEventListener('wheel', (e) => { e.preventDefault(); closer(-e.deltaY * 0.0025, S.f); changed(); }, { passive: false });
+view.addEventListener('wheel', (e) => { e.preventDefault(); grab(); closer(-e.deltaY * 0.0025); from = null; changed(); }, { passive: false });
 for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, (e) => e.preventDefault(), { passive: false });
 function home() {
+  if (engine.gone || !$('rescue').hidden) { rescue(false); return; } // when nothing is to be seen, everything but the shape starts again
   const f = S.f; Object.assign(f, { near: 0.5, land: 0, tilt: 0, angle: 0 }); f.scene.camera = camOf(f.shape); phase = 0; changed(); if (tab === 'View') panel();
 }
 
@@ -415,7 +458,6 @@ function effectTiles(kind, now, go) {
 }
 
 // ---------- painting the area of the Dissolve effects ----------
-let brush = null;
 function paintArea(e) {
   const c = $('paint'), mask = blank(view.width, view.height);
   const old = e.area && pictureOf(e.area.png); if (old) mask.getContext('2d').drawImage(old, 0, 0, mask.width, mask.height);
