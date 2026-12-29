@@ -2017,7 +2017,9 @@ const DEST={
         dist:4.2e13,radius:900,grav:5.0,hud:"#9ff0d0",
         sky:0x204050,ground:0x6f8f7a,amp:1.4,atmo:.5,tex:null},
   /* The town planet: soft, green, lived in. Fri leg only. */
-  city:{name:"Byplaneten",orb:"#4fc0a8",orbHi:"#ffe6f4",orbLo:"#1c1450",
+  /* haze: the colour of its air as seen from space, so that it does not
+   * pass for the Earth on the board. */
+  city:{haze:[255,178,226],name:"Byplaneten",orb:"#4fc0a8",orbHi:"#ffe6f4",orbLo:"#1c1450",
         dist:9.45e12,radius:850,grav:5.5,hud:"#8affd8",
         sky:0x2c3a8c,ground:0x1c5a44,amp:1.0,atmo:.8,tex:null},
   earth:{name:"Jorden",orb:"#4f9ae0",orbHi:"#dff0ff",orbLo:"#06203a",
@@ -2142,6 +2144,7 @@ function menuGlobe(k,size,turn){
   if(!im||!im.getContext)return null;
   const W=im.width, H=im.height, src=im.getContext("2d").getImageData(0,0,W,H).data;
   const c=cvs(N,N), g=c.getContext("2d"), out=g.createImageData(N,N), o=out.data;
+  const hz=d.haze||null;
   const lon0=turn!==undefined?turn:({earth:.3,moon:0,mars:1.2,gold:.6,city:2.2,world:.9}[k]||0);
   for(let py=0;py<N;py++)for(let px=0;px<N;px++){
     const x=(px+.5-R)/R, y=(R-py-.5)/R, rr=x*x+y*y;
@@ -2151,8 +2154,12 @@ function menuGlobe(k,size,turn){
     const v=.5-Math.asin(y)/Math.PI;
     const si=(Math.min(H-1,v*H|0)*W+Math.min(W-1,u*W|0))*4, oi=(py*N+px)*4;
     const lit=Math.max(0,-.45*x+.42*y+.79*z), sh=.14+1.02*lit, rim=Math.pow(1-z,3)*70*d.atmo;
-    o[oi]=Math.min(255,src[si]*sh+rim*.6);o[oi+1]=Math.min(255,src[si+1]*sh+rim*.8);
-    o[oi+2]=Math.min(255,src[si+2]*sh+rim);
+    let r=src[si]*sh+rim*.6, gg=src[si+1]*sh+rim*.8, b=src[si+2]*sh+rim;
+    if(hz){                                                  /* a veil of air, thickest toward the edge */
+      const a=Math.min(.95,(.27+.78*Math.pow(1-z,1.4))*(.4+.6*lit)+.16*Math.pow(1-z,3));
+      r+=(hz[0]-r)*a;gg+=(hz[1]-gg)*a;b+=(hz[2]-b)*a;
+    }
+    o[oi]=Math.min(255,r);o[oi+1]=Math.min(255,gg);o[oi+2]=Math.min(255,b);
     o[oi+3]=rr>.96?255*(1-rr)/.04:255;                       /* a soft edge */
   }
   g.putImageData(out,0,0);
@@ -2181,7 +2188,7 @@ function refreshMenu(){
     const pic=MENU_PICS?menuGlobe(k):null;
     if(ok){                                                    /* a glow of the world's own colour behind it */
       const gl=g.createRadialGradient(128,112,60,128,112,112);
-      gl.addColorStop(0,d.orb);gl.addColorStop(1,"rgba(0,0,0,0)");
+      gl.addColorStop(0,d.haze?"rgb("+d.haze.join(",")+")":d.orb);gl.addColorStop(1,"rgba(0,0,0,0)");
       g.globalAlpha=.4;g.fillStyle=gl;g.fillRect(8,8,W-16,208);g.globalAlpha=1;
     }
     if(pic){
@@ -3139,8 +3146,8 @@ function buildBody(key){
   bodyMesh.visible=false;shell.add(bodyMesh);
   if(d.atmo>0){
     bodyHalo=new THREE.Mesh(new THREE.SphereGeometry(d.radius*1.035,24,16),
-      new THREE.MeshBasicMaterial({color:key==="mars"?0xd9a07a:key==="city"?0xaad4ff:0xf0d48a,
-        transparent:true,opacity:.16*Math.min(1,d.atmo*3),side:THREE.BackSide,depthWrite:false}));
+      new THREE.MeshBasicMaterial({color:key==="mars"?0xd9a07a:key==="city"?0xffb2e2:0xf0d48a,
+        transparent:true,opacity:(key==="city"?.34:.16)*Math.min(1,d.atmo*3),side:THREE.BackSide,depthWrite:false}));
     bodyHalo.visible=false;shell.add(bodyHalo);
   }else bodyHalo=null;
 }
@@ -8979,7 +8986,7 @@ function siteCard(g,W,H){
   g.strokeStyle="#1d4a63";g.lineWidth=6;g.strokeRect(10,10,W-20,H-20);
   const cx=490, cy=330, R=250, pic=menuGlobe("city",R,2.2);
   const gl=g.createRadialGradient(cx,cy,R*.8,cx,cy,R*1.25);
-  gl.addColorStop(0,"rgba(90,220,190,.35)");gl.addColorStop(1,"rgba(0,0,0,0)");
+  gl.addColorStop(0,"rgba(255,178,226,.7)");gl.addColorStop(1,"rgba(0,0,0,0)");
   g.fillStyle=gl;g.fillRect(cx-R*1.3,cy-R*1.3,R*2.6,R*2.6);
   if(pic)g.drawImage(pic,cx-R,cy-R);
   g.textAlign="center";g.textBaseline="middle";
