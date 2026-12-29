@@ -927,6 +927,7 @@ function cityPlan(){
   H({x:0,z:-124,face:S,round:false,w:15,d:11,type:"mayor",name:"RÅDHUS",wall:0xfbeac0,roof:0x9a3a6a,rug:0x9a2a4a,trim:0xffd860,floor:0xd8c0e8});
   cityStreets();CITY_KIND=0;
   cityDecor();
+  ridesStatic();
   cityBackdrop(2718,[0xf2d9a0,0xc9a8e8,0x9ad0d8,0xf0b8b0,0xb8e0b0],[0x7a54b8,0xc0587a,0x3a8aa8,0xd08a40,0x4a9a78],-66);
 }
 function cityPad(){
@@ -975,6 +976,7 @@ function cityBackdrop(seed,walls,roofs,cz){
     const a=i/64*Math.PI*2+(r()-.5)*.06, rad=88+r()*48;
     const x=Math.sin(a)*rad, z=cz+Math.cos(a)*rad;
     if(Math.hypot(x,z)<52||(Math.abs(x)<14&&z<-105))continue;   // keep the pad's sky open
+    if(CITY.site==="so"?coasterArea(x,z):raceArea(x,z))continue;  // and room for the ride
     const w=2.5+r()*3.5, hh=5+r()*15, c=walls[(r()*5)|0], rc=roofs[(r()*5)|0];
     cityPut("lit","taper",c,x,hh/2,z,w,hh,w);
     if(r()<.55)cityPut("lit","dome",rc,x,hh,z,w*.72,w*.62,w*.72);
@@ -1118,6 +1120,7 @@ function cityPlanSo(){
   cityBunting(P.x-5,P.z,P.x+5,P.z,4.9);cityBunting(P.x,P.z-5,P.x,P.z+5,4.9);
   cityFlat("disc",0xf2e2c0,P.x,.04,P.z,5.2,5.2);cityFlat("disc",0x6ab888,P.x,.045,P.z,3.2,3.2);
   cityRound(P.x,P.z,.3,5);
+  ridesStatic();
   cityBackdrop(1618,[0xfaf3e6,0xf6ead8,0xfde6dc,0xeef4f6,0xfff6d8],[0x2f6fd0,0x2a8fc8,0x1f4fa8,0xe86a5a,0x30a8a0],C.z);
 }
 function cityGraphSo(){
@@ -1442,7 +1445,7 @@ function cityUnbuild(){
   CITY.last=null;CITY.built=false;
   sun.intensity=1.25;
   PRIK.pearls=null;PRIK.balloon=null;PRIK.fire=null;PRIK.fireN=0;
-  UFO.list=[];
+  UFO.list=[];RIDES.cur=null;RIDES.coaster=RIDES.race=null;
 }
 function cityBuild(){
   if(CITY.built&&CITY.builtSite===CITY.site){cityReset();return;}
@@ -1462,7 +1465,7 @@ function cityBuild(){
   CITY.built=true;
   cityGraph();cityFolk();cityFxBuild();cityDevice();cityBubble();citySky();
   if(GFX==="high")cityFine();
-  ufoBuild();
+  ufoBuild();ridesBuild();
   cityReset();
 }
 /* ---------- the finer town: evening sun, smoke, fireflies ---------- */
@@ -1587,7 +1590,7 @@ function updateCity(dt){
   }
   CITY.t+=dt;CITY.cool-=dt;
   cityDusk();
-  ufoUpdate(dt);
+  ufoUpdate(dt);ridesUpdate(dt);
   if(CITY.sun)cityFineUpdate();
   const vx=WALK.active?WALK.pos.x:SHIP.pos.x, vz=WALK.active?WALK.pos.z:SHIP.pos.z;
   const low=WALK.active&&!WALK.fly&&!WALK.air;
