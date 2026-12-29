@@ -140,7 +140,7 @@ function prikObjective(){
 function prikTownBuild(){
   const lit=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false,fog:false});
   const at=(type,lx,lz)=>{const h=CITY.houses.find(h=>h.type===type);return cityWorld(h.x,h.z,h.ry,lx,lz(h));};
-  const spots=[at("baker",0,h=>-h.front-1.6),{x:-8.6,z:-69},at("school",1.2,h=>.6)];
+  const spots=[at("baker",0,h=>-h.front-1.6),{x:citySite().pearl.x,z:citySite().pearl.z},at("school",1.2,h=>.6)];
   PRIK.pearls=spots.map(p=>{
     cityResolve(p,.5);
     const g=new THREE.Group();g.position.set(p.x,0,p.z);
@@ -177,7 +177,7 @@ function prikBurst(){
   const F=PRIK.fire,p=F.mesh.geometry.attributes.position.array,c=F.mesh.geometry.attributes.color.array;
   const col=new THREE.Color();
   for(let k=0;k<3;k++){
-    const cx=(Math.random()-.5)*50, cy=22+Math.random()*14, cz=-62+(Math.random()-.5)*40;
+    const cx=(Math.random()-.5)*50, cy=22+Math.random()*14, cz=citySite().heart.z+(Math.random()-.5)*40;
     col.setHSL(Math.random(),.95,.65);
     for(let i=k*120;i<k*120+120;i++){
       const u=Math.random()*2-1,a=Math.random()*Math.PI*2,s=Math.sqrt(1-u*u),v=7+Math.random()*3;
