@@ -135,7 +135,13 @@
       <span>Stemmer</span>
       <a class="btnlink" href="indtal.html">Indspil replikker</a>
     </div>
-    <p class="modehint">Giv beboerne og Prik din egen stemme. Åbner en side, hvor du indtaler én sætning ad gangen.</p>
+    <p class="modehint">Giv beboerne og Prik din egen stemme. Åbner en side, hvor du indtaler én sætning ad gangen. I spillet kan du også trykke på den røde mikrofon, når nogen har sagt noget.</p>
+    <div class="seg">
+      <span>Svar med stemmen</span>
+      <button id="sayOff" aria-pressed="true">Fra</button>
+      <button id="sayOn" aria-pressed="false">Til</button>
+    </div>
+    <p class="modehint" id="sayHint"></p>
     <div id="stageBox">
     <div class="seg" id="stageSeg">
       <span>Start ved</span>
@@ -2330,7 +2336,15 @@ function drawCardButton(g,cx,cy,label,fill,edge,ink){
   g.fill();g.stroke();
   g.fillStyle=ink;g.font="800 42px 'Bricolage Grotesque', sans-serif";
   g.textAlign="center";g.textBaseline="middle";
-  g.fillText(label,cx,cy+2);
+  const pic=label==="JA"?1:(label==="NEJ"?-1:0);
+  g.fillText(label,cx+(pic?34:0),cy+2);
+  if(pic){                                    /* a thumb up or down, for whoever cannot read it yet */
+    g.save();g.translate(cx-62,cy);g.scale(1,pic);
+    g.beginPath();g.rect(-30,-6,14,32);
+    g.moveTo(-10,-4);g.lineTo(4,-32);g.quadraticCurveTo(16,-32,14,-18);g.lineTo(11,-8);
+    g.lineTo(28,-8);g.quadraticCurveTo(36,-6,34,4);g.lineTo(28,22);g.quadraticCurveTo(26,27,18,27);g.lineTo(-10,27);
+    g.closePath();g.fill();g.restore();
+  }
 }
 function showOverlay(draw,after,opts){
   const o=overlay,ctx=o.canvas.getContext("2d");
@@ -2342,7 +2356,7 @@ function showOverlay(draw,after,opts){
   if(!opts||opts.ok!==false)
     drawCardButton(ctx,o.canvas.width/2,556,"OK","#0b2434","#3fb8e0","#d9f6ff");
   o.mesh.material.map.needsUpdate=true;
-  o.after=after||null;o.onYes=null;o.onNo=null;
+  o.after=after||null;o.onYes=null;o.onNo=null;o.ask=null;
   o.wantHit=!opts||opts.ok!==false;
   o.wantOk =!opts||opts.ok!==false;
   o.wantYes=false;
@@ -4460,7 +4474,10 @@ const CITY_LINES=/*LINES*/{
  "mayor":["Velkommen til rådhuset!","Jeg er borgmester her i byen.","Du er altid velkommen hos os."],
  "child":["Fang mig, hvis du kan!","Se, hvor højt jeg kan hoppe!","Er du en rigtig astronaut?"],
  "thanks":["Oversætteren virker! Nu forstår du os."],
- "prik":["Psst! Det er mig, oversætteren.","Jeg hedder Prik. Vil du være min ven?","Hurra! Nu er vi venner.","Det er okay. Spørg mig bare senere.","Jeg har tabt tre lysperler. Vil du finde dem?","Snak lidt med folk. Jeg lytter med.","Én perle! Der mangler to.","To perler! Der mangler én.","Alle tre! Tusind tak.","Vis mig musikhuset og biblioteket.","Jeg har lavet et venskabsbånd til dig.","Sikke en fin lyd! Nu mangler biblioteket.","Sikke mange bøger! Nu mangler musikhuset.","Tak for turen!","Her får du min bedste kikkert.","Min ballon er fløjet væk. Kan du finde den?","Kig til højre for det store tårn.","Der er den! Du er verdens bedste ven.","Nu skal der være fyrværkeri!","Venner holder sammen. Se op!","Jeg oversætter, når vi er i Lysby.","Jeg savner Lysby. Skal vi flyve derhen?","Sikke et sted! Det har jeg aldrig set før.","Hej! Jeg hedder Prik. Jeg oversætter for dig.","Psst! Vil du være min ven?"]
+ "prik":["Psst! Det er mig, oversætteren.","Jeg hedder Prik. Vil du være min ven?","Hurra! Nu er vi venner.","Det er okay. Spørg mig bare senere.","Jeg har tabt tre lysperler. Vil du finde dem?","Snak lidt med folk. Jeg lytter med.","Én perle! Der mangler to.","To perler! Der mangler én.","Alle tre! Tusind tak.","Vis mig musikhuset og biblioteket.","Jeg har lavet et venskabsbånd til dig.","Sikke en fin lyd! Nu mangler biblioteket.","Sikke mange bøger! Nu mangler musikhuset.","Tak for turen!","Her får du min bedste kikkert.","Min ballon er fløjet væk. Kan du finde den?","Kig til højre for det store tårn.","Der er den! Du er verdens bedste ven.","Nu skal der være fyrværkeri!","Venner holder sammen. Se op!","Jeg oversætter, når vi er i Lysby.","Jeg savner Lysby. Skal vi flyve derhen?","Sikke et sted! Det har jeg aldrig set før.","Hej! Jeg hedder Prik. Jeg oversætter for dig.","Psst! Vil du være min ven?","Nik for ja. Ryst på hovedet for nej.","Følg det gule mærke. Der er den, du skal finde.","Det gjorde du godt!","Nu blev de glade!","Du har hjulpet alle fire! Se op!"],
+ "tale":["Vil du smage min nye stjernebolle?","Værsgo! Tag også en med til blomsterhandleren.","Det er helt i orden. Kom igen, hvis du bliver sulten.","Er du blevet sulten? Vil du smage nu?","En bolle til mig? Tak! Giv bageren denne blomst.","Sikke en fin blomst! Du er en god ven.","Jeg har lavet en ny sang. Vil du høre den?","Dejligt! Syng den også for børnene i skolen.","Så spiller jeg lidt for mig selv.","Vil du høre min sang nu?","Sikke en god sang! Nu kan alle børnene den.","Kan børnene min sang? Så er jeg glad!","Min bog er blevet væk. Vil du hjælpe mig?","Tak! Jeg tror, den ligger på caféen.","Det er okay. Så leder jeg selv lidt.","Jeg leder stadig efter min bog. Vil du hjælpe?","Bogen? Ja, den lå under bordet. Værsgo!","Min bog! Vil du vide, hvad den handler om?","Den handler om en pilot, der finder nye venner. Ligesom dig!","Så gemmer jeg historien til en anden dag.","Min tallerken kan ikke flyve. Vil du hjælpe mig?","Tusind tak! Jeg mangler et tandhjul. Spørg på rådhuset.","Det gør ikke noget. Jeg prøver igen i morgen.","Tallerkenen driller stadig. Vil du hjælpe?","Et tandhjul? Jeg har brugt det som brevpresser. Tag det!","Nu passer det! Skal vi starte motoren?","Hør, den brummer! Nu kan den flyve igen.","Så venter vi lidt. Tak for hjælpen!"],
+ "goal":["Giv blomsterhandleren stjernebollen.","Giv bageren blomsten.","Lær børnene i skolen sangen.","Fortæl musikeren, at børnene kan sangen.","Hent bogen på caféen.","Giv bibliotekaren bogen.","Hent et tandhjul på rådhuset.","Giv værkstedet tandhjulet."],
+ "sign":["Her er bageriet.","Her er caféen.","Her er skolen.","Her er biblioteket.","Her er musikhuset.","Her er værkstedet.","Her er blomsterbutikken.","Her er rådhuset."]
 }/*END LINES*/;
 
 const CITY={built:false,root:null,walls:[],circles:[],houses:[],nodes:[],
@@ -5716,7 +5733,7 @@ function cityTake(){
   CITY.folk.forEach((a,i)=>{const d=Math.hypot(a.x-WALK.pos.x,a.z-WALK.pos.z);if(d<bd){bd=d;best=i;}});
   citySpeak(best,CITY_LINES.thanks[0]);
   /* and then the translator says who he is */
-  PRIK.queue.length=0;PRIK.t=4.2;prikSay(23);
+  PRIK.queue.length=0;PRIK.hold=4.2;prikSay(23);
 }
 
 /* ---------- speech ---------- */
@@ -5768,12 +5785,14 @@ function citySpeak(i,forced){
   if(B.t>1.2&&B.who===i&&!forced)return;           // let him finish
   const pool=CITY_LINES[a.role]||CITY_LINES.walker;
   /* now and then a plain hello, otherwise what belongs to the job */
-  const n=a.line++;
-  const text=forced||(n%4===3?CITY_LINES.hello[(n+i)%CITY_LINES.hello.length]:pool[n%pool.length]);
-  B.who=i;B.t=5;B.text=text;a.talk=4;CITY.spoke++;
+  const tale=forced?null:taleLine(a,i);       /* his turn in one of the stories (talk.js) */
+  const n=tale?0:a.line++;
+  const text=forced||(tale&&tale.text)||(n%4===3?CITY_LINES.hello[(n+i)%CITY_LINES.hello.length]:pool[n%pool.length]);
+  B.who=i;B.t=Math.max(5,1.8+text.length*.07);B.text=text;a.talk=4;CITY.spoke++;
   cityDrawBubble(text,CITY.translator);B.mesh.visible=true;
   Audio_.alienVoice(0,.32,3);
   if(CITY.translator){cityVoice(text,a);if(!forced)prikHeard(i);}
+  if(tale)tale.after();
 }
 /* The translator's voice: the device's own Danish voice if the browser
  * has one, otherwise the recorded clips in voice.js. */
@@ -5798,11 +5817,12 @@ function cityLoadVoice(){
   cityLoadOwn();
   if(CITY_AUDIO.loading||window.CITY_VOICE)return;
   CITY_AUDIO.loading=true;
-  const s=document.createElement("script");s.src="voice.js?v=4";
+  const s=document.createElement("script");s.src="voice.js?v=5";
   s.onerror=()=>{CITY_AUDIO.loading=false;};
   document.head.appendChild(s);
 }
 function cityVoice(text,a){
+  talkHeard(text,a.role);
   const sy=window.speechSynthesis, own=CITY_AUDIO.own&&CITY_AUDIO.own[text];
   const da=sy&&sy.getVoices().find(v=>/^da([-_]|$)/i.test(v.lang));
   if(da&&!own&&!renderer.xr.isPresenting){
@@ -6169,7 +6189,7 @@ function updateCity(dt){
  * =================================================================== */
 const PRIK_KEY="guldplaneten.prik.v1";
 const PRIK={data:{tr:false,stage:0,chats:[],pearls:[],seen:[]},body:null,hit:null,bubble:null,
-  queue:[],t:0,wait:0,pos:new THREE.Vector3(),placed:false,cool:0,band:null,
+  queue:[],t:0,hold:0,wait:0,pos:new THREE.Vector3(),placed:false,cool:0,band:null,
   pearls:null,balloon:null,find:0,fire:null,fireT:0,fireN:0,nag:0};
 (function(){
   try{
@@ -6184,6 +6204,7 @@ function prikSave(){try{localStorage.setItem(PRIK_KEY,JSON.stringify(PRIK.data))
 function prikSay(){
   for(const k of arguments)PRIK.queue.push(CITY_LINES.prik[k]);
 }
+function prikSayText(t){PRIK.queue.push(t);}
 function prikDraw(text){
   const B=PRIK.bubble,g=B.g,W=640,H=240,n=Math.min(3,Math.max(0,PRIK.data.stage-1));
   g.clearRect(0,0,W,H);
@@ -6265,6 +6286,7 @@ function prikInvite(){
     PRIK.data.stage=1;prikSave();PRIK.queue.length=0;
     prikSay(2,4);log("PRIK ER DIN VEN");
   },()=>{PRIK.queue.length=0;prikSay(3);PRIK.nag=45;});
+  overlay.ask={text:CITY_LINES.prik[24],role:"prik"};
 }
 function prikGift(stage){
   PRIK.data.stage=stage;prikSave();Audio_.fanfare();
@@ -6272,9 +6294,11 @@ function prikGift(stage){
 }
 function prikPress(){
   if(PRIK.cool>0)return;
-  PRIK.cool=1;PRIK.queue.length=0;PRIK.t=0;
+  PRIK.cool=1;PRIK.queue.length=0;PRIK.t=PRIK.hold=0;
   const s=PRIK.data.stage;
   if(terrainKey!=="city"){prikSay(s===0?20:(s<4?21:22));return;}
+  const errand=taleGoalLine();                /* press him and he says what you were asked to do */
+  if(errand){prikSayText(errand);return;}
   if(s===0){
     if(PRIK.data.chats.length>=3)prikInvite();else prikSay(5);
   }else if(s===1)prikSay(4);
@@ -6283,6 +6307,7 @@ function prikPress(){
   else{prikSay(19);prikFireworks();}
 }
 function prikObjective(){
+  const errand=taleObjective();if(errand)return errand;
   const s=PRIK.data.stage;
   if(s===1)return "FIND PRIKS LYSPERLER  "+PRIK.data.pearls.length+"/3";
   if(s===2)return "VIS PRIK MUSIKHUSET OG BIBLIOTEKET  "+PRIK.data.seen.length+"/2";
@@ -6525,7 +6550,7 @@ function updatePrik(dt){
   if(terrainKey==="city"&&CITY.built)prikTown(dt);
   const show=PRIK.data.tr&&WALK.active&&St.phase==="eva";
   PRIK.body.visible=show;
-  if(!show){PRIK.bubble.mesh.visible=false;PRIK.placed=false;PRIK.queue.length=0;PRIK.t=0;return;}
+  if(!show){PRIK.bubble.mesh.visible=false;PRIK.placed=false;PRIK.queue.length=0;PRIK.t=PRIK.hold=0;return;}
   if(PRIK.data.tr)cityLoadVoice();
   const h=prikHead(), want=prikBeside(h,-.46,-.24,-.85);
   if(!PRIK.placed){PRIK.pos.copy(want);PRIK.placed=true;}
@@ -6535,10 +6560,10 @@ function updatePrik(dt){
   PRIK.body.rotation.y=Math.atan2(h.pos.x-PRIK.pos.x,h.pos.z-PRIK.pos.z);
   PRIK.pupil.position.x=Math.sin(t*.7)*.006;
   if(PRIK.wait>0&&terrainKey==="city"&&PRIK.data.stage===0&&PRIK.nag<=0){
-    PRIK.wait-=dt;if(PRIK.wait<=0&&!overlayUp())prikInvite();else if(PRIK.wait<=0)PRIK.wait=2;
+    PRIK.wait-=dt;if(PRIK.wait<=0&&!overlayUp()&&!TALK.pend&&!recUp())prikInvite();else if(PRIK.wait<=0)PRIK.wait=2;
   }
-  PRIK.t-=dt;
-  if(PRIK.t<=0&&PRIK.queue.length){
+  PRIK.t-=dt;PRIK.hold-=dt;
+  if(PRIK.t<=0&&PRIK.hold<=0&&PRIK.queue.length){
     const line=PRIK.queue.shift();
     PRIK.t=Math.max(3,1.2+line.length*.075);
     prikDraw(line);Audio_.alienVoice(0,.2,2);cityVoice(line,{role:"prik"});
@@ -7351,7 +7376,7 @@ function ridesUpdate(dt){
   if(RIDES.coaster)coasterUpdate(dt);
   if(RIDES.race)raceUpdate(dt);
   if(!aboard())rideTunnel(dt,0);
-  cityLite(RIDES.cur===RIDES.raceRide);              /* a race is run in the plain quality */
+  cityLite(!!RIDES.cur);              /* a race or a coaster run is drawn in the plain quality */
 }
 function ridesNear(){
   if(aboard()||!WALK.active)return null;
@@ -7362,6 +7387,494 @@ function ridesNear(){
 }
 
 /* ===== END RIDES ===== */
+/* ===== TALK (inlined from src/talk.js) ===== */
+/* ===================================================================
+ * talk.js — things that make the town work for a child who cannot
+ * read yet.
+ *
+ *   answering   a JA/NEJ card is answered by nodding or shaking your
+ *               head in the headset, by J and N on a keyboard, and by
+ *               saying "ja" or "nej" where the browser can listen
+ *               (off until it is switched on at the start page)
+ *   tales       four short stories told by the townsfolk, who remember
+ *               what you answered and send you on to one another
+ *   recording   a red button beside every spoken line opens a card
+ *               where you record that line in your own voice; it is
+ *               kept in the same store as indtal.html uses
+ *
+ * Inlined into index.html by inline.js, after rides.js.
+ * =================================================================== */
+const TALK={rest:{},pend:null,marks:null,root:null,line:null,btn:null,panel:null,
+  nod:null,up:0,hinted:false,sr:null,srOn:false,listen:false,heard:"",
+  speech:(function(){try{return localStorage.getItem("guldplaneten.tale")==="1";}catch(e){return false;}})()};
+const TL=CITY_LINES.tale;
+const TALES=[
+  {id:"bolle",icon:"bun",goal:[null,"GIV BLOMSTERHANDLEREN STJERNEBOLLEN","GIV BAGEREN BLOMSTEN"],steps:[
+    {role:"baker",ask:0,again:3,yes:1,no:2},
+    {role:"flower",say:4},
+    {role:"baker",say:5}]},
+  {id:"sang",icon:"note",goal:[null,"LÆR BØRNENE I SKOLEN SANGEN","FORTÆL MUSIKEREN, AT DE KAN DEN"],steps:[
+    {role:"music",ask:6,again:9,yes:7,no:8,fx:"tune"},
+    {role:"school",say:10,fx:"tune"},
+    {role:"music",say:11}]},
+  {id:"bog",icon:"book",goal:[null,"HENT BOGEN PÅ CAFÉEN","GIV BIBLIOTEKAREN BOGEN"],steps:[
+    {role:"library",ask:12,again:15,yes:13,no:14},
+    {role:"cafe",say:16},
+    {role:"library",ask:17,yes:18,no:19,end:true}]},
+  {id:"hjul",icon:"gear",goal:[null,"HENT ET TANDHJUL I RÅDHUSET","GIV VÆRKSTEDET TANDHJULET"],steps:[
+    {role:"workshop",ask:20,again:23,yes:21,no:22},
+    {role:"mayor",say:24},
+    {role:"workshop",ask:25,yes:26,no:27,end:true,fx:"spin"}]}];
+const TALK_ROLE={hello:"PORTVAGTEN",walker:"EN BEBOER",baker:"BAGEREN",cafe:"CAFÉVÆRTEN",school:"LÆREREN",
+  library:"BIBLIOTEKAREN",music:"MUSIKEREN",workshop:"VÆRKSTEDSMESTEREN",flower:"BLOMSTERHANDLEREN",
+  home:"EN BEBOER",mayor:"BORGMESTEREN",child:"ET BARN",prik:"PRIK"};
+
+/* ---------- the tales ---------- */
+function taleData(){
+  if(!PRIK.data.tales)PRIK.data.tales={};
+  if(!PRIK.data.asked)PRIK.data.asked={};
+  return PRIK.data.tales;
+}
+function taleFolk(role){return CITY.folk.findIndex(f=>f.role===role&&f.mode==="home");}
+function talesDone(){const D=taleData();return TALES.filter(T=>(D[T.id]|0)>=T.steps.length).length;}
+/* What this resident has to say in a tale, if it is his turn. */
+function taleLine(a,i){
+  if(!CITY.translator||TALK.pend||overlayUp()||recUp())return null;
+  if(taleFolk(a.role)!==i)return null;
+  const D=taleData(), now=performance.now();
+  for(const T of TALES){
+    const n=D[T.id]|0, s=T.steps[n];
+    if(!s||s.role!==a.role||(TALK.rest[T.id]||0)>now)continue;
+    if(s.say!==undefined)return {text:TL[s.say],after:()=>{taleFx(s.fx);taleAdvance(T);}};
+    const text=TL[(s.again!==undefined&&PRIK.data.asked[T.id])?s.again:s.ask];
+    return {text:text,after:()=>{TALK.pend={T:T,s:s,i:i,q:text,t:1.5+text.length*.065};}};
+  }
+  return null;
+}
+function taleAdvance(T){
+  const D=taleData(), n=(D[T.id]|0)+1;
+  D[T.id]=n;prikSave();
+  if(n===1&&!PRIK.data.markHint){             /* the first errand: say what the mark means */
+    PRIK.data.markHint=1;prikSave();
+    PRIK.queue.length=0;PRIK.hold=6;prikSay(26);
+  }
+  if(n<T.steps.length){Audio_.ok();return;}
+  Audio_.fanfare();log("FORTÆLLING FÆRDIG  "+talesDone()+"/"+TALES.length);
+  PRIK.queue.length=0;PRIK.hold=6;
+  if(talesDone()>=TALES.length){prikSay(29);setTimeout(()=>{try{prikFireworks();}catch(e){}},9000);}
+  else prikSay(talesDone()%2?27:28);
+}
+function taleAnswer(yes){
+  const P=TALK.pend;TALK.pend=null;
+  if(!P)return;
+  if(yes||P.s.end)taleAdvance(P.T);
+  else{TALK.rest[P.T.id]=performance.now()+45000;PRIK.data.asked[P.T.id]=1;prikSave();}
+  citySpeak(P.i,TL[yes?P.s.yes:P.s.no]);
+  if(yes)taleFx(P.s.fx);
+}
+function taleObjective(){
+  if(terrainKey!=="city"||!CITY.translator)return null;
+  const D=taleData();
+  for(const T of TALES){const n=D[T.id]|0;if(n>0&&n<T.steps.length&&T.goal[n])return T.goal[n];}
+  return null;
+}
+function taleGoalLine(){
+  if(terrainKey!=="city"||!CITY.translator)return null;
+  const D=taleData();
+  for(let k=0;k<TALES.length;k++){const n=D[TALES[k].id]|0;if(n>0&&n<3)return CITY_LINES.goal[k*2+n-1];}
+  return null;
+}
+/* Prik reads the shop signs aloud, once a visit each, as you come near. */
+const SIGNS=["baker","cafe","school","library","music","workshop","flower","mayor"];
+function signTalk(dt){
+  if(TALK.signRoot!==CITY.root){TALK.signRoot=CITY.root;TALK.signs={};}
+  TALK.signT=(TALK.signT||0)-dt;
+  if(TALK.signT>0)return;
+  TALK.signT=.4;
+  if(!CITY.translator||PRIK.t>0||PRIK.hold>0||PRIK.queue.length||CITY.bubble.t>0||TALK.pend||
+    overlayUp()||recUp()||(typeof aboard==="function"&&aboard()))return;
+  for(const h of CITY.houses){
+    const k=SIGNS.indexOf(h.type);
+    if(k<0||TALK.signs[h.type]||Math.hypot(h.x-WALK.pos.x,h.z-WALK.pos.z)>h.reach+3)continue;
+    TALK.signs[h.type]=1;prikSayText(CITY_LINES.sign[k]);return;
+  }
+}
+/* A little tune for the song, and the saucer's motor coming to life. */
+function taleFx(kind){
+  const ctx=Audio_.ctx;if(!kind||!ctx)return;
+  const t0=ctx.currentTime+2.6;
+  const tone=(f,at,len,type,vol)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||"triangle";o.frequency.value=f;
+    g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(vol||.16,t0+at+.03);
+    g.gain.exponentialRampToValueAtTime(.001,t0+at+len);
+    o.connect(g);g.connect(Audio_.master);o.start(t0+at);o.stop(t0+at+len+.05);return o;
+  };
+  if(kind==="tune")[523,587,659,523,659,784,784].forEach((f,i)=>tone(f,i*.3,.34));
+  else{const o=tone(70,0,2.6,"sawtooth",.1);o.frequency.exponentialRampToValueAtTime(420,t0+2.4);}
+}
+function taleIcon(g,kind,x,y){
+  g.save();g.translate(x,y);g.lineJoin="round";g.lineCap="round";
+  if(kind==="bun"){
+    g.fillStyle="#e0a05a";g.beginPath();g.arc(0,0,92,0,7);g.fill();
+    g.fillStyle="#fff2b0";g.beginPath();
+    for(let i=0;i<10;i++){const r=i%2?26:62,a=i/10*Math.PI*2-Math.PI/2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}
+    g.closePath();g.fill();
+  }else if(kind==="note"){
+    g.fillStyle=g.strokeStyle="#ffd978";g.lineWidth=16;
+    g.beginPath();g.ellipse(-52,62,34,26,-.3,0,7);g.fill();g.beginPath();g.ellipse(48,42,34,26,-.3,0,7);g.fill();
+    g.beginPath();g.moveTo(-22,58);g.lineTo(-22,-72);g.lineTo(78,-92);g.lineTo(78,38);g.stroke();
+  }else if(kind==="book"){
+    g.fillStyle="#4a8ad8";g.fillRect(-96,-70,192,140);
+    g.fillStyle="#fffaf0";g.fillRect(-84,-58,80,116);g.fillRect(4,-58,80,116);
+    g.fillStyle="#3fd8a0";g.beginPath();g.arc(44,-6,26,0,7);g.fill();
+    g.strokeStyle="#9aa8c0";g.lineWidth=6;
+    for(let i=0;i<4;i++){g.beginPath();g.moveTo(-72,-36+i*24);g.lineTo(-16,-36+i*24);g.stroke();}
+  }else{
+    g.fillStyle="#c8d0dc";
+    for(let i=0;i<8;i++){g.save();g.rotate(i/8*Math.PI*2);g.fillRect(-18,-100,36,44);g.restore();}
+    g.beginPath();g.arc(0,0,74,0,7);g.fill();
+    g.fillStyle="#08262c";g.beginPath();g.arc(0,0,28,0,7);g.fill();
+  }
+  g.restore();
+}
+function taleCard(P){
+  return (g,W,H)=>{
+    g.clearRect(0,0,W,H);
+    g.fillStyle="#08262c";g.fillRect(0,0,W,H);
+    g.strokeStyle="#ffd978";g.lineWidth=8;g.strokeRect(10,10,W-20,H-20);
+    taleIcon(g,P.T.icon,W/2,170);
+    g.textAlign="center";g.textBaseline="middle";
+    g.fillStyle="#ffd978";g.font='600 26px "Chivo Mono", monospace';
+    g.fillText(TALK_ROLE[P.s.role]+" SPØRGER",W/2,306);
+    g.fillStyle="#fffaf0";g.font="800 46px 'Bricolage Grotesque', sans-serif";
+    const lines=[];let line="";
+    for(const w of P.q.split(" ")){
+      const t=line?line+" "+w:w;
+      if(g.measureText(t).width>W-110&&line){lines.push(line);line=w;}else line=t;
+    }
+    lines.push(line);
+    lines.slice(0,2).forEach((l,i)=>g.fillText(l,W/2,(lines.length>1?364:392)+i*56));
+    drawCardButton(g,352,522,"JA","#14603f","#3fe08a","#d9ffe9");
+    drawCardButton(g,672,522,"NEJ","#3a1a1a","#c06a6a","#ffd9d9");
+  };
+}
+/* A gold mark over whoever has the next word in a tale: through walls,
+ * so it can be followed from the street. */
+function taleMarks(){
+  if(TALK.root!==CITY.root){
+    TALK.root=CITY.root;TALK.marks=[];
+    const c=cvs(128,128),g=c.getContext("2d");
+    g.fillStyle="rgba(8,10,14,.9)";g.beginPath();g.arc(64,64,58,0,7);g.fill();
+    g.strokeStyle="#ffd34d";g.lineWidth=8;g.stroke();
+    g.font="800 92px 'Chivo Mono', monospace";g.textAlign="center";g.textBaseline="middle";
+    g.fillStyle="#ffd34d";g.fillText("!",64,70);
+    const map=tex(c);
+    for(let i=0;i<TALES.length;i++){
+      const s=new THREE.Sprite(new THREE.SpriteMaterial({map:map,depthTest:false,depthWrite:false,
+        transparent:true,toneMapped:false,fog:false}));
+      s.renderOrder=58;s.visible=false;CITY.root.add(s);TALK.marks.push(s);
+    }
+  }
+  const D=taleData(), now=performance.now(), on=CITY.translator&&!CITY.lite;
+  TALES.forEach((T,k)=>{
+    const m=TALK.marks[k], s=T.steps[D[T.id]|0];
+    const i=on&&s&&!(TALK.rest[T.id]>now)?taleFolk(s.role):-1;
+    m.visible=i>=0;
+    if(i<0)return;
+    const a=CITY.folk[i], d=Math.hypot(a.x-WALK.pos.x,a.z-WALK.pos.z);
+    const sc=THREE.MathUtils.clamp(d*.07,.45,4.5);
+    m.scale.set(sc,sc,1);
+    m.position.set(a.x,2.0*a.sc+.35+sc*.5+Math.sin(now*.004+k)*.08,a.z);
+  });
+}
+
+/* ---------- answering with your head or your voice ---------- */
+function choiceUp(){
+  const o=overlay;
+  return !recUp()&&o.wantYes&&(o.state==="in"||o.state==="up")&&o.yes.visible;
+}
+function answer(yes){
+  if(!choiceUp())return;
+  Audio_.click();
+  (yes?overlay.yes:overlay.no).userData.onPress();
+}
+const _tkP=new THREE.Vector3(),_tkQ=new THREE.Quaternion(),_tkF=new THREE.Vector3();
+/* A turn counts when the head has come back the other way by more than
+ * a few degrees. Two turns up and down within a second or so is a nod;
+ * three from side to side is a shake, because one look to the side and
+ * back is only looking. */
+function zig(z,v,thr,now){
+  if(z.dir>0&&v>z.ext)z.ext=v;
+  if(z.dir<0&&v<z.ext)z.ext=v;
+  if(z.dir>=0&&v<z.ext-thr){if(z.dir>0)z.at.push(now);z.dir=-1;z.ext=v;}
+  else if(z.dir<=0&&v>z.ext+thr){if(z.dir<0)z.at.push(now);z.dir=1;z.ext=v;}
+  while(z.at.length&&now-z.at[0]>1300)z.at.shift();
+}
+function updateAnswer(dt){
+  if(!choiceUp()){TALK.up=0;TALK.nod=null;talkListen(false);return;}
+  TALK.up+=dt;
+  if(TALK.up<.5)return;
+  talkListen(true);
+  if(!renderer.xr.isPresenting)return;
+  if(!TALK.hinted&&PRIK.data.tr&&PRIK.body&&PRIK.body.visible){   /* once a visit Prik says how */
+    TALK.hinted=true;prikSay(25);
+  }
+  headPose(_tkP,_tkQ);_tkF.set(0,0,-1).applyQuaternion(_tkQ);
+  const pitch=Math.asin(THREE.MathUtils.clamp(_tkF.y,-1,1)), now=performance.now();
+  let yaw=Math.atan2(_tkF.x,-_tkF.z);
+  if(!TALK.nod)TALK.nod={p:{dir:0,ext:pitch,at:[]},y:{dir:0,ext:yaw,at:[]},last:yaw,turn:0};
+  const N=TALK.nod;
+  let d=yaw-N.last;N.last=yaw;
+  if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;
+  N.turn+=d;
+  zig(N.p,pitch,.085,now);zig(N.y,N.turn,.11,now);
+  if(N.p.at.length>=2&&N.y.at.length<=1)answer(true);
+  else if(N.y.at.length>=3&&N.p.at.length<=1)answer(false);
+}
+function talkSpeechOK(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition);}
+function talkListen(on){
+  if(on===TALK.listen)return;
+  TALK.listen=on;
+  if(!on){if(TALK.sr){try{TALK.sr.abort();}catch(e){}}return;}
+  if(!TALK.speech||!talkSpeechOK())return;
+  try{
+    if(!TALK.sr){
+      const R=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+      R.lang="da-DK";R.interimResults=true;R.maxAlternatives=3;R.continuous=false;
+      R.onresult=e=>{
+        let said="";
+        for(const r of e.results)for(let k=0;k<r.length;k++)said+=" "+r[k].transcript.toLowerCase();
+        TALK.heard=said;
+        if(/(^|[^a-zæøå])(ja|jo|jep|jaja|yes)([^a-zæøå]|$)/.test(said))answer(true);
+        else if(/(^|[^a-zæøå])(nej|næ|niks|no)([^a-zæøå]|$)/.test(said))answer(false);
+      };
+      R.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="language-not-supported")TALK.srDead=true;};
+      R.onend=()=>{TALK.srOn=false;if(TALK.listen&&!TALK.srDead)setTimeout(()=>{if(TALK.listen)talkStart();},250);};
+      TALK.sr=R;
+    }
+    talkStart();
+  }catch(e){TALK.srDead=true;}
+}
+function talkStart(){
+  if(TALK.srOn||TALK.srDead)return;
+  try{TALK.sr.start();TALK.srOn=true;}catch(e){}
+}
+window.addEventListener("keydown",e=>{
+  if(e.repeat||!choiceUp())return;
+  if(e.code==="KeyJ")answer(true);else if(e.code==="KeyN")answer(false);
+});
+
+/* ---------- recording a line in your own voice ---------- */
+function recUp(){return !!(TALK.panel&&TALK.panel.up);}
+/* Called whenever somebody says something: the red button belongs to
+ * that line until a little after it has been said. */
+function talkHeard(text,role){
+  if(!text||recUp())return;
+  TALK.line={text:text,role:role,until:performance.now()+Math.max(5,1.6+text.length*.07)*1000+5000};
+}
+function recBuild(){
+  const spot=(cx,cy)=>[(cx/1024-.5)*.86,(.5-cy/640)*.5375];
+  /* the little button that rides in the corner of the view */
+  const c=cvs(128,128),g=c.getContext("2d");
+  g.fillStyle="rgba(8,10,14,.85)";g.beginPath();g.arc(64,64,62,0,7);g.fill();
+  g.fillStyle="#e23a3a";g.beginPath();g.arc(64,64,50,0,7);g.fill();
+  recMic(g,64,60,1);
+  const b=new THREE.Mesh(new THREE.PlaneGeometry(.062,.062),
+    new THREE.MeshBasicMaterial({map:tex(c),transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
+  b.position.set(.2,-.165,-.7);b.renderOrder=904;b.frustumCulled=false;b.visible=false;camera.add(b);
+  makeInteractive(b,{glow:[.08,.08],onPress:()=>recOpen()});
+  TALK.btn=b;
+  /* the card */
+  const pc=cvs(1024,640);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(.86,.5375),
+    new THREE.MeshBasicMaterial({map:tex(pc),transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
+  m.position.z=-.70;m.renderOrder=905;m.frustumCulled=false;m.visible=false;camera.add(m);
+  const P={mesh:m,g:pc.getContext("2d"),up:false,hits:[],text:"",role:"",state:"",msg:"",
+    stream:null,rec:null,chunks:[],t0:0,held:0,gain:null};
+  const pick=(cx,cy,fn)=>{
+    const h=new THREE.Mesh(new THREE.PlaneGeometry(.2,.2),new THREE.MeshBasicMaterial({visible:false,depthTest:false}));
+    const p=spot(cx,cy);h.position.set(p[0],p[1],-.685);h.frustumCulled=false;h.visible=false;camera.add(h);
+    makeInteractive(h,{poke:.09,glow:[.16,.16],onPress:fn});P.hits.push(h);return h;
+  };
+  pick(202,490,()=>recPress());
+  pick(422,490,()=>recPlay());
+  pick(622,490,()=>recWipe());
+  pick(832,490,()=>recClose());
+  TALK.panel=P;
+}
+function recMic(g,x,y,s){
+  g.save();g.translate(x,y);g.scale(s,s);
+  g.fillStyle="#fff";g.strokeStyle="#fff";g.lineWidth=6;g.lineCap="round";
+  g.beginPath();g.moveTo(-12,-28);g.arcTo(-12,-40,0,-40,12);g.arcTo(12,-40,12,-28,12);g.lineTo(12,0);
+  g.arcTo(12,12,0,12,12);g.arcTo(-12,12,-12,0,12);g.closePath();g.fill();
+  g.beginPath();g.arc(0,0,22,.15,Math.PI-.15);g.stroke();
+  g.beginPath();g.moveTo(0,22);g.lineTo(0,36);g.moveTo(-12,36);g.lineTo(12,36);g.stroke();
+  g.restore();
+}
+function recDraw(){
+  const P=TALK.panel,g=P.g,W=1024,H=640,own=!!(CITY_AUDIO.own&&CITY_AUDIO.own[P.text]),on=!!P.rec;
+  g.clearRect(0,0,W,H);
+  g.fillStyle="#1a0f1c";g.fillRect(0,0,W,H);
+  g.strokeStyle=on?"#ff5a5a":"#ff9a9a";g.lineWidth=8;g.strokeRect(10,10,W-20,H-20);
+  g.textAlign="center";g.textBaseline="middle";
+  g.fillStyle="#ff9a9a";g.font='600 26px "Chivo Mono", monospace';
+  g.fillText("INDTAL SELV  ·  "+(TALK_ROLE[P.role]||"EN BEBOER")+" SIGER",W/2,58);
+  g.fillStyle="#fffaf0";g.font="800 50px 'Bricolage Grotesque', sans-serif";
+  const lines=[];let line="";
+  for(const w of P.text.split(" ")){
+    const t=line?line+" "+w:w;
+    if(g.measureText(t).width>W-110&&line){lines.push(line);line=w;}else line=t;
+  }
+  lines.push(line);
+  lines.slice(0,3).forEach((l,i)=>g.fillText(l,W/2,190-(Math.min(3,lines.length)-1)*30+i*60));
+  g.fillStyle=on?"#ffd0d0":"#c8b8c8";g.font='600 28px "Chivo Mono", monospace';
+  g.fillText(P.msg,W/2,340);
+  const lab=(x,t)=>{g.fillStyle="#fffaf0";g.font="800 30px 'Bricolage Grotesque', sans-serif";g.fillText(t,x,590);};
+  const disc=(x,col,r)=>{g.fillStyle=col;g.beginPath();g.arc(x,490,r,0,7);g.fill();};
+  /* record */
+  disc(202,on?"#ffffff":"#5a1414",78);disc(202,"#e23a3a",on?62+6*Math.sin(performance.now()*.01):68);
+  if(on){g.fillStyle="#fff";g.fillRect(202-22,490-22,44,44);}else recMic(g,202,486,1.25);
+  lab(202,on?"STOP":"OPTAG");
+  /* listen */
+  disc(422,"#14603f",62);g.fillStyle="#d9ffe9";
+  g.beginPath();g.moveTo(404,460);g.lineTo(404,520);g.lineTo(452,490);g.closePath();g.fill();
+  lab(422,"HØR");
+  /* back to the machine's voice */
+  disc(622,own?"#3a2a4a":"#241c2a",62);g.strokeStyle=own?"#e8d8ff":"#5a4a66";g.lineWidth=8;g.lineCap="round";
+  g.beginPath();g.moveTo(600,468);g.lineTo(644,512);g.moveTo(644,468);g.lineTo(600,512);g.stroke();
+  g.globalAlpha=own?1:.4;lab(622,"SLET");g.globalAlpha=1;
+  /* done */
+  disc(832,"#0b2434",62);g.strokeStyle="#8ef0ff";g.lineWidth=10;
+  g.beginPath();g.moveTo(806,492);g.lineTo(824,512);g.lineTo(860,468);g.stroke();
+  lab(832,"FÆRDIG");
+  g.fillStyle=own?"#3fe08a":"#8a7a8a";g.font='600 22px "Chivo Mono", monospace';
+  g.fillText(own?"DIN STEMME BRUGES TIL DENNE SÆTNING":"MASKINEN SIGER DENNE SÆTNING",W/2,396);
+  P.mesh.material.map.needsUpdate=true;
+}
+function recOpen(text,role){
+  const P=TALK.panel, L=(choiceUp()&&overlay.ask)||TALK.line;
+  if(!P||P.up||(overlayUp()&&!choiceUp()))return;
+  if(!text&&!L)return;
+  P.text=text||L.text;P.role=role||L.role;P.up=true;
+  P.msg=(navigator.mediaDevices&&window.MediaRecorder)?"Tryk på den røde knap, og sig sætningen."
+    :"Denne browser kan ikke optage lyd.";
+  P.mesh.visible=true;P.hits.forEach(h=>h.visible=true);
+  P.under=overlay.yes.visible;                /* a question card may lie beneath: its buttons must not be poked through this one */
+  if(P.under)overlay.yes.visible=overlay.no.visible=false;
+  cityLoadOwn();recDraw();
+}
+function recClose(){
+  const P=TALK.panel;if(!P||!P.up)return;
+  if(P.rec){P.drop=true;try{P.rec.stop();}catch(e){}}
+  if(P.stream){P.stream.getTracks().forEach(t=>t.stop());P.stream=null;}   /* the microphone is only open while the card is */
+  P.up=false;P.mesh.visible=false;P.hits.forEach(h=>h.visible=false);
+  if(P.under&&overlayUp())overlay.yes.visible=overlay.no.visible=true;
+  P.under=false;
+  if(TALK.line&&!overlayUp())TALK.line.until=0;
+}
+function recStore(fn){
+  try{
+    const r=indexedDB.open("guldplaneten-stemmer",1);
+    r.onupgradeneeded=()=>r.result.createObjectStore("clips");
+    r.onsuccess=()=>{const t=r.result.transaction("clips","readwrite");fn(t.objectStore("clips"));};
+  }catch(e){}
+}
+function recQuiet(on){                          /* the game is not to be heard on the recording */
+  const P=TALK.panel, m=Audio_.master;
+  if(!m||!m.gain)return;
+  if(on){P.gain=m.gain.value;m.gain.value=0;}
+  else if(P.gain!==null){m.gain.value=P.gain;P.gain=null;}
+}
+function recPress(){
+  const P=TALK.panel;
+  if(P.rec){if(performance.now()-P.t0>350||P.rec.state==="recording")try{P.rec.stop();}catch(e){}return;}
+  if(P.busy||!navigator.mediaDevices||!window.MediaRecorder)return;
+  Audio_.init();Audio_.resume();
+  const go=()=>{
+    if(!P.up||P.rec)return;
+    if(CITY_AUDIO.src){try{CITY_AUDIO.src.stop();}catch(e){}}
+    P.chunks=[];P.drop=false;
+    const R=new MediaRecorder(P.stream), text=P.text;
+    R.ondataavailable=e=>{if(e.data.size)P.chunks.push(e.data);};
+    R.onstop=()=>{
+      const long=performance.now()-P.t0;P.rec=null;recQuiet(false);
+      if(P.drop)return;
+      if(long<350){P.msg="Det var for kort. Prøv igen.";recDraw();return;}
+      const blob=new Blob(P.chunks,{type:R.mimeType||"audio/webm"});
+      recStore(s=>s.put(blob,text));
+      blob.arrayBuffer().then(b=>{
+        if(!CITY_AUDIO.own)CITY_AUDIO.own={};
+        CITY_AUDIO.own[text]=b;delete CITY_AUDIO.buf[text];
+        P.msg="Gemt! Sådan lyder den.";recDraw();recPlay();
+      });
+    };
+    P.t0=performance.now();P.held=P.t0;recQuiet(true);R.start();P.rec=R;
+    P.msg="Optager …  tryk igen, når du er færdig.";recDraw();
+  };
+  if(P.stream)return go();
+  P.busy=true;P.msg="Giv lov til at bruge mikrofonen …";recDraw();
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
+    .then(s=>{P.busy=false;if(!P.up){s.getTracks().forEach(t=>t.stop());return;}P.stream=s;go();})
+    .catch(()=>{P.busy=false;P.msg="Jeg fik ikke lov til at bruge mikrofonen.";recDraw();});
+}
+/* Letting go of the trigger after holding it stops the recording, the
+ * way the red button on the recording page works; a short press leaves
+ * it running until the next press. */
+function recRelease(){
+  const P=TALK.panel;
+  if(P&&P.rec&&performance.now()-P.held>700)try{P.rec.stop();}catch(e){}
+}
+function recPlay(){
+  const P=TALK.panel;if(P.rec)return;
+  Audio_.init();Audio_.resume();
+  CITY_AUDIO.want=null;
+  if(typeof cityLoadVoice==="function")cityLoadVoice();
+  cityVoice(P.text,{role:P.role==="prik"?"prik-own":P.role});
+}
+function recWipe(){
+  const P=TALK.panel;if(P.rec||!(CITY_AUDIO.own&&CITY_AUDIO.own[P.text]))return;
+  const text=P.text;
+  recStore(s=>s.delete(text));
+  delete CITY_AUDIO.own[text];delete CITY_AUDIO.buf[text];
+  P.msg="Slettet. Nu siger maskinen den igen.";recDraw();
+}
+/* What a laser can press: the card while it is up, otherwise the little
+ * red button while a line is fresh. */
+function recTargets(){
+  if(recUp())return TALK.panel.hits;
+  return TALK.btn&&TALK.btn.visible?[TALK.btn]:null;
+}
+
+function updateTalk(dt){
+  if(!TALK.panel)recBuild();
+  updateAnswer(dt);
+  const town=terrainKey==="city"&&CITY.built&&WALK.active&&St.phase==="eva";
+  if(town){taleMarks();signTalk(dt);}
+  /* a question that is waiting for the resident to finish his sentence */
+  const P=TALK.pend;
+  if(P){
+    const a=CITY.folk[P.i];
+    if(!town||!a||Math.hypot(a.x-WALK.pos.x,a.z-WALK.pos.z)>16)TALK.pend=null;
+    else if(!P.shown){
+      P.t-=dt;
+      if(P.t<=0&&!overlayUp()&&!recUp()){P.shown=true;showChoice(taleCard(P),()=>taleAnswer(true),()=>taleAnswer(false));overlay.ask={text:P.q,role:P.s.role};}
+    }else if(overlay.state==="off")TALK.pend=null;
+  }
+  const L=TALK.line, R=TALK.panel;
+  const ask=choiceUp()&&!!overlay.ask;        /* the question on the card, whatever has been said since */
+  if(ask)TALK.btn.position.set(.345,.185,-.684);else TALK.btn.position.set(.2,-.165,-.7);
+  TALK.btn.visible=(ask||(!!L&&performance.now()<L.until&&!overlayUp()))&&WALK.active&&St.phase==="eva"&&PRIK.data.tr&&
+    !recUp()&&!BINO.looking&&!(typeof aboard==="function"&&aboard());
+  if(R.up){
+    if(!WALK.active||St.phase!=="eva")recClose();
+    else if(R.rec){
+      if(performance.now()-R.t0>12000)try{R.rec.stop();}catch(e){}
+      else recDraw();
+    }
+  }
+}
+
+/* ===== END TALK ===== */
 
 /* ---------- the locals ---------- *
  *  Golden snowmen: a body ball with a head ball riding above and slightly
@@ -8716,7 +9229,7 @@ for(let i=0;i<2;i++){
   c.addEventListener("connected",e=>{c.userData.inputSource=e.data;});
   c.addEventListener("disconnected",()=>{c.userData.inputSource=null;});
   c.addEventListener("selectstart",()=>onSelect(c));
-  c.addEventListener("selectend",()=>{grabs.delete(c);});
+  c.addEventListener("selectend",()=>{grabs.delete(c);recRelease();});
   c.addEventListener("squeezestart",()=>{c.userData.squeeze=true;onSqueeze(c);});
   c.addEventListener("squeezeend",()=>{c.userData.squeeze=false;grabs.delete(c);binoRelease(c);});
   c.userData.hand=hand;c.userData.line=line;c.userData.poked=new Set();
@@ -8775,11 +9288,12 @@ function onSqueeze(c){
  * the way ate the click. So a card could only be pressed by reaching out
  * to it, which a child's arms are too short for. */
 function cardTargets(){
-  const o=overlay;
+  const o=overlay, R=recTargets();
+  if(recUp())return R;
   if(o.state==="in"||o.state==="up")
-    return [o.yes,o.no,o.ok,o.hit].filter(t=>t.visible);
+    return (R||[]).concat([o.yes,o.no,o.ok,o.hit].filter(t=>t.visible));
   if(o.state==="off"&&!WALK.active&&menu.visible)return MENU_HITS;
-  return null;
+  return R;
 }
 const _cr=new THREE.Raycaster(), _cdm=new THREE.Matrix4();
 function cardHit(origin,dir){
@@ -8794,13 +9308,13 @@ function cardHit(origin,dir){
   /* Near enough is good enough. Where the laser meets the card's own
    * plane, the nearest button within a hand's breadth is the one meant:
    * nobody holds a controller still at arm's length. */
-  const o=overlay;
-  if(o.state!=="in"&&o.state!=="up")return null;
+  const rec=recUp(), o=rec?TALK.panel:overlay;
+  if(!rec&&o.state!=="in"&&o.state!=="up")return null;
   _cpn.set(0,0,1).transformDirection(o.mesh.matrixWorld);
   _cpl.setFromNormalAndCoplanarPoint(_cpn,_cpp.setFromMatrixPosition(o.mesh.matrixWorld));
   if(!_cr.ray.intersectPlane(_cpl,_cph))return null;
   let best=null,bd=.2;
-  for(const t of [o.yes,o.no,o.ok]){
+  for(const t of rec?o.hits:[o.yes,o.no,o.ok]){
     if(!t.visible)continue;
     const d=_cpp.setFromMatrixPosition(t.matrixWorld).distanceTo(_cph);
     if(d<bd){bd=d;best=t;}
@@ -8869,7 +9383,7 @@ function onSelect(c){
   if(card){Audio_.click();haptic(c,.7,45);card.obj.userData.onPress();return;}
   /* A card that is up owns the trigger: a near miss must not send you
    * teleporting across town with the question still hanging there. */
-  if(overlayUp()&&renderer.xr.isPresenting){haptic(c,.2,15);return;}
+  if((overlayUp()||recUp())&&renderer.xr.isPresenting){haptic(c,.2,15);return;}
   if(WALK.active){
     /* On foot the trigger does whatever the cursor says it will: use the
      * thing the hand is sitting on, or else go where you are pointing.
@@ -10223,6 +10737,25 @@ function showGfx(){
     :"Enkel: rene farver. Kører lettest.";
 }
 for(const k in gfxBtns)gfxBtns[k].addEventListener("click",()=>{setGfx(k);showGfx();});
+/* Answering out loud. Switched on here, by a grown-up, because the browser
+ * may send what the microphone hears to its maker to have it understood. */
+(function(){
+  const on=document.getElementById("sayOn"),off=document.getElementById("sayOff"),hint=document.getElementById("sayHint");
+  const show=t=>{
+    on.setAttribute("aria-pressed",TALK.speech);off.setAttribute("aria-pressed",!TALK.speech);
+    hint.textContent=t||(TALK.speech?"Sig ja eller nej højt, når nogen spørger. Browseren kan sende lyden til sin producent for at forstå den."
+      :"I headsettet kan du altid nikke for ja og ryste på hovedet for nej.");
+  };
+  const set=(v,t)=>{TALK.speech=v;try{localStorage.setItem("guldplaneten.tale",v?"1":"0");}catch(e){}show(t);};
+  off.addEventListener("click",()=>set(false));
+  on.addEventListener("click",()=>{
+    if(!talkSpeechOK()){set(false,"Denne browser kan ikke genkende tale. Nik og ryst på hovedet virker stadig i headsettet.");return;}
+    if(!navigator.mediaDevices){set(true);return;}
+    navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{s.getTracks().forEach(t=>t.stop());set(true);})
+      .catch(()=>set(false,"Jeg fik ikke lov til at bruge mikrofonen."));
+  });
+  show();
+})();
 showGfx();
 let msgTimer=0;
 /* showMsg wrote to a DOM element, which does not exist inside a headset.
@@ -10599,6 +11132,7 @@ function clickFlat(e){
   raycaster.setFromCamera({x:nx,y:ny},camera);
   const card=cardHit(raycaster.ray.origin,raycaster.ray.direction);
   if(card){Audio_.click();card.obj.userData.onPress();return;}
+  if(recUp())return;
   const hits=raycaster.intersectObjects(pickables,false).filter(h=>chainVisible(h.object));
   if(hits.length&&hits[0].object.userData.onPress){
     Audio_.click();hits[0].object.userData.onPress();return;
@@ -12620,6 +13154,7 @@ function frame(){
   animTpMark(St.t);
   animUseMark(St.t);
   updateFade(dt);updateOverlay(dt);
+  try{updateTalk(dt);}catch(e){if(!TALK.fault){TALK.fault=1;console.error("talk:",e);}}
   updateGrabs();
   try{updatePoke();}catch(e){}
   updateFlight(dt);

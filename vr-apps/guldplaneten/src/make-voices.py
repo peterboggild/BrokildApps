@@ -12,7 +12,7 @@ lines = json.loads(re.search(r"/\*LINES\*/(.*?)/\*END LINES\*/", src, re.S).grou
 out = {}
 # Prik, the friend, has a lighter voice of his own.
 for role, text in dict((t, (role, t)) for role, group in lines.items() for t in group).values():
-    pitch = "85" if role == "prik" else "58"
+    pitch = "85" if role in ("prik", "goal", "sign") else "58"
     wav = subprocess.run(["espeak-ng", "-v", "da+f3", "-s", "135", "-p", pitch, "-g", "3", "--stdout", text],
                          check=True, capture_output=True).stdout
     mp3 = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-af",

@@ -32,7 +32,10 @@ const CITY_LINES=/*LINES*/{
  "mayor":["Velkommen til rådhuset!","Jeg er borgmester her i byen.","Du er altid velkommen hos os."],
  "child":["Fang mig, hvis du kan!","Se, hvor højt jeg kan hoppe!","Er du en rigtig astronaut?"],
  "thanks":["Oversætteren virker! Nu forstår du os."],
- "prik":["Psst! Det er mig, oversætteren.","Jeg hedder Prik. Vil du være min ven?","Hurra! Nu er vi venner.","Det er okay. Spørg mig bare senere.","Jeg har tabt tre lysperler. Vil du finde dem?","Snak lidt med folk. Jeg lytter med.","Én perle! Der mangler to.","To perler! Der mangler én.","Alle tre! Tusind tak.","Vis mig musikhuset og biblioteket.","Jeg har lavet et venskabsbånd til dig.","Sikke en fin lyd! Nu mangler biblioteket.","Sikke mange bøger! Nu mangler musikhuset.","Tak for turen!","Her får du min bedste kikkert.","Min ballon er fløjet væk. Kan du finde den?","Kig til højre for det store tårn.","Der er den! Du er verdens bedste ven.","Nu skal der være fyrværkeri!","Venner holder sammen. Se op!","Jeg oversætter, når vi er i Lysby.","Jeg savner Lysby. Skal vi flyve derhen?","Sikke et sted! Det har jeg aldrig set før.","Hej! Jeg hedder Prik. Jeg oversætter for dig.","Psst! Vil du være min ven?"]
+ "prik":["Psst! Det er mig, oversætteren.","Jeg hedder Prik. Vil du være min ven?","Hurra! Nu er vi venner.","Det er okay. Spørg mig bare senere.","Jeg har tabt tre lysperler. Vil du finde dem?","Snak lidt med folk. Jeg lytter med.","Én perle! Der mangler to.","To perler! Der mangler én.","Alle tre! Tusind tak.","Vis mig musikhuset og biblioteket.","Jeg har lavet et venskabsbånd til dig.","Sikke en fin lyd! Nu mangler biblioteket.","Sikke mange bøger! Nu mangler musikhuset.","Tak for turen!","Her får du min bedste kikkert.","Min ballon er fløjet væk. Kan du finde den?","Kig til højre for det store tårn.","Der er den! Du er verdens bedste ven.","Nu skal der være fyrværkeri!","Venner holder sammen. Se op!","Jeg oversætter, når vi er i Lysby.","Jeg savner Lysby. Skal vi flyve derhen?","Sikke et sted! Det har jeg aldrig set før.","Hej! Jeg hedder Prik. Jeg oversætter for dig.","Psst! Vil du være min ven?","Nik for ja. Ryst på hovedet for nej.","Følg det gule mærke. Der er den, du skal finde.","Det gjorde du godt!","Nu blev de glade!","Du har hjulpet alle fire! Se op!"],
+ "tale":["Vil du smage min nye stjernebolle?","Værsgo! Tag også en med til blomsterhandleren.","Det er helt i orden. Kom igen, hvis du bliver sulten.","Er du blevet sulten? Vil du smage nu?","En bolle til mig? Tak! Giv bageren denne blomst.","Sikke en fin blomst! Du er en god ven.","Jeg har lavet en ny sang. Vil du høre den?","Dejligt! Syng den også for børnene i skolen.","Så spiller jeg lidt for mig selv.","Vil du høre min sang nu?","Sikke en god sang! Nu kan alle børnene den.","Kan børnene min sang? Så er jeg glad!","Min bog er blevet væk. Vil du hjælpe mig?","Tak! Jeg tror, den ligger på caféen.","Det er okay. Så leder jeg selv lidt.","Jeg leder stadig efter min bog. Vil du hjælpe?","Bogen? Ja, den lå under bordet. Værsgo!","Min bog! Vil du vide, hvad den handler om?","Den handler om en pilot, der finder nye venner. Ligesom dig!","Så gemmer jeg historien til en anden dag.","Min tallerken kan ikke flyve. Vil du hjælpe mig?","Tusind tak! Jeg mangler et tandhjul. Spørg på rådhuset.","Det gør ikke noget. Jeg prøver igen i morgen.","Tallerkenen driller stadig. Vil du hjælpe?","Et tandhjul? Jeg har brugt det som brevpresser. Tag det!","Nu passer det! Skal vi starte motoren?","Hør, den brummer! Nu kan den flyve igen.","Så venter vi lidt. Tak for hjælpen!"],
+ "goal":["Giv blomsterhandleren stjernebollen.","Giv bageren blomsten.","Lær børnene i skolen sangen.","Fortæl musikeren, at børnene kan sangen.","Hent bogen på caféen.","Giv bibliotekaren bogen.","Hent et tandhjul på rådhuset.","Giv værkstedet tandhjulet."],
+ "sign":["Her er bageriet.","Her er caféen.","Her er skolen.","Her er biblioteket.","Her er musikhuset.","Her er værkstedet.","Her er blomsterbutikken.","Her er rådhuset."]
 }/*END LINES*/;
 
 const CITY={built:false,root:null,walls:[],circles:[],houses:[],nodes:[],
@@ -1288,7 +1291,7 @@ function cityTake(){
   CITY.folk.forEach((a,i)=>{const d=Math.hypot(a.x-WALK.pos.x,a.z-WALK.pos.z);if(d<bd){bd=d;best=i;}});
   citySpeak(best,CITY_LINES.thanks[0]);
   /* and then the translator says who he is */
-  PRIK.queue.length=0;PRIK.t=4.2;prikSay(23);
+  PRIK.queue.length=0;PRIK.hold=4.2;prikSay(23);
 }
 
 /* ---------- speech ---------- */
@@ -1340,12 +1343,14 @@ function citySpeak(i,forced){
   if(B.t>1.2&&B.who===i&&!forced)return;           // let him finish
   const pool=CITY_LINES[a.role]||CITY_LINES.walker;
   /* now and then a plain hello, otherwise what belongs to the job */
-  const n=a.line++;
-  const text=forced||(n%4===3?CITY_LINES.hello[(n+i)%CITY_LINES.hello.length]:pool[n%pool.length]);
-  B.who=i;B.t=5;B.text=text;a.talk=4;CITY.spoke++;
+  const tale=forced?null:taleLine(a,i);       /* his turn in one of the stories (talk.js) */
+  const n=tale?0:a.line++;
+  const text=forced||(tale&&tale.text)||(n%4===3?CITY_LINES.hello[(n+i)%CITY_LINES.hello.length]:pool[n%pool.length]);
+  B.who=i;B.t=Math.max(5,1.8+text.length*.07);B.text=text;a.talk=4;CITY.spoke++;
   cityDrawBubble(text,CITY.translator);B.mesh.visible=true;
   Audio_.alienVoice(0,.32,3);
   if(CITY.translator){cityVoice(text,a);if(!forced)prikHeard(i);}
+  if(tale)tale.after();
 }
 /* The translator's voice: the device's own Danish voice if the browser
  * has one, otherwise the recorded clips in voice.js. */
@@ -1370,11 +1375,12 @@ function cityLoadVoice(){
   cityLoadOwn();
   if(CITY_AUDIO.loading||window.CITY_VOICE)return;
   CITY_AUDIO.loading=true;
-  const s=document.createElement("script");s.src="voice.js?v=4";
+  const s=document.createElement("script");s.src="voice.js?v=5";
   s.onerror=()=>{CITY_AUDIO.loading=false;};
   document.head.appendChild(s);
 }
 function cityVoice(text,a){
+  talkHeard(text,a.role);
   const sy=window.speechSynthesis, own=CITY_AUDIO.own&&CITY_AUDIO.own[text];
   const da=sy&&sy.getVoices().find(v=>/^da([-_]|$)/i.test(v.lang));
   if(da&&!own&&!renderer.xr.isPresenting){

@@ -15,7 +15,7 @@
  * =================================================================== */
 const PRIK_KEY="guldplaneten.prik.v1";
 const PRIK={data:{tr:false,stage:0,chats:[],pearls:[],seen:[]},body:null,hit:null,bubble:null,
-  queue:[],t:0,wait:0,pos:new THREE.Vector3(),placed:false,cool:0,band:null,
+  queue:[],t:0,hold:0,wait:0,pos:new THREE.Vector3(),placed:false,cool:0,band:null,
   pearls:null,balloon:null,find:0,fire:null,fireT:0,fireN:0,nag:0};
 (function(){
   try{
@@ -30,6 +30,7 @@ function prikSave(){try{localStorage.setItem(PRIK_KEY,JSON.stringify(PRIK.data))
 function prikSay(){
   for(const k of arguments)PRIK.queue.push(CITY_LINES.prik[k]);
 }
+function prikSayText(t){PRIK.queue.push(t);}
 function prikDraw(text){
   const B=PRIK.bubble,g=B.g,W=640,H=240,n=Math.min(3,Math.max(0,PRIK.data.stage-1));
   g.clearRect(0,0,W,H);
@@ -111,6 +112,7 @@ function prikInvite(){
     PRIK.data.stage=1;prikSave();PRIK.queue.length=0;
     prikSay(2,4);log("PRIK ER DIN VEN");
   },()=>{PRIK.queue.length=0;prikSay(3);PRIK.nag=45;});
+  overlay.ask={text:CITY_LINES.prik[24],role:"prik"};
 }
 function prikGift(stage){
   PRIK.data.stage=stage;prikSave();Audio_.fanfare();
@@ -118,9 +120,11 @@ function prikGift(stage){
 }
 function prikPress(){
   if(PRIK.cool>0)return;
-  PRIK.cool=1;PRIK.queue.length=0;PRIK.t=0;
+  PRIK.cool=1;PRIK.queue.length=0;PRIK.t=PRIK.hold=0;
   const s=PRIK.data.stage;
   if(terrainKey!=="city"){prikSay(s===0?20:(s<4?21:22));return;}
+  const errand=taleGoalLine();                /* press him and he says what you were asked to do */
+  if(errand){prikSayText(errand);return;}
   if(s===0){
     if(PRIK.data.chats.length>=3)prikInvite();else prikSay(5);
   }else if(s===1)prikSay(4);
@@ -129,6 +133,7 @@ function prikPress(){
   else{prikSay(19);prikFireworks();}
 }
 function prikObjective(){
+  const errand=taleObjective();if(errand)return errand;
   const s=PRIK.data.stage;
   if(s===1)return "FIND PRIKS LYSPERLER  "+PRIK.data.pearls.length+"/3";
   if(s===2)return "VIS PRIK MUSIKHUSET OG BIBLIOTEKET  "+PRIK.data.seen.length+"/2";
@@ -371,7 +376,7 @@ function updatePrik(dt){
   if(terrainKey==="city"&&CITY.built)prikTown(dt);
   const show=PRIK.data.tr&&WALK.active&&St.phase==="eva";
   PRIK.body.visible=show;
-  if(!show){PRIK.bubble.mesh.visible=false;PRIK.placed=false;PRIK.queue.length=0;PRIK.t=0;return;}
+  if(!show){PRIK.bubble.mesh.visible=false;PRIK.placed=false;PRIK.queue.length=0;PRIK.t=PRIK.hold=0;return;}
   if(PRIK.data.tr)cityLoadVoice();
   const h=prikHead(), want=prikBeside(h,-.46,-.24,-.85);
   if(!PRIK.placed){PRIK.pos.copy(want);PRIK.placed=true;}
@@ -381,10 +386,10 @@ function updatePrik(dt){
   PRIK.body.rotation.y=Math.atan2(h.pos.x-PRIK.pos.x,h.pos.z-PRIK.pos.z);
   PRIK.pupil.position.x=Math.sin(t*.7)*.006;
   if(PRIK.wait>0&&terrainKey==="city"&&PRIK.data.stage===0&&PRIK.nag<=0){
-    PRIK.wait-=dt;if(PRIK.wait<=0&&!overlayUp())prikInvite();else if(PRIK.wait<=0)PRIK.wait=2;
+    PRIK.wait-=dt;if(PRIK.wait<=0&&!overlayUp()&&!TALK.pend&&!recUp())prikInvite();else if(PRIK.wait<=0)PRIK.wait=2;
   }
-  PRIK.t-=dt;
-  if(PRIK.t<=0&&PRIK.queue.length){
+  PRIK.t-=dt;PRIK.hold-=dt;
+  if(PRIK.t<=0&&PRIK.hold<=0&&PRIK.queue.length){
     const line=PRIK.queue.shift();
     PRIK.t=Math.max(3,1.2+line.length*.075);
     prikDraw(line);Audio_.alienVoice(0,.2,2);cityVoice(line,{role:"prik"});

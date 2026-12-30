@@ -479,7 +479,7 @@ function ridesUpdate(dt){
   if(RIDES.coaster)coasterUpdate(dt);
   if(RIDES.race)raceUpdate(dt);
   if(!aboard())rideTunnel(dt,0);
-  cityLite(RIDES.cur===RIDES.raceRide);              /* a race is run in the plain quality */
+  cityLite(!!RIDES.cur);              /* a race or a coaster run is drawn in the plain quality */
 }
 function ridesNear(){
   if(aboard()||!WALK.active)return null;
