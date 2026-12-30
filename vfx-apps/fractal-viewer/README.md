@@ -8,4 +8,6 @@ The ⤓ button makes a finished picture: up to 4K on a phone (8K on a computer),
 
 Movie: choose format, resolution, quality and the frames between keyframes, tap Start, and double tap the picture for each keyframe; Render makes an MP4. `js/movie.js` works out what is between two keyframes (two single shapes morph into each other; where that is impossible, as with pairs, the pictures dissolve), `js/film.js` writes the file with Mediabunny, as Syn does.
 
+Filters, FX and looks are Syn's, plus those in `js/effects-more.js`.
+
 No build step. `syn/` holds copies of Syn's code; `js/engine.js` draws, `js/app.js` is the screen.
