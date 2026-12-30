@@ -22,7 +22,7 @@ const fromLight = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 
 export class Engine {
   constructor(canvas) {
     this.canvas = canvas; this.comp = new Compositor(canvas); this.sheet = null; this.is = ''; this.shot = null; this.spot = new Uint8Array(4);
-    const gl = this.comp.gl, was = gl.shaderSource.bind(gl); gl.shaderSource = (x, src) => was(x, probing(src));
+    const gl = this.comp.gl, was = gl.shaderSource.bind(gl); gl.shaderSource = (x, src) => was(x, probing(src)); this.small();
     this.comp.onrestore = () => { this.sheet = null; this.is = ''; };
   }
   get gone() { return this.comp.lost || this.comp.gl.isContextLost(); }
@@ -58,6 +58,16 @@ export class Engine {
     c.copy(pic.tex, t); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.readPixels(0, 0, 24, 24, gl.RGBA, gl.UNSIGNED_BYTE, px); c.give(t);
     for (let i = 0; i < px.length; i += 4) { const v = (px[i] + px[i + 1] + px[i + 2]) / 3; m += v / 576; q += v * v / 576; }
     return m < 10 && Math.sqrt(Math.max(0, q - m * m)) < 3;
+  }
+  /* Pictures kept for the Echo effects are kept no larger than about a million points: a phone has room for that. */
+  small() {
+    const c = this.comp, echoes = c.echoes.bind(c);
+    c.echoes = (def, u, key, from, time, kick) => {
+      const { w, h } = from; let r = c.rings.get(key);
+      if (r && (r.w !== w || r.h !== h || time < r.last - 1e-4 || time > r.last + 0.3)) { c.letGo(r); r = null; }
+      if (!r) { const k = Math.min(1, Math.sqrt(1e6 / (w * h))); c.rings.set(key, { w, h, kw: Math.max(2, Math.round(w * k)), kh: Math.max(2, Math.round(h * k)), kept: [], stills: [], last: time - 0.05 }); }
+      return echoes(def, u, key, from, time, kick);
+    };
   }
   forget() { if (this.sheet) this.comp.give(this.sheet); this.sheet = null; this.is = ''; }
   /* f: the fractal; returns false while its shader is still being made (comp.onready tells when to come back).

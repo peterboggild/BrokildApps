@@ -5,6 +5,7 @@ import { blank, stroke, keep, copyOf, pictureOf } from '../syn/js/area.js';
 import * as S_ from '../syn/vendor/fractal/schema.js';
 import * as P_ from '../syn/vendor/fractal/palettes.js';
 import * as M_ from '../syn/vendor/fractal/formulas.js';
+import { CLOCK } from './effects-more.js';
 import { Engine } from './engine.js';
 import { keyOf, prepare, at, framesIn, pose, setEye, flown } from './movie.js';
 import { film } from './film.js';
@@ -52,7 +53,7 @@ let saveLater = 0; const keepState = () => { clearTimeout(saveLater); saveLater 
 // ---------- drawing ----------
 const pointers = new Map(); let brush = null;
 const view = $('view'); let engine;
-try { engine = new Engine(view); } catch (err) { $('msg').textContent = 'This browser cannot draw it (no WebGL2).'; throw err; }
+try { engine = new Engine(view); engine.comp.song = CLOCK; } catch (err) { $('msg').textContent = 'This browser cannot draw it (no WebGL2).'; throw err; }
 /* From quickest to finest; the step used while things move follows how fast the phone manages. */
 const STEPS = [['play', 0.3], ['play', 0.42], ['play', 0.55], ['play', 0.72], ['still', 0.7], ['still', 0.9]];
 let level = 2, slow = 0, fast = 0;
@@ -612,7 +613,7 @@ function settings(e, remove, put) {
 /* Small pictures of each, made a few at a time so the phone is not held up. */
 let tilesRun = 0;
 function effectTiles(kind, now, go) {
-  const run = ++tilesRun, ids = list(kind).filter((id) => EFFECTS[id].group !== 'Rhythm'), groups = [...new Set(ids.map((id) => EFFECTS[id].group))];
+  const run = ++tilesRun, ids = list(kind), groups = [...new Set(ids.map((id) => EFFECTS[id].group))];
   if (!groups.includes(group)) group = groups[0];
   const shown = ids.filter((id) => EFFECTS[id].group === group), cv = shown.map(() => el('canvas', { width: 96, height: 96 }));
   const src = el('canvas', { width: 96, height: 96 });
