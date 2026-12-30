@@ -433,7 +433,10 @@ export const emptyLook = () => ({ colour: null, filter: null, fx: [], amount: 1 
 export const nameOf = (l) => chain(l).map((e) => defOf(e.id).name).join(' + ');
 export const isEmpty = (l) => !l || (!l.colour && !l.filter && !l.fx.length);
 /* All that a look is made of. */
-export const parts = (l) => (l ? [l.colour, l.filter, ...l.fx].filter((e) => e && defOf(e.id)) : []);
+export const parts = (l) => (l ? [l.colour, l.filter, ...(l.more || []), ...l.fx].filter((e) => e && defOf(e.id)) : []);
+/* A look can have several filters, one after the other: `filter` is the first, `more` the ones after it (absent when there is only one). */
+export const filtersOf = (l) => (l && l.filter ? [l.filter, ...(l.more || [])] : []);
+export function setFilters(l, list) { l.filter = list[0] || null; if (list.length > 1) l.more = list.slice(1, 6); else delete l.more; }
 /* What is applied, in order: colour, then the filter, then the FX as they are stacked. */
 export const chain = (l) => parts(l).filter((e) => e.strength > 0 || (e.keys && e.keys.strength) || (e.mod && e.mod.strength));
 
@@ -501,5 +504,6 @@ export function cleanLook(x) {
     return cleanMoves(m, e, -1e6);
   };
   const l = { colour: one(x.colour, 'colour'), filter: one(x.filter, 'filter'), fx: (Array.isArray(x.fx) ? x.fx : []).map((e) => one(e, 'fx')).filter(Boolean).slice(0, 12), amount: num(x.amount, 1) };
+  const more = (Array.isArray(x.more) ? x.more : []).map((e) => one(e, 'filter')).filter((e) => e && e.id !== l.filter?.id).slice(0, 5); if (l.filter && more.length) l.more = more;
   return cleanMoves(l, x, -1e6);
 }

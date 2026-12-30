@@ -380,5 +380,11 @@ test('an effect on a part of the picture keeps its painted area', () => {
   assert.deepEqual(l.fx[0].area, { png, box: [0.1, 0.2, 0.5, 0.6] }); assert.ok(l.fx[0].keys.gone); assert.equal(l.fx[1].area, undefined, 'only a small picture is kept'); assert.equal(l.fx[2].area, undefined, 'only where it is used');
   for (const id of ['blowaway', 'intowall']) { const d = E.defOf(id); assert.ok(d.area && d.before && d.params.gone && d.params.dir && d.params.far, id); assert.ok(!/[^\x00-\x7f]/.test(d.glsl + d.before), 'plain letters in the shader'); }
 });
+test('several filters on one look, in order', () => {
+  const l = E.emptyLook(); E.setFilters(l, [E.make('vhs'), E.make('tv50'), E.make('cctv')]); assert.deepEqual(E.filtersOf(l).map((e) => e.id), ['vhs', 'tv50', 'cctv']); assert.deepEqual(E.parts(l).map((e) => e.id), ['vhs', 'tv50', 'cctv']);
+  const back = E.cleanLook(JSON.parse(JSON.stringify({ ...l, more: [...l.more, { id: 'vhs' }, { id: 'glitch' }, null] }))); assert.deepEqual(E.filtersOf(back).map((e) => e.id), ['vhs', 'tv50', 'cctv'], 'the same filter twice, or an effect among them, is left out');
+  E.setFilters(l, [l.more[0]]); assert.equal(l.filter.id, 'tv50'); assert.equal(l.more, undefined); E.setFilters(l, []); assert.equal(l.filter, null); assert.ok(E.isEmpty(l));
+  assert.equal(E.cleanLook({ more: [{ id: 'vhs' }] }).more, undefined, 'no first filter, no more');
+});
 test('output sizes', () => { assert.deepEqual(T.outputSize('9:16', 1080), { w: 1080, h: 1920 }); assert.deepEqual(T.outputSize('16:9', 720), { w: 1280, h: 720 }); assert.deepEqual(T.outputSize('4:5', 1080), { w: 1080, h: 1350 }); });
 console.log(`\n${n} checks passed`);

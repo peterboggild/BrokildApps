@@ -17,6 +17,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #view{position:absolute;display:block;touch-action:none}#screen.near #view{box-shadow:0 0 0 1px var(--line)}#whole1{position:absolute;right:8px;top:8px;z-index:2;min-height:34px;padding:0 12px;border-radius:17px;background:rgba(17,26,42,.85);font-size:13px;font-variant-numeric:tabular-nums}#whole1[hidden]{display:none}
 #empty,#cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;background:var(--void);padding:16px;color:var(--dim)}
 #cover{background:rgba(4,6,11,.72);color:var(--ink)}
+#quick{display:flex;gap:6px;margin-left:6px;padding-left:10px;border-left:1px solid var(--line)}@media (max-width:899px){#quick{display:none}}
+#qpop{position:fixed;z-index:30;width:min(340px,calc(100vw - 12px));max-height:min(70vh,560px);overflow:auto;background:#0b1220;border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}#qpop .head{margin-bottom:8px}#quick.tight button:not(#quickMore){display:none}#transport #clock{flex:none}
+.qdo{display:flex;gap:6px;margin-bottom:10px}.qdo button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;font-size:13px}.qdo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qrow{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:2px 0 8px}.qrow i{color:var(--dim);font-style:normal}.qrow .note{margin:0}
+.chip{display:flex;align-items:center;gap:5px;flex:none;min-height:34px;padding:0 9px;border-radius:17px;font-size:13px;white-space:nowrap}.chip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.chip.sel{border-color:var(--cyan);color:var(--cyan)}
 #mark,#aim{position:absolute;pointer-events:none;z-index:1}#mark{mix-blend-mode:screen;opacity:.42}
 #cover p{margin:0;font-variant-numeric:tabular-nums}#coverSub{color:var(--dim);font-size:13px}
 progress{width:min(300px,80%);height:8px;accent-color:var(--cyan)}

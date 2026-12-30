@@ -13,7 +13,7 @@ import { pace as rate, power, Player } from './player.js';
 import { TimelineView } from './timeline-view.js';
 import { openPhoto, sizeOf, stillPicture, BLENDS, FONTS } from './layers.js';
 import { render, bitsFor } from './render.js';
-import { list, defOf, make, defaults, emptyLook, isEmpty, chain, nameOf, STARTERS, cleanLook, parts, still } from './effects.js';
+import { list, defOf, make, defaults, emptyLook, isEmpty, chain, nameOf, STARTERS, cleanLook, parts, still, filtersOf, setFilters } from './effects.js';
 import { helper } from './help.js';
 import { exampleClip, exampleSong, wavFile } from './example.js';
 import { FRACTAL, newShelf, matter, newFractal, ownPace, isPlanet, heightOf, SHAPES, COLOURS, MOVES, FEELS, canFly, shapeFace, faceReady, wornBy, shapeSliders, surprise, scenesIn, SOUNDS, rangeOf, baseOf, setBase, setKeys, setMod, keyed, valueAt, loose, COMBOS, comboOf, comboFace, HOWS, TILES, endless, withB, swapped, kindOf, calledShape } from './fractal.js';
@@ -73,6 +73,7 @@ try {
     zoom: () => { const k = line.zoom / 60; $('zoom1').hidden = line.tall || Math.abs(k - 1) < 0.05; $('zoom1').textContent = Math.round(k * 100) + '%'; acts(); }, away: () => { slipEnd(); if (line.selected >= 0 || line.item || line.gap >= 0) { line.selected = -1; line.layer = null; line.gap = -1; line.song = false; ui(); } else if (line.song || S.tab) { line.song = false; S.tab = null; ui(); } },
     song: () => { slipEnd(); pick('song'); ui(); },
     gap: (i) => { slipEnd(); pick('gap', i); ui(); },
+    row: (x, y) => { quickOpen([x, y]); },
     whole: (which) => { slipEnd(); pick('all'); const l = S.project.look; openTab(which === 'finish' ? 'Finish' : l.fx.length ? 'FX' : 'Filters'); },
     ripple: (e) => (e.shiftKey ? (S.project.ripple === 'off' ? S.rippleKind : 'off') : S.project.ripple),
     why: (text) => { if (text) say(text); },
@@ -812,6 +813,8 @@ function acts() {
   if (!line) return;
   $('cam').hidden = !fractalsIn(S.project).length; $('cam').setAttribute('aria-pressed', !!(S.eye && ['clip', 'layer'].includes(chosen()) && curF()));
   const p = S.project, c = chosen(), list_ = tools(c), was = $('tabs').scrollLeft;
+  if (innerWidth < 900 && p.clips.length && ['clip', 'layer', 'all'].includes(c)) list_.splice(c === 'all' ? list_.length : 0, 0, does('form', 'Quick', () => (quick.open ? quickShut() : quickOpen([innerWidth / 2, $('tabs').getBoundingClientRect().top])), { on: quick.open, say: 'Opacity, colour and the row of filters and effects' })); // on a phone the row beside the transport is full
+  if (quick.open && quick.is !== [c, line.layer, line.selected].join()) quickDraw();
   const now = [c, NAMES[c](), S.tab, line.layer, p.ripple, p.snap, stepText(), ...list_.map((t) => t.icon + t.name + !!t.on)].join();
   if (now === actsWere) return;
   actsWere = now;
@@ -825,6 +828,76 @@ function acts() {
 $('ripple').onclick = () => { const p = S.project; p.ripple = p.ripple === 'off' ? S.rippleKind : 'off'; say(p.ripple === 'off' ? 'Each clip moves by itself. Deleting one leaves a gap' : p.ripple === 'bars' ? 'Everything after follows, in whole bars' : 'Everything after follows'); ui(); };
 $('snap').onclick = () => { const p = S.project; if (p.snap === 'off') p.snap = S.snapWas || 'auto'; else { S.snapWas = p.snap; p.snap = 'off'; } ui(); };
 for (const [id, i] of [['ripple', 'chain'], ['snap', 'snap'], ['orig', 'eye'], ['cam', 'camera'], ['undo', 'undo'], ['redo', 'redo']]) $(id).insertAdjacentHTML('afterbegin', svg(ICON[i] ? i : 'snap'));
+
+// ---------- what is needed all the time: quick tools beside the transport, and the row of what a clip wears ----------
+/* One small window over the timeline (#qpop) with, for what is chosen: the row of colour, filters and effects in the order they are applied,
+   its opacity, and the colour sliders. On a wide screen the buttons that open it stand beside the transport, with Split, Duplicate and
+   Delete; on a phone, where that row is full, one tool called Quick opens it. */
+const quick = { open: false, sel: -1, at: null, is: '' };
+const opaque = () => { const o = line.item || (chosen() === 'clip' ? S.project.clips[line.selected] : null); return o && o.kind !== 'fx' ? o : null; };
+const opacityOf = (o) => o.opacity ?? 1;
+function setOpacity(o, v) { v = Math.max(0, Math.min(1, v)); if (line.item === o || 'lane' in o) o.opacity = v; else if (v >= 0.995) delete o.opacity; else o.opacity = v; player.show(); line.draw(); }
+function rowOf(l) { return l ? [...(l.colour ? [['colour', l.colour, 0]] : []), ...filtersOf(l).map((e, i) => ['filter', e, i]), ...l.fx.map((e, i) => ['fx', e, i])] : []; }
+function quickShut() { if (!quick.open) return; quick.open = false; $('qpop').hidden = true; for (const b of document.querySelectorAll('#quick button[aria-pressed]')) b.setAttribute('aria-pressed', false); acts(); }
+function quickOpen(at) { quick.open = true; quick.at = at || quick.at; quick.sel = -1; quickDraw(); acts(); }
+function quickDraw() {
+  if (!quick.open) return;
+  const box = $('qpop'), l = target(), o = opaque(), row = rowOf(l), c = chosen(), parts_ = [];
+  quick.is = [c, line.layer, line.selected].join();
+  const head = el('div', { class: 'head' }, el('b', {}, c === 'all' || !['clip', 'layer'].includes(c) ? 'Whole video' : NAMES[c]()), btn('✕', quickShut, { 'aria-label': 'Close' }));
+  parts_.push(head);
+  { const b = (icon, name, fn) => { const x = el('button', { type: 'button', title: name, onclick: fn }); x.innerHTML = svg(icon); x.append(el('span', {}, name.split(' ')[0])); return x; }; if (c === 'clip' || c === 'layer') parts_.push(el('div', { class: 'qdo' }, b('split', 'Split at the playhead', () => doSplit()), b('copy', 'Duplicate', () => doDuplicate()), b('bin', 'Delete', () => { quickShut(); doDelete(); }))); }
+  if (l) {
+    quick.sel = Math.min(quick.sel, row.length - 1);
+    const go = (kind, i) => { if (kind === 'fx') { S.fx = i; S.tab = 'FX'; } else { S.open = kind; S.fl = i; S.tab = 'Filters'; } ui(); };
+    const chips = row.map(([kind, e, i], n) => { const b = el('button', { type: 'button', class: 'chip' + (n === quick.sel ? ' sel' : ''), title: 'Its place in the row. Press for its settings', onclick: () => { quick.sel = n; if (innerWidth >= 900) go(kind, i); quickDraw(); } }); b.innerHTML = svg(kind === 'colour' ? 'hue' : kind); b.append(el('span', {}, defOf(e.id).name)); return b; });
+    const sel = row[quick.sel], list_ = sel && (sel[0] === 'fx' ? l.fx : sel[0] === 'filter' ? filtersOf(l) : null);
+    const put = (list2) => { if (sel[0] === 'fx') l.fx = list2; else setFilters(l, list2); };
+    const shift = (d) => () => { const a = list_.slice(), i = sel[2]; [a[i], a[i + d]] = [a[i + d], a[i]]; put(a); quick.sel += d; changed(); done(); quickDraw(); };
+    const off = () => { if (sel[0] === 'colour') l.colour = null; else { const a = list_.slice(); a.splice(sel[2], 1); put(a); } quick.sel = -1; S.open = null; changed(); done(); quickDraw(); };
+    parts_.push(el('div', { class: 'qrow' }, ...(row.length ? chips.flatMap((x, n) => (n ? [el('i', {}, '›'), x] : [x])) : [note('Nothing on it yet. Filters and FX put things here.')])));
+    if (sel) parts_.push(row_(btn('◀', shift(-1), { disabled: !list_ || sel[2] === 0, 'aria-label': 'Earlier' }), btn('▶', shift(1), { disabled: !list_ || sel[2] === list_.length - 1, 'aria-label': 'Later' }), btn('Take off', off)));
+    else if (row.length > 1) parts_.push(note('Applied from left to right. Press one to move it or take it off.'));
+  }
+  if (o) parts_.push(slide('Opacity', opacityOf(o), 1, pct, (v) => setOpacity(o, v), () => changed()));
+  if (l) {
+    const e = () => l.colour, d = defaults('colour');
+    parts_.push(...Object.entries(defOf('colour').params).map(([k, [label]]) => slide(label, e() ? baseOf(e(), k) : d[k], 1, k === 'vig' ? pct : k === 'hue' ? (v) => degrees((v - 0.5) * 360) : half, (v) => {
+      const x = (l.colour = l.colour || make('colour')); if (Math.abs(v - 0.5) < 0.012 && k !== 'vig') v = 0.5;
+      if ((x.keys && x.keys[k]) || (x.mod && x.mod[k])) { say(label + ' has markers here: use Filters, Colour'); return; } setBase(x, k, v); player.show();
+    }, () => { changed(); line.draw(); })));
+    parts_.push(row_(btn('Colour as it was', () => { if (l.colour) { l.colour = null; changed(); done(); quickDraw(); } })));
+  }
+  box.replaceChildren(...parts_); box.hidden = false;
+  const a = quick.at || [innerWidth / 2, innerHeight / 2], w = box.offsetWidth, h = box.offsetHeight;
+  box.style.left = Math.max(6, Math.min(innerWidth - w - 6, a[0] - w / 2)) + 'px'; box.style.top = Math.max(6, a[1] - h - 10) + 'px';
+}
+const row_ = (...k) => el('div', { class: 'row' }, ...k);
+{
+  const q = $('quick'), b = (icon, name, fn, o = {}) => { const x = el('button', { type: 'button', 'aria-label': name, title: name, onclick: fn, ...o }); x.innerHTML = svg(icon); q.append(x); return x; };
+  const over = (x) => { const r = x.getBoundingClientRect(); return [r.left + r.width / 2, r.top]; };
+  b('split', 'Split at the playhead (S)', () => doSplit()); b('copy', 'Duplicate (Ctrl+D)', () => doDuplicate()); b('bin', 'Delete', () => doDelete());
+  const more = b('form', 'Opacity, colour and the row of filters and effects, for what is chosen', () => { if (quick.open) quickShut(); else { more.setAttribute('aria-pressed', true); quickOpen(over(more)); } }, { 'aria-pressed': false, id: 'quickMore' });
+  $('screen').parentNode.append(el('div', { id: 'qpop', hidden: true }));
+  addEventListener('pointerdown', (e) => { if (quick.open && !e.target.closest('#qpop, #quick, #tabs, #line, #panel')) quickShut(); }, true);
+  addEventListener('resize', quickShut);
+  /* Split, Duplicate and Delete stand beside the transport only where there is room for them; they are in the window too. */
+  const fit = () => { q.classList.remove('tight'); const t = $('transport'); if (t.scrollWidth > t.clientWidth + 1) q.classList.add('tight'); };
+  new ResizeObserver(fit).observe($('transport'));
+}
+/* Alt and the wheel over a clip or a layer on the timeline: its opacity. (The wheel alone moves the timeline.) */
+let opaqueDone = 0;
+addEventListener('wheel', (e) => {
+  if (!e.altKey || e.ctrlKey || e.target !== $('line') || S.busy) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const r = $('line').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = line.t(x), p = S.project;
+  let o = null;
+  if (y >= line.cy && y <= line.cy + line.ch) { const i = p.cuts.findIndex((c) => t < c); if (i >= 0 && t >= clipStart(p, i)) o = p.clips[i]; }
+  else if (y < line.cy) { const lane = line.laneAt(y); o = p.over.find((v) => v.lane === lane && v.kind !== 'fx' && t >= v.start && t < v.end) || null; }
+  if (!o) return;
+  const d = e.deltaY || e.deltaX; setOpacity(o, Math.round((opacityOf(o) - Math.sign(d) * 0.05) * 20) / 20); say('Opacity ' + pct(opacityOf(o)));
+  clearTimeout(opaqueDone); opaqueDone = setTimeout(() => { changed(); if (quick.open) quickDraw(); }, 400);
+}, { capture: true, passive: false });
 
 // ---------- layers ----------
 function choose(id) { pick('layer', id); }
@@ -879,7 +952,8 @@ function landing(e) {
 function putOn(l, id) {
   const k = defOf(id).kind;
   if (k === 'fx') { S.fx = l.fx.findIndex((e) => e.id === id); if (S.fx < 0) { l.fx.push(recall(id)); S.fx = l.fx.length - 1; } S.tab = 'FX'; }
-  else { if (!l[k] || l[k].id !== id) l[k] = k === 'colour' ? make(id) : recall(id); S.open = k; S.tab = 'Filters'; }
+  else if (k === 'colour') { l.colour = l.colour || make(id); S.open = k; S.tab = 'Filters'; }
+  else { const F = filtersOf(l); let at = F.findIndex((e) => e.id === id); if (at < 0) { if (F.length >= 6) F.pop(); F.push(recall(id)); setFilters(l, F); at = F.length - 1; } S.fl = at; S.open = k; S.tab = 'Filters'; } // a filter dropped on something comes on top of the filters it has
 }
 function landed(at, id) {
   const p = S.project; player.pause(); slipEnd();
@@ -1576,15 +1650,32 @@ const TABS = {
   Filters() {
     const l = target(), out = [];
     if (!l) return [note('Add clips first, and then this is where they are given a look.')];
-    if (S.open === null || (S.open === 'filter' && !l.filter) || (S.open === 'colour' && !l.colour)) S.open = l.filter ? 'filter' : l.colour ? 'colour' : null;
+    const F = filtersOf(l); S.fl = Math.max(0, Math.min(S.fl || 0, F.length - 1));
+    if (S.open === null || (S.open === 'filter' && !F.length) || (S.open === 'colour' && !l.colour)) S.open = F.length ? 'filter' : l.colour ? 'colour' : null;
+    const drop = (at) => { remember(F[at], l); F.splice(at, 1); setFilters(l, F); S.fl = Math.max(0, Math.min(at, F.length - 1)); S.open = F.length ? 'filter' : null; };
     const t = [
       tile('colour', { on: !!l.colour, sel: S.open === 'colour', pick: () => { if (again('colour', !!l.colour)) { remember(l.colour, l); l.colour = null; S.open = null; } else { l.colour = l.colour || make('colour'); S.open = 'colour'; } done(); }, job: () => ({ a: thumbNow(), effect: l.colour || { ...make('colour'), p: { ...defaults('colour'), sat: 0.8, contrast: 0.65 } } }) }),
-      noneTile('No filter', '∅', !l.filter, () => { l.filter = null; S.open = null; done(); }),
-      ...grouped('filter', (id) => tile(id, { on: !!l.filter && l.filter.id === id, sel: S.open === 'filter' && l.filter.id === id, pick: () => { const on = !!l.filter && l.filter.id === id; if (again(id, on)) { remember(l.filter, l); l.filter = null; S.open = null; } else { if (!on) l.filter = recall(id); S.open = 'filter'; } done(); }, job: () => ({ a: thumbNow(), effect: l.filter && l.filter.id === id ? l.filter : make(id) }) }))
+      noneTile('No filter', '∅', !F.length, () => { setFilters(l, []); S.open = null; S.more = false; done(); }),
+      ...grouped('filter', (id) => {
+        const at = F.findIndex((e) => e.id === id);
+        return tile(id, { on: at >= 0, sel: S.open === 'filter' && at >= 0 && at === S.fl, no: at >= 0 && F.length > 1 ? at + 1 : null, pick: () => {
+          if (again(id, at >= 0)) drop(at);
+          else if (at >= 0) { S.fl = at; S.open = 'filter'; }
+          else if (S.more || !F.length) { if (F.length >= 6) { say('Six filters at most'); return; } F.push(recall(id)); setFilters(l, F); S.fl = F.length - 1; S.open = 'filter'; S.more = false; } // one more, after the others
+          else { const k = S.open === 'filter' ? S.fl : F.length - 1; F[k] = recall(id); setFilters(l, F); S.fl = k; S.open = 'filter'; } // another one in the place of the chosen one
+          done();
+        }, job: () => ({ a: thumbNow(), effect: at >= 0 ? F[at] : make(id) }) });
+      })
     ];
     out.push(el('div', { class: 'tiles' }, ...t));
-    if (S.open) out.push(...sliders(l[S.open], () => { remember(l[S.open], l); l[S.open] = null; S.open = null; done(); }));
-    else out.push(note('Tap a picture to use it. Colour works together with a filter.'));
+    if (S.open === 'colour') out.push(...sliders(l.colour, () => { remember(l.colour, l); l.colour = null; S.open = null; done(); }));
+    else if (S.open === 'filter') {
+      const swap = (d) => () => { [F[S.fl], F[S.fl + d]] = [F[S.fl + d], F[S.fl]]; setFilters(l, F); S.fl += d; done(); };
+      const more = [...(F.length > 1 ? [btn('◀', swap(-1), { disabled: S.fl === 0, 'aria-label': 'Earlier in the row' }), btn('▶', swap(1), { disabled: S.fl === F.length - 1, 'aria-label': 'Later in the row' })] : []),
+        btn('＋', () => { S.more = !S.more; ui(); say(S.more ? 'Now tap the filter that is to come on top of these' : ''); }, { 'aria-pressed': !!S.more, 'aria-label': 'One more filter', title: 'One more filter, on top of this one: press, then tap it' })];
+      out.push(...sliders(F[S.fl], () => { drop(S.fl); done(); }, more));
+      if (S.more) out.push(note('Tap a filter above: it is added after the ones in use. Without ＋, a tap puts another filter in the place of the chosen one.'));
+    } else out.push(note('Tap a picture to use it. Colour works together with a filter. With ＋ there can be several filters, one after the other.'));
     return out.concat(partOnly());
   },
   FX() {
@@ -1855,7 +1946,7 @@ function reportOf(file, s, p, hid) {
 for (const [id, t] of [['toRender', 'Render'], ['toProjects', 'Projects'], ['toKeys', 'Keys']]) $(id).onclick = () => { if (S.tab === t && !WIDE.matches) { shut(); return; } pick('all'); openTab(t); };
 
 // ---------- a large screen: the list on the left, the menu on the right mouse button, the height of the timeline ----------
-const KEYS = [['Space', 'Play and pause'], ['S Ctrl+E', 'Split at the playhead, also while it plays'], ['← →', 'To the next beat; with Shift the next bar'], ['↑ ↓', 'To the next cut'], [', .', 'One picture back or on'], ['Home End', 'To the start, to the end'], ['Del', 'Delete what is chosen where you clicked last'], ['Ctrl+X Ctrl+C', 'Cut or copy the chosen clip or layer'], ['Ctrl+V', 'Paste at the playhead: a layer on a free lane, a clip after the one under the playhead'], ['Ctrl+D', 'Duplicate what is chosen'], ['Ctrl+Z Ctrl+Y', 'Undo and redo'], ['+ −', 'Zoom in and out where you clicked last'], ['Z', 'Zoom to what is chosen there, or to everything; again: back'], ['Ctrl+Wheel', 'Zoom round the mouse'], ['Wheel', 'Along the timeline; with Shift always sideways. Over a slider it moves the slider'], ['Middle_button', 'Drag the view'], ['F', 'See the whole video on the timeline'], ['Alt+= Alt+−', 'The timeline taller or lower'], ['0', 'See the whole canvas'], ['Camera_tool', 'With a fractal chosen: drag the picture to turn it, the wheel for closer, Shift and the wheel to fly in to a planet'], ['Alt+Wheel', 'Size the chosen clip on the picture; with Shift turn it'], ['N', 'Snapping on and off'], ['R', 'Ripple on and off; hold Shift while dragging for the other way'], ['Esc', 'Choose nothing']];
+const KEYS = [['Space', 'Play and pause'], ['Alt + wheel', 'Over a clip or a layer on the timeline: its opacity'], ['S Ctrl+E', 'Split at the playhead, also while it plays'], ['← →', 'To the next beat; with Shift the next bar'], ['↑ ↓', 'To the next cut'], [', .', 'One picture back or on'], ['Home End', 'To the start, to the end'], ['Del', 'Delete what is chosen where you clicked last'], ['Ctrl+X Ctrl+C', 'Cut or copy the chosen clip or layer'], ['Ctrl+V', 'Paste at the playhead: a layer on a free lane, a clip after the one under the playhead'], ['Ctrl+D', 'Duplicate what is chosen'], ['Ctrl+Z Ctrl+Y', 'Undo and redo'], ['+ −', 'Zoom in and out where you clicked last'], ['Z', 'Zoom to what is chosen there, or to everything; again: back'], ['Ctrl+Wheel', 'Zoom round the mouse'], ['Wheel', 'Along the timeline; with Shift always sideways. Over a slider it moves the slider'], ['Middle_button', 'Drag the view'], ['F', 'See the whole video on the timeline'], ['Alt+= Alt+−', 'The timeline taller or lower'], ['0', 'See the whole canvas'], ['Camera_tool', 'With a fractal chosen: drag the picture to turn it, the wheel for closer, Shift and the wheel to fly in to a planet'], ['Alt+Wheel', 'Size the chosen clip on the picture; with Shift turn it'], ['N', 'Snapping on and off'], ['R', 'Ripple on and off; hold Shift while dragging for the other way'], ['Esc', 'Choose nothing']];
 let shelfWas = '', dragged = -1;
 const reorder = (from, to) => { const p = S.project, d = Math.sign(to - from); for (let i = from; i !== to; i += d) { const g = [gapOf(p, i), gapOf(p, i + d)]; [p.clips[i], p.clips[i + d]] = [p.clips[i + d], p.clips[i]]; setGap(p, i, g[0]); setGap(p, i + d, g[1]); } line.selected = to; changed(true); ui(); keepHistory(); touch(); };
 function shelf() {

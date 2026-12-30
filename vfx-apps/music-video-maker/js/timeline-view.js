@@ -301,20 +301,22 @@ export class TimelineView {
     if (d && d.ins) { if (e.type === 'pointerup') this.on.inserted(d.hold); else { d.ins.back(); this.selected = d.ins.was; this.on.cut(); } this.draw(); return; }
     if (d && d.into) { this.drop = null; if (e.type === 'pointerup') this.on.into(d.hold, d.into.t, d.into.s); this.draw(); return; }
     if (d && d.item && d.down != null && e.type === 'pointerup') this.on.lower(d.item, d.down);
-    if (d && d.item && !d.moved && e.type === 'pointerup') { if (d.slide) this.on.slid(); else { const t = this.t(d.x0); this.on.layer(d.item.id); if (d.touch) this.player.seek(t); } this.draw(); return; }
+    if (d && d.item && !d.moved && e.type === 'pointerup') { if (d.slide) this.on.slid(); else { const t = this.t(d.x0); this.on.layer(d.item.id); if (d.touch) this.player.seek(t); if (!isEmpty(d.item.look) && d.x0 - Math.max(this.x(d.item.start), this.left) < 24) this.on.row(e.clientX, e.clientY); } this.draw(); return; } // on its star: the row of what it wears
     if (d && !d.moved && e.type === 'pointerup') {
       const { project: p } = this.get(), t = this.t(d.x0);
       const border = d.at && d.cut >= 0 && d.cut < p.clips.length - 1 && !gapOf(p, d.cut + 1), hole = p.clips.findIndex((_, k) => t < clipStart(p, k) && t >= clipStart(p, k) - gapOf(p, k));
       const i = border ? d.cut : d.at || hole >= 0 ? -1 : p.cuts.findIndex((c, k) => k < p.clips.length - 1 && t < c && t > c - fadeInto(p, k + 1));
       const [row, which] = this.what(d.x0, d.y0);
+      const sk = d.y0 > this.cy + this.ch - 24 && d.y0 <= this.cy + this.ch && t >= 0 && t < duration(p) ? p.cuts.findIndex((c) => t < c) : -1, star = sk >= 0 && t >= clipStart(p, sk) && !isEmpty(p.clips[sk].look) && d.x0 - Math.max(this.x(clipStart(p, sk)), this.left) < 24; // on the star of a clip: the row of what it wears
       if (d.slide) this.on.slid();
+      else if (star) { this.on.select(sk); this.on.row(e.clientX, e.clientY); }
       else if (row === 'whole') { this.on.whole(which); if (d.touch) this.player.seek(t); }
       else if (d.hold !== undefined) { /* already chosen */ }
       else if (d.edge) this.on.trans(this.trans);
       else if (i >= 0 && d.y0 >= this.cy - 8 && d.y0 <= this.cy + this.ch + 8) this.on.trans(i);
       else if (d.at) this.on.select(d.at === 'start' ? d.cut + 1 : d.cut);
       else if (hole >= 0 && d.y0 >= this.cy && d.y0 <= this.cy + this.ch) this.on.gap(hole);
-      else if (d.y0 >= this.cy && d.y0 <= this.cy + this.ch && t >= 0 && t < duration(p)) { this.on.select(p.cuts.findIndex((c) => t < c)); if (d.touch) this.player.seek(t); } // with a finger a tap also moves the playhead
+      else if (d.y0 >= this.cy && d.y0 <= this.cy + this.ch && t >= 0 && t < duration(p)) { const k = p.cuts.findIndex((c) => t < c); this.on.select(k); if (d.touch) this.player.seek(t); if (!isEmpty(p.clips[k].look) && d.x0 - Math.max(this.x(clipStart(p, k)), this.left) < 24 && d.y0 > this.cy + this.ch - 24) this.on.row(e.clientX, e.clientY); } // with a finger a tap also moves the playhead
       else if (d.y0 > this.sy) { this.on.song(); this.player.seek(t); }
       else { this.on.away(); this.player.seek(t); }
     }
