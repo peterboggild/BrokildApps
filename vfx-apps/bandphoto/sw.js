@@ -1,5 +1,5 @@
 /* Keeps the app for use without a network: the network first, the copy when there is none. */
-const NAME = 'bandphoto-1';
+const NAME = 'bandphoto-2';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icon-180.png',
   ...['app', 'engine', 'recipe', 'tools', 'doom', 'heal', 'png16'].map((n) => `js/${n}.js`),
   ...['effects', 'effects-dark', 'effects-drawn', 'effects-cinema', 'effects-film', 'effects-blow', 'area', 'fractal'].map((n) => `syn/js/${n}.js`)];

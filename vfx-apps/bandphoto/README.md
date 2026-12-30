@@ -1,4 +1,4 @@
-# Bandphoto 0.1
+# Bandphoto 0.2
 
 Finishes a band photo in the browser. Made for hard, dark pictures (doom metal), and able to do the ordinary things too. It takes its filters from Syn and its way of making large pictures from FractalViewer, and adds what a photo needs that a video does not.
 
@@ -31,6 +31,7 @@ No build step. `js/recipe.js` is what is written down, `js/engine.js` makes the 
 - The preview and the saved file come from the same code at different sizes. Everything is measured in parts of the picture, so they look alike; only noise and sharpening are measured in the camera's pixels and are judged at 100 %.
 - `js/tools.js` holds Bandphoto's own tools, written as Syn's effects are (sliders 0 to 1, one shader each). `js/doom.js` holds its own filters and FX, says which of Syn's are offered, and holds the ready-made looks.
 - `js/heal.js` is the retouching (arithmetic on the pixels, no AI); `js/png16.js` writes the 16-bit PNG, which a browser cannot do itself.
+- Syn's filters were made for video: they read the picture slightly softened and lay on grain in cells, both sized in parts of the picture. On a 30-megapixel photo that is a blur seven pixels wide and grain in blocks of ten. `js/engine.js` therefore changes two lines of their shader text when it builds them (`soft` and `grains`): the softness is held to about a pixel and the grain to two or three. Each such filter has a slider, "Soft, as on film", that brings Syn's own softness back.
 - `syn/js` holds plain copies of Syn's effect files, so that a change to Syn cannot change what a saved look gives. `node scripts/take-syn.js` takes in Syn's newest. `syn/js/fractal.js` is Bandphoto's own stand-in.
 - `node scripts/check.js` checks what can be checked without a browser.
 

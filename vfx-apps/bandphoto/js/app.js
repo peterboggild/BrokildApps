@@ -2,12 +2,12 @@
 import { EFFECTS } from '../syn/js/effects.js';
 import { filterIds, fxIds } from './doom.js';
 import { TOOLS, HUES, BLENDS, MAXPTS, MAXGRADS, curveValues } from './tools.js';
-import { Engine } from './engine.js';
+import { Engine, softens } from './engine.js';
 import { fresh, clean, chain, idle, makeTool, makeFx, applyLook, lookOf, READY, MAXFILTERS, MAXFX, outSize, outToSrc, srcToOut, upright, inside, fitBox, fullBox } from './recipe.js';
 import { applyHeal, chooseSource } from './heal.js';
 import { pngWriter } from './png16.js';
 
-const VERSION = '0.1';
+const VERSION = '0.2';
 const $ = (id) => document.getElementById(id), cv = $('view'), ov = $('over'), og = ov.getContext('2d');
 const clone = (x) => JSON.parse(JSON.stringify(x)), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 700;
@@ -189,6 +189,7 @@ function stack(kind) {
         i > 0 && btn('▲', () => move(i - 1), { class: 'mini', title: 'Earlier' }), i < list.length - 1 && btn('▼', () => move(i + 1), { class: 'mini', title: 'Later' }),
         btn('✕', () => { list.splice(i, 1); ui.open[kind] = -1; changed(); commit(); panel(); }, { class: 'mini', title: 'Take it off' })),
       open && [d.hint && note(d.hint), dial('How much of it', e.strength, (x) => { e.strength = x; }, { def: 1 }), ...Object.entries(d.params || {}).map(([k, v]) => dial(v[0], e.p[k], (x) => { e.p[k] = x; }, { def: v[1] })),
+        softens(d) && dial('Soft, as on film', e.soft || 0, (x) => { e.soft = x; }, { def: 0 }),
         !('vary' in (d.params || {})) && dial('Another pattern', e.t || 0, (x) => { e.t = x; }, { def: 0 })]);
   });
   const has = (id) => list.some((e) => e.id === id);

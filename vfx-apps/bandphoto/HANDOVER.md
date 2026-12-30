@@ -7,6 +7,7 @@ Read README.md first. Asked for by Peter on 2026-12-30 (GODAW INPUT-LOG entry 13
 | Version | Date | What |
 |---|---|---|
 | 0.1 | 2026-12-30 | The first one: recipe, engine, 15 tools, 52 filters, 13 FX, 20 looks, retouching, 16-bit PNG. |
+| 0.2 | 2026-12-30 | Peter: many pictures looked as if they had lost resolution and sharpness. Syn's filters blurred the photo (a reach set for video) and their grain came in blocks; both are now held to the photo's own pixels, with a slider per filter to get the film softness back. Measured with a detail count per filter at full size, and looked at as crops. |
 
 ## Tested, and not
 

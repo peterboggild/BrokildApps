@@ -30,11 +30,17 @@ void main(){ vec2 p=(uv-.5)*span+at; if(any(lessThan(p,vec2(0.)))||any(greaterTh
   if(warn>.5){ if(min(c.r,min(c.g,c.b))>=.996) c=vec3(1.,0.,0.); else if(max(c.r,max(c.g,c.b))<=.004) c=vec3(0.,.35,1.); }
   c+=${noise}; if(hasb>.5&&split>0.&&split<1.&&abs(uv.x-split)*cs.x<1.) c=vec3(1.); o=vec4(c,1.); }`;
 
+/* Syn's filters read the picture a little softened, by a reach set in parts of the picture: right for video, but on a large photo it
+   wipes out what the camera saw. Here that reach is held to about a pixel, unless the filter is asked to be as soft as on film. */
+const SOFT = 'vec3 soft(vec2 p,float r){ vec2 d=r*unit/size;', SHARP = 'vec3 soft(vec2 p,float r){ vec2 d=r*fine_*unit/size;';
+/* The same for their grain: sized for a video picture, it comes out as blocks ten pixels wide on a large photo. Here it is kept to two or three pixels. */
+const GRAIN = 'float grains(vec2 uv,int fr){ vec2 p=uv*size/unit*520.;', FINER = 'float grains(vec2 uv,int fr){ vec2 p=uv*size/unit*520.*grainy_;';
+export const softens = (def) => def.kind !== 'tool' && typeof def.glsl === 'string' && def.glsl.includes(SOFT);
 function source(def) {
   const own = [...Object.keys(def.params || {}), ...Object.keys(def.go || {})].map((k) => `uniform float ${k};`).join('');
   const common = `uniform vec2 size; uniform float time,pulse,drive,strength,unit; ${own}\nuniform sampler2D src; vec3 S(vec2 p){return texture(src,p).rgb;}\n`;
   if (def.kind === 'tool') return HEAD + common + TOOLHEAD + (def.extra || '') + '\n' + def.glsl + '\nvoid main(){ o=vec4(mix(S(uv),clamp(effect(uv),0.,8.),strength),1.); }';
-  return HEAD + common + def.glsl + '\nvoid main(){ o=vec4(mix(S(uv),clamp(effect(uv),0.,1.),strength),1.); }';
+  return HEAD + common + 'uniform float fine_,grainy_;\n' + def.glsl.split(SOFT).join(SHARP).split(GRAIN).join(FINER) + '\nvoid main(){ o=vec4(mix(S(uv),clamp(effect(uv),0.,1.),strength),1.); }';
 }
 const beforeSource = (def, text) => HEAD + Object.keys(def.params).map((k) => `uniform float ${k};`).join('') + 'uniform sampler2D src;' + text;
 
@@ -166,7 +172,7 @@ export class Engine {
   /* One tool, filter or FX put on a sheet; gives a new sheet and frees the old. */
   run(e, from, ctx) {
     const def = defOf(e.id), { w, h } = from, unit = Math.min(w, h), out = this.take(w, h), time = 3.1 + (e.t || 0) * 7.3, tapes = [];
-    const u = { ...e.p, src: from.tex, size: [w, h], unit, time, pulse: 0, drive: 1, strength: e.strength ?? 1, px: ctx.px };
+    const u = { ...e.p, src: from.tex, size: [w, h], unit, time, pulse: 0, drive: 1, strength: e.strength ?? 1, px: ctx.px, fine_: (e.soft || 0) + (1 - (e.soft || 0)) * Math.min(1, 600 / unit), grainy_: (e.soft || 0) + (1 - (e.soft || 0)) * Math.max(1, unit / 1300) };
     if (def.go) Object.assign(u, gone(e, time));
     if (def.feed) def.feed(e, u, ctx);
     if (def.mips) this.mips(from.tex, true);

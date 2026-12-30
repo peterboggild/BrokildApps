@@ -44,7 +44,7 @@ export function clean(x) {
     if (e.d && from.d && typeof from.d === 'object') e.d = { ...e.d, ...clone(from.d) };
   }
   const list = (a, kind, max) => (Array.isArray(a) ? a : []).filter((e) => e && EFFECTS[e.id] && EFFECTS[e.id].kind === kind && !EFFECTS[e.id].history && !EFFECTS[e.id].echo).slice(0, max)
-    .map((e) => { const m = makeFx(e.id); for (const k of Object.keys(m.p)) m.p[k] = num(e.p && e.p[k], m.p[k]); m.strength = num(e.strength, 1); m.t = num(e.t, 0); if (e.off) m.off = true; return m; });
+    .map((e) => { const m = makeFx(e.id); for (const k of Object.keys(m.p)) m.p[k] = num(e.p && e.p[k], m.p[k]); m.strength = num(e.strength, 1); m.t = num(e.t, 0); if (e.soft) m.soft = num(e.soft, 0); if (e.off) m.off = true; return m; });
   R.filters = list(x.filters, 'filter', MAXFILTERS); R.fx = list(x.fx, 'fx', MAXFX);
   return R;
 }
