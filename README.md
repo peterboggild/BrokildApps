@@ -65,7 +65,7 @@ files:
 | Blade Ruiner (VST3) | [`vst3-apps/blade-ruiner`](vst3-apps/blade-ruiner) | Synthesiser with three layers: a drone, an eight-voice polysynth and a 16-step sequencer. |
 | Escape Room (VST3) | [`vst3-apps/escape-room`](vst3-apps/escape-room) | Noise and texture synthesiser with five noise sources, a playable filter and three effects. A number from 0 to 63 sets the modulation routing. |
 | Photo Synth (VST3) | [`vst3-apps/photo-synth`](vst3-apps/photo-synth) | Synthesiser played by moving a cursor over a photo. The colours control the oscillator, filter and effects. |
-| Legion (VST3) | [`vst3-apps/legion`](vst3-apps/legion) | Vocal harmoniser that adds up to four voices, each with its own pitch and formant. |
+| Legion (VST3) | [`vst3-apps/legion`](vst3-apps/legion) | Adds up to four voices to a vocal, each with its own pitch, body size, mute and solo. |
 | Photo Synth (HTML) | [`music-apps/photo-synth`](music-apps/photo-synth) | Browser version of Photo Synth. Four photos are played by moving over them, in mono, unison or four voices. |
 | Note Words (HTML) | [`music-apps/note-words`](music-apps/note-words) | Type a word and hear it as notes, using German note names (as in B-A-C-H) or the French system, which covers all letters. |
 | Screenshooter (Windows) | [`desktop-apps/screenshooter`](desktop-apps/screenshooter) | Screenshot tool for Windows. Alt+Shift+S copies a selected area to the clipboard. |

@@ -1,13 +1,13 @@
 {
   "slug": "legion",
   "name": "Legion (VST3)",
-  "description": "Vocal harmoniser that adds up to four voices, each with its own pitch and formant. Also has a leveller that turns down loud parts and raises quiet ones, and can be used on its own.",
+  "description": "Adds up to four voices to a vocal, each with its own pitch, body size, mute and solo. Works on singing and screams, evens out the level, and also runs without a DAW.",
   "status": "live",
   "url": "vst3-apps/legion/index.html",
   "icon": "device",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/legion.jpg",
-  "note": "Windows VST3 · source included.",
+  "note": "Windows VST3 and standalone · build 261230.2 · manual included.",
   "tags": [
     "vst3",
     "effect"
@@ -16,8 +16,8 @@
     {
       "name": "Legion-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Legion-VST3-win64.zip",
-      "bytes": 2555286,
-      "sha256": "ca8c70e568ac419cb21cd737a122007d9e41f97483e6367aff7227c78a045551"
+      "bytes": 8347282,
+      "sha256": "2cad882060750943d8610d66febe6b1b85b8887e1cc3474301fc0ddfa184ff54"
     }
   ]
 }

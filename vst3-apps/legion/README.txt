@@ -1,103 +1,56 @@
-LEGION — vocal harmoniser (VST3, in development)
-================================================
+LEGION, a vocal effect (VST3 and standalone for Windows)
+========================================================
 
-"My name is Legion, for we are many."
-
-One voice in, a choir of it out: up to four copies, each with its own pitch AND
-its own body size, because a voice shifted without separating those two is a
-chipmunk and not a singer.
+Adds up to four voices to a vocal, each with its own pitch and its own body
+size. Build 261230.2. The manual is Legion-Manual.pdf.
 
 
 INSTALL
 -------
 
-Copy the folder
+Plug-in:     copy the folder  Legion.vst3  into
+                 C:\Program Files\Common Files\VST3\
+             and let your DAW scan for plug-ins.
 
-    Legion.vst3
+Standalone:  Legion.exe  runs where it is. OPEN TAKE or drop a recorded vocal
+             on the window, space bar to play, SAVE for the result. With no
+             take open it listens to the microphone, which starts muted
+             (Options in the title bar).
 
-into
-
-    C:\Program Files\Common Files\VST3\Brokild\
-
-and rescan plug-ins in your DAW. There is no installer and nothing is written
-outside that folder.
-
-
-WHAT IS IN HERE
----------------
-
-    Legion.vst3        the plug-in
-    README.txt         this file
+The builds are not signed, so Windows may ask before it runs them.
 
 
-WHAT IT DOES
+THE CONTROLS
 ------------
 
-    PITCH      +/-24 semitones per voice
-    FINE       +/-100 cents per voice
-    FORMANT    +/-12 semitones, INDEPENDENT of pitch — move the singer's body
-               without moving the note, or the note without the body
-    FOLLOW     0-100 %, how much the body rides the pitch. 0 = the same person
-               singing higher. 100 = plain resampling, the chipmunk, on purpose
-    LEVEL,
-    PAN, DELAY per voice
-    HUMANISE   uncorrelated slow detune, level shimmer and timing stagger
-               across the voices: the difference between four singers and one
-               singer that got louder
-    MIX        equal-power dry/wet. At MIX 0, or with every voice switched off,
-               the output is the input, delayed by the reported latency and
-               otherwise untouched, to the bit
-    DETAIL     TIGHT / NATURAL / SMOOTH analysis window, 21 / 43 / 85 ms at
-               48 kHz. Lower voices want a longer one
-    BWFX ON    the Brokild World rack sits on the HARMONY bus by default, so it
-               grinds the copies and leaves the lead alone. Switch to MASTER
-               for the whole choir
+Each voice:  ON, M (mute), S (solo, without the lead), PITCH, FINE, FORMANT
+             (the size of the body), FOLLOW (how much the body moves with the
+             pitch), LEVEL, PAN, DELAY
+Shared:      MIX, SINGERS (how different they are), HUMANISE (how much each
+             wanders), SIBILANTS (how much s and t they sing), NOISE STAYS
+             (the noise of a scream: 0 moves with the note, 100 stays), OUTPUT
+DETAIL:      FAST 21 ms, NORMAL 43 ms, BEST 85 ms of delay. Low voices and
+             growls need BEST. TOO LOW lights when the setting is too short.
+LEVELLER:    TOP, RATIO, LIFT, FLOOR, SPEED
+BWFX:        the effects rack, on the added voices (HARMONY) or on everything
+             (MASTER)
 
 
-THE LEVELLER
-------------
+COMING FROM AN EARLIER BUILD
+----------------------------
 
-A vocal compressor that works from both ends, off by default:
-
-    TOP        where the downward compression starts (RMS, -40 .. 0 dB)
-    RATIO      how hard the loud parts come down above TOP (1:1 .. 10:1)
-    LIFT       the most a quiet part is lifted toward TOP (0 .. 18 dB)
-    FLOOR      below this nothing is lifted, so breaths and room noise
-               between phrases stay where they were (-80 .. -30 dB)
-    SPEED      how quickly it lets go (release 800 ms .. 60 ms)
-
-It listens to the input before Legion's delay and sets the gain after it, so
-it looks ahead by the latency Legion already has and adds none of its own. It
-only changes the volume: no saturation, and no filter on the audio. Both
-channels get the same gain. Switch every voice off and it is a leveller on its
-own. Switched off, it does not touch the audio at all.
-
-
-STATUS — PLEASE READ
---------------------
-
-This is IN DEVELOPMENT and it has NOT BEEN HEARD IN A DAW. 128 engine checks
-and 27 wrapper checks pass, the panel renders and the rack round-trips, but
-nobody has put a real scream through it. The name is provisional.
-
-There is no standalone application and no handbook yet. What there is instead
-is the source, which is the point of the Experimental Collection: these exist
-to ask a question about how sound can be made, and you are welcome to take one
-further.
+The sound engine is new in 261230. Projects made with an earlier build open,
+but sound different.
 
 
 LICENCE
 -------
 
-AGPLv3. You may read, modify and build any of this; if you distribute a
-modified build, publish your changes under the same licence.
-
-The corresponding source for this binary is at
+AGPLv3, free, as it is and without support. The source for this build is at
 
     https://github.com/peterboggild/BrokildApps/tree/main/vst3-apps/legion/plugin
 
 and the full terms are in LICENSE and LICENSING.md at the repository root.
-The artwork is not licensed for reuse.
 
 
                                                           Brokild - 2026

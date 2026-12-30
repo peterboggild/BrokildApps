@@ -44,7 +44,7 @@ namespace
 
     void shoot (juce::Component& c, const juce::File& out)
     {
-        const auto img = c.createComponentSnapshot (c.getLocalBounds(), false, 1.0f);
+        const auto img = c.createComponentSnapshot (c.getLocalBounds(), false, 2.0f);
         out.deleteFile();
         juce::FileOutputStream os (out);
         juce::PNGImageFormat png;
@@ -167,6 +167,41 @@ int main (int argc, char** argv)
     CHECK (overlay == nullptr || ! overlay->isVisible(),
            "the rack is still visible after closing");
     shoot (*ed, dir.getChildFile ("panel-rack-closed-again.png"));
+
+    //  ---- the standalone's panel, with a take open --------------------------
+    {
+        LegionProcessor alone; alone.alone = true; alone.prepareToPlay (48000.0, 256);
+        const auto wav = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Lead vocal.wav");
+        {
+            const int n = 48000 * 40; juce::AudioBuffer<float> b (1, n); double ph = 0.0;
+            for (int i = 0; i < n; ++i)
+            {
+                const double t = i / 48000.0, line = std::fmod (t, 5.0), e = line < 4.1 ? std::sin (3.14159265 * line / 4.1) * (0.55 + 0.45 * std::abs (std::sin (2.3 * t))) : 0.0;
+                ph += (196.0 + 24.0 * std::floor (std::fmod (t * 1.3, 4.0))) / 48000.0; if (ph >= 1.0) ph -= 1.0;
+                b.setSample (0, i, (float) (0.4 * e * (1.0 - 2.0 * ph)));
+            }
+            wav.deleteFile(); std::unique_ptr<juce::OutputStream> s = std::make_unique<juce::FileOutputStream> (wav);
+            auto w = juce::WavAudioFormat().createWriterFor (s, juce::AudioFormatWriterOptions().withSampleRate (48000.0).withNumChannels (1).withBitsPerSample (16));
+            w->writeFromAudioSampleBuffer (b, 0, n);
+        }
+        std::unique_ptr<juce::AudioProcessorEditor> e2 (alone.createEditor());
+        auto* le = dynamic_cast<LegionEditor*> (e2.get());
+        auto set = [&] (const juce::String& id, float v) { auto* p = alone.apvts.getParameter (id); p->setValueNotifyingHost (p->convertTo0to1 (v)); };
+        for (int v = 1; v < 4; ++v) set (legion_ids::voice (v, "on"), 1.0f);
+        set (legion_ids::voice (1, "mute"), 1.0f); set (legion_ids::voice (2, "solo"), 1.0f); set (legion_ids::voice (3, "solo"), 1.0f);
+        CHECK (e2->getHeight() > ed->getHeight(), "the standalone has no strip for a take");
+        CHECK (le != nullptr && le->isInterestedInFileDrag ({ wav.getFullPathName() }), "a file cannot be dropped on the standalone");
+        if (le != nullptr) le->filesDropped ({ wav.getFullPathName() }, 0, 0);
+        CHECK (alone.take.loaded(), "a dropped take does not open");
+        alone.take.play (true);
+        juce::AudioBuffer<float> b (2, 256); juce::MidiBuffer m;
+        for (int i = 0; i < 48000 * 12 / 256; ++i) { alone.processBlock (b, m); if (le != nullptr && i % 6 == 0) le->refresh(); }
+        shoot (*e2, dir.getChildFile ("panel-standalone.png"));
+        e2.reset(); wav.deleteFile();
+
+        const auto ic = hull::icon (512); const auto f = dir.getChildFile ("icon.png"); f.deleteFile();
+        juce::FileOutputStream os (f); juce::PNGImageFormat().writeImageToStream (ic, os);
+    }
 
     std::printf ("\n%d checks — %s\n", checks,
                  failures == 0 ? "ALL CLEAR" : "FAILURES");

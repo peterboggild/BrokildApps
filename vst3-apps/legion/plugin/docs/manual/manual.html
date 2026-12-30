@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Legion - Manual</title>
+<style>
+/* Legion, the manual. Landscape A4, one fixed sheet per .page with overflow hidden: anything too tall is cut off,
+   not moved, so tools/shoot-manual.ps1 measures every page before the PDF is trusted. */
+
+@page { size: 297mm 210mm; margin: 0; }
+
+:root{
+  --ink:#0a0d0c; --ink-2:#121715; --steel:#58ff7a; --orange:#1f9a45; --amber:#8dffa6;
+  --body:#c6d0ca; --dim:#8a968f; --white:#f0f6f2; --rule:rgba(88,255,122,.30);
+}
+
+*{ box-sizing: border-box; }
+html,body{ margin:0; padding:0; background: var(--ink); }
+body{
+  font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif;
+  color: var(--body); font-size: 10.8pt; line-height: 1.5;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+
+.page{
+  position: relative; width: 297mm; height: 210mm; overflow: hidden;
+  page-break-after: always; background: var(--ink);
+}
+.page:last-child{ page-break-after: auto; }
+.pad{ position:absolute; inset: 14mm 16mm 18mm 16mm; }
+
+.display{
+  font-family: "Segoe UI Black", "Arial Black", "Segoe UI", sans-serif;
+  font-weight: 900; letter-spacing: .09em; line-height: 1;
+  color: var(--white); margin: 0;
+}
+h1.display{ font-size: 50pt; letter-spacing: .1em; }
+h2.display{ font-size: 24pt; }
+.sticks{ display:inline-block; width:.82em; height:.82em; margin-right:.32em; vertical-align:-.04em; }
+
+.kick{
+  font: 700 8.2pt/1 Consolas, "SF Mono", ui-monospace, monospace;
+  letter-spacing: .3em; text-transform: uppercase;
+  color: var(--steel); margin: 0 0 4mm 0;
+}
+.sub{ font-size: 11pt; color: #e9e5de; margin: 3.5mm 0 0 0; max-width: 190mm; line-height: 1.45; }
+p{ margin: 0 0 3mm 0; }
+b, strong{ color: var(--white); font-weight: 700; }
+em{ color: var(--amber); font-style: normal; font-weight: 600; }
+.mono{ font-family: Consolas, "SF Mono", ui-monospace, monospace; font-size: .92em; color: #efe9df; }
+
+.rule{
+  height: 3px; border: 0; margin: 5mm 0 6mm 0;
+  background: linear-gradient(90deg, var(--steel) 0%, var(--orange) 40%, rgba(88,255,122,.05) 100%);
+}
+
+img{ display:block; max-width:100%; }
+figure{ margin:0; }
+figcaption{ font-size: 8.3pt; color: var(--dim); margin-top: 1.8mm; line-height: 1.4; }
+figcaption b{ color: var(--amber); }
+.shot{ border: 1px solid rgba(255,255,255,.12); border-radius: 3px; }
+.strip{ width: auto; max-width: 100%; max-height: 36mm; }
+
+.cols{ display:flex; gap: 9mm; }
+.cols > *{ flex: 1 1 0; min-width: 0; }
+.c-40{ flex: 0 0 40%; }
+.c-44{ flex: 0 0 44%; }
+.c-55{ flex: 0 0 55%; }
+.grid2{ display:grid; grid-template-columns: 1fr 1fr; gap: 0 9mm; }
+.grid3{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 4mm 8mm; }
+.grid4{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 0 7mm; }
+
+.knob{ border-left: 3px solid var(--sec, var(--steel)); padding-left: 4.5mm; margin-bottom: 4.6mm; }
+.knob h3{
+  font: 900 11pt/1 "Segoe UI Black","Arial Black",sans-serif;
+  letter-spacing: .1em; color: var(--white); margin: 0 0 1.2mm 0;
+}
+.knob h3 .rng{ font: 600 8pt/1 Consolas, monospace; letter-spacing: .04em; color: var(--sec, var(--steel)); margin-left: 2.5mm; }
+.knob p{ margin: 0; font-size: 10pt; line-height: 1.43; }
+
+.sechead{ display:flex; align-items:center; gap: 4mm; }
+.sechead .bar{ width: 16mm; height: 3px; background: var(--sec); }
+
+.box{
+  border: 1px solid var(--rule); background: linear-gradient(160deg, rgba(88,255,122,.08), rgba(88,255,122,.03));
+  padding: 4.5mm 5.5mm; border-radius: 3px;
+}
+.box h4{ font: 900 9.6pt/1 "Segoe UI Black","Arial Black",sans-serif; letter-spacing:.12em;
+         color: var(--amber); margin: 0 0 2.2mm 0; }
+.box p{ font-size: 10pt; }
+.box p:last-child{ margin-bottom: 0; }
+
+table{ width:100%; border-collapse: collapse; font-size: 9.8pt; }
+th{ text-align:left; font: 700 7.6pt/1 Consolas, monospace; letter-spacing:.18em;
+    text-transform:uppercase; color: var(--steel); padding: 0 0 1.8mm 0; border-bottom: 1px solid var(--rule); }
+td{ padding: 1.5mm 3mm 1.5mm 0; border-bottom: 1px solid rgba(255,255,255,.07); vertical-align: top; }
+td:first-child{ color: var(--white); font-weight: 600; white-space: nowrap; }
+td.num{ font-family: Consolas, monospace; color: var(--amber); white-space: nowrap; }
+
+.toc{ display:flex; gap: 5mm; align-items: baseline; padding: 1.8mm 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.toc .n{ flex: 0 0 10mm; font: 900 13pt/1 "Segoe UI Black","Arial Black",sans-serif; color: var(--steel); }
+.toc .t{ flex: 0 0 58mm; font-weight: 700; color: var(--white); letter-spacing: .06em; text-transform: uppercase; font-size: 9.4pt; }
+.toc .d{ flex: 1 1 auto; font-size: 9.2pt; color: var(--dim); }
+
+.bank h3{ font: 900 10pt/1 "Segoe UI Black","Arial Black",sans-serif; letter-spacing:.16em; color: var(--steel); margin:0 0 2.5mm 0; }
+.pl{ font-size: 9.2pt; line-height: 1.32; margin: 0 0 2.3mm 0; }
+.pl b{ display:block; color: var(--white); }
+.pl span{ color: var(--dim); }
+
+.recipe{ border-top: 3px solid var(--sec, var(--steel)); background: var(--ink-2); padding: 3.6mm 5mm; border-radius: 0 0 3px 3px; }
+.recipe h4{ font: 900 10pt/1.1 "Segoe UI Black","Arial Black",sans-serif; letter-spacing:.08em; color: var(--white); margin:0 0 2.2mm 0; }
+.recipe ol{ margin: 0; padding-left: 4.5mm; font-size: 9.8pt; line-height: 1.42; }
+.recipe li{ margin-bottom: .6mm; }
+
+.folio{
+  position:absolute; left:16mm; right:16mm; bottom: 7mm;
+  display:flex; justify-content:space-between; align-items:center;
+  font: 600 7.3pt/1 Consolas, monospace; letter-spacing:.2em; text-transform:uppercase;
+  color: rgba(138,134,127,.85); border-top: 1px solid rgba(88,255,122,.2); padding-top: 2.6mm;
+}
+.folio .n{ color: var(--steel); font-weight: 800; letter-spacing: .1em; }
+
+.cover-art{ position:absolute; left:0; right:0; bottom:0; height: 47%; overflow:hidden; }
+.cover-art img{ width:100%; height:100%; object-fit: cover; object-position: center 100%; }
+.cover-fade{ position:absolute; inset:0;
+  background: linear-gradient(180deg, var(--ink) 0%, rgba(10,13,12,.35) 16%, rgba(10,13,12,0) 34%); }
+.cover-top{ position:absolute; left:18mm; right:18mm; top:24mm; }
+</style>
+</head>
+<body>
+<section class="page"><div class="cover-top" style="top:18mm"><p class="kick" style="color:var(--amber);margin-bottom:6mm">Brokild &middot; Windows VST3 and standalone &middot; Vocal effect</p><h1 class="display">LEGION</h1><hr class="rule" style="margin:7mm 0 5mm 0;max-width:190mm" /><div class="cols" style="align-items:flex-end"><div class="c-55"><p style="font-size:12.5pt;color:#e6efe9;margin:0">One singer in, up to four more out, each with a pitch and a body of its own.</p></div><div style="text-align:right"><p class="mono" style="margin:0;color:var(--amber);letter-spacing:.14em">MANUAL &middot; BUILD 261230.2</p></div></div></div><div class="cover-art" style="height:58%"><img src="../../../img/cover.jpg" alt="" style="object-position:center 0%" /><div class="cover-fade"></div></div></section>
+
+<section class="page"><div class="pad"><p class="kick">Contents</p><h2 class="display">WHAT IS IN HERE</h2><hr class="rule" /><div class="cols"><div class="c-55"><div class="toc"><span class="n">03</span><span class="t">In your DAW</span><span class="d">Install it, put it on the vocal, switch voices on.</span></div><div class="toc"><span class="n">04</span><span class="t">On its own</span><span class="d">The standalone: open a take, listen, save.</span></div><div class="toc"><span class="n">05</span><span class="t">The idea</span><span class="d">Why a shifted voice need not sound like a cartoon.</span></div><div class="toc"><span class="n">06</span><span class="t">A voice</span><span class="d">On, mute, solo and seven knobs.</span></div><div class="toc"><span class="n">07</span><span class="t">The four together</span><span class="d">Mix, singers, humanise, sibilants, noise.</span></div><div class="toc"><span class="n">08</span><span class="t">The leveller</span><span class="d">Loud parts down, quiet parts up.</span></div><div class="toc"><span class="n">09</span><span class="t">Detail and effects</span><span class="d">Which delay to choose, and the effects rack.</span></div><div class="toc"><span class="n">10</span><span class="t">Recipes</span><span class="d">Nine settings, from a double to a horde.</span></div><div class="toc"><span class="n">11</span><span class="t">If something sounds wrong</span><span class="d">Ten faults and their cures.</span></div><div class="toc"><span class="n">12</span><span class="t">Specifications</span><span class="d">What it is, what it does, what it costs.</span></div></div><div><div class="box"><h4>IN SHORT</h4><p>Legion listens to one singer and adds up to four voices that sing along at the distance you choose. Each can be the same person, somebody bigger or smaller, or something that is no longer a person.</p><p>It also evens out the vocal, and has a rack of effects for the added voices.</p></div><div class="box" style="margin-top:6mm"><h4>THE FIRST MINUTE</h4><p>Open <b>Legion.exe</b>, drop a vocal on it and press the space bar. Switch on voice 3, a fifth above. Turn <b>FORMANT</b> all the way down, then all the way up. That is what it does.</p></div></div></div></div><div class="folio"><span>Legion &middot; Manual</span><span class="n">02</span></div></section>
+
+<section class="page"><div class="pad"><p class="kick">Quick start</p><h2 class="display">IN YOUR DAW</h2><hr class="rule" /><div class="cols"><div class="c-55"><figure><img class="shot" src="../../../img/panel.jpg" alt="" /><figcaption><b>The panel.</b> The singer on top, the four voices in the middle, what they share below.</figcaption></figure></div><div>
+<div class="knob"><h3>1 &middot; INSTALL</h3><p>Copy the folder <b>Legion.vst3</b> into <span class="mono">C:\Program Files\Common Files\VST3\</span> and let your DAW scan for plug-ins. It is an effect.</p></div>
+<div class="knob"><h3>2 &middot; PUT IT ON THE VOCAL</h3><p>On the track of the lead vocal, dry if you can. Reverb and delay belong after Legion.</p></div>
+<div class="knob"><h3>3 &middot; SWITCH VOICES ON</h3><p>The round button beside <b>VOICE 1</b> to <b>4</b>. They start an octave down, a minor third up, a fifth up and an octave up. Change <b>PITCH</b> to what the song needs.</p></div>
+<div class="knob"><h3>4 &middot; SET THE BALANCE</h3><p><b>MIX</b> is between the lead and the added voices, <b>LEVEL</b> is each voice by itself. Use <b>S</b> to hear one alone.</p></div>
+<div class="knob"><h3>5 &middot; MAKE THEM PEOPLE</h3><p>Turn up <b>SINGERS</b> and <b>HUMANISE</b>, and move <b>FORMANT</b> a little on each voice.</p></div></div></div></div><div class="folio"><span>Legion &middot; Quick start</span><span class="n">03</span></div></section>
+
+<section class="page"><div class="pad"><p class="kick">Quick start</p><h2 class="display">ON ITS OWN</h2><p class="sub"><b>Legion.exe</b> needs no DAW and no installing. Open a recorded vocal, set the voices while it plays, and save the result.</p><hr class="rule" /><div class="cols"><div class="c-55"><figure><img class="shot" src="../../../img/standalone.jpg" alt="" /><figcaption>The program is the same panel with a strip for the take below.</figcaption></figure></div><div>
+<div class="knob"><h3>OPEN TAKE</h3><p>A WAV, AIFF, FLAC, OGG or MP3 of up to half an hour. You can also drop the file on the window.</p></div>
+<div class="knob"><h3>PLAY</h3><p>Plays the take round and round. The space bar does the same. Click in the waveform to go to another place.</p></div>
+<div class="knob"><h3>SAVE</h3><p>Writes the whole take as it sounds now: a 24-bit stereo WAV with the take&rsquo;s own sample rate, on the same sample as the original, so the two line up in a DAW. Two seconds are added for what rings on. The original is never written over.</p></div>
+<div class="knob"><h3>SINGING LIVE</h3><p>With no take open, Legion listens to the microphone. Choose it under <b>Options</b> in the window&rsquo;s title bar. The input starts muted, so it does not howl: switch that off there, and wear headphones. <b>FAST</b> gives the shortest delay.</p></div></div></div></div><div class="folio"><span>Legion &middot; Quick start</span><span class="n">04</span></div></section>
+
+<section class="page"><div class="pad"><p class="kick">The idea</p><h2 class="display">PITCH AND BODY</h2><p class="sub">A voice is a source, the vocal cords, and a body, the throat and mouth. Legion takes them apart, moves each by itself and puts them together again.</p><hr class="rule" /><div class="cols"><div class="c-55"><p>Play a recording faster and both move. The note goes up, and the singer shrinks: the ear hears the resonances of the throat as the size of a person. That is the cartoon voice.</p><p>Legion moves the note with <b>PITCH</b> and the body with <b>FORMANT</b>. A fifth up with the body left alone is the same person singing higher. The same fifth with the body moved half a semitone is somebody else.</p><p>It needs no key, no scale and no MIDI: a voice follows the lead at the distance you set. It does not have to know the note either, so it also works on growls and screams.</p>
+<div class="box" style="margin-top:5mm"><h4>THE DISPLAY</h4><p>The white line is the lead, the green lines the voices you can hear. On the right is the note sung now. The red field at the bottom is too low for the chosen <b>DETAIL</b>. Under <b>SINGS</b>, each voice shows its own note.</p></div></div><div><figure><img class="shot" src="../../../img/visor.jpg" alt="" /></figure><figure style="margin-top:6mm"><img class="shot" src="../../../img/solo.jpg" alt="" /><figcaption>Voice 2 is muted. Voices 3 and 4 are soloed, so voice 1 is dark too.</figcaption></figure>
+<table style="margin-top:6mm"><tr><th>To get</th><th>PITCH</th><th>FORMANT</th><th>FOLLOW</th></tr><tr><td>The same singer, higher</td><td class="num">+7</td><td class="num">0</td><td class="num">0 %</td></tr><tr><td>Another singer, higher</td><td class="num">+7</td><td class="num">+0.5</td><td class="num">15 %</td></tr><tr><td>A giant</td><td class="num">-12</td><td class="num">-4</td><td class="num">0 %</td></tr><tr><td>Tape at another speed</td><td class="num">any</td><td class="num">0</td><td class="num">100 %</td></tr></table></div></div></div><div class="folio"><span>Legion &middot; The idea</span><span class="n">05</span></div></section>
+
+<section class="page"><div class="pad"><p class="kick">A voice</p><h2 class="display">ONE OF THE FOUR</h2><hr class="rule" /><div class="cols"><div class="c-40" style="flex-basis:33%"><img class="shot" src="../../../img/voice.jpg" alt="" style="max-height:126mm;width:auto" /></div><div class="grid2">
+<div><div class="knob"><h3>ON</h3><p>The round button. An alcove is lit when its voice can be heard.</p></div>
+<div class="knob"><h3>M &middot; MUTE</h3><p>Silences the voice. It goes on singing unheard, so it is back at once and in tune.</p></div>
+<div class="knob"><h3>S &middot; SOLO</h3><p>Only this voice, without the lead. Several can be soloed together. A voice that is muted stays silent.</p></div>
+<div class="knob"><h3>PITCH<span class="rng">-24 to +24 st</span></h3><p>The distance to the lead, in semitones. 3 is a minor third, 4 a major third, 7 a fifth, 12 an octave.</p></div>
+<div class="knob"><h3>FINE<span class="rng">-100 to +100 ct</span></h3><p>Hundredths of a semitone.</p></div></div>
+<div><div class="knob"><h3>FORMANT<span class="rng">-12 to +12 st</span></h3><p>The size of the body that sings. Down is bigger and darker, up is smaller and brighter.</p></div>
+<div class="knob"><h3>FOLLOW<span class="rng">0 to 100 %</span></h3><p>How much the body moves along with the pitch. 0 is the same singer, 100 a tape at another speed. 10 to 20 sounds like another person.</p></div>
+<div class="knob"><h3>LEVEL<span class="rng">-60 to +6 dB</span></h3><p>A shifted voice comes out about as loud as a singer would be at that note, so low voices are softer. Turn them up here.</p></div>
+<div class="knob"><h3>PAN<span class="rng">L100 to R100</span></h3><p>Left to right.</p></div>
+<div class="knob"><h3>DELAY<span class="rng">0 to 120 ms</span></h3><p>How late the voice comes in.</p></div></div></div></div></div><div class="folio"><span>Legion &middot; A voice</span><span class="n">06</span></div></section>
+
+<section class="page"><div class="pad"><p class="kick">The four together</p><h2 class="display">WHAT THEY SHARE</h2><hr class="rule" /><div class="cols"><div class="c-55"><figure><img class="shot" src="../../../img/shared.jpg" alt="" /></figure><div class="box" style="margin-top:6mm"><h4>SINGERS OR HUMANISE?</h4><p>Four copies of one voice are one voice that got louder. Two things make them four people. <b>SINGERS</b> is who they are: it stays the same through the song. <b>HUMANISE</b> is that nobody sings the same twice.</p><p>For a tight doubling, keep SINGERS at 20 to 40 and HUMANISE at 20. For a crowd, turn both up.</p></div></div><div>
+<div class="knob"><h3>MIX<span class="rng">0 to 100 %</span></h3><p>Between the lead alone and the added voices alone. With every voice off, the lead passes untouched wherever it stands.</p></div>
+<div class="knob"><h3>SINGERS<span class="rng">0 to 100 %</span></h3><p>How different the four are. Each has a tuning of its own (up to 15 cents off), a body size and a lateness of up to 23 ms.</p></div>
+<div class="knob"><h3>HUMANISE<span class="rng">0 to 100 %</span></h3><p>How much each wanders by itself in pitch, level and timing. At 100, about 6 cents in pitch.</p></div>
+<div class="knob"><h3>SIBILANTS<span class="rng">0 to 100 %</span></h3><p>How much of the s, t, k and f the added voices sing. These stay at their own pitch when a voice is moved. Lower keeps a stack of voices from hissing.</p></div>
+<div class="knob"><h3>NOISE STAYS<span class="rng">0 to 100 %</span></h3><p>For screams and breath. At 0 the noise moves with the note, at 100 it stays where the singer put it. Try both ends: it depends on the scream.</p></div>
+<div class="knob"><h3>OUTPUT<span class="rng">-24 to +12 dB</span></h3><p>The level out of Legion.</p></div></div></div></div><div class="folio"><span>Legion &middot; The four together</span><span class="n">07</span></div></section>
+
+<section class="page"><div class="pad"><p class="kick">The leveller</p><h2 class="display">AN EVEN VOCAL</h2><p class="sub">Turns loud parts down and brings quiet parts up. It works on the lead and the added voices alike, and also with every voice off: then Legion is a leveller and nothing else.</p><hr class="rule" /><div class="cols"><div class="c-44"><figure><img class="shot" src="../../../img/leveller.jpg" alt="" /><figcaption>The meter shows what it does now: up from the middle is lift, down is reduction.</figcaption></figure><div class="box" style="margin-top:6mm"><h4>WHERE TO START</h4><p>Play the loudest line and turn <b>TOP</b> down until the meter dips. Then play the quietest and turn up <b>LIFT</b> until you can follow the words. If the room comes up between phrases, raise <b>FLOOR</b>.</p></div></div><div>
+<div class="knob"><h3>TOP<span class="rng">-40 to 0 dB</span></h3><p>Above this the vocal is turned down.</p></div><div class="knob"><h3>RATIO<span class="rng">1:1 to 10:1</span></h3><p>How firmly. 3:1 is ordinary, 10:1 holds it still.</p></div><div class="knob"><h3>LIFT<span class="rng">0 to 18 dB</span></h3><p>The most a quiet part may be brought up.</p></div><div class="knob"><h3>FLOOR<span class="rng">-80 to -30 dB</span></h3><p>Below this nothing is brought up, so room and breath stay down.</p></div><div class="knob"><h3>SPEED<span class="rng">0 to 100 %</span></h3><p>How fast it lets go again. Slow is smooth, fast is close and loud.</p></div>
+<p style="margin-top:3mm">It hears the vocal before Legion&rsquo;s own delay and works after it, so it knows what is coming and adds no delay of its own. It only changes the level: no distortion, no filter.</p></div></div></div><div class="folio"><span>Legion &middot; The leveller</span><span class="n">08</span></div></section>
+
+<section class="page"><div class="pad"><p class="kick">Detail and effects</p><h2 class="display">DELAY AND THE RACK</h2><hr class="rule" /><div class="cols"><div><h3 class="display" style="font-size:13pt;margin-bottom:4mm">DETAIL</h3><p>To take a voice apart, Legion has to hear a little of it first. The longer it listens, the cleaner and the lower it can go, and the later the sound comes out. A DAW lines this up by itself when a recorded track plays.</p>
+<table><tr><th></th><th>Delay</th><th>Down to</th><th>For</th></tr><tr><td>FAST</td><td class="num">21 ms</td><td class="num">235 Hz, A#3</td><td>Trying things out while singing. High voices only.</td></tr><tr><td>NORMAL</td><td class="num">43 ms</td><td class="num">117 Hz, A#2</td><td>Clean singing.</td></tr><tr><td>BEST</td><td class="num">85 ms</td><td class="num">59 Hz, A#1</td><td>Recorded takes. Low voices, growls and screams.</td></tr></table>
+<p style="margin-top:4mm">The <b>TOO LOW</b> lamp lights when the singer goes below what the setting can hold. The voice then turns rough and loses its pitch: choose the next setting. A growl counts as an octave lower than its note.</p><p>The numbers are for 48 kHz and change a little with the sample rate.</p></div><div><h3 class="display" style="font-size:13pt;margin-bottom:4mm">BWFX</h3><figure><img class="shot" src="../../../img/rack.jpg" alt="" /><figcaption>The Brokild World FX rack, opened with the <b>BWFX</b> button.</figcaption></figure><p style="margin-top:4mm">Twelve effects in the order you choose, six characters and five macros a DAW can automate. <b>BWFX ON</b> decides what goes through it: <b>HARMONY</b>, the added voices only, or <b>MASTER</b>, the lead too. With HARMONY you can drown the choir in reverb and keep the lead dry.</p></div></div></div><div class="folio"><span>Legion &middot; Detail and effects</span><span class="n">09</span></div></section>
+
+<section class="page"><div class="pad"><p class="kick">Recipes</p><h2 class="display">PLACES TO START</h2><hr class="rule" /><div class="grid3"><div class="recipe"><h4>WIDE DOUBLE</h4><ol><li>Voices 1 and 2 on, both PITCH 0</li><li>PAN hard left and hard right</li><li>SINGERS 40, HUMANISE 30</li><li>SIBILANTS 40, MIX 40</li></ol></div><div class="recipe"><h4>A FIFTH ABOVE</h4><ol><li>Voice 1: PITCH +7, FOLLOW 15</li><li>FORMANT +0.5</li><li>SINGERS 30, HUMANISE 40</li><li>LEVEL until you just miss it when it is off</li></ol></div><div class="recipe"><h4>OCTAVE UNDER THE LEAD</h4><ol><li>Voice 1: PITCH -12, PAN C</li><li>FORMANT -1</li><li>LEVEL up, 0 dB or more</li><li>DETAIL on BEST</li></ol></div><div class="recipe"><h4>MONKS</h4><ol><li>PITCH -12, -5, 0 and -12</li><li>FORMANT -3, -2, -2 and -4</li><li>SINGERS 80, HUMANISE 60</li><li>BWFX on HARMONY: SPACE, long</li></ol></div><div class="recipe"><h4>SCREAMING HORDE</h4><ol><li>PITCH 0, -5, -12 and +5</li><li>SINGERS 100, HUMANISE 70</li><li>NOISE STAYS 0, then 100</li><li>The four panned wide, MIX 60</li></ol></div><div class="recipe"><h4>THE BEAST</h4><ol><li>Voice 1: PITCH -12, FORMANT -5</li><li>Voice 2: PITCH 0, FORMANT -7</li><li>NOISE STAYS 50</li><li>BWFX on HARMONY: GRIT, a little</li></ol></div><div class="recipe"><h4>ONE BODY, ANOTHER SIZE</h4><ol><li>Voice 1: PITCH 0</li><li>FORMANT -3 or +3</li><li>SINGERS 0, HUMANISE 0</li><li>MIX 100</li></ol></div><div class="recipe"><h4>ONLY THE LEVELLER</h4><ol><li>Every voice off</li><li>LEVELLER on</li><li>TOP and LIFT to taste</li><li>MIX does nothing now</li></ol></div><div class="recipe"><h4>LIVE, WITH HEADPHONES</h4><ol><li>Legion.exe or a monitored track</li><li>DETAIL on FAST</li><li>Higher voices, clean singing</li><li>MIX 100 and a dry lead from the mixer</li></ol></div></div></div><div class="folio"><span>Legion &middot; Recipes</span><span class="n">10</span></div></section>
+
+<section class="page"><div class="pad"><p class="kick">If something sounds wrong</p><h2 class="display">WHAT TO TRY</h2><hr class="rule" /><table><tr><th>What you hear</th><th>What it is</th><th>What to do</th></tr>
+<tr><td>The voice turns to gravel</td><td>The singer is below what DETAIL can hold. The TOO LOW lamp is lit.</td><td>NORMAL or BEST.</td></tr><tr><td>The added voices hiss</td><td>Every voice sings every s.</td><td>SIBILANTS down to 30 or 40.</td></tr><tr><td>It sounds like one voice, only louder</td><td>The voices are too alike.</td><td>SINGERS and HUMANISE up. Pan them apart.</td></tr><tr><td>It sounds like a cartoon</td><td>The body moves with the note.</td><td>FOLLOW to 0, FORMANT to 0.</td></tr><tr><td>The octave below is hard to hear</td><td>A low voice is softer than a high one, as in a room.</td><td>LEVEL up on that voice.</td></tr><tr><td>Two singers or a guitar in the recording</td><td>Legion takes one voice apart. It cannot tell two from each other.</td><td>A track with the vocal alone.</td></tr><tr><td>Reverb smears</td><td>Reverb in the take is shifted too.</td><td>A dry take, and the reverb after Legion.</td></tr><tr><td>A creaking voice gets weak</td><td>Slow single creaks are lost in part when they are shifted.</td><td>Turn that voice down there, and let the lead carry it.</td></tr><tr><td>The lead vanished</td><td>A voice is soloed, or MIX is at 100.</td><td>Look for a lit S.</td></tr><tr><td>The standalone is silent</td><td>A take is open but stopped, or the microphone is muted.</td><td>PLAY, or Options in the title bar.</td></tr></table></div><div class="folio"><span>Legion &middot; If something sounds wrong</span><span class="n">11</span></div></section>
+
+<section class="page"><div class="pad"><p class="kick">Specifications</p><h2 class="display">IN NUMBERS</h2><hr class="rule" /><div class="cols"><div class="c-55"><table>
+<tr><td>Kind</td><td>Vocal effect: up to four added voices, a leveller, an effects rack</td></tr><tr><td>Formats</td><td>VST3 plug-in and standalone, Windows 64-bit</td></tr><tr><td>Channels</td><td>Mono or stereo in, mono or stereo out. The added voices are made from both sides together.</td></tr><tr><td>Sample rates</td><td>44.1 to 192 kHz</td></tr><tr><td>Delay at 48 kHz</td><td>21, 43 or 85 ms, reported to the DAW</td></tr><tr><td>Load, four voices</td><td>About 5 % of one processor core</td></tr><tr><td>Automation</td><td>Every control, and five macros for the rack</td></tr><tr><td>With every voice off</td><td>The output is the input, delayed, bit for bit (leveller off)</td></tr><tr><td>Standalone reads</td><td>WAV, AIFF, FLAC, OGG, MP3</td></tr><tr><td>Standalone writes</td><td>24-bit WAV at the take&rsquo;s own rate</td></tr><tr><td>Build</td><td>261230.2</td></tr></table></div><div>
+<div class="box"><h4>MEASURED</h4><p>On a computed singer, whose exact sound at the new note is known, over 56 notes from 90 to 740 Hz:</p><p>Harmonics off by <b>2.6 dB</b> on average. Noise under a held note <b>61 dB</b> down. An <b>s</b> keeps its level within 0.2 dB at any shift.</p></div>
+<div class="box" style="margin-top:6mm"><h4>LICENCE</h4><p>Free, under AGPLv3, and as it is: there is no support. The source is at <span class="mono">github.com/peterboggild/BrokildApps</span> in <span class="mono">vst3-apps/legion/plugin</span>. The builds are not signed, so Windows may ask before it runs them.</p></div>
+<p style="margin-top:7mm;color:var(--dim)">&ldquo;My name is Legion, for we are many.&rdquo; Mark 5:9<br>Peter B&oslash;ggild, Brokild, December 2026.</p></div></div></div><div class="folio"><span>Legion &middot; Specifications</span><span class="n">12</span></div></section>
+</body>
+</html>

@@ -110,6 +110,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout LegionProcessor::layout()
             juce::ParameterID { std::get<0> (k), 1 }, std::get<1> (k),
             juce::NormalisableRange<float> (0.0f, 100.0f), std::get<2> (k),
             juce::AudioParameterFloatAttributes().withStringFromValueFunction (pctText)));
+
+    for (int v = 0; v < legion::kVoices; ++v)
+        for (auto* w : { "mute", "solo" })
+            l.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { legion_ids::voice (v, w), 1 },
+                "V" + juce::String (v + 1) + " " + juce::String (w).toUpperCase(), false));
     return l;
 }
 
@@ -138,10 +143,13 @@ LegionProcessor::LegionProcessor()
     for (int v = 0; v < legion::kVoices; ++v)
     {
         pVoiceOn[v] = apvts.getRawParameterValue (legion_ids::voice (v, "on"));
+        pMute[v]    = apvts.getRawParameterValue (legion_ids::voice (v, "mute"));
+        pSolo[v]    = apvts.getRawParameterValue (legion_ids::voice (v, "solo"));
         for (int s = 0; s < kNumVoiceSpecs; ++s)
             pVoice[v][s] = apvts.getRawParameterValue (legion_ids::voice (v, kVoiceSpecs[s].id));
     }
 
+    alone = wrapperType == wrapperType_Standalone;
     apvts.addParameterListener (legion_ids::detail, this);
 
     //  the rack's IR builds and other message-thread work must keep happening
@@ -176,6 +184,58 @@ void LegionProcessor::parameterChanged (const juce::String& id, float)
     }
 }
 
+//  Solo counts only on a voice that is on: a switch left behind on one that is
+//  off must not silence the song.
+bool LegionProcessor::anySolo() const
+{
+    for (int v = 0; v < legion::kVoices; ++v)
+        if (pVoiceOn[v]->load() > 0.5f && pSolo[v]->load() > 0.5f) return true;
+    return false;
+}
+
+bool LegionProcessor::audible (int v) const
+{
+    return pVoiceOn[v]->load() > 0.5f && pMute[v]->load() < 0.5f && (! anySolo() || pSolo[v]->load() > 0.5f);
+}
+
+juce::String LegionProcessor::render (LegionProcessor& p, const juce::AudioBuffer<float>& in, double rate,
+                                      const juce::File& to, std::function<bool (double)> go)
+{
+    constexpr int kBlock = 512;
+    p.setNonRealtime (true);
+    p.setPlayConfigDetails (2, 2, rate, kBlock);
+    p.prepareToPlay (rate, kBlock);
+    for (int i = 0; i < 4; ++i) p.serviceNow();
+
+    const int lat = p.getLatencySamples(), n = in.getNumSamples() + (int) (2.0 * rate);   // and room for what rings on
+    juce::AudioBuffer<float> out (2, n), b (2, kBlock); juce::MidiBuffer midi;
+    out.clear();
+    for (int at = 0; at < n + lat; at += kBlock)
+    {
+        b.clear();
+        const int k = juce::jlimit (0, kBlock, in.getNumSamples() - at);
+        if (k > 0) for (int ch = 0; ch < 2; ++ch) b.copyFrom (ch, 0, in, ch, at, k);
+        p.processBlock (b, midi);
+        const int from = juce::jmax (0, lat - at), dst = at + from - lat, m = juce::jmin (kBlock - from, n - dst);
+        if (from < kBlock && m > 0) for (int ch = 0; ch < 2; ++ch) out.copyFrom (ch, dst, b, ch, from, m);
+        if ((at / kBlock) % 32 == 0) { p.serviceNow(); if (go && ! go ((double) at / (n + lat))) return "stopped"; }
+    }
+    const float peak = out.getMagnitude (0, n);
+    if (peak > 0.999f) out.applyGain (0.999f / peak);       // a file cannot hold more than full scale
+
+    const juce::File tmp = to.getSiblingFile (to.getFileNameWithoutExtension() + ".part");
+    tmp.deleteFile();
+    {
+        auto file = std::make_unique<juce::FileOutputStream> (tmp);
+        if (! file->openedOk()) return "Legion cannot write in " + to.getParentDirectory().getFullPathName();
+        std::unique_ptr<juce::OutputStream> s (std::move (file));
+        auto w = juce::WavAudioFormat().createWriterFor (s, juce::AudioFormatWriterOptions().withSampleRate (rate).withNumChannels (2).withBitsPerSample (24));
+        if (w == nullptr) return "Legion cannot write this file.";
+        if (! w->writeFromAudioSampleBuffer (out, 0, n)) return "The disk is full, or the file could not be written.";
+    }
+    return tmp.moveFileTo (to) ? juce::String() : "Legion cannot write " + to.getFileName();
+}
+
 // ---------------------------------------------------------------------------
 bool LegionProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 {
@@ -194,6 +254,7 @@ bool LegionProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 
 void LegionProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    if (alone) take.prepare (sampleRate);
     engine.setDetail ((int) pDetail->load());
     engine.prepare (sampleRate, samplesPerBlock);
     bwfxRack.prepare (sampleRate, samplesPerBlock);
@@ -219,6 +280,7 @@ void LegionProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
 
     for (int ch = numIn; ch < numOut; ++ch) buffer.clear (ch, 0, n);
     if (n == 0) return;
+    if (alone) take.fill (buffer);
 
     if (harmBuf.getNumSamples() < n) { harmBuf.setSize (2, n, false, false, true);
                                        dryBuf .setSize (2, n, false, false, true); }
@@ -232,6 +294,7 @@ void LegionProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     {
         auto& vp = params.v[v];
         vp.on        = pVoiceOn[v]->load() > 0.5f;
+        vp.silent    = vp.on && ! audible (v);
         vp.semitones = pVoice[v][0]->load();
         vp.cents     = pVoice[v][1]->load();
         vp.formant   = pVoice[v][2]->load();
@@ -296,7 +359,8 @@ void LegionProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     for (int v = 0; v < legion::kVoices; ++v) anyVoice = anyVoice || params.v[v].on;
 
     const float m = juce::jlimit (0.0f, 1.0f, pMix->load() * 0.01f);
-    dryGain.setTargetValue (anyVoice ? std::cos (m * 0.5f * juce::MathConstants<float>::pi) : 1.0f);
+    //  a solo is the voice by itself, so the lead goes too
+    dryGain.setTargetValue (anySolo() ? 0.0f : anyVoice ? std::cos (m * 0.5f * juce::MathConstants<float>::pi) : 1.0f);
     wetGain.setTargetValue (anyVoice ? std::sin (m * 0.5f * juce::MathConstants<float>::pi) : 0.0f);
     outGain.setTargetValue (juce::Decibels::decibelsToGain (pOutput->load(), -24.0f));
 

@@ -8,7 +8,7 @@
   "icon": "more",
   "cta": "Download all 18 →",
   "preview": "assets/app-previews/collection.jpg",
-  "note": "Windows VST3 · 192 MB · manuals included.",
+  "note": "Windows VST3 · 198 MB · all manuals included.",
   "tags": [
     "vst3"
   ],
@@ -37,8 +37,8 @@
     {
       "name": "Plok-Ind-Collection-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Plok-Ind-Collection-win64.zip",
-      "bytes": 201335248,
-      "sha256": "96de4188aae92668fb41e1d2aa9af360b1dad4441d73a488a36dcc7a2dedbf9b"
+      "bytes": 207125990,
+      "sha256": "7deaf7172c3c9fff3f783bae478516628c177ef44ffed5e2adf5404eaf65bfef"
     }
   ]
 }

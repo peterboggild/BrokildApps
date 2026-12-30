@@ -17,6 +17,7 @@
 #include "../engine/legion_harmonizer.h"
 #include "../engine/legion_leveller.h"
 #include "Params.h"
+#include "Take.h"
 #include <bwfx.h>
 #include <bwfx_juce.h>
 
@@ -58,6 +59,20 @@ public:
     //  macro gesture rules stay in one place (bwfx_juce's contract)
     bool handleRackMessage (const juce::var& m) { return bwfx_juce::handleMessage (bwfxRack, apvts, m); }
 
+    //  a voice you can hear: on, not muted, and not shut out by another's solo
+    bool  audible (int v) const;
+    bool  anySolo() const;
+
+    //  the program on its own, with a take to play (Take.h). A plug-in never
+    //  touches it.
+    bool  alone = false;
+    Take  take;
+    //  the whole take through these settings, as a 24-bit WAV at the take's own
+    //  rate and lined up with it. Any thread; `go` returns false to give up
+    static juce::String render (LegionProcessor& with, const juce::AudioBuffer<float>& in, double rate,
+                                const juce::File& to, std::function<bool (double)> go);
+    void serviceNow() { bwfxRack.service(); }
+
     float detectedF0() const { return engine.lastF0(); }   // 0 = nothing sung
     bool  singerTooLow() const { return engine.tooLow(); }
     float lowestNote() const { return engine.lowestFor (engine.detail()); }
@@ -90,6 +105,8 @@ private:
     std::atomic<float>* pRackPos = nullptr;
     std::atomic<float>* pVoice[legion::kVoices][kNumVoiceSpecs] {};
     std::atomic<float>* pVoiceOn[legion::kVoices] {};
+    std::atomic<float>* pMute[legion::kVoices] {};
+    std::atomic<float>* pSolo[legion::kVoices] {};
     std::atomic<float>* pLevOn = nullptr;
     std::atomic<float>* pLevTop = nullptr;
     std::atomic<float>* pLevRatio = nullptr;

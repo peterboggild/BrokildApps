@@ -99,7 +99,7 @@ int main()
         const int before = ids.size();
         ids.removeDuplicates (false);
         CHECK (ids.size() == before, "a parameter id is declared twice");
-        CHECK (before == 5 + 6 + 3 + legion::kVoices * (1 + kNumVoiceSpecs) + bwfx::kMacros,
+        CHECK (before == 5 + 6 + 3 + legion::kVoices * (3 + kNumVoiceSpecs) + bwfx::kMacros,
                "the parameter count is %d, not what Params.h describes", before);
         std::printf ("  %d host parameters, all uniquely named\n", before);
     }
@@ -215,6 +215,67 @@ int main()
             std::printf ("  %-9s 0 against 100: differs by %.3f\n", id, d);
             CHECK (d > 0.01f, "%s does nothing", id);
         }
+    }
+
+    // -- MUTE and SOLO -------------------------------------------------------
+    {
+        juce::AudioBuffer<float> one, two, x;
+        auto sw = [&] (int v, const char* w, bool on) { setParam (proc.apvts, legion_ids::voice (v, w), on ? 1.0f : 0.0f); };
+        auto go = [&] (juce::AudioBuffer<float>& o) { proc.prepareToPlay (kFs, kBlock); run (proc, in, o); };
+        auto apart = [&] (const juce::AudioBuffer<float>& a, const juce::AudioBuffer<float>& b) { float d = 0.0f; for (int ch = 0; ch < 2; ++ch) for (int i = n / 2; i < n; ++i) d = std::max (d, std::abs (a.getSample (ch, i) - b.getSample (ch, i))); return d; };
+        const float mix = proc.apvts.getRawParameterValue (legion_ids::mix)->load();
+        setParam (proc.apvts, legion_ids::mix, 100.0f);
+        sw (1, "on", false); go (one);                                   // voice 1 alone in the choir
+        sw (1, "on", true);  go (two);
+        CHECK (apart (one, two) > 0.05f, "voice 2 cannot be heard to begin with");
+        sw (1, "mute", true); go (x);
+        CHECK (apart (one, x) == 0.0f, "muting voice 2 leaves %.4f of it", apart (one, x));
+        sw (1, "mute", false); sw (0, "solo", true); go (x);
+        CHECK (apart (one, x) < 1.0e-6f, "voice 1 soloed is not voice 1 alone (%.2g)", apart (one, x));
+        sw (0, "mute", true); go (x);
+        CHECK (peakOf (x, n / 2) == 0.0f, "a voice both muted and soloed is heard");
+        sw (0, "mute", false); setParam (proc.apvts, legion_ids::mix, 0.0f); go (x);
+        CHECK (peakOf (x, n / 2) == 0.0f, "the lead is heard through a solo (%.4f)", peakOf (x, n / 2));
+        sw (0, "solo", false); sw (2, "on", false); sw (2, "solo", true); go (x);
+        CHECK (peakOf (x, n / 2) > 0.05f, "a solo on a voice that is off silences everything");
+        sw (2, "solo", false); sw (1, "on", false); setParam (proc.apvts, legion_ids::mix, mix);
+        std::printf ("  MUTE and SOLO: exact, the lead steps aside for a solo\n");
+    }
+
+    // -- the program on its own: a take in, a file out ------------------------
+    {
+        const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("legion-hosttest");
+        dir.createDirectory();
+        const auto wav = dir.getChildFile ("take.wav"), res = dir.getChildFile ("result.wav");
+        wav.deleteFile(); res.deleteFile();
+        {
+            std::unique_ptr<juce::OutputStream> s = std::make_unique<juce::FileOutputStream> (wav);
+            auto w = juce::WavAudioFormat().createWriterFor (s, juce::AudioFormatWriterOptions().withSampleRate (44100.0).withNumChannels (2).withBitsPerSample (24));
+            w->writeFromAudioSampleBuffer (in, 0, n);
+        }
+        LegionProcessor solo; solo.alone = true;
+        solo.setPlayConfigDetails (2, 2, kFs, kBlock); solo.prepareToPlay (kFs, kBlock);
+        CHECK (solo.take.open (wav).isEmpty(), "the take does not open");
+        CHECK (solo.take.open (dir.getChildFile ("none.wav")).isNotEmpty(), "a missing take gives no message");
+        setParam (solo.apvts, legion_ids::mix, 0.0f);
+        juce::AudioBuffer<float> quiet (2, n), o; quiet.clear();
+        run (solo, in, o);
+        CHECK (peakOf (o) == 0.0f, "the microphone is heard beside a stopped take");
+        solo.take.play (true); run (solo, quiet, o);
+        CHECK (peakOf (o, n / 2) > 0.1f, "the take does not play");
+        CHECK (std::abs (solo.take.seconds() - n / 44100.0) < 0.001, "the take has the wrong length");
+
+        LegionProcessor r;
+        setParam (r.apvts, legion_ids::mix, 0.0f);
+        const auto err = LegionProcessor::render (r, solo.take.original(), 44100.0, res, nullptr);
+        CHECK (err.isEmpty(), "saving fails: %s", err.toRawUTF8());
+        Take back; const auto e2 = back.open (res);
+        CHECK (e2.isEmpty() && back.originalRate() == 44100.0, "the saved file does not open again");
+        float d = 0.0f;
+        if (back.loaded()) for (int i = 0; i < n; ++i) d = std::max (d, std::abs (back.original().getSample (0, i) - in.getSample (0, i)));
+        std::printf ("  a take saved at MIX 0 is the take, within %.1g, on the same sample\n", d);
+        CHECK (d < 2.0e-6f, "the saved file is not lined up with the take (%.4f)", d);
+        wav.deleteFile(); res.deleteFile(); dir.deleteFile();
     }
 
     // -- every DETAIL switch renegotiates latency and still makes sound ------

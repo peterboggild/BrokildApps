@@ -10,8 +10,10 @@
 #include "BwfxPanel.h"
 #include "Hull.h"
 #include "PluginProcessor.h"
+#include "TakeStrip.h"
 
 class LegionEditor  : public juce::AudioProcessorEditor,
+                      public juce::FileDragAndDropTarget,
                       private juce::Timer
 {
 public:
@@ -20,6 +22,11 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+
+    //  the standalone takes a take: dropped on the window, or played with the space bar
+    bool isInterestedInFileDrag (const juce::StringArray& f) override { return strip != nullptr && f.size() == 1; }
+    void filesDropped (const juce::StringArray& f, int, int) override { if (strip != nullptr) strip->open (juce::File (f[0])); }
+    bool keyPressed (const juce::KeyPress&) override;
 
     //  what the timer does; public so the snapshot test can do it without one
     void refresh();
@@ -77,10 +84,11 @@ private:
     struct Voice
     {
         juce::ToggleButton on;
-        std::unique_ptr<ButtonAttach> onAttach;
+        juce::TextButton mute { "M" }, solo { "S" };
+        std::unique_ptr<ButtonAttach> onAttach, muteAttach, soloAttach;
         std::vector<std::unique_ptr<Knob>> knobs;
         juce::Rectangle<int> frame, sings;
-        bool lit = false;
+        bool lit = false, heard = false;    // switched on; and not muted or shut out by a solo
         juce::String note;
     };
     Voice voices[legion::kVoices];
@@ -97,6 +105,7 @@ private:
         ui/bwfx-rack.js, which is what every WebView synth in the fleet shows. */
     juce::TextButton rackButton { "BWFX" };
     std::unique_ptr<BwfxPanel> overlay;
+    std::unique_ptr<TakeStrip> strip;       // the standalone only
 
     juce::Image back;       // wall, plates and alcoves, redrawn when a light changes
 

@@ -37,6 +37,9 @@ constexpr int   kTapPad     = 2;   // samples of headroom the cubic delay read
 struct VoiceParams
 {
     bool  on        = false;
+    bool  silent    = false;   // muted, or another voice is soloed: it goes on
+                               // singing, unheard, so it comes back in tune and
+                               // at once
     float semitones = 0.0f;    // -24 .. +24
     float cents     = 0.0f;    // -100 .. +100
     float formant   = 0.0f;    // semitones, -12 .. +12, INDEPENDENT of pitch

@@ -27,6 +27,12 @@ this differs from the sections below, this holds:**
   (every switch off) as the BEFORE of `legionvocals`.
 - **The panel** is drawn in code (`src/Hull.cpp`). A picture named as in `assets/legion-decals/BRIEF.md` and put in
   `plugin/assets/decals` takes the drawn part's place at the next configure and build.
+- **Mute and solo (261230.2)**, two switches per voice, host parameters appended last. Mute wins over solo. A solo counts
+  only on a voice that is on, and silences the lead too. A silenced voice goes on singing unheard, so it comes back at once.
+- **Standalone (261230.2)**: opens a take, loops it, saves the result as a 24-bit WAV aligned with the take
+  (`src/Take.*`, `src/TakeStrip.*`). With no take open it listens to the microphone.
+- **Manual (261230.2)**: `plugin/docs/manual/manual.html`; pictures from `plugin/tools/plates.ps1`, page check
+  `shoot-manual.ps1`, zip `make-zip.ps1`.
 
 *STATUS 2026-09-16: ENGINE BUILT AND MEASURED, PLUGIN WRITTEN, NOT YET HEARD.
 113 engine checks and 22 wrapper checks ALL CLEAR on Linux, and the VST3 links

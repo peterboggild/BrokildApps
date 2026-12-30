@@ -17,8 +17,8 @@ cmake_minimum_required(VERSION 3.22)
 # version in Ableton?" precisely because it did not: it is the one question
 # a version number exists to answer BY LOOKING. Bump it AND re-run
 # cmake -S . -B <dir> or it does not take.
-set(LEGION_BUILD_ID "261230.1")
-project(LEGION VERSION 0.1.0 LANGUAGES C CXX)   # JUCE pulls in C sources
+set(LEGION_BUILD_ID "261230.2")
+project(LEGION VERSION 1.0.0 LANGUAGES C CXX)   # JUCE pulls in C sources
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -49,7 +49,9 @@ juce_add_plugin(LEGION
     PLUGIN_CODE               Lgn1
     COMPANY_NAME              "Brokild"
     BUNDLE_ID                 "dk.brokild.legion"
-    FORMATS                   VST3
+    FORMATS                   VST3 Standalone
+    ICON_BIG                  "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon.png"
+    MICROPHONE_PERMISSION_ENABLED TRUE
     IS_SYNTH                  FALSE
     NEEDS_MIDI_INPUT          FALSE
     NEEDS_MIDI_OUTPUT         FALSE
@@ -71,6 +73,8 @@ target_sources(LEGION PRIVATE
     src/PluginProcessor.cpp
     src/PluginEditor.cpp
     src/Hull.cpp
+    src/Take.cpp
+    src/TakeStrip.cpp
     src/BwfxPanel.cpp
     engine/legion_fft.cpp
     engine/legion_analysis.cpp

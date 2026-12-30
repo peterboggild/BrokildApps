@@ -39,6 +39,8 @@ namespace hull
     //  the name, cut out of plate with the light behind it
     void wordmark (juce::Graphics&, juce::Rectangle<float>);
 
+    juce::Image icon (int size);
+
     juce::Path cutCorners (juce::Rectangle<float>, float cut);
 
     class Look : public juce::LookAndFeel_V4

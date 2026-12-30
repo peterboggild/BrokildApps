@@ -9,6 +9,7 @@ namespace
     constexpr int kVisorTop = 72,  kVisorH = 132;
     constexpr int kBayTop   = 214, kBayH   = 400;
     constexpr int kFootTop  = 624, kFootH  = 202;
+    constexpr int kTakeH    = 62;                        // the standalone's strip, below the panel
     constexpr float kMeterDb = 18.0f;                    // the meter spans +/- this
     constexpr float kVisorLo = 55.0f, kVisorHi = 1760.0f;
 
@@ -115,7 +116,7 @@ void LegionEditor::Visor::paint (juce::Graphics& g)
             g.setColour (c);                              g.strokePath (p, juce::PathStrokeType (w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         };
         for (int v = 0; v < legion::kVoices; ++v)
-            if (proc.apvts.getRawParameterValue (legion_ids::voice (v, "on"))->load() > 0.5f)
+            if (proc.audible (v))
                 trace (v, kGreen.withAlpha (0.55f), 1.5f);
         trace (-1, juce::Colours::white.interpolatedWith (kGreen, 0.22f), 2.4f);
 
@@ -189,6 +190,13 @@ LegionEditor::LegionEditor (LegionProcessor& p) : AudioProcessorEditor (&p), pro
         vo.on.setTooltip ("Voice " + juce::String (v + 1) + " on or off.");
         addAndMakeVisible (vo.on);
         vo.onAttach = std::make_unique<ButtonAttach> (proc.apvts, legion_ids::voice (v, "on"), vo.on);
+        vo.mute.setTooltip ("Mute: this voice is not heard. It goes on singing, so it is back at once.");
+        vo.solo.setTooltip ("Solo: only this voice is heard, without the lead. Several can be soloed together.");
+        vo.mute.getProperties().set ("ink", (juce::int64) kLaser.brighter (0.25f).getARGB());
+        vo.solo.getProperties().set ("ink", (juce::int64) 0xffffd24a);
+        for (auto* b : { &vo.mute, &vo.solo }) { b->setClickingTogglesState (true); addAndMakeVisible (*b); }
+        vo.muteAttach = std::make_unique<ButtonAttach> (proc.apvts, legion_ids::voice (v, "mute"), vo.mute);
+        vo.soloAttach = std::make_unique<ButtonAttach> (proc.apvts, legion_ids::voice (v, "solo"), vo.solo);
         for (int s = 0; s < kNumVoiceSpecs; ++s)
         {
             auto& k = addKnob (legion_ids::voice (v, kVoiceSpecs[s].id), kVoiceSpecs[s].name, kVoiceTips[s], vo.knobs);
@@ -237,7 +245,13 @@ LegionEditor::LegionEditor (LegionProcessor& p) : AudioProcessorEditor (&p), pro
     };
     addAndMakeVisible (rackButton);
 
-    setSize (kW, kH);
+    if (proc.alone)
+    {
+        strip = std::make_unique<TakeStrip> (proc);
+        addAndMakeVisible (*strip);
+        setWantsKeyboardFocus (true);
+    }
+    setSize (kW, kH + (strip != nullptr ? kTakeH : 0));
     refresh();
     startTimerHz (30);
 }
@@ -259,6 +273,8 @@ void LegionEditor::layKnob (Knob& k, juce::Rectangle<int> r)
 void LegionEditor::resized()
 {
     back = {};
+    if (strip != nullptr) strip->setBounds (0, kH, kW, kTakeH);
+    if (overlay != nullptr) overlay->setBounds (getLocalBounds());
     //  header
     buildLabel.setBounds (274, 35, 80, 18);
     rackButton.setBounds (kW - kEdge - 92, 18, 92, 34);
@@ -275,7 +291,12 @@ void LegionEditor::resized()
         auto& vo = voices[v];
         vo.frame = { kEdge + v * (w + gap), kBayTop, w, kBayH };
         auto r = vo.frame.reduced (26, 24);
-        vo.on.setBounds (r.removeFromTop (36).withTrimmedRight (60));
+        {
+            auto head = r.removeFromTop (36);
+            vo.solo.setBounds (head.removeFromRight (34).reduced (1, 4));
+            vo.mute.setBounds (head.removeFromRight (34).reduced (1, 4));
+            vo.on.setBounds (head.withTrimmedRight (4));
+        }
         r.removeFromTop (4);
         auto knob = [&] (const char* id) -> Knob& { for (int s = 0; s < kNumVoiceSpecs; ++s) if (juce::String (kVoiceSpecs[s].id) == id) return *vo.knobs[(size_t) s]; jassertfalse; return *vo.knobs[0]; };
         auto top = r.removeFromTop (136);
@@ -347,11 +368,11 @@ void LegionEditor::paint (juce::Graphics& g)
         const auto drones = decal ("lg-drones");
         for (int v = 0; v < legion::kVoices; ++v)
         {
-            alcove (b, voices[v].frame.toFloat(), voices[v].lit, v);
+            alcove (b, voices[v].frame.toFloat(), voices[v].heard, v);
             if (drones.isValid())
             {
                 const int cw = drones.getWidth() / 4; const auto to = voices[v].sings.expanded (10);
-                b.setOpacity (voices[v].lit ? 0.85f : 0.22f);
+                b.setOpacity (voices[v].heard ? 0.85f : 0.22f);
                 b.drawImage (drones, to.getX(), to.getY(), to.getWidth(), to.getHeight(), v * cw, 0, cw, drones.getHeight());
                 b.setOpacity (1.0f);
             }
@@ -364,7 +385,7 @@ void LegionEditor::paint (juce::Graphics& g)
         b.drawText ("DETAIL", detail->getX() - 58, 18, 50, 34, juce::Justification::centredRight);
         b.drawText ("BWFX ON", rackPos->getX(), 4, rackPos->getWidth(), 14, juce::Justification::centred);
     }
-    g.drawImage (back, getLocalBounds().toFloat());
+    g.drawImage (back, juce::Rectangle<float> (0, 0, (float) kW, (float) kH));
 
     led (g, lowLamp.toFloat(), kLaser, lowShown);
     g.setColour (lowShown ? kLaser.brighter (0.4f) : kDim); g.setFont (font (12.5f, true));
@@ -374,7 +395,7 @@ void LegionEditor::paint (juce::Graphics& g)
     {
         auto r = vo.sings.toFloat();
         g.setColour (kDim); g.setFont (font (12.5f, true)); g.drawText ("SINGS", r.removeFromTop (15), juce::Justification::centred);
-        g.setColour (vo.lit && vo.note.isNotEmpty() ? kGreen : kDeep); g.setFont (font (26.0f, true));
+        g.setColour (vo.heard && vo.note.isNotEmpty() ? kGreen : kDeep); g.setFont (font (26.0f, true));
         g.drawText (vo.note.isEmpty() ? "- -" : vo.note, r.withHeight (38), juce::Justification::centred);
     }
 
@@ -403,6 +424,7 @@ void LegionEditor::paint (juce::Graphics& g)
 void LegionEditor::refresh()
 {
     visor.push();
+    if (strip != nullptr) strip->refresh();
     if (overlay != nullptr && overlay->isVisible()) return;    // nothing underneath is seen
 
     const double fs = proc.getSampleRate() > 0 ? proc.getSampleRate() : 48000.0;
@@ -413,13 +435,14 @@ void LegionEditor::refresh()
     for (int v = 0; v < legion::kVoices; ++v)
     {
         auto& vo = voices[v];
-        const bool on = value (legion_ids::voice (v, "on")) > 0.5f;
+        const bool on = value (legion_ids::voice (v, "on")) > 0.5f, heard = proc.audible (v);
+        if (heard != vo.heard) { vo.heard = heard; relight = true; }
         if (on != vo.lit || ! back.isValid())
         {
             vo.lit = on; relight = true;
             for (auto& k : vo.knobs) { k->slider.getProperties().set ("dark", ! on); k->label.setAlpha (on ? 1.0f : 0.55f); k->slider.setAlpha (on ? 1.0f : 0.72f); }
         }
-        const auto n = on && now > 40.0f ? noteName (voiceHz (proc, v, now)) : juce::String();
+        const auto n = heard && now > 40.0f ? noteName (voiceHz (proc, v, now)) : juce::String();
         if (n != vo.note) { vo.note = n; repaint (vo.sings); }
     }
     const bool lev = value (legion_ids::levOn) > 0.5f;
@@ -435,4 +458,11 @@ void LegionEditor::refresh()
     const float gdb = proc.levellerGainDb();                   // a little ballistic, so it reads
     if (std::abs (gdb - levShown) > 0.02f) { levShown += 0.3f * (gdb - levShown); repaint (levMeter.expanded (12, 18)); }
     visor.repaint();
+}
+
+bool LegionEditor::keyPressed (const juce::KeyPress& k)
+{
+    if (strip == nullptr || k != juce::KeyPress::spaceKey) return false;
+    strip->toggle();
+    return true;
 }

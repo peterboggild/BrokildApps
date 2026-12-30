@@ -268,6 +268,31 @@ void wordmark (Graphics& g, Rectangle<float> r)
     Random q (9); for (int i = 0; i < 160; ++i) { g.setColour (Colours::black.withAlpha (0.18f)); g.fillRect (r.getX() + q.nextFloat() * (x - r.getX()), r.getY() + q.nextFloat() * r.getHeight(), 1.0f + 9.0f * q.nextFloat(), 0.8f); }
 }
 
+//  four beams out of one mouth, for the program's icon
+Image icon (int size)
+{
+    Image im (Image::ARGB, size, size, true);
+    Graphics g (im); const float s = (float) size;
+    const auto r = Rectangle<float> (s, s).reduced (s * 0.03f); const auto p = cutCorners (r, s * 0.16f);
+    g.setGradientFill ({ kGun.brighter (0.1f), 0, 0, kBlack, 0, s, false }); g.fillPath (p);
+    g.setColour (kSteel); g.strokePath (p, PathStrokeType (s * 0.022f));
+    const auto in = r.reduced (s * 0.09f); const auto q = cutCorners (in, s * 0.12f);
+    g.setColour (kBlack); g.fillPath (q);
+    g.setColour (kGreen); g.strokePath (q, PathStrokeType (s * 0.02f));
+    Graphics::ScopedSaveState keep (g); g.reduceClipRegion (q);
+    const Point<float> m (s * 0.27f, s * 0.5f);
+    for (int i = 0; i < 4; ++i)
+    {
+        const float y = s * (0.20f + 0.20f * (float) i);
+        Path b; b.startNewSubPath (m); b.quadraticTo (s * 0.48f, y, s * 0.95f, y);
+        for (int k = 4; k > 0; --k) { g.setColour (kGreen.withAlpha (0.10f)); g.strokePath (b, PathStrokeType (s * 0.022f * (float) (k + 1))); }
+        g.setColour (kGreen); g.strokePath (b, PathStrokeType (s * 0.045f));
+    }
+    g.setColour (kBlack); g.fillEllipse (Rectangle<float> (s * 0.34f, s * 0.46f).withCentre (m));
+    g.setColour (Colours::white.interpolatedWith (kGreen, 0.35f)); g.drawEllipse (Rectangle<float> (s * 0.24f, s * 0.38f).withCentre (m), s * 0.065f);
+    return im;
+}
+
 // ===========================================================================
 Look::Look()
 {
@@ -355,14 +380,15 @@ void Look::drawButtonBackground (Graphics& g, Button& b, const Colour&, bool ove
     const auto r = b.getLocalBounds().toFloat().reduced (1.5f); const bool on = b.getToggleState() || down;
     if (auto d = decal (on ? "lg-key-down" : "lg-key-up"); d.isValid()) { g.drawImage (d, r, RectanglePlacement::stretchToFit); return; }
     const auto p = cutCorners (r, 5.0f);
-    if (on) for (int i = 3; i > 0; --i) { g.setColour (kGreen.withAlpha (0.10f)); g.strokePath (p, PathStrokeType (2.0f * (float) i)); }
-    g.setGradientFill ({ on ? Colour (0xff0c1410) : kGun.brighter (over ? 0.16f : 0.05f), 0, r.getY(), on ? Colour (0xff10261a) : kBlack, 0, r.getBottom(), false }); g.fillPath (p);
-    g.setColour (on ? kGreen : kSteel.withAlpha (over ? 0.9f : 0.55f)); g.strokePath (p, PathStrokeType (1.1f));
+    const auto ink = b.getProperties().contains ("ink") ? Colour ((uint32) (int64) b.getProperties()["ink"]) : kGreen;
+    if (on) for (int i = 3; i > 0; --i) { g.setColour (ink.withAlpha (0.10f)); g.strokePath (p, PathStrokeType (2.0f * (float) i)); }
+    g.setGradientFill ({ on ? Colour (0xff0c1410) : kGun.brighter (over ? 0.16f : 0.05f), 0, r.getY(), on ? kBlack.interpolatedWith (ink, 0.13f) : kBlack, 0, r.getBottom(), false }); g.fillPath (p);
+    g.setColour (on ? ink : kSteel.withAlpha (over ? 0.9f : 0.55f)); g.strokePath (p, PathStrokeType (1.1f));
 }
 
 void Look::drawButtonText (Graphics& g, TextButton& b, bool, bool)
 {
-    g.setFont (font (13.5f, true)); g.setColour (b.getToggleState() ? kGreen : kInk);
+    g.setFont (font (13.5f, true)); g.setColour ((b.getToggleState() ? (b.getProperties().contains ("ink") ? Colour ((uint32) (int64) b.getProperties()["ink"]) : kGreen) : kInk).withAlpha (b.isEnabled() ? 1.0f : 0.35f));
     g.drawFittedText (b.getButtonText(), b.getLocalBounds().reduced (3, 0), Justification::centred, 1);
 }
 

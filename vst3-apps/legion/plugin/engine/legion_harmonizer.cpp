@@ -272,7 +272,7 @@ void Harmonizer::process (const Params& p,
     float tgL[kVoices], tgR[kVoices], tgDly[kVoices];
     for (int v = 0; v < kVoices; ++v)
     {
-        const float lvl = p.v[v].on ? dbToGain (p.v[v].gainDb) : 0.0f;
+        const float lvl = p.v[v].on && ! p.v[v].silent ? dbToGain (p.v[v].gainDb) : 0.0f;
         const float sh  = std::max (0.0f, 1.0f + p.humanize * kWanderLevel * wLevel[v]);
         const float th  = (p.v[v].pan + 1.0f) * 0.25f * (float) M_PI;   // equal power
         tgL[v] = lvl * sh * std::cos (th);

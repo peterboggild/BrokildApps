@@ -56,10 +56,14 @@ the signal — that is intended, but the "clean" claim holds only with the
 rack empty or on HARMONY. Changes the level of existing projects that run
 Legion with all voices off, so Peter's call.
 
-## 3. The redesign (Peter, 2026-12-30) — BUILT 261230.1, not yet heard by Peter, not published
+## 3. The redesign (Peter, 2026-12-30) — SHIPPED 261230.2
+
+Peter, 2026-12-30: "it sounds great; please make a solo switch and a mute switch for each of the voices, publish it, and
+make the manual and standalone too". All done in 261230.2. Open: the decals in `assets/legion-decals/BRIEF.md`; vocal fry
+gets quieter when it is shifted; very low voices come out softer.
 
 Go: "lets finish legion", with his answers to the five questions. What was built stands at the top of LEGION-DESIGN.md.
-Still open: the picture parts; a manual; publishing (page, README.txt, download, collection); a standalone (not asked for);
+Still open: the picture parts;
 vocal fry still loses about 9 dB when shifted; the envelope is not remembered under vibrato.
 
 ### As it was before the go
