@@ -1,6 +1,6 @@
 /* Keeps the app for use without a network: the network first, the copy when there is none. */
-const NAME = 'fractalviewer-3';
-const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/engine.js', 'icon-180.png', 'syn/fractals.jpg', 'syn/combos.jpg',
+const NAME = 'fractalviewer-4';
+const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/engine.js', 'js/movie.js', 'js/film.js', 'syn/vendor/mediabunny.min.js', 'icon-180.png', 'syn/fractals.jpg', 'syn/combos.jpg',
   ...['fractal', 'effects', 'effects-dark', 'effects-blow', 'area', 'compositor', 'timeline', 'layers', 'speed'].map((n) => `syn/js/${n}.js`),
   ...['formulas', 'palettes', 'schema', 'evaluator'].map((n) => `syn/vendor/fractal/${n}.js`)];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));

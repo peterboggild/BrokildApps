@@ -10,7 +10,7 @@ out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; g
 /* Every fractal shader also gets a way to tell how far off the shape is at one point, as a colour. */
 const AT = 'if(!hit&&t<uMaxDist&&d<pix*t*12.0) hit=true;', RES = 'uniform vec2 uRes,uJitter,uFrom;';
 const probing = (src) => (src.includes('uProbe') || src.split(AT).length !== 2 || src.split(RES).length !== 2 ? src : src.replace(RES, 'uniform int uProbe; ' + RES)
-  .replace(AT, AT + '\n  if(uProbe==1){ float v=hit?clamp(t/uMaxDist,0.0,0.999):1.0; vec3 e=fract(v*vec3(1.0,255.0,65025.0)); e.xy-=e.yz/255.0; o=vec4(e,1.0); return; }'));
+  .replace(AT, AT + '\n  if(uProbe==1){ float v=hit?clamp(t/uMaxDist,0.0,0.998):0.9999; vec3 e=fract(v*vec3(1.0,255.0,65025.0)); e.xy-=e.yz/255.0; o=vec4(e,1.0); return; }'));
 const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const TILE = 224;
 /* Points that fill a square evenly, however many are taken. */
@@ -40,6 +40,17 @@ export class Engine {
     }
     gl.uniform1i(s.probe, 0); c.give(t);
     return { way: far[0], inside: far.every((v) => v < 0.002 * g.size), size: g.size };
+  }
+  /* How far it is from the eye to the shape, each of several ways. Infinity where nothing is, null when it cannot be told. */
+  probe(shot, dirs) {
+    const c = this.comp, gl = c.gl, s = !this.gone && c.shape(shot.shape); if (!s) return null;
+    s.probe ??= gl.getUniformLocation(s.p, 'uProbe'); if (!s.probe) return null;
+    const n = dirs.length, t = c.take(8, 1), px = new Uint8Array(n * 4), g = shot.gpu;
+    gl.useProgram(s.p); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
+    tell(gl, s.u, { ...shot, clear: false }, EFFORT.still, false); gl.uniform2f(s.u.uRes, 800, 800); gl.uniform2f(s.u.uJitter, 0, 0); gl.uniform1i(s.probe, 1);
+    dirs.forEach((d, i) => { gl.viewport(i, 0, 1, 1); gl.uniform3fv(s.u.uCamFwd, d); gl.uniform2f(s.u.uFrom, i + 0.5 - 400, 0.5 - 400); gl.drawArrays(gl.TRIANGLES, 0, 3); });
+    gl.readPixels(0, 0, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.uniform1i(s.probe, 0); c.give(t);
+    return dirs.map((_, i) => { const v = px[4 * i] / 255 + px[4 * i + 1] / 65025 + px[4 * i + 2] / 16581375; return v < 0.9985 ? v * g.maxDist : Infinity; });
   }
   /* Whether there is nothing but one dark colour on the screen. */
   blank(pic) {
@@ -77,6 +88,27 @@ export class Engine {
     c.give(pic);
     return traced ? 'traced' : true;
   }
+  /* One picture of a movie on the canvas. m may hold a second fractal, g, that the first dissolves into. e: how hard to work; scale: how much
+     finer than the canvas the fractal is worked out. false while a shader is being made. */
+  film(m, e, scale) {
+    const c = this.comp; if (this.gone) return false; c.sweep();
+    let shots = [m.f, m.g].filter(Boolean).map((f) => ({ ...fractalFrame(f, m), clear: false }));
+    if (m.morph) { // one shape on the way to another: a single picture, with the measures of both
+      const one = { ...fractalFrame(m.morph, m), clear: false }, [a, b] = shots; one.gpu = { ...one.gpu }; for (const k of ['size', 'maxDist']) one.gpu[k] = a.gpu[k] + (b.gpu[k] - a.gpu[k]) * m.mix;
+      if (c.shape(one.shape)) shots = [one]; else if (!c.shapes.get(one.shape)?.bad) return false; // where the phone cannot, they dissolve
+    }
+    const makers = shots.map((x) => c.shape(x.shape)); if (shots.some((x) => c.shapes.get(x.shape)?.bad)) throw new Error('shape'); if (makers.some((x) => !x)) return false;
+    const W = this.canvas.width, H = this.canvas.height, lim = this.limits(), k = Math.min(scale, Math.max(1, Math.sqrt(lim.area / (W * H))), Math.max(1, lim.side / Math.max(W, H)));
+    const pics = shots.map((shot, i) => { const t = c.take(Math.max(2, Math.round(W * k)), Math.max(2, Math.round(H * k))), pic = c.take(W, H); c.trace(makers[i], t, shot, e); c.pass(c.program('fv-flip', () => FLIP), pic, { src: t.tex }); c.give(t); return pic; });
+    let pic = pics[0];
+    if (pics[1]) { pic = c.transition('crossfade', pics[0], pics[1], m.mix, m.time); c.give(pics[0]); c.give(pics[1]); }
+    const none = () => 0, hear = Object.assign(() => 0, { bar: 2, id: 0 });
+    pic = c.look(m.look, pic, m.time, none, 'movie', m.time, hear);
+    if (finishing(m.finish)) pic = c.look({ colour: m.finish, filter: null, fx: [], amount: 1 }, pic, m.time, none, 'movie finish', m.time, hear);
+    c.copy(pic.tex, null); c.give(pic); return true;
+  }
+  /* The large sheets of a render are not needed again. */
+  letGo() { const c = this.comp, gl = c.gl; c.pool = c.pool.filter((t) => { if (t.busy) return true; gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); return false; }); }
   /* The shader of a shape for the finished picture: it may walk much further and look for shadow much longer than the one for the screen,
      and it can tell how far away the shape is at one point (for the focus). */
   async fineShader(kind) {
@@ -183,8 +215,7 @@ export class Engine {
         if (y % (R * 4) === 0) { await pause(); lost(); }
       }
     } finally {
-      if (pic) c.give(pic); c.forgetTrails();
-      c.pool = c.pool.filter((t) => { if (t.busy) return true; gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); return false; }); // the large sheets are not needed again
+      if (pic) c.give(pic); c.forgetTrails(); this.letGo();
     }
   }
   /* What this device can hold: the longest side of a picture, and how many points in all. */
