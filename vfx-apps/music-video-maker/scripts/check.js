@@ -387,7 +387,7 @@ test('several filters on one look, in order', () => {
   assert.equal(E.cleanLook({ more: [{ id: 'vhs' }] }).more, undefined, 'no first filter, no more');
 });
 test('a copy of a clip put in elsewhere leaves the clip where it is', () => {
-  const p = make(['a', 'b', 'c']); p.cuts = [4, 8, 12]; p.ripple = 'off'; const ids = () => p.clips.map((c) => c.id);
+  const p = make(['a', 'b', 'a']); p.cuts = [4, 8, 12]; p.ripple = 'off'; const ids = () => p.clips.map((c) => c.id);
   const first = p.clips[0].id, h = T.moveBetween(p, 0, 1, 77); assert.equal(h, 2); assert.equal(p.clips.length, 4); assert.equal(p.clips[0].id, first); assert.equal(p.clips[2].id, 77); assert.equal(p.clips[2].asset, p.clips[0].asset); assert.equal(p.cuts[3], 16);
   const k = T.moveInto(p, 1, 30, 18, 78); assert.equal(k, 4); assert.equal(ids().length, 5); assert.equal(p.clips[4].id, 78); near(T.clipStart(p, 4), 18, 1e-6); assert.equal(p.trans.length, 4);
 });
