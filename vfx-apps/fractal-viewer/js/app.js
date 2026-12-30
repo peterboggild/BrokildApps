@@ -29,7 +29,7 @@ const afresh = tries >= 2 || /[?&]fresh\b/.test(location.search);
 let S; try { S = whole((!afresh && read('fractalviewer', null)) || first()); } catch { S = first(); }
 let saved = read('fractalviewer-saved', []), tab = null, part = 'a', fxAt = 0, group = null;
 const QUALITY = [['Fast', 4, 300, 48, 1], ['Good', 9, 450, 64, 0.9], ['Fine', 20, 700, 96, 0.8], ['Superb', 48, 1000, 128, 0.65], ['Fabulous', 120, 1500, 200, 0.5]];
-const SHAPES_OF = [['screen', 'As on screen'], ['1:1', 'Square'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9'], ['3:2', '3:2']], SIZES = [['screen', 'Screen'], [1920, 'HD'], [2560, '2.5K'], [3840, '4K'], [5760, '6K'], [7680, '8K']];
+const SHAPES_OF = [['screen', 'Full screen'], ['1:1', 'Square'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9'], ['3:2', '3:2']], SIZES = [['screen', 'Screen'], [1920, 'HD'], [2560, '2.5K'], [3840, '4K'], [5760, '6K'], [7680, '8K']];
 const pic = { size: 'screen', shape: 'screen', q: 2, blur: 0, soft: 0, shift: 0, focus: [0, 0], type: 'png' };
 { const was = read('fractalviewer-picture', {}); for (const k of ['q', 'blur', 'soft', 'shift']) if (typeof was[k] === 'number' && Number.isFinite(was[k])) pic[k] = was[k]; pic.q = clamp(Math.round(pic.q), 0, QUALITY.length - 1); pic.blur = clamp(pic.blur, 0, 1); pic.soft = clamp(pic.soft, 0, 1); pic.shift = clamp(pic.shift, -1, 1);
   if (SIZES.some(([v]) => v === was.size)) pic.size = was.size; if (SHAPES_OF.some(([v]) => v === was.shape)) pic.shape = was.shape; if (was.type === 'jpeg') pic.type = 'jpeg'; if (Array.isArray(was.focus) && was.focus.length === 2 && was.focus.every(Number.isFinite)) pic.focus = was.focus.map((v) => clamp(v, -2, 2)); }
@@ -64,6 +64,16 @@ function size() {
   if (view.width !== w || view.height !== h) { view.width = w; view.height = h; engine.forget(); changed(); }
 }
 new ResizeObserver(() => { size(); mark(); }).observe(view);
+/* While a picture is being set up the fractal is shown in the very shape the picture will have, with the rest of the stage left dark. */
+function frame() {
+  const on = tab === 'Picture' && !document.body.classList.contains('full'), box = $('stage'), st = view.style;
+  box.classList.toggle('framed', on);
+  if (!on) { st.left = st.top = st.width = st.height = ''; return; }
+  const top = $('top').offsetHeight, gap = 10, w = Math.max(40, box.clientWidth - 2 * gap), h = Math.max(40, box.clientHeight - top - gap), { W, H } = pictureSize(), k = Math.min(w / W, h / H);
+  st.width = W * k + 'px'; st.height = H * k + 'px'; st.left = (box.clientWidth - W * k) / 2 + 'px'; st.top = top + (h - H * k) / 2 + 'px';
+}
+new ResizeObserver(() => frame()).observe($('stage'));
+addEventListener('resize', () => { if (tab === 'Picture' && !busy) panel(); });
 
 /* Always a way back: another start for the fractal, and new graphics if the phone has taken them away. */
 function restart() { clearTimeout(saveLater); write('fractalviewer', S); write('fractalviewer-again', Date.now()); location.reload(); }
@@ -190,7 +200,7 @@ function home() {
 let fade = 0;
 function showLeave() { $('leave').classList.remove('faded'); clearTimeout(fade); fade = setTimeout(() => $('leave').classList.add('faded'), 2500); }
 function full(on) {
-  document.body.classList.toggle('full', on); $('leave').hidden = !on; if (on) showLeave();
+  document.body.classList.toggle('full', on); frame(); $('leave').hidden = !on; if (on) showLeave();
   const d = document, r = d.documentElement;
   try {
     if (on) (r.requestFullscreen || r.webkitRequestFullscreen)?.call(r)?.catch?.(() => {});
@@ -209,10 +219,10 @@ $('shot').onclick = () => { if (brush) return; tab = 'Picture'; panel(); };
 function mark() {
   const m = $('focus'), r = view.getBoundingClientRect(), high = Math.min(r.height, r.width * 1.35);
   m.hidden = !(tab === 'Picture' && pic.blur > 0);
-  m.style.left = r.width / 2 + pic.focus[0] * high / 2 + 'px'; m.style.top = r.height / 2 - pic.focus[1] * high / 2 + 'px';
+  m.style.left = view.offsetLeft + r.width / 2 + pic.focus[0] * high / 2 + 'px'; m.style.top = view.offsetTop + r.height / 2 - pic.focus[1] * high / 2 + 'px';
 }
 function pictureSize(size = pic.size) {
-  const lim = engine.limits(), sw = view.width, sh = view.height;
+  const lim = engine.limits(), d = Math.min(2, devicePixelRatio || 1), sw = innerWidth * d, sh = innerHeight * d; // the whole screen, as in full screen
   const [a, b] = pic.shape === 'screen' ? [sw, sh] : pic.shape.split(':').map(Number), ratio = a / b;
   const long = size === 'screen' ? Math.max(sw, sh) : size;
   let W = ratio >= 1 ? long : long * ratio, H = ratio >= 1 ? long / ratio : long;
@@ -483,7 +493,7 @@ function panel() {
   const p = $('panel'), y = p.dataset.tab === tab ? p.scrollTop : 0;
   p.hidden = !tab; p.dataset.tab = tab || '';
   if (tab) { tilesRun += 1; p.replaceChildren(...PANELS[tab]().filter(Boolean)); p.scrollTop = y; } else p.replaceChildren();
-  mark();
+  frame(); mark();
   for (const b of $('tabs').children) { b.classList.toggle('on', b.textContent === tab); b.setAttribute('aria-pressed', b.textContent === tab); }
 }
 $('tabs').append(...Object.keys(PANELS).map((name) => btn(name, () => { if (brush) return; tab = tab === name ? null : name; panel(); })));
