@@ -21,6 +21,7 @@
 import { dark, darkLooks } from './effects-dark.js';
 import { drawn } from './effects-drawn.js';
 import { cinema, cinemaLooks } from './effects-cinema.js';
+import { films } from './effects-film.js';
 import { blow } from './effects-blow.js';
 import { clean as cleanArea } from './area.js';
 import { SOURCES, valueAt, baseOf, setBase, keyed, cleanMoves } from './fractal.js';
@@ -60,6 +61,7 @@ const ECHO = `vec3 lay(vec3 base,sampler2D e,vec2 p,float a,float k){ if(a<=0.) 
 `;
 
 export const EFFECTS = {
+  ...films(FILM), // Cinema and Film stock: the picture graded as films of different kinds are: effects-film.js
   // ---------------------------------------------------------------- filters
   vhs: { kind: 'filter', group: 'Tape and TV', name: 'VHS', kick: 'bar',
     params: { age: ['Age', 0.5], bleed: ['Colour bleed', 0.5], hiss: ['Noise', 0.5], wobble: ['Wobble', 0.5], damage: ['Damage', 0.5] },

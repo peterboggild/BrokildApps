@@ -312,7 +312,7 @@ test('fractals: made whole, kept, moved between lanes, and the same picture for 
 test('effects: the drawn ones, and no name taken twice', async () => {
   const { drawn } = await import('../js/effects-drawn.js'), { dark } = await import('../js/effects-dark.js'), mine = drawn(), ids = Object.keys(mine); assert.deepEqual(ids, ['novel', 'comic', 'engraving', 'oil']);
   for (const id of ids) { const d = E.defOf(id); assert.equal(d.name, mine[id].name, id + ': another effect has this name'); assert.equal(d.group, 'Drawn'); assert.ok(d.before.length === 6 && d.mips && d.most && d.hint, id); assert.ok(!/[^\x00-\x7f]/.test(d.glsl + d.before.join('')), 'plain letters in the shader'); for (const k of Object.keys(d.params)) assert.ok(!['flat', 'cross', 'smooth', 'mix', 'step', 'sample', 'input', 'output', 'filter', 'common', 'half', 'fixed', 'active', 'partition'].includes(k), `${id}: ${k} is a word of the shader language`); }
-  const { cinema, cinemaLooks } = await import('../js/effects-cinema.js'), film = cinema(''); assert.equal(Object.keys(film).length, 13);
+  const { cinema, cinemaLooks } = await import('../js/effects-cinema.js'), film = cinema(''); assert.equal(Object.keys(film).length, 7);
   for (const [id, d] of Object.entries(film)) { assert.ok(['Neon noir', 'Metropolis'].includes(d.group) && d.hint, id); assert.ok(!/[^\x00-\x7f]/.test(d.glsl), id + ': plain letters in the shader'); for (const k of Object.keys(d.go || {})) assert.ok(Number.isFinite(d.go[k](E.defaults(id))), id); }
   for (const [name, f, fx, colour] of cinemaLooks) { for (const [id, p] of [f, ...fx]) { assert.ok(E.EFFECTS[id], `${name}: ${id}`); for (const k of Object.keys(p || {})) assert.ok(k in E.EFFECTS[id].params, `${name}: ${id} has no ${k}`); } for (const k of Object.keys(colour || {})) assert.ok(k in E.COLOUR.params, name); assert.ok(E.STARTERS.some(([n]) => n === name)); }
   for (const part of [dark(''), mine, film]) for (const id of Object.keys(part)) assert.equal(E.EFFECTS[id].name, part[id].name, id + ' is there twice'); // a name used twice would silently replace the first
@@ -390,6 +390,11 @@ test('a copy of a clip put in elsewhere leaves the clip where it is', () => {
   const p = make(['a', 'b', 'a']); p.cuts = [4, 8, 12]; p.ripple = 'off'; const ids = () => p.clips.map((c) => c.id);
   const first = p.clips[0].id, h = T.moveBetween(p, 0, 1, 77); assert.equal(h, 2); assert.equal(p.clips.length, 4); assert.equal(p.clips[0].id, first); assert.equal(p.clips[2].id, 77); assert.equal(p.clips[2].asset, p.clips[0].asset); assert.equal(p.cuts[3], 16);
   const k = T.moveInto(p, 1, 30, 18, 78); assert.equal(k, 4); assert.equal(ids().length, 5); assert.equal(p.clips[4].id, 78); near(T.clipStart(p, 4), 18, 1e-6); assert.equal(p.trans.length, 4);
+});
+test('the cinema filters are all there, each under a name and a number of its own', async () => {
+  const { films } = await import('../js/effects-film.js'), mine = films(''), ids = Object.keys(mine); assert.equal(ids.length, 16);
+  for (const id of ids) { const d = E.defOf(id); assert.equal(d.name, mine[id].name, id + ': another effect has this number'); assert.ok(['Cinema', 'Film stock'].includes(d.group) && d.kind === 'filter' && d.hint && Object.keys(d.params).length === 4, id); assert.ok(!/[^\x00-\x7f]/.test(d.glsl), 'plain letters in the shader'); assert.equal(Object.values(E.EFFECTS).filter((e) => e.name === d.name).length, 1, d.name); }
+  for (const id of ['blinds', 'beams', 'wetglass', 'rings', 'arcs', 'steam']) assert.equal(E.EFFECTS[id], undefined, id + ' was taken out');
 });
 test('output sizes', () => { assert.deepEqual(T.outputSize('9:16', 1080), { w: 1080, h: 1920 }); assert.deepEqual(T.outputSize('16:9', 720), { w: 1280, h: 720 }); assert.deepEqual(T.outputSize('4:5', 1080), { w: 1080, h: 1350 }); });
 console.log(`\n${n} checks passed`);
