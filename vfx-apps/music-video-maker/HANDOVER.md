@@ -86,7 +86,8 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.46 | | Blow away and Into the wall have a slider "What lies below": when the clip with the effect lies on a lane, what is drawn under that lane shows where the clip has dissolved, so a picture of the empty place can lie under the people. The Compositor hands the effect the picture so far, seen from the layer's own place (`UNDER`, `this.below`). On a main clip or the whole video there is nothing below, and the slider does nothing |
 | 0.47 | | "What lies below" starts at 100 %: the owner found the guessed background too artificial, so a clip on a lane shows the real one under it without being asked. The guess is left for a clip with nothing below |
 | 0.48 | | "Dust to pixels" in Blow away and Into the wall reaches further both ways: from one point of the finished picture (dust) to upright squares a fourteenth of the short side across. The squares stand upright whatever the wind (they used to lie along it) |
-| 0.49 | | four filters under Drawn: Graphic novel, Comic print, Engraving, Dark oil (`js/effects-drawn.js`). An effect's `before` may be a list of passes |
+| 0.49 | 209 | four filters under Drawn: Graphic novel, Comic print, Engraving, Dark oil (`js/effects-drawn.js`). An effect's `before` may be a list of passes |
+| 0.50 | | two films as sets (`js/effects-cinema.js`): Neon noir (2 filters, 5 effects) and Metropolis (2 filters, 4 effects), and 8 looks made of them |
 
 ## Speed, and the render that failed
 
@@ -161,6 +162,11 @@ His order: speed curves (done), then his choice among the rest. Ask him.
   compile in WebKit on Linux. Not seen on an iPhone. They are heavy: on the cloud machine 1.5 to 2.5 times Black metal at a preview of 360 lines; `most: 2` keeps the sheet from
   being more than twice as fine as the picture, which is what makes the small pictures in the panel cheap. Mind that an effect's name in the code is used once only: `ink` was the
   transition Ink, and a filter of that name silently took its place (there is a check for it now).
+- **Neon noir and Metropolis** (0.50, 30 December 2026; he asked for "a cinematic blade runner inspired selection of both Fx, filters and colors" and "a fritz/lang metropolis
+  selection"). `js/effects-cinema.js`. Neon noir: the filters Neon noir and Orange dust, the effects Light through blinds, Searchlights, Neon signs, Rain on the window, Enhance.
+  Metropolis: the filters Silver 1927 and Poster 1927, the effects Rings of light, Lightning arcs, Steam, Many exposures. The eight looks are the "colours": each is a filter,
+  effects and, in some, colour settings. Rain on the window is written from nothing (the well-known shader for it may not be copied). Judged on photographs of night streets and faces.
+  Not seen on an iPhone.
 - What he thinks of the Dark suite. Judge new effects on photographs, never on test patterns, and compare how heavy they are with Glow.
 - Key markers and sound sources are on fractals (0.19) and on filters, effects, colour and looks (0.20). Not on the place of a clip in the frame, nor its level:
   `valueAt` and `followed` do not care what the setting is. Running backwards is not made either.

@@ -20,6 +20,7 @@
 
 import { dark, darkLooks } from './effects-dark.js';
 import { drawn } from './effects-drawn.js';
+import { cinema, cinemaLooks } from './effects-cinema.js';
 import { blow } from './effects-blow.js';
 import { clean as cleanArea } from './area.js';
 import { SOURCES, valueAt, baseOf, setBase, keyed, cleanMoves } from './fractal.js';
@@ -409,6 +410,7 @@ vec3 effect(vec2 uv,float x){ vec2 q=uv-.5; float e=x<.5?4.*x*x*x:1.-pow(2.-2.*x
 
   ...dark(FILM), // Dark: effects-dark.js
   ...drawn(), // Drawn: effects-drawn.js
+  ...cinema(FILM), // Neon noir and Metropolis: effects-cinema.js
   ...blow() // a part of the picture blown away: effects-blow.js
 };
 
@@ -481,7 +483,8 @@ export const STARTERS = [
   ['Home movie 1974', look(['super8', { age: 0.7, leak: 0.6 }], [], { sat: 0.55, temp: 0.6 })],
   ['Club', look(null, [['glow', { amount: 0.7, tint: 0.3 }, 'beat'], ['punch', { amount: 0.35 }, 'beat'], ['trails', { keepOn: 0.45 }]], { contrast: 0.65, sat: 0.65 })],
   ['Broken broadcast', look(['tv50', { age: 0.7, roll: 0.6 }, 'bar'], [['glitch', { amount: 0.45 }, 'beat']])],
-  ...darkLooks.map(([name, ...parts]) => [name, look(...parts)])
+  ...darkLooks.map(([name, ...parts]) => [name, look(...parts)]),
+  ...cinemaLooks.map(([name, ...parts]) => [name, look(...parts)])
 ];
 
 /* A look from a file or an older version: keep what is known, fill in what is missing. */
