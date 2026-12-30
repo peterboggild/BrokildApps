@@ -416,11 +416,11 @@ export function moveMany(p, idx, by, o = {}) {
 export const keep = (p) => keepAll(p);
 /* Take clip i out of its place and push it in right after clip k (k = -1: at the very beginning), where there is no gap.
    What follows moves to the right to make room, as far as the next gap can not take it up. Gives its new number, or false. */
-export function moveBetween(p, i, k) {
+export function moveBetween(p, i, k, copy) { // copy: the number of a new clip; then clip i stays where it is and a copy of it goes in
   const last = p.clips.length - 1;
-  if (k === i || k === i - 1 || k < -1 || k >= last || gapOf(p, k + 1) > 1e-6 || (i > 0 && p.trans[i - 1].lock) || (i < last && p.trans[i].lock) || (k >= 0 && p.trans[k].lock)) return false;
-  const back = keepAll(p), c = p.clips[i], next = p.clips[k + 1], start = clipStart(p, i), n = p.cuts[i] - start, from = sourceTime(p, i, start);
-  removeClip(p, i);
+  if (k < -1 || k >= last || gapOf(p, k + 1) > 1e-6 || (k >= 0 && p.trans[k].lock) || (!copy && (k === i || k === i - 1 || (i > 0 && p.trans[i - 1].lock) || (i < last && p.trans[i].lock)))) return false;
+  const back = keepAll(p), c = copy ? { ...structuredClone(p.clips[i]), id: copy } : p.clips[i], next = p.clips[k + 1], start = clipStart(p, i), n = p.cuts[i] - start, from = sourceTime(p, i, start);
+  if (!copy) removeClip(p, i);
   const h = p.clips.indexOf(next), at = clipStart(p, h) - gapOf(p, h), f = fadeInto(p, h);
   if (h > 0) p.trans[h - 1] = { ...p.trans[h - 1], type: 'cut' };
   refade(p, next, f, 0); setGap(p, h, 0);
@@ -439,12 +439,12 @@ export const gapAt = (p, t) => p.clips.findIndex((c, i) => gapOf(p, i) >= MIN_CL
 /* Take clip i out of its place and put it into the gap at t, beginning at s if there is room for that. A gap too short
    for it is filled from the clip's own beginning. Past the end of the video it goes after the last clip, at s. Gives its
    new number, or false. */
-export function moveInto(p, i, t, s = t) {
+export function moveInto(p, i, t, s = t, copy) { // copy: as in moveBetween
   const g = gapAt(p, t), last = p.clips.length - 1;
-  const past = g < 0 && i < last && t >= duration(p);
-  if ((g < 0 && !past) || g === i || g === i + 1 || (i > 0 && p.trans[i - 1].lock) || (i < last && p.trans[i].lock)) return false;
-  const back = keepAll(p), c = p.clips[i], after = p.clips[g], start = clipStart(p, i), n0 = p.cuts[i] - start, from = sourceTime(p, i, start);
-  removeClip(p, i);
+  const past = g < 0 && (copy || i < last) && t >= duration(p);
+  if ((g < 0 && !past) || (!copy && (g === i || g === i + 1 || (i > 0 && p.trans[i - 1].lock) || (i < last && p.trans[i].lock)))) return false;
+  const back = keepAll(p), c = copy ? { ...structuredClone(p.clips[i]), id: copy } : p.clips[i], after = p.clips[g], start = clipStart(p, i), n0 = p.cuts[i] - start, from = sourceTime(p, i, start);
+  if (!copy) removeClip(p, i);
   if (past) {
     const end = duration(p), at = Math.max(end, s);
     c.in = from; p.clips.push(c); setGap(p, p.clips.length - 1, at - end); p.cuts.push(at + n0); p.trans.push({ type: 'cut', beats: 1 });
