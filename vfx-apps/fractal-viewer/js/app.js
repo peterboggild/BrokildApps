@@ -32,7 +32,9 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 /* Twice in a row without ever getting a picture up: what was saved is left alone and it starts afresh. ?fresh in the address does the same. */
 const tries = Number(read('fractalviewer-tries', 0)) || 0; write('fractalviewer-tries', tries + 1);
 const afresh = tries >= 2 || /[?&]fresh\b/.test(location.search);
+let skyGone = tries >= 1; // it did not come up last time: without the background, then
 let S; try { S = whole((!afresh && read('fractalviewer', null)) || first()); } catch { S = first(); }
+if (skyGone && S.bg.kind !== 'none') S.bg.kind = 'none'; else skyGone = false;
 let saved = read('fractalviewer-saved', []), tab = null, part = 'a', fxAt = 0, group = null, objAt = null;
 const QUALITY = [['Fast', 4, 300, 48, 1], ['Good', 9, 450, 64, 0.9], ['Fine', 20, 700, 96, 0.8], ['Superb', 48, 1000, 128, 0.65], ['Fabulous', 120, 1500, 200, 0.5]];
 const SHAPES_OF = [['screen', 'Full screen'], ['1:1', 'Square'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9'], ['3:2', '3:2']], SIZES = [['screen', 'Screen'], [1920, 'HD'], [2560, '2.5K'], [3840, '4K'], [5760, '6K'], [7680, '8K']];
@@ -69,9 +71,10 @@ function moment() {
   return { f: g, beats: clock * 2, x: k < 1 ? k : 2 - k, look: S.look, finish: S.finish, bg: S.bg, time: clock };
 }
 function changed() { dirty = true; sharp = false; touched = performance.now(); keepState(); }
-engine.comp.onrestore = () => { engine.sheet = null; engine.is = ''; goneAt = 0; changed(); };
+engine.comp.onrestore = () => { engine.reborn(); goneAt = 0; changed(); };
+engine.onnosky = () => { say('This phone cannot draw the background.', 5000); S.bg.kind = 'none'; changed(); if (tab === 'Background') panel(); };
 engine.comp.onready = () => { dirty = true; sharp = false; };
-engine.comp.onbad = () => { if (engine.dropSky()) { say('This phone cannot draw the background.', 5000); changed(); return; } if (busy || reel.play) return; say('This phone cannot draw that shape.', 4000); setTimeout(() => rescue(true), 0); };
+engine.comp.onbad = () => { if (engine.lamps) { engine.useLamps(false); changed(); return; } if (busy || reel.play) return; say('This phone cannot draw that shape.', 4000); setTimeout(() => rescue(true), 0); };
 let sayUntil = 0; function say(t, ms = 0) { $('msg').textContent = t; sayUntil = ms ? performance.now() + ms : 0; }
 
 function size() {
@@ -100,14 +103,17 @@ function restart() { clearTimeout(saveLater); write('fractalviewer', S); write('
 function rescue(shapeToo) {
   const f = S.f;
   if (shapeToo) S = first();
-  else { S = { f: own(F.newFractal({ shape: f.shape, colours: f.colours })), look: emptyLook(), finish: make('colour'), bg: S.bg }; }
+  else { S = { f: own(F.newFractal({ shape: f.shape, colours: f.colours })), look: emptyLook(), finish: make('colour'), bg: { ...S.bg, kind: 'none' } }; }
   phase = clock = flowed = 0; darkAt = 0; paused = matchMedia('(prefers-reduced-motion: reduce)').matches; playFace(); $('rescue').hidden = true; changed(); panel();
   if (engine.gone) restart();
 }
 $('rescue').onclick = () => rescue(false);
+let shownAt = 0; document.addEventListener('visibilitychange', () => { shownAt = performance.now(); });
+/* The background is the first to go when the phone cannot keep up. */
+function skyOut() { if (S.bg.kind === 'none') return; S.bg.kind = 'none'; write('fractalviewer', S); say('The background was too much for the phone and is turned off.', 8000); if (tab === 'Background') panel(); }
 /* The phone has taken the graphics away. It mostly gives them back by itself; if not, the page is opened again, once. */
 function gone(now) {
-  goneAt ||= now;
+  if (!goneAt) { goneAt = now; if (now - shownAt > 2000) skyOut(); } // only when it is not just that another app was in front
   if (now - goneAt < 1500) return;
   if (Date.now() - read('fractalviewer-again', 0) > 30000) { restart(); return; }
   say('The phone stopped the graphics.'); $('rescue').hidden = false;
@@ -139,14 +145,14 @@ function tick(now) {
   lastDrew = false;
   if (reel.play) {
     const p = reel.play, [name, scale] = STEPS[level]; if (p.going) p.t += dt; p.going = false;
-    const pos = p.t * mov.fps / mov.between; let ok; try { ok = engine.film({ ...at(p.movie, pos, mov.smooth), time: p.t }, F.EFFORT[name], scale); } catch (err) { console.warn(err); say('This phone cannot draw one of the shapes.', 4000); stopPlay(); return; }
+    const pos = p.t * mov.fps / mov.between; let ok; try { ok = engine.film({ ...at(p.movie, pos, mov.smooth), time: p.t }, F.EFFORT[name], scale, true); } catch (err) { console.warn(err); say('This phone cannot draw one of the shapes.', 4000); stopPlay(); return; }
     if (ok) { p.going = lastDrew = true; if ($('msg').textContent === 'Preparing the shape…') say(''); } else say('Preparing the shape…');
     if (pos >= reel.keys.length - 1) stopPlay();
     return;
   }
   roam(dt, now);
   const active = moves() || flying || pointers.size > 0 || now - touched < 250;
-  if (!dirty && !active && sharp) return;
+  if (!dirty && !active && sharp && !engine.unfinished) return;
   const [effort, scale] = active ? STEPS[level] : ['still', 1];
   const check = !active || now - looked > 600; if (check) looked = now;
   const r = engine.draw({ ...moment(), effort, scale, check });
@@ -397,6 +403,7 @@ async function makePicture(o) {
     const why = err && err.message;
     if (why === 'stop') say('Stopped.', 2000);
     else if (why === 'lost') say('The graphics gave up. Try a smaller size or a lower quality.', 6000);
+    else if (why === 'sky') say('This device cannot draw the background in a finished picture. Turn it off and try again.', 6000);
     else if (why === 'big') say('Too large for this device. Try a smaller size.', 6000);
     else { console.warn(err); say('The picture could not be made.', 4000); }
     return null;
@@ -720,5 +727,6 @@ function panel() {
 }
 $('tabs').append(...Object.keys(PANELS).map((name) => btn(name, () => { if (brush) return; tab = tab === name ? null : name; panel(); })));
 playFace(); panel(); size(); requestAnimationFrame(tick);
+if (skyGone) say('It did not start last time, so the background is turned off.', 8000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__viewer = { get state() { return S; }, cleanBg, engine, pic, makePicture, mov, reel, makeMovie, moment, own, stick, room: () => room };
