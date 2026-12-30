@@ -9,6 +9,7 @@ import { CLOCK } from './effects-more.js';
 import { Engine } from './engine.js';
 import { keyOf, prepare, at, framesIn, pose, setEye, flown } from './movie.js';
 import { film } from './film.js';
+import { OBJECTS, MOST, newBg, cleanBg, surpriseBg, newObject, placeOf } from './sky.js';
 
 const G = globalThis, Schema = S_.default || G.FVSchema, Palettes = P_.default || G.FVPalettes, Formulas = M_.default || G.FVFormulas;
 const $ = (id) => document.getElementById(id), clone = (x) => structuredClone(x), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -19,12 +20,12 @@ const lookFor = (shape, colours) => Schema.makeScene(shape, '', colours).look;
 /* The fractal always carries its own light, space and camera (f.scene), so that all of them can be changed. */
 function own(f) { f.scene ||= { look: lookFor(f.shape, f.colours), space: spaceOf(f.shape), camera: camOf(f.shape) }; return f; }
 const quiet = (l) => { for (const e of [l.filter, ...l.fx]) if (e) e.kick = 'off'; return l; };
-const first = () => ({ f: own(F.newFractal({ shape: 'mandelbulb', colours: 'doomsday', move: 'orbit' })), look: emptyLook(), finish: make('colour') });
+const first = () => ({ f: own(F.newFractal({ shape: 'mandelbulb', colours: 'doomsday', move: 'orbit' })), look: emptyLook(), finish: make('colour'), bg: newBg() });
 function whole(x) {
   const look = quiet(cleanLook(x.look || {}));
   const f = own(F.cleanFractal(x.f)), cam = x.f?.scene?.camera; // flying goes farther and closer than Syn's own limits
   if (cam && f.scene) { for (const k of ['dist', 'tx', 'ty', 'tz']) if (Number.isFinite(cam[k])) f.scene.camera[k] = clamp(cam[k], k === 'dist' ? 0.02 : -1e4, 1e4); if (Number.isFinite(x.f.near)) f.near = clamp(x.f.near, -0.25, 1.75); }
-  return { f, look, finish: (x.finish && cleanLook({ colour: x.finish }).colour) || make('colour') };
+  return { f, look, finish: (x.finish && cleanLook({ colour: x.finish }).colour) || make('colour'), bg: cleanBg(x.bg) };
 }
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -32,7 +33,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 const tries = Number(read('fractalviewer-tries', 0)) || 0; write('fractalviewer-tries', tries + 1);
 const afresh = tries >= 2 || /[?&]fresh\b/.test(location.search);
 let S; try { S = whole((!afresh && read('fractalviewer', null)) || first()); } catch { S = first(); }
-let saved = read('fractalviewer-saved', []), tab = null, part = 'a', fxAt = 0, group = null;
+let saved = read('fractalviewer-saved', []), tab = null, part = 'a', fxAt = 0, group = null, objAt = null;
 const QUALITY = [['Fast', 4, 300, 48, 1], ['Good', 9, 450, 64, 0.9], ['Fine', 20, 700, 96, 0.8], ['Superb', 48, 1000, 128, 0.65], ['Fabulous', 120, 1500, 200, 0.5]];
 const SHAPES_OF = [['screen', 'Full screen'], ['1:1', 'Square'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9'], ['3:2', '3:2']], SIZES = [['screen', 'Screen'], [1920, 'HD'], [2560, '2.5K'], [3840, '4K'], [5760, '6K'], [7680, '8K']];
 const pic = { size: 'screen', shape: 'screen', q: 2, blur: 0, soft: 0, shift: 0, focus: [0, 0], type: 'png' };
@@ -45,7 +46,7 @@ const mov = { shape: '16:9', lines: 1080, q: 1, fps: 30, between: 60, smooth: tr
 { const was = read('fractalviewer-movie', {}) || {}, ok = (list_, v) => list_.some(([x]) => x === v);
   if (ok(SHAPES_OF, was.shape)) mov.shape = was.shape; if (ok(LINES, was.lines)) mov.lines = was.lines; if (ok(RATES, was.fps)) mov.fps = was.fps; if (was.smooth === false) mov.smooth = false;
   if (Number.isInteger(was.q) && MOVIE_Q[was.q]) mov.q = was.q; if (Number.isInteger(was.between)) mov.between = clamp(was.between, 1, 300);
-  for (const k of Array.isArray(was.keys) ? was.keys : []) try { F.fractalFrame(k.f, k); prepare([k]); k.look = quiet(cleanLook(k.look)); if (k.finish.p) reel.keys.push(k); } catch { /* one that cannot be read is left out */ } }
+  for (const k of Array.isArray(was.keys) ? was.keys : []) try { F.fractalFrame(k.f, k); prepare([k]); k.look = quiet(cleanLook(k.look)); k.bg = cleanBg(k.bg); if (k.finish.p) reel.keys.push(k); } catch { /* one that cannot be read is left out */ } }
 const keepMovie = () => { reel.made = null; if (!write('fractalviewer-movie', { ...mov, keys: reel.keys })) say('No room to keep the movie here after you close the app.', 4000); };
 const keepPic = () => write('fractalviewer-picture', pic);
 let saveLater = 0; const keepState = () => { clearTimeout(saveLater); saveLater = setTimeout(() => write('fractalviewer', S), 500); };
@@ -65,12 +66,12 @@ const moves = () => !paused && (S.f.move !== 'still' || S.f.morph > 0 || S.f.flo
 function moment() {
   const f = S.f, round = f.move === 'orbit' || f.move === 'fly', g = { ...f, kick: 'off', flow: 0, pace: round ? 0 : f.pace, more: { pace: phase, flow: flowed } };
   const k = (clock / 32) % 2;
-  return { f: g, beats: clock * 2, x: k < 1 ? k : 2 - k, look: S.look, finish: S.finish, time: clock };
+  return { f: g, beats: clock * 2, x: k < 1 ? k : 2 - k, look: S.look, finish: S.finish, bg: S.bg, time: clock };
 }
 function changed() { dirty = true; sharp = false; touched = performance.now(); keepState(); }
 engine.comp.onrestore = () => { engine.sheet = null; engine.is = ''; goneAt = 0; changed(); };
 engine.comp.onready = () => { dirty = true; sharp = false; };
-engine.comp.onbad = () => { if (busy || reel.play) return; say('This phone cannot draw that shape.', 4000); setTimeout(() => rescue(true), 0); };
+engine.comp.onbad = () => { if (engine.dropSky()) { say('This phone cannot draw the background.', 5000); changed(); return; } if (busy || reel.play) return; say('This phone cannot draw that shape.', 4000); setTimeout(() => rescue(true), 0); };
 let sayUntil = 0; function say(t, ms = 0) { $('msg').textContent = t; sayUntil = ms ? performance.now() + ms : 0; }
 
 function size() {
@@ -99,7 +100,7 @@ function restart() { clearTimeout(saveLater); write('fractalviewer', S); write('
 function rescue(shapeToo) {
   const f = S.f;
   if (shapeToo) S = first();
-  else { S = { f: own(F.newFractal({ shape: f.shape, colours: f.colours })), look: emptyLook(), finish: make('colour') }; }
+  else { S = { f: own(F.newFractal({ shape: f.shape, colours: f.colours })), look: emptyLook(), finish: make('colour'), bg: S.bg }; }
   phase = clock = flowed = 0; darkAt = 0; paused = matchMedia('(prefers-reduced-motion: reduce)').matches; playFace(); $('rescue').hidden = true; changed(); panel();
   if (engine.gone) restart();
 }
@@ -327,7 +328,7 @@ function addKey() {
 /* The fractal as it is in a keyframe, to look at or go on from. */
 function goTo(i) {
   const k = reel.keys[i]; if (!k) return; stopPlay(); reel.at = i;
-  S = { f: clone(k.f), look: clone(k.look), finish: clone(k.finish) }; delete S.f.more; phase = flowed = 0; clock = k.beats / 2; paused = true; playFace(); redo();
+  S = { f: clone(k.f), look: clone(k.look), finish: clone(k.finish), bg: cleanBg(k.bg) }; delete S.f.more; phase = flowed = 0; clock = k.beats / 2; paused = true; playFace(); redo();
 }
 function record(on) {
   stopPlay(); reel.on = on;
@@ -404,6 +405,42 @@ async function makePicture(o) {
 $('stop').onclick = () => { stopNow = true; $('coverSub').textContent = 'Stopping…'; };
 $('share').onclick = () => navigator.share({ files: [picture] }).catch(() => {});
 $('closeSheet').onclick = () => { $('sheet').querySelector('video').pause(); $('sheet').hidden = true; };
+
+// ---------- what is behind the fractal ----------
+/* One picture of one's own is kept in the browser, beside everything else. */
+const shelf = (mode, ask) => new Promise((done, fail) => {
+  const open = indexedDB.open('fractalviewer', 1); open.onupgradeneeded = () => open.result.createObjectStore('kept'); open.onerror = () => fail(open.error);
+  open.onsuccess = () => { const db = open.result, t = db.transaction('kept', mode), q = ask(t.objectStore('kept')); t.oncomplete = () => { db.close(); done(q.result); }; t.onerror = t.onabort = () => { db.close(); fail(t.error); }; };
+});
+async function usePicture(file, keepIt) {
+  const url = URL.createObjectURL(file), img = new Image(); img.src = url;
+  try { await img.decode(); } finally { URL.revokeObjectURL(url); }
+  const k = Math.min(1, Math.min(4096, engine.limits().side) / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = el('canvas', { width: Math.max(1, Math.round(img.naturalWidth * k)), height: Math.max(1, Math.round(img.naturalHeight * k)) }); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const tiny = el('canvas', { width: 8, height: 8 }), g = tiny.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, 8, 8);
+  const d = g.getImageData(0, 0, 8, 8).data, avg = [0, 1, 2].map((n) => { let v = 0; for (let i = n; i < d.length; i += 4) v += (d[i] / 255) ** 2.2 / 64; return v; });
+  engine.picture(c, avg);
+  if (keepIt) { S.bg.wrap = Math.abs(c.width / c.height - 2) < 0.05 ? 'round' : 'flat'; shelf('readwrite', (st) => st.put(file, 'background')).catch(() => say('No room to keep the picture here after you close the app.', 4000)); }
+  changed(); if (tab === 'Background') panel();
+}
+try { shelf('readonly', (st) => st.get('background')).then((file) => file && usePicture(file, false)).catch(() => {}); } catch { /* no storage here */ }
+function addObject(type) {
+  const b = S.bg; if (b.objects.filter((o) => o.type === type).length >= MOST) { say('Four of each is the most.', 2500); return; }
+  // the first sun stands where the light already comes from, so the fractal looks as it did; everything else comes in a corner of the view
+  const g = shotNow().gpu, n = b.objects.length, first = type === 'sun' && !b.objects.some((q) => q.type === 'sun'), high = Math.min(view.height, view.width * 1.35);
+  const x = [-1, 1, 1, -1][n % 4] * 0.72 * view.width / high * g.fovT, y = [1, 1, -1, -1][n % 4] * 0.66 * view.height / high * g.fovT;
+  const o = newObject(type, { ...placeOf(first ? g.sunDir : g.camFwd.map((v, i) => v + g.camRight[i] * x + g.camUp[i] * y)), ...(type === 'sun' && !first ? { light: 0.25 } : {}) }); b.objects.push(o); objAt = o.id; redo();
+  if (first && b.lit) say('The sun stands where the light came from.', 5000);
+}
+function objectDials(o) {
+  const b = S.bg, tone = (v) => (v < 0.2 ? 'red' : v < 0.4 ? 'orange' : v < 0.55 ? 'yellow' : v < 0.75 ? 'white' : 'blue'), kinds = OBJECTS[o.type].kinds;
+  const own = { sun: [on(o, 'temp', 'Colour', 0, 1, tone), on(o, 'bright', 'Brightness', 0, 1, plus), on(o, 'rays', 'Rays', 0, 1, pct), on(o, 'light', 'Light on the shape', 0, 1, pct)],
+    planet: [on(o, 'rings', 'Rings', 0, 1, pct), on(o, 'tip', 'Rings open', -80, 80, deg), on(o, 'lean', 'Leaning', -90, 90, deg), on(o, 'spin', 'Turned round itself', -180, 180, deg), on(o, 'air', 'Air', 0, 1, pct), on(o, 'hue', 'Colour', -180, 180, deg)],
+    galaxy: [on(o, 'bright', 'Brightness', 0, 1, plus), on(o, 'lean', 'Seen from the side', 0, 88, deg), on(o, 'turn', 'Turned', -180, 180, deg), o.kind === 'elliptical' ? null : on(o, 'arms', 'Arms', 2, 6, num, true), on(o, 'hue', 'Colour', -180, 180, deg)] }[o.type];
+  return [kinds ? seg(kinds, o.kind, (v) => { o.kind = v; redo(); }) : null,
+    row(btn('Into the middle of the view', () => { Object.assign(o, placeOf(shotNow().gpu.camFwd)); redo(); }), o.type === 'sun' ? null : btn('Another one', () => { o.seed = Math.floor(Math.random() * 1000); redo(); }), btn('Remove', () => { b.objects = b.objects.filter((q) => q !== o); objAt = null; redo(); })),
+    on(o, 'az', 'Round', -180, 180, deg), on(o, 'el', 'Up and down', -90, 90, deg), on(o, 'size', 'Size', 0, 1, pct), ...own];
+}
 
 // ---------- the panel ----------
 function el(tag, at = {}, ...kids) {
@@ -517,6 +554,28 @@ const PANELS = {
     const f = S.f, s = f.scene.space;
     const d = { repeat: ['Repeat spacing', 0, 12], twist: ['Twist', -2, 2], bound: ['Cut to a ball', 0, 12], detail: ['Surface detail (lower is finer)', 0.25, 4], step: ['Step (lower if holes show)', 0.2, 1.2] };
     return [...Object.entries(d).map(([k, [n, lo, hi]]) => on(s, k, n, lo, hi)), row(btn('As it was', () => { f.scene.space = spaceOf(f.shape); redo(); }))];
+  },
+  Background() {
+    const b = S.bg, o = b.objects.find((q) => q.id === objAt) || null, count = {};
+    const kinds = seg([['none', 'None'], ['stars', 'Universe'], ['image', 'Picture']], b.kind, (v) => { b.kind = v; redo(); });
+    if (b.kind === 'none') return [kinds, note('The fractal has the sky set under Light. Universe puts stars, the Milky Way, glowing gas, galaxies, planets and suns behind it, all worked out from numbers and sharp in any size. Picture puts one of your own there.')];
+    const pick = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: (e) => { const file = e.target.files[0]; if (file) usePicture(file, true).catch(() => say('That picture could not be read.', 4000)); } });
+    const sky = b.kind === 'stars' ? [
+      row(btn('Surprise me', () => { const g = shotNow().gpu; surpriseBg(b, { fwd: g.camFwd, right: g.camRight, up: g.camUp }); objAt = null; redo(); }, { class: 'main' }), btn('Another sky', () => { b.seed = Math.floor(Math.random() * 1000); redo(); })),
+      on(b, 'level', 'Brightness', 0, 1, plus),
+      head('Stars'), on(b, 'density', 'How many', 0, 1, pct), on(b, 'size', 'Size', 0, 1, pct), on(b, 'colour', 'Colours', 0, 1, pct), on(b, 'glint', 'Glints on the bright ones', 0, 1, pct),
+      head('Milky Way and gas'), on(b, 'milky', 'Milky Way', 0, 1, pct), on(b, 'dust', 'Dark dust', 0, 1, pct), on(b, 'gas', 'Glowing gas', 0, 1, pct), on(b, 'gasSize', 'Size of the clouds', 0, 1, pct), on(b, 'gasHue', 'Colour of the gas', -180, 180, deg),
+      head('The whole sky turned'), on(b, 'turn', 'Round', -180, 180, deg), on(b, 'tilt', 'Tilted', -90, 90, deg)]
+      : [row(btn(engine.pic ? 'Choose another picture' : 'Choose a picture', () => pick.click(), { class: 'main' }), pick),
+        engine.pic ? null : note('Until a picture is chosen the fractal keeps its own sky.'),
+        seg([['flat', 'Flat behind'], ['round', 'All round (360° picture)']], b.wrap, (v) => { b.wrap = v; redo(); }), on(b, 'level', 'Brightness', 0, 1, plus),
+        ...(b.wrap === 'round' ? [on(b, 'turn', 'Round', -180, 180, deg), on(b, 'tilt', 'Tilted', -90, 90, deg)] : [])];
+    return [kinds, ...sky,
+      head('Suns, planets and galaxies'), row(btn('+ Sun', () => addObject('sun')), btn('+ Planet', () => addObject('planet')), btn('+ Galaxy', () => addObject('galaxy'))),
+      b.objects.length ? seg(b.objects.map((q) => [q.id, `${OBJECTS[q.type].name} ${(count[q.type] = (count[q.type] || 0) + 1)}`]), o && o.id, (id) => { objAt = objAt === id ? null : id; panel(); }) : note('They can be put anywhere in the sky. A sun also lights the fractal, and the planets, from where it stands.'),
+      ...(o ? objectDials(o) : []),
+      b.objects.some((q) => q.type === 'sun') ? row(btn(b.lit ? 'Suns light the shape' : 'Suns do not light the shape', () => { b.lit = !b.lit; redo(); }, { class: b.lit ? 'on' : '' })) : null,
+      b.objects.some((q) => q.type === 'sun') && b.lit ? note('The first sun takes the place of the light set under Light, shadows and all. More suns each add their own.') : null];
   },
   View() {
     const f = S.f, c = f.scene.camera;
@@ -662,4 +721,4 @@ function panel() {
 $('tabs').append(...Object.keys(PANELS).map((name) => btn(name, () => { if (brush) return; tab = tab === name ? null : name; panel(); })));
 playFace(); panel(); size(); requestAnimationFrame(tick);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__viewer = { get state() { return S; }, engine, pic, makePicture, mov, reel, makeMovie, moment, own, stick, room: () => room };
+window.__viewer = { get state() { return S; }, cleanBg, engine, pic, makePicture, mov, reel, makeMovie, moment, own, stick, room: () => room };

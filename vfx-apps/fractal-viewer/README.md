@@ -8,6 +8,8 @@ The ⤓ button makes a finished picture: up to 4K on a phone (8K on a computer),
 
 Movie: choose format, resolution, quality and the frames between keyframes, tap Start, and double tap the picture for each keyframe; Render makes an MP4. `js/movie.js` works out what is between two keyframes (two single shapes morph into each other; where that is impossible, as with pairs, the pictures dissolve), `js/film.js` writes the file with Mediabunny, as Syn does.
 
+Background: None keeps the sky set under Light. Universe puts a sky worked out from numbers behind the fractal: stars (how many, size, colours, glints), the Milky Way with dark dust, glowing gas, and up to four each of suns, planets (six kinds, with or without rings) and galaxies, placed anywhere. The first sun takes the place of the scene's own light, shadows and all, and lights the planets; more suns add their own light. Picture puts one of your own there, flat or as a 360° picture all round; it is kept in the browser (one picture, shared by everything saved). All of it is infinitely far away, is drawn by the fractal's own shader where the fractal is not (`js/sky.js` adds it to Syn's shader text and is left out if that text ever changes), and so is as sharp as the fractal in a finished picture of any size. Keyframes hold the sky too: what is in both moves and changes, what is in one only comes or goes.
+
 Filters, FX and looks are Syn's, plus those in `js/effects-more.js`.
 
 No build step. `syn/` holds copies of Syn's code; `js/engine.js` draws, `js/app.js` is the screen.
