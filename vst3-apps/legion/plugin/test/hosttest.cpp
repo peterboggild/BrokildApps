@@ -99,7 +99,7 @@ int main()
         const int before = ids.size();
         ids.removeDuplicates (false);
         CHECK (ids.size() == before, "a parameter id is declared twice");
-        CHECK (before == 5 + 6 + legion::kVoices * (1 + kNumVoiceSpecs) + bwfx::kMacros,
+        CHECK (before == 5 + 6 + 3 + legion::kVoices * (1 + kNumVoiceSpecs) + bwfx::kMacros,
                "the parameter count is %d, not what Params.h describes", before);
         std::printf ("  %d host parameters, all uniquely named\n", before);
     }
@@ -195,6 +195,26 @@ int main()
         for (int ch = 0; ch < 2; ++ch)
             for (int i = 0; i < n; ++i)
                 jassert (std::isfinite (out.getSample (ch, i)));
+    }
+
+    // -- the redesign's three knobs reach the engine -------------------------
+    //  Each changes the sound on material it is about, and nothing else moves.
+    {
+        juce::AudioBuffer<float> hiss (2, n), a, b;
+        juce::Random r (7);
+        for (int i = 0; i < n; ++i) { const float v = 0.2f * (r.nextFloat() - r.nextFloat()); hiss.setSample (0, i, v); hiss.setSample (1, i, v); }
+        for (auto* id : { legion_ids::singers, legion_ids::sibilants, legion_ids::noise })
+        {
+            const auto& src = juce::String (id) == legion_ids::singers ? in : hiss;
+            const float was = proc.apvts.getRawParameterValue (id)->load();
+            setParam (proc.apvts, id, 0.0f);   proc.prepareToPlay (kFs, kBlock); run (proc, src, a);
+            setParam (proc.apvts, id, 100.0f); proc.prepareToPlay (kFs, kBlock); run (proc, src, b);
+            setParam (proc.apvts, id, was);
+            float d = 0.0f;
+            for (int i = n / 2; i < n; ++i) d = std::max (d, std::abs (a.getSample (0, i) - b.getSample (0, i)));
+            std::printf ("  %-9s 0 against 100: differs by %.3f\n", id, d);
+            CHECK (d > 0.01f, "%s does nothing", id);
+        }
     }
 
     // -- every DETAIL switch renegotiates latency and still makes sound ------

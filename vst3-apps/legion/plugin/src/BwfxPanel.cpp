@@ -90,8 +90,8 @@ BwfxPanel::BwfxPanel (bwfx::Rack& r, juce::AudioProcessorValueTreeState& s)
     styleHead (fxHead,   "FX RACK",      12.0f, kTeal, true);
     styleHead (specHead, "SPECTRA RACK", 12.0f, kTeal, true);
     styleHead (foot, juce::String ("BWFX ") + bwfx::Rack::version()
-                     + "   -   the rack runs AFTER the harmony, so it colours the"
-                       " whole choir and the dry voice together", 10.0f, kSmoke);
+                     + "   -   works on the added voices, or on everything with"
+                       " BWFX ON set to MASTER", 10.0f, kSmoke);
     addAndMakeVisible (title);
     addAndMakeVisible (subtitle);
     addAndMakeVisible (fxHead);

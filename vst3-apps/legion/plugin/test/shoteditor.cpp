@@ -75,6 +75,45 @@ int main (int argc, char** argv)
     if (rackButton == nullptr) return 1;
 
     //  ---- closed ---------------------------------------------------------
+    //  With somebody singing, three voices on and the leveller working, so the
+    //  picture shows the panel in use. The song goes through the real engine.
+    {
+        auto set = [&] (const juce::String& id, float v) { auto* p = proc.apvts.getParameter (id); p->setValueNotifyingHost (p->convertTo0to1 (v)); };
+        set (legion_ids::voice (1, "on"), 1.0f); set (legion_ids::voice (2, "on"), 1.0f); set (legion_ids::levOn, 1.0f);
+        const float tune[] = { 220.0f, 246.9f, 261.6f, 293.7f, 246.9f, 196.0f, 220.0f, 0.0f, 261.6f, 220.0f };
+        auto* le = dynamic_cast<LegionEditor*> (ed.get());
+        juce::AudioBuffer<float> b (2, 256); juce::MidiBuffer m;
+        double ph = 0.0, y1 = 0.0, y2 = 0.0; int n = 0; double next = 0.0;
+        while (n < (int) (8.0 * 48000))
+        {
+            for (int i = 0; i < 256; ++i, ++n)
+            {
+                const double t = n / 48000.0; const float note = tune[(int) (t / 0.8) % 10];
+                const double hz = note * std::pow (2.0, 0.35 / 12.0 * std::sin (2.0 * 3.14159265 * 5.3 * t));
+                ph += hz / 48000.0; if (ph >= 1.0) ph -= 1.0;
+                const double x = note > 0.0f ? (1.0 - 2.0 * ph) * 0.05 : 0.0, r = 0.985;
+                const double y = x + 2.0 * r * std::cos (2.0 * 3.14159265 * 700.0 / 48000.0) * y1 - r * r * y2; y2 = y1; y1 = y;
+                b.setSample (0, i, (float) (0.12 * y)); b.setSample (1, i, (float) (0.12 * y));
+            }
+            proc.processBlock (b, m);
+            if (n / 48000.0 > next) { next += 1.0 / 30.0; if (le != nullptr) le->refresh(); }
+        }
+        CHECK (proc.detectedF0() > 200.0f && proc.detectedF0() < 240.0f, "the panel hears %.0f Hz where 220 is sung", proc.detectedF0());
+    }
+    //  nothing may lie outside the panel, and no two controls on each other
+    {
+        std::vector<juce::Component*> c;
+        for (auto* k : ed->getChildren()) if (k->isVisible() && k->getWidth() > 0 && dynamic_cast<juce::TooltipWindow*> (k) == nullptr) c.push_back (k);
+        for (size_t i = 0; i < c.size(); ++i)
+        {
+            CHECK (ed->getLocalBounds().contains (c[i]->getBounds()), "a control lies outside the panel (%s)", c[i]->getBounds().toString().toRawUTF8());
+            for (size_t j = i + 1; j < c.size(); ++j)
+                CHECK (! c[i]->getBounds().intersects (c[j]->getBounds()), "two controls overlap: %s and %s", c[i]->getBounds().toString().toRawUTF8(), c[j]->getBounds().toString().toRawUTF8());
+        }
+        std::printf ("  %d controls, none outside or overlapping\n", (int) c.size());
+        for (auto* k : c)
+            if (auto* sl = dynamic_cast<juce::Slider*> (k)) CHECK (sl->getTooltip().isNotEmpty(), "a knob has no explanation");
+    }
     shoot (*ed, dir.getChildFile ("panel-rack-closed.png"));
 
     //  ---- open -----------------------------------------------------------
@@ -84,7 +123,7 @@ int main (int argc, char** argv)
     //  child, which is what JUCE paints last
     juce::Component* overlay = nullptr;
     for (auto* c : ed->getChildren())
-        if (c->isVisible() && c != rackButton)
+        if (c->isVisible() && c != rackButton && dynamic_cast<juce::TooltipWindow*> (c) == nullptr)
             overlay = c;
 
     CHECK (overlay != nullptr, "nothing became visible when BWFX was pressed");
@@ -115,8 +154,13 @@ int main (int argc, char** argv)
 
     //  the rack must also actually be on top of the paint order
     if (overlay != nullptr)
-        CHECK (ed->getIndexOfChildComponent (overlay) == ed->getNumChildComponents() - 1,
+    {
+        //  the tooltip window lies above everything, and should
+        int last = ed->getNumChildComponents() - 1;
+        while (last > 0 && dynamic_cast<juce::TooltipWindow*> (ed->getChildComponent (last)) != nullptr) --last;
+        CHECK (ed->getIndexOfChildComponent (overlay) == last,
                "the rack is not the last child, so the panel paints over it");
+    }
 
     //  ---- and it must go away again --------------------------------------
     rackButton->setToggleState (false, juce::sendNotificationSync);

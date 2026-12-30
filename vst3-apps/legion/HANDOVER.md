@@ -1,5 +1,9 @@
 # Legion: handover for the redesign (2026-12-30)
 
+**DONE the same day: the sound and the panel are built (261230.1).** See the top of LEGION-DESIGN.md and BUGLIST.md item 3.
+Left: Peter's ears, the picture parts, a manual, publishing. Build folder now `C:\Users\peter\b\_build\Legion\plugin3`,
+bench `...\bench3`. What follows is how it stood before.
+
 For a new chat, with Fable for the sound. Peter wants a proper redesign of Legion: better sound first, then a new panel
 in Borg style. Nothing is built yet.
 

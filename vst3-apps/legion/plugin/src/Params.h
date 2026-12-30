@@ -30,6 +30,12 @@ namespace legion_ids
     static constexpr const char* levFloor = "lev_floor";
     static constexpr const char* levSpeed = "lev_speed";
 
+    //  2026-12: the redesign. Declared LAST in the layout, so nothing that a
+    //  host already knows moves.
+    static constexpr const char* singers   = "singers";
+    static constexpr const char* sibilants = "sibilants";
+    static constexpr const char* noise     = "noise";
+
     //  per voice — "v1_pitch" and so on. Built once, never spelled by hand.
     inline juce::String voice (int v, const char* what)
     {

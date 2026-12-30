@@ -6,6 +6,28 @@ second voice or a whole choir can be built out of the main voice and still sound
 like a body that could have made it. Wet/dry mix. BWFX on the second voice.
 Simple VST3 for now; aesthetics later.*
 
+**CHANGED 2026-12-30 (261230.1), after the review in `vst3-apps/legion/REVIEW-2026-12-30.md`. Where
+this differs from the sections below, this holds:**
+
+- **The body (section 3)** is read as the level of each harmonic, joined by straight lines in dB; the cepstral true
+  envelope is gone. Formant error 7.4 -> 2.6 dB, roughness under a held note -32 -> -61 dB, 4.6 % of a core
+  for four voices. An octave check guards it: a rough voice has faint partials between its harmonics, and a pitch read an
+  octave low threw the harmonics into the holes between (13.6 dB of error at 330 Hz, now 1.5).
+- **Level**: a voice is multiplied by pitch / formant, since the source falls 6 dB an octave and its tilt moved along.
+  Only for what is sung: not for breath, hiss or a consonant.
+- **Section 7**: HUMANISE is now movement only (about 6 cents rms at 100 %, time constants in seconds). **SINGERS** is
+  the difference: a fixed tuning, body size and lateness for each voice, the same every time.
+- **SIBILANTS**: the band of an s, t, k or f stays at its own frequency, at the level the knob asks.
+- **NOISE STAYS**: the same for the noise of a scream or a breath, 0 to 100 %. Told from the partials by whether the three
+  bins across a peak agree on its frequency.
+- **DETAIL** is FAST / NORMAL / BEST (21 / 43 / 85 ms) and starts at BEST: Peter uses Legion on finished takes. TOO LOW
+  lights when the singer is under what the window can hold (five periods). It has a pitch detector of its own, in the
+  time domain, because the frame's own estimate fails first.
+- No switch back to the old sound: no project depended on it. The old engine lives on in `plugin/test/review/proto`
+  (every switch off) as the BEFORE of `legionvocals`.
+- **The panel** is drawn in code (`src/Hull.cpp`). A picture named as in `assets/legion-decals/BRIEF.md` and put in
+  `plugin/assets/decals` takes the drawn part's place at the next configure and build.
+
 *STATUS 2026-09-16: ENGINE BUILT AND MEASURED, PLUGIN WRITTEN, NOT YET HEARD.
 113 engine checks and 22 wrapper checks ALL CLEAR on Linux, and the VST3 links
 and loads there; it has not been run in a DAW and no human has listened to it. Everything below marked "measured" comes from

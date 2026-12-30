@@ -202,7 +202,7 @@ void Harmonizer::runFrame (const Params& p, int writePos)
 
     analyser.analyse (frameBuf.data(), N, hop, fs);
     const Frame& f = analyser.frame();
-    f0Out.store (f.f0, std::memory_order_relaxed);
+    f0Out.store (f.pitched > 0.4f ? f.f0 : 0.0f, std::memory_order_relaxed);
 
     listenForLow (writePos);
 

@@ -126,5 +126,9 @@ First 3 (the alcove pair), 5, 13 and 15: they set the style. Peter looks at thos
 
 ## Controls the parts are for
 
+**The panel is built (2026-12-30) and drawn in code; every part here replaces a drawn one.** Put the files in
+`vst3-apps/legion/plugin/assets/decals` under the names above. Parts 14 (cables), 12 (meter) and 16 (icon) have no place on the
+panel yet and can wait.
+
 The sound review is done (`vst3-apps/legion/REVIEW-2026-12-30.md`). It adds a SIBILANTS knob (part 6), a LOW warning lamp
 (part 8, small, lit by the plug-in) and perhaps a two-position ENGINE switch (part 9). No part is added or changed.

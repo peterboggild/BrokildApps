@@ -36,7 +36,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LegionProcessor::layout()
 
     l.add (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { legion_ids::detail, 1 }, "DETAIL",
-        juce::StringArray { "TIGHT", "NATURAL", "SMOOTH" }, 1));
+        juce::StringArray { "FAST", "NORMAL", "BEST" }, 2));
 
     l.add (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { legion_ids::rackPos, 1 }, "BWFX ON",
@@ -87,7 +87,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout LegionProcessor::layout()
             auto attrs = juce::AudioParameterFloatAttributes().withStringFromValueFunction (
                 juce::String (sp.id) == "pan"   ? std::function<juce::String(float,int)> (panText)
               : unit == " dB"                   ? std::function<juce::String(float,int)> (dbText)
-              : [unit] (float x, int) { return juce::String (x, unit == " ct" || unit == " ms" ? 0 : 2) + unit; });
+              : [unit, whole = sp.step == 1.0f || juce::String (sp.id) != "form", sign = sp.lo < 0.0f] (float x, int)
+                {
+                    const auto n = whole ? juce::String (juce::roundToInt (x)) : juce::String (x, 1);
+                    return (sign && n.getFloatValue() > 0.0f ? "+" : "") + (n == "-0.0" ? juce::String ("0.0") : n) + unit;
+                });
 
             l.add (std::make_unique<juce::AudioParameterFloat> (
                 juce::ParameterID { legion_ids::voice (v, sp.id), 1 },
@@ -97,6 +101,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout LegionProcessor::layout()
     }
 
     bwfx_juce::addMacroParameters (l);
+
+    //  the redesign's three, after everything a host has already seen
+    for (auto& k : { std::make_tuple (legion_ids::singers,   "SINGERS",     50.0f),
+                     std::make_tuple (legion_ids::sibilants, "SIBILANTS",   60.0f),
+                     std::make_tuple (legion_ids::noise,     "NOISE STAYS",  0.0f) })
+        l.add (std::make_unique<juce::AudioParameterFloat> (
+            juce::ParameterID { std::get<0> (k), 1 }, std::get<1> (k),
+            juce::NormalisableRange<float> (0.0f, 100.0f), std::get<2> (k),
+            juce::AudioParameterFloatAttributes().withStringFromValueFunction (pctText)));
     return l;
 }
 
@@ -110,6 +123,9 @@ LegionProcessor::LegionProcessor()
     pMix      = apvts.getRawParameterValue (legion_ids::mix);
     pOutput   = apvts.getRawParameterValue (legion_ids::output);
     pHumanize = apvts.getRawParameterValue (legion_ids::humanize);
+    pSingers   = apvts.getRawParameterValue (legion_ids::singers);
+    pSibilants = apvts.getRawParameterValue (legion_ids::sibilants);
+    pNoise     = apvts.getRawParameterValue (legion_ids::noise);
     pDetail   = apvts.getRawParameterValue (legion_ids::detail);
     pRackPos  = apvts.getRawParameterValue (legion_ids::rackPos);
     pLevOn    = apvts.getRawParameterValue (legion_ids::levOn);
@@ -208,7 +224,10 @@ void LegionProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
                                        dryBuf .setSize (2, n, false, false, true); }
 
     // ---- gather the controls ----------------------------------------------
-    params.humanize = pHumanize->load() * 0.01f;
+    params.humanize   = pHumanize->load() * 0.01f;
+    params.singers    = pSingers->load() * 0.01f;
+    params.sibilants  = pSibilants->load() * 0.01f;
+    params.noiseStays = pNoise->load() * 0.01f;
     for (int v = 0; v < legion::kVoices; ++v)
     {
         auto& vp = params.v[v];

@@ -1,15 +1,15 @@
 #pragma once
 
-// LEGION — the panel. Deliberately plain for now: this build exists to find
-// out whether the harmony sounds like a second singer, and a face gets in
-// the way of that question. Everything is built from the same tables the
-// parameters are declared in (Params.h) and from BWFX's own descriptors, so
-// when the aesthetics do arrive, only the drawing changes.
+// LEGION — the panel. One singer on the visor, four alcoves with a voice in
+// each, and the controls they share underneath. How things look is in Hull.*;
+// this file decides what is there and where. Everything is built from the same
+// tables the parameters are declared in (Params.h).
 
 #include <JuceHeader.h>
 
-#include "PluginProcessor.h"
 #include "BwfxPanel.h"
+#include "Hull.h"
+#include "PluginProcessor.h"
 
 class LegionEditor  : public juce::AudioProcessorEditor,
                       private juce::Timer
@@ -21,12 +21,14 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
+    //  what the timer does; public so the snapshot test can do it without one
+    void refresh();
+
 private:
-    void timerCallback() override;
+    void timerCallback() override { refresh(); }
 
     using SliderAttach = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ButtonAttach = juce::AudioProcessorValueTreeState::ButtonAttachment;
-    using BoxAttach    = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
 
     struct Knob
     {
@@ -35,53 +37,68 @@ private:
         std::unique_ptr<SliderAttach> attach;
     };
 
-    void addKnob (const juce::String& paramId, const juce::String& text,
-                  juce::Component& parent, std::vector<std::unique_ptr<Knob>>& into);
+    //  a choice parameter as a row of keys
+    struct Keys : public juce::Component
+    {
+        Keys (juce::RangedAudioParameter&, const juce::StringArray& tips);
+        void resized() override;
+        std::vector<std::unique_ptr<juce::TextButton>> keys;
+        std::unique_ptr<juce::ParameterAttachment> attach;
+    };
+
+    struct Visor : public juce::Component
+    {
+        explicit Visor (LegionProcessor& p) : proc (p) { setInterceptsMouseClicks (false, false); }
+        void paint (juce::Graphics&) override;
+        void push();
+        LegionProcessor& proc;
+        static constexpr int kPoints = 240;
+        float f0[kPoints] {};
+        int   at = 0;
+    };
+
+    Knob& addKnob (const juce::String& paramId, const juce::String& text, const juce::String& tip,
+                   std::vector<std::unique_ptr<Knob>>& into);
+    float value (const juce::String& id) const { return proc.apvts.getRawParameterValue (id)->load(); }
+    //  the frequency a voice sings when the lead sings hz
+    static float voiceHz (LegionProcessor&, int v, float hz);
+    void layKnob (Knob&, juce::Rectangle<int>);
 
     LegionProcessor& proc;
+    hull::Look look;
+    juce::TooltipWindow tips { this, 600 };
 
-    juce::Label title, latencyLabel;
+    juce::Label latencyLabel, buildLabel;
+    std::unique_ptr<Keys> detail, rackPos;
+    Visor visor;
 
-    //  the build id, on the face of the plugin: the one question a version
-    //  number exists to answer by looking
-    juce::Label buildLabel;
+    std::vector<std::unique_ptr<Knob>> sharedKnobs, levKnobs;
 
-    //  globals
-    std::vector<std::unique_ptr<Knob>> globalKnobs;
-    juce::ComboBox detailBox, rackPosBox;
-    juce::Label    detailLabel, rackPosLabel;
-    std::unique_ptr<BoxAttach> detailAttach, rackPosAttach;
-
-    //  voices
-    struct VoiceStrip
+    struct Voice
     {
         juce::ToggleButton on;
         std::unique_ptr<ButtonAttach> onAttach;
-        juce::Label heading;
         std::vector<std::unique_ptr<Knob>> knobs;
+        juce::Rectangle<int> frame, sings;
+        bool lit = false;
+        juce::String note;
     };
-    VoiceStrip strips[legion::kVoices];
+    Voice voices[legion::kVoices];
 
-    //  the LEVELLER: its own panel in the globals row, with a gain meter that
-    //  shows reduction downward and lift upward from a 0 dB centre line
     juce::ToggleButton levOn { "LEVELLER" };
     std::unique_ptr<ButtonAttach> levOnAttach;
-    juce::Label levHint;
-    std::vector<std::unique_ptr<Knob>> levKnobs;
-    juce::Rectangle<int> levPanel, levMeter;
+    juce::Rectangle<int> sharedPlate, levPlate, levMeter, lowLamp;
     float levShown = 0.0f;
-
-    //  the BWFX rack, generated from bwfx::moduleDescriptor()
-    juce::TextButton rackButton { "BWFX" };
+    bool  lowShown = false, levLit = false;
 
     /*  The rack is the STANDARD BWFX panel: the FX chain on the left in its
         own order with UP/DN, SPECTRA on the right, presets, rack mix and the
         five macros along the foot -- the same shape as BrokildWorldFX's
-        ui/bwfx-rack.js, which is what every WebView synth in the fleet shows.
-        Legion used to draw a flat list of every module instead, with no chain
-        order and no SPECTRA at all, which is the thing Peter reported. */
+        ui/bwfx-rack.js, which is what every WebView synth in the fleet shows. */
+    juce::TextButton rackButton { "BWFX" };
     std::unique_ptr<BwfxPanel> overlay;
 
+    juce::Image back;       // wall, plates and alcoves, redrawn when a light changes
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LegionEditor)
 };

@@ -58,7 +58,9 @@ public:
     //  macro gesture rules stay in one place (bwfx_juce's contract)
     bool handleRackMessage (const juce::var& m) { return bwfx_juce::handleMessage (bwfxRack, apvts, m); }
 
-    float detectedF0() const { return engine.lastF0(); }
+    float detectedF0() const { return engine.lastF0(); }   // 0 = nothing sung
+    bool  singerTooLow() const { return engine.tooLow(); }
+    float lowestNote() const { return engine.lowestFor (engine.detail()); }
     float levellerGainDb() const { return leveller.gainDb(); }
 
 private:
@@ -81,6 +83,9 @@ private:
     std::atomic<float>* pMix = nullptr;
     std::atomic<float>* pOutput = nullptr;
     std::atomic<float>* pHumanize = nullptr;
+    std::atomic<float>* pSingers = nullptr;
+    std::atomic<float>* pSibilants = nullptr;
+    std::atomic<float>* pNoise = nullptr;
     std::atomic<float>* pDetail = nullptr;
     std::atomic<float>* pRackPos = nullptr;
     std::atomic<float>* pVoice[legion::kVoices][kNumVoiceSpecs] {};
