@@ -1,7 +1,11 @@
 /* Draws the fractal and everything worn over it, with Syn's own shaders and effects. */
 import { Compositor } from '../syn/js/compositor.js';
-import { fractalFrame, EFFORT, shaderOf, tell, UNIFORMS } from '../syn/js/fractal.js';
+import { fractalFrame, EFFORT, shaderOf, tell, UNIFORMS, kindOf } from '../syn/js/fractal.js';
 import { chain, finishing, HEAD } from '../syn/js/effects.js';
+import { withSky, skyOf, litBy, tellSky, SKY_UNIFORMS } from './sky.js';
+
+UNIFORMS.push(...SKY_UNIFORMS.filter((n) => !UNIFORMS.includes(n))); // every fractal program is asked for the sky's places too
+const SKY_UNIT = 7;
 
 /* Syn writes a fractal upside down, as pictures from a file are; this turns it upright. */
 const FLIP = HEAD + 'uniform sampler2D src; void main(){ o=vec4(texture(src,vec2(uv.x,1.-uv.y)).rgb,1.); }';
@@ -22,15 +26,35 @@ const fromLight = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 
 export class Engine {
   constructor(canvas) {
     this.canvas = canvas; this.comp = new Compositor(canvas); this.sheet = null; this.is = ''; this.shot = null; this.spot = new Uint8Array(4);
-    const gl = this.comp.gl, was = gl.shaderSource.bind(gl); gl.shaderSource = (x, src) => was(x, probing(src)); this.small();
+    const gl = this.comp.gl, was = gl.shaderSource.bind(gl); gl.shaderSource = (x, src) => was(x, probing(this.skyOff ? src : withSky(src))); this.small(); this.pic = null; this.skyTex = null; this.none = null; this.skyIs = 0; this.told = null;
     this.comp.onrestore = () => { this.sheet = null; this.is = ''; };
   }
   get gone() { return this.comp.lost || this.comp.gl.isContextLost(); }
+  /* The picture for the background, as a canvas (null: none). avg: its colour on the whole, as light. */
+  picture(canvas, avg = [0, 0, 0]) {
+    const gl = this.comp.gl; if (this.skyTex && gl.isTexture(this.skyTex)) gl.deleteTexture(this.skyTex);
+    this.skyTex = null; this.pic = canvas ? { canvas, aspect: canvas.width / canvas.height, avg } : null; this.skyIs += 1; this.is = '';
+  }
+  sky(bg) { return this.skyOff ? null : skyOf(bg, this.pic); }
+  /* Should a phone refuse the fractal's shader with the sky in it, the shaders are made again without: true when that was done now. */
+  dropSky() {
+    if (this.skyOff) return false; const c = this.comp, gl = c.gl;
+    this.skyOff = true; for (const s of c.shapes.values()) gl.deleteProgram(s.p); c.shapes.clear(); if (this.fine) { gl.deleteProgram(this.fine.p); this.fine = null; } this.is = ''; return true;
+  }
+  /* The sky's picture where the fractal's shader looks for it. Something is always there, or the shader would read the sheet it draws on. */
+  bindSky() {
+    const c = this.comp, gl = c.gl;
+    if (this.pic && !(this.skyTex && gl.isTexture(this.skyTex))) { this.skyTex = c.texture(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.pic.canvas); }
+    if (!(this.none && gl.isTexture(this.none))) { this.none = c.texture(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); }
+    gl.activeTexture(gl.TEXTURE0 + SKY_UNIT); gl.bindTexture(gl.TEXTURE_2D, (this.pic && this.skyTex) || this.none); gl.activeTexture(gl.TEXTURE0);
+  }
+  /* Tell one fractal program what is behind the fractal. s: { p, u } */
+  tellSky(s, sky) { const gl = this.comp.gl; this.bindSky(); gl.useProgram(s.p); tellSky(gl, s.u, sky, SKY_UNIT); this.told = sky; }
   /* How far it is to the shape straight ahead, in the shape's own measure: 0 when the eye is inside it, Infinity when nothing is there,
      null when it cannot be told. inside: the same all round the middle, not only at one point. */
   ahead() {
     const c = this.comp, gl = c.gl, shot = this.shot, s = shot && !this.gone && c.shape(shot.shape); if (!s) return null;
-    s.probe ??= gl.getUniformLocation(s.p, 'uProbe'); if (!s.probe) return null;
+    s.probe ??= gl.getUniformLocation(s.p, 'uProbe'); if (!s.probe) return null; this.bindSky();
     const g = shot.gpu, t = c.take(2, 2), W = this.canvas.width, H = this.canvas.height, high = Math.min(H, W * 1.35), px = this.spot, far = [];
     gl.useProgram(s.p); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.viewport(0, 0, 1, 1);
     tell(gl, s.u, { ...shot, clear: false }, EFFORT.still, false); gl.uniform2f(s.u.uRes, W, H); gl.uniform2f(s.u.uJitter, 0, 0); gl.uniform1i(s.probe, 1);
@@ -44,7 +68,7 @@ export class Engine {
   /* How far it is from the eye to the shape, each of several ways. Infinity where nothing is, null when it cannot be told. */
   probe(shot, dirs) {
     const c = this.comp, gl = c.gl, s = !this.gone && c.shape(shot.shape); if (!s) return null;
-    s.probe ??= gl.getUniformLocation(s.p, 'uProbe'); if (!s.probe) return null;
+    s.probe ??= gl.getUniformLocation(s.p, 'uProbe'); if (!s.probe) return null; this.bindSky();
     const n = dirs.length, t = c.take(8, 1), px = new Uint8Array(n * 4), g = shot.gpu;
     gl.useProgram(s.p); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
     tell(gl, s.u, { ...shot, clear: false }, EFFORT.still, false); gl.uniform2f(s.u.uRes, 800, 800); gl.uniform2f(s.u.uJitter, 0, 0); gl.uniform1i(s.probe, 1);
@@ -72,19 +96,19 @@ export class Engine {
   forget() { if (this.sheet) this.comp.give(this.sheet); this.sheet = null; this.is = ''; }
   /* f: the fractal; returns false while its shader is still being made (comp.onready tells when to come back).
      scale: how much smaller than the screen the fractal is worked out. */
-  draw({ f, beats, x, look, finish, time, effort, scale, check }) {
+  draw({ f, beats, x, look, finish, bg, time, effort, scale, check }) {
     const c = this.comp;
     if (this.gone) return false;
     c.sweep();
-    const shot = fractalFrame(f, { beats, x }), e = EFFORT[effort];
+    const sky = this.sky(bg), shot = litBy(fractalFrame(f, { beats, x }), sky), e = EFFORT[effort];
     const W = this.canvas.width, H = this.canvas.height, w = Math.max(2, Math.round(W * scale)), h = Math.max(2, Math.round(H * scale));
-    const is = JSON.stringify([shot, w, h, effort]);
+    const is = JSON.stringify([shot, w, h, effort, sky, this.skyIs]);
     let traced = false;
     if (is !== this.is) {
       const s = c.shape(shot.shape);
       if (!s) return false;
       if (!this.sheet || this.sheet.w !== w || this.sheet.h !== h) { this.forget(); this.sheet = c.take(w, h); }
-      c.trace(s, this.sheet, { ...shot, clear: false }, e);
+      this.tellSky(s, sky); c.trace(s, this.sheet, { ...shot, clear: false }, e);
       this.is = is; this.shot = shot; traced = true;
     }
     this.sheet.used = c.frame;
@@ -102,14 +126,14 @@ export class Engine {
      finer than the canvas the fractal is worked out. false while a shader is being made. */
   film(m, e, scale) {
     const c = this.comp; if (this.gone) return false; c.sweep();
-    let shots = [m.f, m.g].filter(Boolean).map((f) => ({ ...fractalFrame(f, m), clear: false }));
+    const sky = this.sky(m.bg); let shots = [m.f, m.g].filter(Boolean).map((f) => ({ ...litBy(fractalFrame(f, m), sky), clear: false }));
     if (m.morph) { // one shape on the way to another: a single picture, with the measures of both
-      const one = { ...fractalFrame(m.morph, m), clear: false }, [a, b] = shots; one.gpu = { ...one.gpu }; for (const k of ['size', 'maxDist']) one.gpu[k] = a.gpu[k] + (b.gpu[k] - a.gpu[k]) * m.mix;
+      const one = { ...litBy(fractalFrame(m.morph, m), sky), clear: false }, [a, b] = shots; one.gpu = { ...one.gpu }; for (const k of ['size', 'maxDist']) one.gpu[k] = a.gpu[k] + (b.gpu[k] - a.gpu[k]) * m.mix;
       if (c.shape(one.shape)) shots = [one]; else if (!c.shapes.get(one.shape)?.bad) return false; // where the phone cannot, they dissolve
     }
     const makers = shots.map((x) => c.shape(x.shape)); if (shots.some((x) => c.shapes.get(x.shape)?.bad)) throw new Error('shape'); if (makers.some((x) => !x)) return false;
     const W = this.canvas.width, H = this.canvas.height, lim = this.limits(), k = Math.min(scale, Math.max(1, Math.sqrt(lim.area / (W * H))), Math.max(1, lim.side / Math.max(W, H)));
-    const pics = shots.map((shot, i) => { const t = c.take(Math.max(2, Math.round(W * k)), Math.max(2, Math.round(H * k))), pic = c.take(W, H); c.trace(makers[i], t, shot, e); c.pass(c.program('fv-flip', () => FLIP), pic, { src: t.tex }); c.give(t); return pic; });
+    const pics = shots.map((shot, i) => { const t = c.take(Math.max(2, Math.round(W * k)), Math.max(2, Math.round(H * k))), pic = c.take(W, H); this.tellSky(makers[i], sky); c.trace(makers[i], t, shot, e); c.pass(c.program('fv-flip', () => FLIP), pic, { src: t.tex }); c.give(t); return pic; });
     let pic = pics[0];
     if (pics[1]) { pic = c.transition('crossfade', pics[0], pics[1], m.mix, m.time); c.give(pics[0]); c.give(pics[1]); }
     const none = () => 0, hear = Object.assign(() => 0, { bar: 2, id: 0 });
@@ -147,14 +171,14 @@ export class Engine {
     const c = this.comp, gl = c.gl, { W, H, samples } = o;
     const lost = () => { if (c.lost || gl.isContextLost()) throw new Error('lost'); if (o.stop()) throw new Error('stop'); };
     progress(0, 'Preparing the shape');
-    const shot = { ...fractalFrame(m.f, m), clear: false }, g = shot.gpu, s = await this.fineShader(shot.shape), u = s.u;
+    const sky = this.sky(m.bg), shot = { ...litBy(fractalFrame(m.f, m), sky), clear: false }, g = shot.gpu, s = await this.fineShader(shot.shape), u = s.u;
     lost();
     const out = document.createElement('canvas'); out.width = W; out.height = H;
     const pen = out.getContext('2d'); if (!pen) throw new Error('big');
     const sheet = c.take(TILE, TILE), px = new Uint8Array(TILE * TILE * 4), sum = new Float32Array(TILE * TILE * 3);
-    const set = () => { gl.useProgram(s.p); gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.fb); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); };
+    const set = () => { this.bindSky(); gl.useProgram(s.p); gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.fb); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); };
     try {
-      set(); tell(gl, u, shot, { steps: o.steps, shadow: o.shadow, rough: o.rough }, false); gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uJitter, 0, 0);
+      this.tellSky(s, sky); set(); tell(gl, u, shot, { steps: o.steps, shadow: o.shadow, rough: o.rough }, false); gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uJitter, 0, 0);
       // how far away is what should be sharp
       const high = Math.min(H, W * 1.35), add = (a, b, k) => a.map((v, i) => v + b[i] * k);
       let far = Math.max(1e-3, Math.hypot(...g.camPos));
@@ -235,5 +259,5 @@ export class Engine {
   }
   moving(look) { return chain(look).some((e) => e.id !== 'colour'); } // filters and FX have grain, flicker and drift of their own
   /* Small pictures of one shape with different settings. */
-  minis(list, n, beats) { return this.comp.minis(list, n, beats); }
+  minis(list, n, beats) { const c = this.comp, s = !this.gone && list.length && c.shape(kindOf(list[0])); if (!s) return null; this.tellSky(s, this.told); return c.minis(list, n, beats); }
 }

@@ -1,6 +1,7 @@
 /* The movie as arithmetic: keyframes in, the fractal at any place between them out. Nothing is drawn here. */
 import * as M_ from '../syn/vendor/fractal/formulas.js';
 import { make, emptyLook } from '../syn/js/effects.js';
+import { mixBg, cleanBg } from './sky.js';
 const Formulas = M_.default || globalThis.FVFormulas, TAU = 2 * Math.PI, clone = (x) => structuredClone(x);
 const filled = (o) => { const s = Formulas.get(o.shape); o.p = { ...Formulas.defaults(s.id), ...o.p }; o.iter ??= s.iter.def; return o; };
 
@@ -16,7 +17,7 @@ export function setEye(f, eye) { const { dir, D } = pose(f), c = f.scene.camera;
 export const flown = (f) => Math.abs(f.scene.camera.dist - Formulas.get(f.shape).camera.dist) > 1e-6;
 
 /* What is seen at this moment, as a keyframe: the motion of its own (orbit, sway, fly and so on) is written into the camera, which then
-   stands still, so that the path between two keyframes is the movie's alone. m: { f, beats, x, look, finish } */
+   stands still, so that the path between two keyframes is the movie's alone. m: { f, beats, x, look, finish, bg } */
 export function keyOf(m) {
   const { more = {}, ...f } = clone(m.f), c = f.scene.camera, bars = m.beats / 4, pace = Math.min(1, m.f.pace), phase = more.pace || 0;
   if (f.move === 'orbit') f.angle += phase * 45;
@@ -27,7 +28,7 @@ export function keyOf(m) {
   f.scene.look.palOffset += (more.flow || 0) / 8;
   f.move = 'still'; f.pace = 0; f.flow = 0; f.kick = 'off'; filled(f); if (f.b) filled(f.b);
   f.scene.look.palette.stops.sort((a, b) => a.p - b.p);
-  return { f, beats: m.beats, look: clone(m.look), finish: clone(m.finish) };
+  return { f, beats: m.beats, look: clone(m.look), finish: clone(m.finish), bg: cleanBg(m.bg) };
 }
 
 const HEX = /^#[0-9a-f]{6}$/i, AROUND = /^(angle|hue|b\.turn|scene\.camera\.(roll|yaw)|scene\.look\.sunAz)$/, OWN = /^(p|b|iter|shape)(\.|$)/;
@@ -92,7 +93,7 @@ function mixLook(a, b, x) {
 export function at(movie, pos, smooth = true) {
   const { keys, fs, how, fly, paths, eye } = movie, last = keys.length - 1, p = Math.min(last, Math.max(0, pos)), i = Math.min(Math.max(0, last - 1), Math.floor(p)), x = p - i;
   const A = keys[i], B = keys[Math.min(last, i + 1)], e = smooth ? ease(x) : x;
-  const rest = { beats: lin(A.beats, B.beats, e), x: 0, look: mixLook(A.look, B.look, e), finish: mixEffect(A.finish, B.finish, e) || A.finish };
+  const rest = { beats: lin(A.beats, B.beats, e), x: 0, look: mixLook(A.look, B.look, e), finish: mixEffect(A.finish, B.finish, e) || A.finish, bg: mixBg(A.bg, B.bg, e) };
   if (x <= 0) return { f: fs[i], ...rest };
   if (x >= 1) return { f: fs[i + 1], ...rest };
   const same = how[i] === 'same', two = same ? [clone(fs[i])] : [clone(fs[i]), clone(fs[i + 1])];
