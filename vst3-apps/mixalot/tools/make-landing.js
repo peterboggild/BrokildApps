@@ -184,7 +184,7 @@ const body = `<header class="hero">
       a README and the manual. Copy the five <code>.vst3</code> folders into
       <code>C:\\Program Files\\Common Files\\VST3\\</code> and rescan. The plug-ins talk to
       each other inside one host process, as in Ableton Live. Mixalot also comes in
-      <a href="../collection/index.html">the Brokild Collection</a>.
+      <a href="../collection/index.html">The Plok Ind Collection</a>.
     </p>
   </div>
 </section>

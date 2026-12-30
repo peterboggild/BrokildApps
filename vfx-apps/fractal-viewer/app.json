@@ -1,0 +1,14 @@
+{
+  "slug": "fractal-viewer",
+  "name": "FractalViewer (HTML)",
+  "description": "Fly around 3D fractals, colour them and add filters and effects. Saves pictures up to 8K and movies made from keyframes. Made for iPhone, and works on a computer too.",
+  "status": "live",
+  "url": "vfx-apps/fractal-viewer/index.html",
+  "icon": "camera",
+  "preview": "assets/app-previews/fractal-viewer.jpg",
+  "tags": [
+    "browser",
+    "phone",
+    "tool"
+  ]
+}

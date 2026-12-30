@@ -319,36 +319,6 @@
       letter-spacing: .14em; text-transform: uppercase; color: var(--faint);
     }
 
-    .filters {
-      display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
-      padding: .9rem 0 1.6rem; border-top: 1px solid var(--line);
-    }
-    .filter-label {
-      font-family: var(--mono); font-size: .68rem;
-      letter-spacing: .18em; text-transform: uppercase;
-      color: var(--faint); margin-right: .4rem;
-    }
-    .chip {
-      font-family: var(--mono); font-size: .72rem; font-weight: 500;
-      letter-spacing: .1em; text-transform: uppercase;
-      color: var(--dim); background: var(--panel);
-      border: 1px solid var(--line-2); border-radius: 3px;
-      padding: .42rem .8rem; cursor: pointer;
-      display: inline-flex; align-items: center; gap: .45rem;
-      transition: all .15s;
-    }
-    .chip:hover { color: var(--cyan); border-color: var(--cyan-deep); }
-    .chip[aria-pressed="true"] {
-      color: #04120f; background: var(--cyan); border-color: var(--cyan);
-      box-shadow: 0 0 18px rgba(94,240,218,.3);
-    }
-    .chip-count {
-      font-size: .66rem; opacity: .7;
-      border-left: 1px solid currentColor; padding-left: .45rem;
-    }
-    .chip-clear { color: var(--amber); border-color: rgba(255,180,84,.3); }
-    .chip-clear:hover { color: #fff; border-color: var(--amber); background: rgba(255,180,84,.1); }
-
     .grid {
       display: grid; gap: 1.1rem;
       grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
@@ -415,6 +385,7 @@
     }
     /* The dividing hairlines inside the card are cool grey; on the warm
        panel they read as a stray colour, so warm them too. */
+    .card-inside { font-family: var(--mono); font-size: .74rem; line-height: 1.7; color: var(--ink); }
     .card.collection .card-media { border-bottom-color: rgba(255,180,84,.2); }
     .card.collection .card-note,
     .card.collection .card-cta { border-top-color: rgba(255,180,84,.16); }
@@ -620,7 +591,7 @@
       </a>
       <div class="nav-right">
         <nav class="nav-links">
-          <a href="#apps">Instruments</a>
+          <a href="#apps">Collections</a>
           <a href="vr-apps/index.html">VR</a>
           <a href="#about">About</a>
           <a class="cta" href="https://github.com/peterboggild/BrokildApps" target="_blank" rel="noopener">GitHub →</a>
@@ -639,12 +610,12 @@
         <div class="hero-copy">
       <div class="lede">
         <p>These are VST3s that all do something I needed and couldn’t find elsewhere (I have a ton of VSTs), or just weird ideas I was curious whether would work. The point was never to make a better version of something familiar, but to end up somewhere no existing instrument would have taken me.</p>
-        <p>The core is the <strong>Brokild Collection</strong>: genuinely useful and powerful synths and FX, where <strong>Battlestar Overdrive, Clone Wars, Black Rider, 1984, Thirty Thousand Years, Martian Gain, Blade Ruiner, Escape Room</strong> and <strong>Thin Walls</strong> especially turned out great. Thin Walls is the most overengineered room processor imaginable. The <strong>Beetmachine Collection</strong> is four drum synthesisers and the kit that plays them. The <strong>Mixalot Collection</strong> is a mixing suite: five plug-ins for the tracks, the buses and the master that set themselves up from the song. The <strong>Kvantespor Collection</strong> is programs rather than plug-ins: Spor for recording and mixing, Snit for trimming a sound, Syn for music videos and Lydtøj for tuning and measuring. The <strong>Experimental</strong> collection makes useful and quite weird sounds, but is much more unpredictable and hard to control. You should also check out the <strong>Proxima Centauri B findings</strong>, which is a recent collection of sound-making artefacts from an expedition to Earth’s nearest sort-of habitable planet.</p>
+        <p>The core is <strong>The Plok Ind Collection</strong>: genuinely useful and powerful synths and FX, where <strong>Battlestar Overdrive, Clone Wars, Black Rider, 1984, Thirty Thousand Years, Martian Gain, Blade Ruiner, Escape Room</strong> and <strong>Thin Walls</strong> especially turned out great. Thin Walls is the most overengineered room processor imaginable. The <strong>Beetmachine Collection</strong> is four drum synthesisers and the kit that plays them. The <strong>Mixalot Collection</strong> is a mixing suite: five plug-ins for the tracks, the buses and the master that set themselves up from the song. The <strong>Kvantespor Collection</strong> is programs rather than plug-ins: Spor for recording and mixing, Snit for trimming a sound, Syn for music videos and Lydtøj for tuning and measuring. The <strong>Tools Collection</strong> is five small programs: FractalViewer, Screenshooter, Sleeper Agent, Note Words and Snit. You should also check out the <strong>Proxima Centauri B findings</strong>, which is a recent collection of sound-making artefacts from an expedition to Earth’s nearest sort-of habitable planet.</p>
         <p>All of this was done during September 2026 using Claude Code. I cannot provide bug fixes, guidance or anything else, but you are welcome to download the code and change it however you want, and turn it into your own. Drop me a line on peterblackhole at geemail dot com if you liked them, I’d love that.</p>
         <p class="sig">All is conceived and specified by me and programmed with the help of artificial intelligence coding software. These VST3s would never exist without it.</p>
       </div>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="#apps">See the instruments</a>
+        <a class="btn btn-primary" href="#apps">See the collections</a>
         <a class="btn btn-ghost" href="https://github.com/peterboggild/BrokildApps" target="_blank" rel="noopener">Source on GitHub</a>
       </div>
         </div>
@@ -662,14 +633,7 @@
   <main>
     <div class="wrap">
       <div class="apps-head">
-        <div class="section-label" id="apps">The instruments</div>
-        <span class="result-count" id="resultCount"></span>
-      </div>
-
-      <div class="filters" id="filters" role="group" aria-label="Filter by label">
-        <span class="filter-label">Filter by label:</span>
-        <!-- filter chips injected here -->
-        <button type="button" class="chip chip-clear" id="clearFilters" hidden>Clear</button>
+        <div class="section-label" id="apps">The collections</div>
       </div>
 
       <div class="grid" id="appGrid" aria-live="polite"></div>
@@ -677,48 +641,16 @@
       <noscript>
         <p class="grid-state">The grid above is built in the browser. Here is the same list as plain links:</p>
         <ul class="noscript-apps">
-          <li><a href="vst3-apps/collection/index.html">The Brokild Collection (all 16)</a> — All 16 finished plug-ins in one download: ten instruments and six effects for Windows, with manuals and standalone versions. The files are the same as in the separate downloads.</li>
+          <li><a href="vst3-apps/collection/index.html">The Plok Ind Collection (all 18)</a> — 18 plug-ins for Windows in one download: eleven instruments and seven effects. Most come with a manual and a standalone version.</li>
           <li><a href="vst3-apps/beetmachine-collection/index.html">The Beetmachine Collection (all 5)</a> — Five drum instruments for Windows in one download: kick, snare, hats and cymbals, toms, and Beetmachine, which plays them as a kit. The sounds are synthesised, not sampled.</li>
           <li><a href="vst3-apps/mixalot/index.html">The Mixalot Collection (all 5)</a> — Five plug-ins for mixing: Drum and Guitar for tracks, Bus for group buses, Mix Master and Loud for the master.</li>
           <li><a href="spor/index.html">The Kvantespor Collection (all 4)</a> — Four programs for music. Spor is a complete DAW for recorded or electronic music (Windows).</li>
-          <li><a href="vst3-apps/beetmachine/index.html">Beetmachine (VST3)</a> — Plays Kickstart, Snare Tactics, Hats Off and ATom as one drum kit. Nine slots, each with level, pan, mute, solo and its own output.</li>
-          <li><a href="vst3-apps/kickstart/index.html">Kickstart (VST3)</a> — Kick drum synthesiser for acoustic kicks, classic drum machines, techno, gabber, dubstep and trap 808. You set the pitch fall, decay, drum head and beater.</li>
-          <li><a href="vst3-apps/snare-tactics/index.html">Snare Tactics (VST3)</a> — Snare drum synthesiser for studio snares, classic drum machines, techno, dub and industrial. Models the head, the snare wires and the stick.</li>
-          <li><a href="vst3-apps/hats-off/index.html">Hats Off (VST3)</a> — Hi-hat and cymbal synthesiser for studio hats, rides, crashes, a china and drum machine cymbals. Closed, pedal and open hi-hat on General MIDI notes, with choke.</li>
-          <li><a href="vst3-apps/atom/index.html">ATom (VST3)</a> — Tom-tom synthesiser that models the two drum heads and the air between them. Six drums, from a 10-inch rack tom to an 18-inch floor tom, with acoustic and electronic sounds.</li>
-          <li><a href="vst3-apps/organ-donor/index.html">Organ Donor (VST3)</a> — Four synthesised organs: a Hammond-type tonewheel organ, Farfisa and Vox combo organs, and a pipe organ in a choice of rooms.</li>
-          <li><a href="vst3-apps/gravity-well/index.html">Gravity Well (VST3)</a> — Bass synthesiser for sounds from analogue bass to doom, dubstep, industrial and techno.</li>
-          <li><a href="vst3-apps/1984/index.html">1984 (VST3)</a> — Polyphonic synthesiser in the style of the large analogue synths of the late seventies and eighties. Eight voices, each with two oscillators, filters and envelopes.</li>
-          <li><a href="vst3-apps/thirty-thousand-years/index.html">Thirty Thousand Years (VST3)</a> — Synthesiser for drones and slowly changing sounds. Four sound sources: analogue, wavetable, granular and modal.</li>
-          <li><a href="vst3-apps/thin-walls/index.html">Thin Walls (VST3)</a> — Room simulation of an apartment with three rooms and three doors. Place up to four sound sources and move the listener around; walls, doors and furniture affect the sound.</li>
-          <li><a href="vst3-apps/magneto-transport/index.html">Magneto Transport (VST3)</a> — Tape echo that simulates the tape, the heads, the motor and the reels. Three playback heads that can be moved, and four tape types.</li>
-          <li><a href="vst3-apps/rite-of-passage/index.html">Rite of Passage (VST3)</a> — Effect for transitions between parts of a song. Six slots hold any of eighteen effects, such as filter sweeps, stutters, risers and tape stops.</li>
-          <li><a href="vst3-apps/rite-of-passage-2/index.html">Rite of Passage 2 (VST3)</a> — A simpler version of Rite of Passage, made for use in Spor. The loop sets the length of the transition.</li>
-          <li><a href="vst3-apps/battlestar-overdrive/index.html">Battlestar Overdrive (VST3)</a> — Overdrive with eight drive types, from light tube distortion to wavefolding and bit crushing. The types are matched in level. Also has stereo width, tone and space effects.</li>
-          <li><a href="vst3-apps/clone-wars/index.html">Clone Wars (VST3)</a> — Synthesiser with sixteen detuned oscillators in two groups of eight, and a fader that crosses between the groups in up to five minutes.</li>
-          <li><a href="vst3-apps/black-rider/index.html">Black Rider (VST3)</a> — Analogue-style monosynth based on ideas from the MS-20 and the Moog. Two oscillators, three filter types and a patch bay with eight cables. 200 patches.</li>
-          <li><a href="vst3-apps/black-rider-live/index.html">Black Rider Live (VST3)</a> — Black Rider with a smaller panel for playing live, and the same patches. Filter, oscillators, LFO, effects, volume, an X/Y pad and a set of eight patches.</li>
-          <li><a href="vst3-apps/proxima-centauri-b/index.html">Proxima Centauri B findings (Collection)</a> — All four objects in one download: experimental instruments presented as finds from the planet Proxima Centauri b.</li>
-          <li><a href="vst3-apps/full-metal-racket/index.html">Full Metal Racket (VST3)</a> — Analogue-style drum machine with twelve voices that affect each other, as in a shared circuit. 32-step sequencer where each voice can have its own length.</li>
-          <li><a href="vst3-apps/martian-gain/index.html">Martian Gain (VST3)</a> — Multiband distortion with one to five bands. Each band has a choice of sixteen distortion types, its own limiter and automatic level matching.</li>
-          <li><a href="vst3-apps/blade-ruiner/index.html">Blade Ruiner (VST3)</a> — Synthesiser with three layers: a drone, an eight-voice polysynth and a 16-step sequencer. A number from 0 to 999 selects one of a thousand generated patches.</li>
-          <li><a href="vst3-apps/escape-room/index.html">Escape Room (VST3)</a> — Noise and texture synthesiser with five noise sources, a playable filter and three effects. A number from 0 to 63 sets the modulation routing.</li>
-          <li><a href="vst3-apps/experimental/index.html">The Experimental Collection (all 5)</a> — Five experimental plug-ins in one download: three instruments and two effects for Windows.</li>
-          <li><a href="vst3-apps/brain-scan/index.html">Brain Scan (VST3)</a> — Synthesiser that uses 3D data, such as a medical scan, instead of stored waveforms.</li>
-          <li><a href="vst3-apps/high-tide/index.html">High Tide (VST3)</a> — Synthesiser where the waveform comes from a simulated ball rolling in a landscape. You shape the landscape to change the sound, or make one from a photo.</li>
-          <li><a href="vst3-apps/photo-synth/index.html">Photo Synth (VST3)</a> — Synthesiser played by moving a cursor over a photo. The colours control the oscillator, filter and effects. Use your own photos and record cursor movements.</li>
-          <li><a href="vst3-apps/legion/index.html">Legion (VST3)</a> — Vocal harmoniser that adds up to four voices, each with its own pitch and formant. Also has a leveller that turns down loud parts and raises quiet ones, and can be used on its own.</li>
-          <li><a href="vst3-apps/hairfryer/index.html">Hairfryer (VST3)</a> — Experimental vocal effect that tries to turn clean, loud singing into growls and screams. The result varies with the voice.</li>
-          <li><a href="music-apps/photo-synth/index.html">Photo Synth (HTML)</a> — Browser version of Photo Synth. Four photos are played by moving over them, in mono, unison or four voices.</li>
-          <li><a href="music-apps/note-words/index.html">Note Words (HTML)</a> — Type a word and hear it as notes, using German note names (as in B-A-C-H) or the French system, which covers all letters. Shows the notes on a stave and saves them as MIDI.</li>
-          <li><a href="music-apps/snip/index.html">Snip (HTML)</a> — Audio editor for WAV, MP3 and FLAC files. Cut, copy, trim, normalise, gain, fades and undo. Change the sample rate, split or merge stereo, and save as WAV or MP3.</li>
-          <li><a href="desktop-apps/screenshooter/index.html">Screenshooter (Windows)</a> — Screenshot tool for Windows. Alt+Shift+S copies a selected area to the clipboard. Ctrl+Alt+S opens it in a window first, where you can add arrows, drawings and text.</li>
-          <li><a href="health-apps/sleep-noise/index.html">Sleeper Agent (HTML)</a> — Sleep sounds for phone or computer. Mix brown noise, green noise, rain, soft rain and ocean. Includes sleep timer, fades, tone, stereo width and a dark screen.</li>
+          <li><a href="tools-collection/index.html">The Tools Collection (all 5)</a> — Five small programs. FractalViewer flies around 3D fractals, Screenshooter takes screenshots, Sleeper Agent plays sleep sounds, Note Words turns words into notes, and Snit edits…</li>
+          <li><a href="vst3-apps/proxima-centauri-b/index.html">Proxima Centauri B findings</a> — All four objects in one download: experimental instruments presented as finds from the planet Proxima Centauri b.</li>
         </ul>
       </noscript>
       <!-- noscript-apps:end -->
       <p class="grid-state" id="gridLoading">Loading…</p>
-      <p class="grid-state" id="gridEmpty" hidden>Nothing matches the selected labels.</p>
       <p class="grid-state" id="gridError" hidden>Couldn’t load the list. Please try again later.</p>
 
       <section class="about" id="vr">
@@ -746,10 +678,10 @@
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
 
-    /* ---- Apps + label filtering ----
-     * The grid is data-driven: manifest.json lists the app folders, and each
-     * folder carries its own app.json with name, description, tags, etc.
-     * Adding an app = adding its folder name to manifest.json.
+    /* ---- The collections ----
+     * The grid is data-driven: "front" in manifest.json lists the folders shown
+     * here, and each carries its own app.json. The single apps are in "apps" and
+     * have their panels on their collection's page.
      */
     (function () {
       // Inline icon library — apps reference these by the "icon" key in app.json.
@@ -767,17 +699,10 @@
       var DEFAULT_ICON = "more";
 
       var grid = document.getElementById("appGrid");
-      var filtersEl = document.getElementById("filters");
-      var clearBtn = document.getElementById("clearFilters");
       var loadingEl = document.getElementById("gridLoading");
-      var emptyEl = document.getElementById("gridEmpty");
       var errorEl = document.getElementById("gridError");
-      var countEl = document.getElementById("resultCount");
 
-      var labels = [];          // [{id, name, description}]
-      var labelName = {};       // id -> name
       var apps = [];            // [{slug, name, description, status, url, icon, tags}]
-      var active = new Set();   // selected label ids
 
       function svg(iconKey) {
         var inner = ICONS[iconKey] || ICONS[DEFAULT_ICON];
@@ -791,20 +716,10 @@
           .replace(/"/g, "&quot;");
       }
 
-      function matches(app) {
-        if (active.size === 0) return true;
-        // OR within the label facet: show an app if it carries ANY selected label.
-        for (var i = 0; i < app.tags.length; i++) {
-          if (active.has(app.tags[i])) return true;
-        }
-        return false;
-      }
-
       function render() {
-        var visible = apps.filter(matches);
         grid.innerHTML = "";
 
-        visible.forEach(function (t) {
+        apps.forEach(function (t) {
           var live = t.status === "live" && t.url;
           // Cards are always <div>s so the interactive tag pills aren't nested
           // inside a link; live cards get whole-card click via a handler below.
@@ -813,11 +728,8 @@
             (t.collection ? " collection" : "");
           if (live) { el.setAttribute("data-url", t.url); }
 
-          var tagsHtml = t.tags.map(function (id) {
-            return '<button type="button" class="tag" data-tag="' + esc(id) + '"' +
-              (active.has(id) ? ' data-active="true"' : "") +
-              '>' + esc(labelName[id] || id) + "</button>";
-          }).join("");
+          var insideHtml = t.includes.length
+            ? '<p class="card-inside">' + t.includes.map(esc).join(" · ") + "</p>" : "";
 
           var noteHtml = t.note ? '<p class="card-note">' + esc(t.note) + "</p>" : "";
           var mediaHtml = t.status === "live" && t.preview
@@ -840,7 +752,7 @@
           // A collection says so first, then whether it is downloadable; a
           // single plugin keeps the one status badge it always had.
           var badgesHtml =
-            (t.collection ? '<span class="badge is-collection">Collection</span>' : "") +
+            (t.collection ? '<span class="badge is-collection">' + esc(t.badge || "Collection") + "</span>" : "") +
             '<span class="badge ' + (live ? "live" : "soon") + '">' +
               (live ? "Available" : "Coming soon") + "</span>";
 
@@ -850,16 +762,16 @@
             '<div class="card-icon" aria-hidden="true">' + svg(t.icon) + "</div>" +
             "<h3>" + esc(t.name) + "</h3>" +
             "<p>" + esc(t.description) + "</p>" +
+            insideHtml +
             noteHtml +
-            '<div class="card-tags">' + tagsHtml + "</div>" +
             footHtml;
 
           if (mediaHtml) { el.classList.add("has-preview"); }
 
-          // Whole-card click opens a live app, unless a tag pill / link was clicked.
+          // Whole-card click opens a live app, unless a link was clicked.
           if (live) {
             el.addEventListener("click", function (e) {
-              if (e.target.closest(".tag") || e.target.closest("a")) return;
+              if (e.target.closest("a")) return;
               window.location.href = encodeURI(t.url);
             });
           }
@@ -867,64 +779,28 @@
           grid.appendChild(el);
         });
 
-        // Tag pills toggle the corresponding filter.
-        grid.querySelectorAll(".tag").forEach(function (pill) {
-          pill.addEventListener("click", function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            toggle(pill.getAttribute("data-tag"));
-          });
-        });
-
-        emptyEl.hidden = visible.length !== 0;
-        countEl.textContent = visible.length +
-          (visible.length === 1 ? " app" : " apps") +
-          (active.size ? " · filtered" : "");
-        clearBtn.hidden = active.size === 0;
-
-        // Sync chip pressed states.
-        filtersEl.querySelectorAll(".chip[data-tag]").forEach(function (chip) {
-          chip.setAttribute("aria-pressed", active.has(chip.getAttribute("data-tag")) ? "true" : "false");
-        });
       }
 
-      function toggle(id) {
-        if (active.has(id)) { active.delete(id); } else { active.add(id); }
-        render();
-      }
-
-      function buildChips() {
-        labels.forEach(function (lab) {
-          var n = apps.filter(function (t) { return t.tags.indexOf(lab.id) !== -1; }).length;
-          if (n === 0) return;
-          var chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "chip";
-          chip.setAttribute("data-tag", lab.id);
-          chip.setAttribute("aria-pressed", "false");
-          chip.title = lab.description || lab.name;
-          chip.innerHTML = esc(lab.name) + ' <span class="chip-count">' + n + "</span>";
-          chip.addEventListener("click", function () { toggle(lab.id); });
-          filtersEl.insertBefore(chip, clearBtn);
-        });
-        clearBtn.addEventListener("click", function () { active.clear(); render(); });
-      }
-
-      /* The readout is filled from the manifest that built the grid, so a
-         count here can never disagree with the cards below it. The label
-         rows come from manifest.labels - adding a label adds a row. */
+      /* Counted from what the cards say they hold, so it cannot disagree with
+         them. Snit is in two collections and counts once. */
       function buildReadout() {
         var list = document.getElementById("readoutList");
         if (!list) return;
-        var rows = [["Entries", String(apps.length), "hi"]];
-        labels.forEach(function (lab) {
-          var n = apps.filter(function (t) { return t.tags.indexOf(lab.id) !== -1; }).length;
-          if (n === 0) return;
-          rows.push([lab.name, String(n), ""]);
-        });
-        rows.push(["Price", "Free", "warm"]);
-        rows.push(["Account", "Not required", ""]);
-        rows.push(["Telemetry", "None", ""]);
+        function count(kind) {
+          var seen = new Set();
+          apps.forEach(function (t) {
+            if (t.holds === kind) t.includes.forEach(function (n) { seen.add(n); });
+          });
+          return String(seen.size);
+        }
+        var rows = [
+          ["Collections", String(apps.length), "hi"],
+          ["VST3 plug-ins", count("vst3"), ""],
+          ["Programs", count("app"), ""],
+          ["Price", "Free", "warm"],
+          ["Account", "Not required", ""],
+          ["Telemetry", "None", ""]
+        ];
         list.innerHTML = rows.map(function (r) {
           return '<div class="r ' + r[2] + '"><dt>' + esc(r[0]) + '</dt><i></i><dd>' + esc(r[1]) + '</dd></div>';
         }).join("");
@@ -943,10 +819,7 @@
       }
 
       loadJSON("manifest.json").then(function (manifest) {
-        labels = manifest.labels || [];
-        labels.forEach(function (l) { labelName[l.id] = l.name; });
-
-        var folders = manifest.apps || [];
+        var folders = manifest.front || manifest.apps || [];
         return Promise.all(folders.map(function (folder) {
           return loadJSON(folder + "/app.json").then(function (t) {
             if (t.url == null) t.url = folder + "/index.html";
@@ -957,18 +830,11 @@
           });
         })).then(function (loaded) {
           apps = loaded.filter(Boolean).map(function (t) {
-            t.tags = Array.isArray(t.tags) ? t.tags : [];
+            t.includes = Array.isArray(t.includes) ? t.includes : [];
             t.collection = t.collection === true;
             return t;
           });
-          // Collections lead the grid, whatever order the manifest lists
-          // them in and whatever the filters leave standing. Sort is stable
-          // everywhere that matters, so the singles keep manifest order.
-          apps.sort(function (a, b) {
-            return (b.collection ? 1 : 0) - (a.collection ? 1 : 0);
-          });
           loadingEl.hidden = true;
-          buildChips();
           buildReadout();
           render();
         });

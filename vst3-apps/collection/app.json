@@ -1,23 +1,44 @@
 {
   "slug": "collection",
-  "name": "The Brokild Collection (all 16)",
-  "description": "All 16 finished plug-ins in one download: ten instruments and six effects for Windows, with manuals and standalone versions. The files are the same as in the separate downloads.",
+  "name": "The Plok Ind Collection (all 18)",
+  "description": "18 plug-ins for Windows in one download: eleven instruments and seven effects. Most come with a manual and a standalone version. The files are the same as in the separate downloads.",
   "status": "live",
   "collection": true,
   "url": "vst3-apps/collection/index.html",
   "icon": "more",
-  "cta": "Download all 16 →",
+  "cta": "Download all 18 →",
   "preview": "assets/app-previews/collection.jpg",
-  "note": "Windows VST3 · 180 MB · all manuals included.",
+  "note": "Windows VST3 · 192 MB · manuals included.",
   "tags": [
     "vst3"
   ],
+  "holds": "vst3",
+  "includes": [
+    "1984",
+    "Black Rider",
+    "Black Rider Live",
+    "Blade Ruiner",
+    "Clone Wars",
+    "Escape Room",
+    "Full Metal Racket",
+    "Thirty Thousand Years",
+    "Gravity Well",
+    "Organ Donor",
+    "Battlestar Overdrive",
+    "Martian Gain",
+    "Rite of Passage",
+    "Thin Walls",
+    "Magneto Transport",
+    "Rite of Passage 2",
+    "Photo Synth",
+    "Legion"
+  ],
   "downloads": [
     {
-      "name": "Brokild-Collection-win64.zip",
-      "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Brokild-Collection-win64.zip",
-      "bytes": 188893787,
-      "sha256": "5a08b18d06d25f8c8742158f5cd040cbb4b3f1032d537626d1676fd67ced7548"
+      "name": "Plok-Ind-Collection-win64.zip",
+      "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Plok-Ind-Collection-win64.zip",
+      "bytes": 201335248,
+      "sha256": "96de4188aae92668fb41e1d2aa9af360b1dad4441d73a488a36dcc7a2dedbf9b"
     }
   ]
 }

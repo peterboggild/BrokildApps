@@ -20,5 +20,13 @@
       "bytes": 56271450,
       "sha256": "ef18a24e9e5e09880e1b489053df9ba8fd1c50105d0df765a10633d9184c4e51"
     }
+  ],
+  "holds": "vst3",
+  "includes": [
+    "Drum",
+    "Guitar",
+    "Bus",
+    "Mix Master",
+    "Loud"
   ]
 }

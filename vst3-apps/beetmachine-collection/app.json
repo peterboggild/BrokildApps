@@ -12,6 +12,14 @@
   "tags": [
     "vst3"
   ],
+  "holds": "vst3",
+  "includes": [
+    "Kickstart",
+    "Snare Tactics",
+    "Hats Off",
+    "ATom",
+    "Beetmachine"
+  ],
   "downloads": [
     {
       "name": "Brokild-Beetmachine-Collection-win64.zip",

@@ -1,7 +1,6 @@
 # Assemble ONE Brokild collection from the PUBLISHED per-plug-in zips.
 #
 #   powershell -File build-collection.ps1 -Collection brokild
-#   powershell -File build-collection.ps1 -Collection experimental
 #   powershell -File build-collection.ps1 -Collection beetmachine
 #
 # Replaces build-collection-zip.ps1, which carried its own hardcoded list of
@@ -27,14 +26,13 @@
 #
 # THE SHAPE RULE IS PER COLLECTION. The main collection promises a plug-in, a
 # standalone and a handbook in every folder, and that promise is what makes the
-# whole archive worth taking, so a folder that is short ABORTS the build. The
-# experimental one accepts a bundle and whatever documentation exists, because
-# holding an experiment back until it has a standalone means never shipping it.
+# whole archive worth taking, so a folder that is short ABORTS the build, unless
+# contents.json names the plug-in under noStandalone or noManual with a reason.
 #
 # ASCII only - Windows PowerShell 5.1 reads a UTF-8-no-BOM .ps1 as ANSI.
 
 param(
-  [Parameter(Mandatory = $true)][ValidateSet("brokild", "experimental", "beetmachine", "proxima")][string]$Collection,
+  [Parameter(Mandatory = $true)][ValidateSet("brokild", "beetmachine", "proxima")][string]$Collection,
   [string]$Repo = "C:\Users\peter\Dropbox\ACTIVITIES\00 VSCODE\BrokildApps"
 )
 
@@ -47,7 +45,7 @@ if (-not $c) { Write-Output "no such collection: $Collection"; exit 1 }
 
 $strict = ($c.shape -like "*application*")
 $folder = Join-Path $Repo ($c.folder -replace "/", "\")
-$inner  = if ($c.archive) { $c.archive } elseif ($Collection -eq "brokild") { "Brokild-Collection-win64" } else { "Brokild-Experimental-Collection-win64" }
+$inner  = $c.archive
 $out    = Join-Path $folder ("{0}.zip" -f $inner)
 $work   = Join-Path $env:TEMP ("brokild-coll-" + $Collection)
 
@@ -126,7 +124,11 @@ foreach ($slug in $c.includes) {
         Write-Output ("  {0,-22} listed under noStandalone but ships one - fix contents.json" -f $slug); exit 1 }
     if ($strict -and -not $noSa -and $exe.Count -ne 1) {
         Write-Output ("  {0,-22} the main collection promises a standalone; found {1} - abort" -f $slug, $exe.Count); exit 1 }
-    if ($strict -and $pdf.Count -ne 1) {
+    # The same for a plug-in without a manual (contents.json "noManual"): its README goes along.
+    $noMan = $c.noManual -and ($c.noManual.PSObject.Properties.Name -contains $slug)
+    if ($noMan -and ($pdf.Count -ne 0 -or $txt.Count -eq 0)) {
+        Write-Output ("  {0,-22} listed under noManual: expected no pdf and a readme - fix contents.json" -f $slug); exit 1 }
+    if ($strict -and -not $noMan -and $pdf.Count -ne 1) {
         Write-Output ("  {0,-22} the main collection promises a handbook; found {1} - abort" -f $slug, $pdf.Count); exit 1 }
 
     # the folder is named after the PRODUCT, which is what the bundle is called

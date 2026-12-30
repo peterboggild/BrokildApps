@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*  build-collection-pages.js — the landing page and card for each collection.
  *
- *    node BrokildWorldFX/tools/build-collection-pages.js [brokild|experimental|beetmachine]
+ *    node BrokildWorldFX/tools/build-collection-pages.js [brokild|beetmachine]
  *
  *  Replaces build-collection-page.js, which knew one collection and carried
  *  its own ITEMS table: a third copy of the membership, after contents.json
@@ -14,10 +14,6 @@
  *  the page states what a visitor is about to fetch and tools/check-links.js
  *  can hold the page to it.
  *
- *  THE EXPERIMENTAL FRAMING IS PURPOSE, NOT POLISH, and that is deliberate:
- *  Photo Synth carries the fleet's largest manual at 38 pages, so calling
- *  these unfinished would be inaccurate and would undersell them. What they
- *  are not is useful the way a compressor is useful.
  */
 "use strict";
 const fs = require("fs");
@@ -76,6 +72,7 @@ for (const [key, c] of Object.entries(SPEC.collections)) {
        *  is what this whole shelf says already. */
       name: String(j.name).replace(/(\s*\([^)]*\))+\s*$/, "").trim(),
       line: firstSentence(j.description),
+      preview: j.preview,
       effect: (j.tags || []).includes("effect"),
     });
   }
@@ -83,7 +80,7 @@ for (const [key, c] of Object.entries(SPEC.collections)) {
   const effects = members.filter((m) => m.effect);
 
   /* ---- the download ----------------------------------------------------- */
-  const zipName = fs.readdirSync(dir).find((f) => /Collection-win64\.zip$/i.test(f));
+  const zipName = fs.readdirSync(dir).find((f) => f === `${c.archive}.zip`);
   /*  No zip of it on this disk, or not published in the last run: what the card
    *  says now is what is published, and it stays. (Without this every run
    *  blanked the collections that were not being re-cut: "0 MB", href "#".) */
@@ -95,20 +92,29 @@ for (const [key, c] of Object.entries(SPEC.collections)) {
   const href = pub ? pub.url : (zipName || "#");
   const MB = Math.round(bytes / 1048576);
 
-  const list = (arr) => arr.map((m) =>
-    `        <div class="c">
-          <h4><a href="../${m.slug}/index.html">${esc(m.name)}</a></h4>
+  /*  Each member is a panel with its picture (Peter, 2026-12-30: the single
+   *  panels live in their collections, not on the front page). */
+  const panel = (href, m) =>
+    `        <a class="c panel" href="${href}">
+          <img src="../../${m.preview}" alt="" loading="lazy" />
+          <h4>${esc(m.name)}</h4>
           <p>${esc(m.line)}</p>
-        </div>`).join("\n");
+        </a>`;
+  const list = (arr) => arr.map((m) => panel(`../${m.slug}/index.html`, m)).join("\n");
+  const browser = (c.alsoInBrowser || []).map((b) => {
+    const j = JSON.parse(fs.readFileSync(path.join(ROOT, b.folder, "app.json"), "utf8"));
+    return panel(`../../${b.folder}/index.html`,
+      { name: String(j.name).replace(/(\s*\([^)]*\))+\s*$/, "").trim(), line: firstSentence(j.description), preview: j.preview });
+  });
 
-  const isExp = key === "experimental";
+  const names = (o) => Object.keys(o || {}).map((s) => members.find((m) => m.slug === s).name).join(" and ");
+  const gaps = (c.noStandalone ? ` No standalone: ${names(c.noStandalone)}.` : "") +
+               (c.noManual ? ` No manual yet: ${names(c.noManual)}.` : "");
 
   /*  The card's description, and the page's own: one sentence of copy, used
    *  for both. */
   const cardDesc =
-      `${c.blurb} ${c.claims.phrase[0].toUpperCase() + c.claims.phrase.slice(1)} for Windows` +
-      (isExp ? ", with whatever documentation each one has." : ", with their manuals and their standalones.") +
-      " Each plug-in in here is byte-for-byte the same file as its own download.";
+      `${c.blurb} ${c.claims.phrase[0].toUpperCase() + c.claims.phrase.slice(1)}. The files are the same as in the separate downloads.`;
 
   /*  The shell is Black Rider's landing page, and its <head> came along whole:
    *  both collection pages shipped with Black Rider's <title> and meta
@@ -121,7 +127,14 @@ for (const [key, c] of Object.entries(SPEC.collections)) {
   if (!titleRe.test(head) || !descRe.test(head)) { console.error("shell head has no <title> or meta description to replace"); process.exit(1); }
   const pageHead = head
       .replace(titleRe, `<title>${esc(c.title)} &mdash; Windows VST3 collection | BrokildApps</title>`)
-      .replace(descRe, `<meta name="description" content="${escAttr(cardDesc)}" />`);
+      .replace(descRe, `<meta name="description" content="${escAttr(cardDesc)}" />`)
+      .replace("</head>", `<style>
+    a.panel { display: block; color: inherit; text-decoration: none; }
+    a.panel img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top; border-radius: 6px; }
+    a.panel:hover h4 { text-decoration: underline; }
+    @media (min-width: 700px) { .cards { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); } }
+  </style>
+</head>`);
 
   const body = `<header class="hero">
   <div class="wrap">
@@ -129,27 +142,13 @@ for (const [key, c] of Object.entries(SPEC.collections)) {
     <h1>${esc(c.title)}</h1>
     <div class="rule"></div>
     <p class="tagline">${esc(c.blurb)}</p>
-    <p class="lede">${c.lede ? esc(c.lede) : isExp
-      ? `Each of these exists to ask a question about how sound can be made. A synth
-      played by photographs, a synth that reads a scanned volume, a ball rolling on
-      terrain, surgery on a singing voice, one voice becoming four. They are not
-      products, and the source for every one of them is in the same repository as
-      this page, for anyone who wants to take one further.`
-      : `${c.claims.phrase[0].toUpperCase() + c.claims.phrase.slice(1)}, with their
-      standalones and their handbooks. They were built one at a time, each to answer
-      a different question, but they share a rack of global effects that runs inside
-      the instruments, one patch folder, and a way of working: nothing asserted,
-      everything measured by a bench that renders real audio and reads the numbers
-      off it.`}</p>
+    <p class="lede">${esc(c.lede)}</p>
     <div class="btnrow">
       <a class="btn btn-primary" href="${href}" download>Download all ${c.claims.count}</a>
       <span class="buildtag">${MB} MB</span>
-      <a class="btn btn-ghost" href="../../index.html">Browse them one at a time</a>
+      <a class="btn btn-ghost" href="../../index.html#apps">All collections</a>
     </div>
-    <p class="sub" style="margin-top:1.2rem">Every plug-in in here is
-      <b>byte-for-byte the same file</b> as its own download. The builder re-extracts
-      the finished archive and hashes each one against its individual zip before
-      publishing, and checks that nothing else is in there.</p>
+    <p class="sub" style="margin-top:1.2rem">The files are the same as in the separate downloads.</p>
   </div>
 </header>
 
@@ -171,29 +170,25 @@ ${list(effects)}
   </div>
 </section>
 ` : ""}
+${browser.length ? `<section class="block">
+  <div class="wrap">
+    <h2>In the browser</h2>
+    <p>Nothing to install. Not part of the download.</p>
+    <div class="cards">
+${browser.join("\n")}
+    </div>
+  </div>
+</section>
+` : ""}
 <section class="block">
   <div class="wrap">
-    <h2>${isExp ? "What you are getting, honestly" : "Installing"}</h2>
-    ${isExp
-      ? `<p>Some of these have a standalone and a handbook; some have a bundle and a
-      README. That is the point of this shelf rather than an oversight: holding an
-      experiment back until it has every accessory means never shipping it at all.
-      Each folder carries whatever that plug-in actually has.</p>
-      <p style="margin-top:1rem">Copy each <b>.vst3 folder</b> &mdash; the whole
-      folder, not the file inside it &mdash; into
-      <span class="mono">C:\\Program Files\\Common Files\\VST3\\Experimental\\</span>
-      and rescan in your DAW. A sub-folder is fine; hosts look inside.</p>
-      <p style="margin-top:1rem">They are AGPLv3, like everything else here. Read the
-      source, change it, build it, and publish your changes if you distribute a
-      modified build.</p>`
-      : `<p>Each folder holds the plug-in, its standalone and its manual. Copy each
-      <b>.vst3 folder</b> &mdash; the whole folder, not the file inside it &mdash;
+    <h2>Installing</h2>
+    <p>Copy each <b>.vst3 folder</b> &mdash; the whole folder, not the file inside it &mdash;
       into <span class="mono">C:\\Program Files\\Common Files\\VST3\\Brokild\\</span>
-      and rescan in your DAW. Windows will ask for administrator permission, which is
-      normal. The standalones need no installing: run them where they sit.</p>
-      <p style="margin-top:1rem">Patches live in
-      <span class="mono">Documents\\Brokild patches\\&lt;plug-in&gt;</span>, one folder
-      each, and nothing is written anywhere else.</p>`}
+      and rescan in your DAW. Windows asks for administrator permission. The standalone
+      programs need no installing.${gaps}</p>
+      <p style="margin-top:1rem">Patches are saved in
+      <span class="mono">Documents\\Brokild patches\\&lt;plug-in&gt;</span>.</p>
     <div class="btnrow" style="margin-top:1.6rem">
       <a class="btn btn-primary" href="${href}" download>Download all ${c.claims.count}</a>
       <span class="buildtag">${MB} MB</span>
@@ -208,7 +203,8 @@ ${list(effects)}
    *  shell plug-in's own; replace it with one that names this collection and
    *  links the others. */
   const others = Object.entries(SPEC.collections).filter(([k]) => k !== key)
-      .map(([, o]) => `<a href="../${o.folder.split("/").pop()}/index.html">${esc(o.title)}</a>`);
+      .map(([, o]) => `<a href="../${o.folder.split("/").pop()}/index.html">${esc(o.title)}</a>`)
+      .concat('<a href="../../spor/index.html">The Kvantespor Collection</a>', '<a href="../../tools-collection/index.html">The Tools Collection</a>');
   const footRe = /<footer>\s*<div class="wrap">\s*<p>[\s\S]*?<\/p>/;
   if (!footRe.test(foot)) { console.error("shell footer has no first paragraph to replace"); process.exit(1); }
   const pageFoot = foot.replace(footRe, `<footer>
@@ -230,7 +226,7 @@ ${list(effects)}
     if (was.toLowerCase().includes(c.claims.phrase.toLowerCase())) cardText = was;
   } catch { /* a new collection: none yet */ }
   const app = {
-    slug: c.cardSlug || (key === "brokild" ? "collection" : "experimental-collection"),
+    slug: c.cardSlug,
     name: `${c.title} (all ${c.claims.count})`,
     description: cardText,
     status: "live",
@@ -238,10 +234,12 @@ ${list(effects)}
     url: `${c.folder}/index.html`,
     icon: "more",
     cta: `Download all ${c.claims.count} \u2192`,
-    preview: `assets/app-previews/${c.cardSlug || (key === "brokild" ? "collection" : "experimental-collection")}.jpg`,
+    preview: `assets/app-previews/${c.cardSlug}.jpg`,
     note: `Windows VST3 \u00b7 ${MB} MB` +
-          (isExp ? " \u00b7 source included." : " \u00b7 all manuals included."),
+          (c.noManual ? " \u00b7 manuals included." : " \u00b7 all manuals included."),
     tags: ["vst3"],
+    holds: "vst3",
+    includes: members.map((m) => m.name),
     downloads: pub ? [{ name: pub.name, url: pub.url, bytes: pub.bytes, sha256: pub.hash }] : undefined,
   };
   if (!app.downloads) delete app.downloads;

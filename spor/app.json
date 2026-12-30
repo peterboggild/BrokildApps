@@ -13,5 +13,12 @@
     "desktop",
     "browser",
     "tool"
+  ],
+  "holds": "app",
+  "includes": [
+    "Spor",
+    "Snit",
+    "Syn",
+    "Lydtøj"
   ]
 }

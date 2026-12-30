@@ -1,0 +1,25 @@
+{
+  "slug": "tools-collection",
+  "name": "The Tools Collection (all 5)",
+  "description": "Five small programs. FractalViewer flies around 3D fractals, Screenshooter takes screenshots, Sleeper Agent plays sleep sounds, Note Words turns words into notes, and Snit edits sound files.",
+  "status": "live",
+  "collection": true,
+  "url": "tools-collection/index.html",
+  "icon": "device",
+  "cta": "See all 5 →",
+  "preview": "assets/app-previews/tools-collection.jpg",
+  "note": "Screenshooter is for Windows; the others run in the browser.",
+  "tags": [
+    "browser",
+    "desktop",
+    "tool"
+  ],
+  "holds": "app",
+  "includes": [
+    "FractalViewer",
+    "Screenshooter",
+    "Sleeper Agent",
+    "Note Words",
+    "Snit"
+  ]
+}

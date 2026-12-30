@@ -127,6 +127,10 @@ for (const folder of manifest.apps) {
   }
 }
 
+/* The front page shows the folders in "front"; each has to be a listed app. */
+for (const folder of manifest.front || [])
+  if (!manifest.apps.includes(folder)) note("manifest.json", `front names ${folder}, which apps does not list`);
+
 /* An app with a finished card that the manifest never picked up is invisible
  * on the front page - which is how Hairfryer sat unreachable from the grid. */
 /*  Only CARDS count. Since the plug-in sources moved in, an app.json can also
@@ -203,10 +207,10 @@ if (fs.existsSync(path.join(ROOT, SPEC_PATH))) {
   /* ---- each archive on disk carries what its list says ------------------ */
   const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
   for (const [key, c] of Object.entries(cols)) {
-    if (key === "proxima") continue;          /* four separate zips, not one archive */
+    if (c.ownPage) continue;                  /* a suite or separate zips, not one folder per plug-in */
     const dir = path.join(ROOT, c.folder || "");
     if (!fs.existsSync(dir)) continue;
-    const zip = fs.readdirSync(dir).find((f) => /Collection-win64\.zip$/i.test(f));
+    const zip = fs.readdirSync(dir).find((f) => c.archive ? f === `${c.archive}.zip` : /Collection-win64\.zip$/i.test(f));
     if (!zip) continue;                        /* not cut on this machine; CI skips */
     const rel = `${c.folder}/${zip}`;
     let inZip;

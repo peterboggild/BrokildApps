@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "The three Brokild collections, declared rather than inferred.",
+    "The plug-in collections, declared rather than inferred.",
     "",
     "A collection is a DERIVED artefact: it goes stale the moment the fleet gains or",
     "renames a plug-in, and it had done so twice before anyone noticed. So every",
@@ -11,16 +11,16 @@
     "Adding a plug-in to the fleet therefore forces a decision about the collections",
     "instead of leaving one to be remembered.",
     "",
-    "The split was agreed 2026-09-23; see REPO-CONSOLIDATION.md. The three match the",
-    "three folders install-fleet.ps1 already creates, so the site and the disk are",
-    "the same idea."
+    "The split was agreed 2026-09-23 (REPO-CONSOLIDATION.md) and changed 2026-12-30: the",
+    "Experimental collection is gone, Photo Synth and Legion moved to The Plok Ind Collection,",
+    "and Brain Scan, High Tide and Hairfryer were taken off the site (their source stays)."
   ],
   "collections": {
     "brokild": {
-      "title": "The Brokild Collection",
+      "title": "The Plok Ind Collection",
       "folder": "vst3-apps/collection",
       "installGroup": "Brokild collection",
-      "blurb": "The instruments and effects that are finished and meant to be used.",
+      "blurb": "Synthesisers and effects for Windows, in one download.",
       "shape": "bundle + application + handbook",
       "_shapeNote": "Every folder in this archive holds a plug-in, a standalone and a PDF. That promise is what makes the whole archive worth downloading, so the builder asserts it per plug-in and aborts rather than shipping a folder that is short.",
       "includes": [
@@ -39,15 +39,31 @@
         "rite-of-passage",
         "thin-walls",
         "magneto-transport",
-        "rite-of-passage-2"
+        "rite-of-passage-2",
+        "photo-synth",
+        "legion"
       ],
       "noStandalone": {
-        "rite-of-passage-2": "The transition is the host's loop, so outside a host it has nothing to act on. Its folder holds the plug-in and the manual."
+        "rite-of-passage-2": "The transition is the host's loop, so outside a host it has nothing to act on. Its folder holds the plug-in and the manual.",
+        "legion": "A vocal effect that was built as a plug-in only."
       },
       "claims": {
-        "count": 16,
-        "phrase": "ten instruments and six effects"
-      }
+        "count": 18,
+        "phrase": "eleven instruments and seven effects"
+      },
+      "archive": "Plok-Ind-Collection-win64",
+      "cardSlug": "collection",
+      "_nameNote": "Called The Brokild Collection until 2026-12-30. The web address and the installed folder (installGroup) keep their old names, so links and DAWs find everything where it was.",
+      "lede": "Eleven instruments and seven effects. Each folder has the plug-in, and for most of them a standalone program and a manual. The instruments share a rack of effects.",
+      "noManual": {
+        "legion": "Has a README instead; the manual waits for its redesign."
+      },
+      "alsoInBrowser": [
+        {
+          "of": "photo-synth",
+          "folder": "music-apps/photo-synth"
+        }
+      ]
     },
     "beetmachine": {
       "title": "The Beetmachine Collection",
@@ -58,7 +74,7 @@
       "blurb": "The drums: a kick, a snare, the hats and cymbals and the toms, every hit synthesised and no samples anywhere, and Beetmachine, the kit that plays all four.",
       "lede": "Four drum synthesisers built as a set, each on physical controls rather than a simulation per machine: Kickstart for the kick, Snare Tactics for the snare, Hats Off for the hats and cymbals, ATom for the toms, from a 10-inch rack tom down to an 18-inch floor tom. Beetmachine puts them together: nine slots, each a real copy of one of the four with its own full panel, played from one MIDI pattern, with chokes, outputs, a BWFX rack and twenty-seven themed kits, from STUDIO and 808 to DUB SPACE, DOOM, BLACK METAL and ROCK TOMS. All five wear the same vintage machine controls and type.",
       "shape": "bundle + application + handbook",
-      "_shapeNote": "The same promise as the Brokild Collection: every folder holds a plug-in, its standalone and its handbook.",
+      "_shapeNote": "Every folder holds a plug-in, its standalone and its handbook.",
       "includes": [
         "kickstart",
         "snare-tactics",
@@ -91,26 +107,6 @@
       "claims": {
         "count": 5,
         "phrase": "five plug-ins"
-      }
-    },
-    "experimental": {
-      "title": "The Experimental Collection",
-      "folder": "vst3-apps/experimental",
-      "installGroup": "Experimental",
-      "blurb": "Instruments that exist to ask a question about how sound can be made. Each one is a thesis rather than a product.",
-      "shape": "bundle + whatever documentation exists",
-      "_shapeNote": "The rule is relaxed here ON PURPOSE. A plug-in with a bundle and a README is an honest thing to find in this archive; holding it back until it has a standalone would mean never shipping the experiments at all.",
-      "_framing": "PURPOSE, NOT POLISH. Do not call these unfinished: Photo Synth carries the largest manual in the fleet at 38 pages, and Brain Scan and High Tide both ship full handbooks. What they are not is useful the way a compressor is useful, and that is the thing to say.",
-      "includes": [
-        "brain-scan",
-        "hairfryer",
-        "high-tide",
-        "legion",
-        "photo-synth"
-      ],
-      "claims": {
-        "count": 5,
-        "phrase": "three instruments and two effects"
       }
     },
     "proxima": {

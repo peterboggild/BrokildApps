@@ -1,6 +1,6 @@
 {
   "slug": "proxima-centauri-b",
-  "name": "Proxima Centauri B findings (Collection)",
+  "name": "Proxima Centauri B findings",
   "description": "All four objects in one download: experimental instruments presented as finds from the planet Proxima Centauri b. They make continuous sound from pulse networks, vibrating graphs, non-repeating patterns and heat-driven pipes. A report and 21 sound examples are included.",
   "status": "live",
   "collection": true,
@@ -43,5 +43,13 @@
       "bytes": 31469323,
       "sha256": "7575653120e80171ee3d87ba959cc2fe77445e0186e7bc5b9304ebf1cf786bd5"
     }
+  ],
+  "badge": "Findings",
+  "holds": "vst3",
+  "includes": [
+    "Artefact B2311.1",
+    "Artefact B2311.22",
+    "Artefact B2311.67",
+    "Artefact B2311.104"
   ]
 }

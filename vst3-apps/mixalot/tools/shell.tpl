@@ -408,7 +408,7 @@
       The zip holds <code>DrumEQ.vst3</code>, the standalone <code>DrumEQ.exe</code>,
       a README and the manual. Copy <code>DrumEQ.vst3</code> into
       <code>C:\Program Files\Common Files\VST3\</code> and rescan. It also comes
-      in <a href="../collection/index.html">the Brokild Collection</a>.
+      in <a href="../collection/index.html">The Plok Ind Collection</a>.
     </p>
   </div>
 </section>
