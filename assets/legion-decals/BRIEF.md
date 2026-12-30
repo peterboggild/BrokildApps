@@ -124,7 +124,7 @@ same pixels, measured. Say what differs from this brief. "Deviations: none" has 
 
 First 3 (the alcove pair), 5, 13 and 15: they set the style. Peter looks at those four before the rest is made.
 
-## Waits for the sound review
+## Controls the parts are for
 
-Which controls the new panel has is settled after the review of Legion's sound (REVIEW-2026-12-30.md). None of the
-parts above depends on it: knobs, keys and frames are made once and used as many times as needed.
+The sound review is done (`vst3-apps/legion/REVIEW-2026-12-30.md`). It adds a SIBILANTS knob (part 6), a LOW warning lamp
+(part 8, small, lit by the plug-in) and perhaps a two-position ENGINE switch (part 9). No part is added or changed.

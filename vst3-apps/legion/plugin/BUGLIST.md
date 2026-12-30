@@ -55,3 +55,8 @@ OUTPUT trim and nothing else. Note the BWFX rack on MASTER still processes
 the signal — that is intended, but the "clean" claim holds only with the
 rack empty or on HARMONY. Changes the level of existing projects that run
 Legion with all voices off, so Peter's call.
+
+## 3. The redesign (Peter, 2026-12-30) — reviewed, awaiting go
+
+Better sound first, then a Borg style panel. Start at `../HANDOVER.md`; the measured review is `../REVIEW-2026-12-30.md`,
+the panel parts `assets/legion-decals/BRIEF.md`.
