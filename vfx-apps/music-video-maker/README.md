@@ -1,4 +1,4 @@
-# Syn 0.49
+# Syn 0.50
 
 Syn (until test 17: Music Video Maker) is a beat-synced music video editor in the browser, beside Spor, Sigt and Snit, for iPhone (iOS 26 or newer) and PC (Chrome or Edge). What was planned, and what is built of it,
 stands in `PLAN.md`.
@@ -24,7 +24,7 @@ chosen under Projects, and "Save as a file" puts everything in one `.videoprojec
 After a render, or under Projects at any time, **Copy report** gives the speed and formats, for finding out why something is slow or stuck.
 
     To run it: any static server, e.g.  npx serve .
-    To add a filter, an FX or a transition: one entry in js/effects.js, js/effects-dark.js for the dark ones, or js/effects-drawn.js for the drawn ones (the head of the first explains how).
+    To add a filter, an FX or a transition: one entry in js/effects.js, js/effects-dark.js for the dark ones, js/effects-drawn.js for the drawn ones, or js/effects-cinema.js for Neon noir and Metropolis (the head of the first explains how).
     npm run check           tempo, snapping and timeline logic (Node only)
     npm run check:browser   the whole path in Chromium; needs playwright and ffmpeg
 

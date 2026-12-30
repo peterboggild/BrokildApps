@@ -12,6 +12,7 @@ const CACHE = 'video-editor-files', FILES = [
   'js/beat.js',
   'js/compositor.js',
   'js/effects.js',
+  'js/effects-cinema.js',
   'js/effects-dark.js',
   'js/effects-drawn.js',
   'js/effects-blow.js',
