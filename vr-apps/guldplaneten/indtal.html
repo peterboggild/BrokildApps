@@ -69,12 +69,13 @@ Optagelserne gemmes på denne enhed, og spillet bruger dem her med det samme. De
 
 <ol id="list"></ol>
 
-<script src="lines.js?v=1"></script>
+<script src="lines.js?v=2"></script>
 <script>
 "use strict";
 const ROLE={hello:"Portvagten",walker:"Beboer på gaden",baker:"Bageren",cafe:"Caféværten",school:"Læreren",
   library:"Bibliotekaren",music:"Musikeren",workshop:"Værkstedsmesteren",flower:"Blomsterhandleren",
-  home:"Beboer derhjemme",mayor:"Borgmesteren",child:"Et barn",thanks:"Beboer, når du får oversætteren",prik:"Prik"};
+  home:"Beboer derhjemme",mayor:"Borgmesteren",child:"Et barn",thanks:"Beboer, når du får oversætteren",prik:"Prik",
+  tale:"I de små fortællinger",goal:"Prik, når han minder dig om opgaven",sign:"Prik, når han læser et skilt"};
 const LINES=window.CITY_ROLES||[];           /* [[role, sentence], ...] */
 const $=id=>document.getElementById(id);
 let cur=0, stream=null, rec=null, chunks=[], t0=0, have=new Map(), player=null, robot=null;
@@ -165,7 +166,7 @@ $("robot").onclick=()=>{
     if(!b){$("state").textContent="Maskinen har ikke den sætning endnu.";return;}
     stopSound();robot=new Audio("data:audio/mpeg;base64,"+b);robot.play().catch(()=>{});};
   if(window.CITY_VOICE)return run();
-  const s=document.createElement("script");s.src="voice.js?v=4";s.onload=run;document.head.appendChild(s);
+  const s=document.createElement("script");s.src="voice.js?v=5";s.onload=run;document.head.appendChild(s);
 };
 /* out to a file, and in again */
 const toB64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b);});
