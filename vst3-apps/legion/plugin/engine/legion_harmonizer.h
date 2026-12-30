@@ -51,11 +51,17 @@ struct VoiceParams
 struct Params
 {
     VoiceParams v[kVoices];
-    float humanize = 0.0f;     // 0..1: slow detune drift, level shimmer and
-                               // a touch of tract jitter, uncorrelated per
-                               // voice. Four identical shifts are one voice
-                               // that got louder; this is what makes them
-                               // four singers.
+    float humanize = 0.0f;     // 0..1: MOVEMENT. Pitch, level, timing and body
+                               // wander, uncorrelated per voice
+    float singers  = 0.0f;     // 0..1: DIFFERENCE. Each voice gets its own
+                               // fixed tuning, body size and lateness, the
+                               // same every time. Four identical shifts are
+                               // one voice that got louder; these two make
+                               // them four singers.
+    float sibilants = 1.0f;    // 0..1, how much of the consonants the harmony
+                               // voices carry
+    float noiseStays = 0.0f;   // 0..1, how much of a scream's noise stays put
+                               // instead of moving with the note
 };
 
 class Harmonizer
@@ -83,6 +89,13 @@ public:
                   float* harmL, float* harmR, float* dryL, float* dryR);
 
     float lastF0() const { return f0Out.load (std::memory_order_relaxed); }
+
+    /*  True while the singer is too low for the window: it needs about five
+        periods of the note, and with fewer the harmonics run together and the
+        voice turns to noise. Held for a second so a lamp can show it. */
+    bool  tooLow() const { return lowOut.load (std::memory_order_relaxed); }
+    //  the lowest note a DETAIL setting is safe for, in Hz
+    float lowestFor (int d) const { return (float) (5.0 * fs / (double) windowFor (d)); }
 
 private:
     void runFrame (const Params& p, int writePos);
@@ -123,11 +136,18 @@ private:
     float dlyRead[kVoices] {};
     bool  glideInit = false;
 
-    //  per-voice humanise state, updated once per frame
-    float drift[kVoices] {}, shimmer[kVoices] {}, tract[kVoices] {};
+    //  HUMANISE: per-voice walks, unit variance, stepped once per frame, with
+    //  time constants in seconds, so a depth written in cents is that depth
+    float wSlow[kVoices] {}, wFast[kVoices] {}, wLevel[kVoices] {}, wDelay[kVoices] {}, wTract[kVoices] {};
     uint32_t rngState[kVoices] {};
 
+    void listenForLow (int writePos);
+    int   lowWait = 0;             // samples until the next look
+    float lowScore = 0.0f;
+    int   lowHold = 0;             // samples left with the lamp on
+
     std::atomic<float> f0Out { 0.0f };
+    std::atomic<bool>  lowOut { false };
 };
 
 } // namespace legion

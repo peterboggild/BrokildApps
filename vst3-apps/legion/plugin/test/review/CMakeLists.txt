@@ -28,3 +28,6 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/probe_proto.cpp)
     file(GLOB PROTO proto/*.cpp)
     review_target(legionproto probe_proto.cpp render.cpp ${PROTO} ${ENGINE})
 endif()
+
+# BEFORE / AFTER on real takes
+review_target(legionvocals vocals.cpp ${PROTO} ${ENGINE})

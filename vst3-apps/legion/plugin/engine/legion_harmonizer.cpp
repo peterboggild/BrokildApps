@@ -33,10 +33,19 @@ namespace
         return ((c3 * t + c2) * t + c1) * t + y0;
     }
 
-    //  a choir does not line up. These are the per-voice offsets HUMANISE
-    //  adds on top of whatever the delay knobs say (ms, prime-ish so they
-    //  never beat against each other).
-    constexpr float kStagger[kVoices] = { 0.0f, 13.0f, 23.0f, 7.0f };
+    //  SINGERS at 100 %: who each voice is. A choir does not line up, so each
+    //  has its own lateness too (ms, prime-ish so they never beat against each
+    //  other).
+    constexpr float kOwnCents[kVoices]  = { -9.0f, 11.0f, -15.0f, 6.0f };
+    constexpr float kOwnTract[kVoices]  = { 0.50f, -0.70f, 0.90f, -0.40f };   // semitones of body
+    constexpr float kOwnLate [kVoices]  = { 0.0f, 13.0f, 23.0f, 7.0f };
+
+    //  HUMANISE at 100 %: how far each voice wanders (rms)
+    constexpr float kWanderSlow  = 5.0f;     // cents, over about a second
+    constexpr float kWanderFast  = 1.5f;     // cents, over about 70 ms
+    constexpr float kWanderBody  = 0.20f;    // semitones
+    constexpr float kWanderLevel = 0.096f;   // about 0.8 dB
+    constexpr float kWanderDelay = 1.5f;     // ms
 }
 
 // ---------------------------------------------------------------------------
@@ -118,12 +127,67 @@ void Harmonizer::reset()
     pos = 0; hopCount = 0; dlyPos = 0;
     idle = true;
     glideInit = false;
+    lowScore = 0.0f; lowHold = 0; lowWait = 0;
+    lowOut.store (false, std::memory_order_relaxed);
     for (int v = 0; v < kVoices; ++v)
     {
         gL[v] = gR[v] = 0.0f;
         dlyRead[v] = 0.0f;
-        drift[v] = shimmer[v] = tract[v] = 0.0f;
+        wSlow[v] = wFast[v] = wLevel[v] = wDelay[v] = wTract[v] = 0.0f;
     }
+}
+
+// ---------------------------------------------------------------------------
+/*  Is the singer too low for the window? The frame itself cannot say: when the
+    window is too short its own pitch estimate is the first thing to go. So this
+    listens for itself, in the time domain, to the last 64 ms at about 8 kHz,
+    every 20 ms. A doubled period (a rough voice) reads an octave low, which is
+    right: that voice does need the longer window. */
+void Harmonizer::listenForLow (int writePos)
+{
+    lowWait -= hop;
+    if (lowWait > 0) return;
+    const int every = (int) (0.020 * fs);
+    lowWait = every;
+
+    constexpr int kMax = 640;
+    float x[kMax];
+    const int dec = std::max (1, (int) (fs / 8000.0));
+    const double r = fs / dec;
+    const int n = std::min (kMax, (int) (0.064 * r));
+    double e = 0.0;
+    for (int i = 0; i < n; ++i)
+    {
+        float s = 0.0f;
+        for (int k = 0; k < dec; ++k) s += inRing[(size_t) ((writePos - (n - i) * dec + k) & ringMask)];
+        x[i] = s / (float) dec;
+        e += (double) x[i] * x[i];
+    }
+
+    bool low = false;
+    if (e / n > 1.0e-7)
+    {
+        const int lo = (int) (r / 600.0), hi = std::min (n * 3 / 4, (int) (r / 55.0));
+        float c[kMax] {}; float best = 0.0f;
+        for (int lag = lo; lag <= hi; ++lag)
+        {
+            double xy = 0.0, xx = 1.0e-12;
+            for (int i = 0; i + lag < n; ++i) { xy += (double) x[i] * x[i + lag]; xx += (double) x[i] * x[i] + (double) x[i + lag] * x[i + lag]; }
+            c[lag] = (float) (2.0 * xy / xx);
+            best = std::max (best, c[lag]);
+        }
+        if (best > 0.6f)
+            for (int lag = lo + 1; lag < hi; ++lag)
+                if (c[lag] >= 0.9f * best && c[lag] >= c[lag - 1] && c[lag] >= c[lag + 1])
+                {
+                    low = r / lag < lowestFor (activeDetail);
+                    break;
+                }
+    }
+    lowScore += 0.2f * ((low ? 1.0f : 0.0f) - lowScore);
+    if (lowScore > 0.6f) lowHold = (int) fs;
+    else                 lowHold = std::max (0, lowHold - every);
+    lowOut.store (lowHold > 0, std::memory_order_relaxed);
 }
 
 // ---------------------------------------------------------------------------
@@ -140,33 +204,40 @@ void Harmonizer::runFrame (const Params& p, int writePos)
     const Frame& f = analyser.frame();
     f0Out.store (f.f0, std::memory_order_relaxed);
 
+    listenForLow (writePos);
+
     const float scale = olaScale[activeDetail];
 
     for (int v = 0; v < kVoices; ++v)
     {
         if (! p.v[v].on) { shifter[v].reset(); continue; }
 
-        //  HUMANISE: a slow random walk per voice, refreshed once a frame.
-        //  One-pole on white noise gives roughly a 1 Hz wander — the rate a
-        //  singer's own tuning drifts at, not an LFO.
         auto rnd = [&]() -> float
         {
             rngState[v] = 1664525u * rngState[v] + 1013904223u;
             return (float) (rngState[v] / 2147483648.0) - 1.0f;
         };
-        drift[v]   += 0.08f * (rnd() - drift[v]);
-        shimmer[v] += 0.06f * (rnd() - shimmer[v]);
-        tract[v]   += 0.05f * (rnd() - tract[v]);
+        //  Ornstein-Uhlenbeck: a singer's tuning drifts, it does not have an LFO
+        const float dt = (float) hop / (float) fs;
+        auto walk = [&] (float& x, float tau)
+        {
+            float g = 0.0f;
+            for (int i = 0; i < 6; ++i) g += rnd();          // near enough Gaussian
+            x += -x * dt / tau + std::sqrt (2.0f * dt / tau) * 0.7071f * g;
+        };
+        walk (wSlow[v], 0.9f);  walk (wFast[v], 0.07f);
+        walk (wLevel[v], 0.5f); walk (wDelay[v], 1.3f); walk (wTract[v], 0.6f);
 
-        const float cents = p.v[v].cents + p.humanize * 14.0f * drift[v];
+        const float cents = p.v[v].cents + p.singers * kOwnCents[v]
+                          + p.humanize * (kWanderSlow * wSlow[v] + kWanderFast * wFast[v]);
         const float pitch = std::pow (2.0f, (p.v[v].semitones + cents * 0.01f) / 12.0f);
 
         //  the tract follows the pitch by FOLLOW, then the formant knob moves
         //  it on top. FOLLOW 0 keeps the body still; FOLLOW 1 is resampling.
-        const float fSemis = p.v[v].formant + p.humanize * 0.35f * tract[v];
+        const float fSemis = p.v[v].formant + p.singers * kOwnTract[v] + p.humanize * kWanderBody * wTract[v];
         const float formant = std::pow (pitch, p.v[v].follow) * std::pow (2.0f, fSemis / 12.0f);
 
-        shifter[v].render (f, hop, pitch, formant, specBuf.data());
+        shifter[v].render (f, hop, pitch, formant, specBuf.data(), p.sibilants, p.noiseStays);
         fft.inverse (specBuf.data(), N);
 
         auto& ola = olaRing[v];
@@ -202,11 +273,12 @@ void Harmonizer::process (const Params& p,
     for (int v = 0; v < kVoices; ++v)
     {
         const float lvl = p.v[v].on ? dbToGain (p.v[v].gainDb) : 0.0f;
-        const float sh  = 1.0f + p.humanize * 0.16f * shimmer[v];
+        const float sh  = std::max (0.0f, 1.0f + p.humanize * kWanderLevel * wLevel[v]);
         const float th  = (p.v[v].pan + 1.0f) * 0.25f * (float) M_PI;   // equal power
         tgL[v] = lvl * sh * std::cos (th);
         tgR[v] = lvl * sh * std::sin (th);
-        const float ms = std::min (kMaxDelayMs, p.v[v].delayMs + p.humanize * kStagger[v]);
+        const float ms = std::min (kMaxDelayMs, std::max (0.0f,
+                             p.v[v].delayMs + p.singers * kOwnLate[v] + p.humanize * kWanderDelay * wDelay[v]));
         //  kTapPad keeps the cubic read away from the write head at zero
         //  delay; the dry path carries the same two samples, so a voice at
         //  DELAY 0 lands exactly on the singer.

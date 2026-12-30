@@ -5,6 +5,7 @@
 // harmony bus, mono, with the reported latency removed so sample i of the
 // output lines up with sample i of the input.
 
+#include <cstdlib>
 #include <functional>
 #include <vector>
 
@@ -16,7 +17,9 @@ namespace rv
 struct Shift
 {
     double semis = 0, formant = 0, follow = 0;
-    int    detail = 1;
+    //  LEGION_DETAIL=0|1|2 runs every section that does not choose for itself
+    //  at that window
+    int    detail = std::getenv ("LEGION_DETAIL") ? std::atoi (std::getenv ("LEGION_DETAIL")) : 1;
     double humanize = 0;
 };
 

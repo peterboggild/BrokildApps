@@ -35,7 +35,7 @@ void VoiceShifter::reset()
     live = false;
 }
 
-void VoiceShifter::render (const Frame& f, int hop, float pitch, float formant, float* outSpec)
+void VoiceShifter::render (const Frame& f, int hop, float pitch, float formant, float* outSpec, float sibilants, float noiseStays)
 {
     const int N = f.N, half = f.half;
     if (N <= 0) return;
@@ -101,18 +101,44 @@ void VoiceShifter::render (const Frame& f, int hop, float pitch, float formant, 
     const float binsPerRad = (float) N / (float) (2.0 * M_PI);
     const float invFormant = 1.0f / std::max (0.01f, formant);
 
+    //  the tract at a fractional bin: straight lines, in dB, between the
+    //  harmonics it was read from
     auto envAt = [&] (float b) -> float
     {
-        if (b <= 0.0f) return f.env[0];
-        if (b >= (float) half) return f.env[half];
-        const int   j0 = (int) b;
-        const float t  = b - (float) j0;
-        return f.env[j0] + t * (f.env[std::min (j0 + 1, half)] - f.env[j0]);
+        const int n = f.nPts;
+        if (b <= f.ptPos[0])     return std::exp (f.ptLog[0]);
+        if (b >= f.ptPos[n - 1]) return std::exp (f.ptLog[n - 1]);
+        int lo = 0, hi = n - 1;
+        while (hi - lo > 1) { const int m = (lo + hi) / 2; if (f.ptPos[m] <= b) lo = m; else hi = m; }
+        const float t = (b - f.ptPos[lo]) / (f.ptPos[hi] - f.ptPos[lo]);
+        return std::exp (f.ptLog[lo] + t * (f.ptLog[hi] - f.ptLog[lo]));
     };
 
+    /*  LEVEL. The measured envelope is tract times source, and the
+        source falls 6 dB an octave. Reading it at the new place therefore
+        moves the source's tilt along with the harmonic, and a voice an octave
+        up came out 6 dB quieter than a singer there would be. pitch/formant is
+        what puts it back: 1 for plain resampling (FOLLOW 100 %), where nothing
+        was read from a different place. Only what is sung has a source that
+        falls like that: a breath, a scream's hiss or a single creak keeps its
+        level, and so does the vowel's edge under a consonant. */
+    const float level = std::pow (std::max (0.25f, std::min (4.0f, pitch * invFormant)),
+                                  f.pitched * (1.0f - f.sib));
+
+    //  pass 0 moves the voice; pass 1 puts what has no pitch back where it was
+    //  sung: the consonant band, and as much of the noise as was asked for
+    const int passes = (f.sib > 0.0f && sibilants > 0.0f) || noiseStays > 0.0f ? 2 : 1;
+    for (int pass = 0; pass < passes; ++pass)
     for (int i = 0; i < f.peakCount; ++i)
     {
         const int kp = f.peakBin[i];
+
+        const float s    = kp >= f.sibBin ? f.sib : 0.0f;
+        const float stay = noiseStays * f.peakNoise[i];
+        const float share = pass == 0 ? (1.0f - s) * (1.0f - stay) * level
+                                      : s * sibilants + (1.0f - s) * stay;
+        if (share <= 0.0f) continue;
+        const float move = pass == 0 ? pitch : 1.0f;
 
         //  the peak's true position in bins — the phase advance knows it to
         //  a fraction of a bin, the bin index only to the nearest one.
@@ -121,16 +147,16 @@ void VoiceShifter::render (const Frame& f, int hop, float pitch, float formant, 
         float bTrue = f.peakOmega[i] * binsPerRad;
         bTrue = std::max ((float) kp - 1.0f, std::min ((float) kp + 1.0f, bTrue));
 
-        const float bOut  = pitch * bTrue;
+        const float bOut  = move * bTrue;
         const float delta = bOut - bTrue;
         const int   shift = (int) std::lround (delta);
         const float frac  = delta - (float) shift;      // -0.5 .. +0.5
 
         //  the tract: where it is going over where it came from
-        const float gain = envAt (bOut * invFormant) / std::max (envAt (bTrue), 1.0e-12f);
+        const float gain = share * (envAt (bOut * invFormant) / std::max (envAt (bTrue), 1.0e-12f));
 
-        const float rotRe = gain * std::cos (curDelta[(size_t) i]);
-        const float rotIm = gain * std::sin (curDelta[(size_t) i]);
+        const float rotRe = pass == 0 ? gain * std::cos (curDelta[(size_t) i]) : gain;
+        const float rotIm = pass == 0 ? gain * std::sin (curDelta[(size_t) i]) : 0.0f;
 
         const int lo = std::max (0,    f.peakLo[i] + shift);
         const int hi = std::min (half, f.peakHi[i] + shift);

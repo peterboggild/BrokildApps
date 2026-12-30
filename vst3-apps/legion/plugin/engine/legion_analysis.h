@@ -13,13 +13,10 @@
 //   omega          the TRUE frequency of each bin in rad/sample, from the
 //                  phase advance since the last frame. A pitch shift is a
 //                  scaling of these, not of the bin numbers.
-//   env            the spectral envelope — the VOCAL TRACT. Estimated with
-//                  the true-envelope method (Roebel & Rodet): cepstrally
-//                  smooth, take the max against the log spectrum, repeat.
-//                  A plain cepstral lifter sits in the middle of the
-//                  harmonics and drags the formants down with the pitch;
-//                  the max-iteration makes it hug the peaks instead, which
-//                  is what makes formant control independent at all.
+//   ptPos/ptLog    the spectral envelope — the VOCAL TRACT — as one point per
+//                  harmonic, joined by straight lines in dB. Until 2026-12 it
+//                  was a cepstral true envelope; that one was too smooth to
+//                  hold two close formants and changed from frame to frame.
 //   cRe/cIm        the complex spectrum, with the sign of every odd bin
 //                  flipped. That flip un-does the half-window time offset
 //                  and makes each main lobe a SMOOTH complex function —
@@ -47,7 +44,6 @@ struct Frame
     int   half = 0;              // N/2; arrays hold half+1 entries
 
     const float* mag   = nullptr;
-    const float* env   = nullptr;   // linear magnitude envelope
     const float* cRe   = nullptr;   // complex spectrum, odd bins sign-flipped
     const float* cIm   = nullptr;   // (see above)
 
@@ -55,11 +51,25 @@ struct Frame
     const int*   peakLo    = nullptr;   // first and last bin each peak owns;
     const int*   peakHi    = nullptr;   // the regions tile [0, half] exactly
     const float* peakOmega = nullptr;
+    const float* peakNoise = nullptr;   // 0 = a clean partial .. 1 = noise
     int   peakCount = 0;
 
     bool  transient = false;
     float f0 = 0.0f;             // Hz, 0 = no periodicity found
     float voiced = 0.0f;         // 0..1 strength of the cepstral peak
+    float cepPeak = 0.0f;        // the raw height of that peak: unlike
+                                 // `voiced` it is small on noise
+
+    float pitched = 0.0f;        // 0..1, cepPeak against what noise gives,
+                                 // evened out over about 50 ms
+    float sib = 0.0f;            // 0..1: the frame is a sibilant
+    int   sibBin = 0;            // bins from here up are the sibilant band
+
+    //  The tract as one (bin position, log level) point per harmonic,
+    //  joined by straight lines in dB.
+    const float* ptPos = nullptr;
+    const float* ptLog = nullptr;
+    int   nPts = 0;
 };
 
 class Analyser
@@ -68,20 +78,15 @@ public:
     void prepare (int maxN, const Fft* fft);   // message thread
     void reset();                              // audio thread, no alloc
 
-    /*  audio thread. `windowed` holds N already-windowed samples.
-
-        The true envelope is six pairs of transforms and about 40 % of the
-        engine's cost, and re-estimating it only every other hop was tried:
-        it saves 4 % of a core and costs 5 dB of shifted-tone purity, because
-        a tract gain that alternates between fresh and stale is amplitude
-        modulation at half the frame rate. Measured, rejected, recorded here
-        so it is not tried again. */
+    //  audio thread. `windowed` holds N already-windowed samples.
     void analyse (const float* windowed, int N, int hop, double fs);
 
     const Frame& frame() const { return fr; }
 
 private:
-    void trueEnvelope (int N, int order, double fs);
+    void findPitch (int N, double fs);
+    void raiseOctave (int N, double fs);
+    void harmonicEnvelope (int N, double fs);
     void findPeaks (int N);
 
     const Fft* fft = nullptr;
@@ -91,12 +96,14 @@ private:
 
     std::vector<float> spec;        // 2*maxN interleaved
     std::vector<float> cep;         // 2*maxN interleaved
-    std::vector<float> magB, phaseB, omegaB, envB, cReB, cImB;
-    std::vector<float> logMag, cur, smoothed;
+    std::vector<float> magB, phaseB, omegaB, cReB, cImB;
+    std::vector<float> logMag;
     std::vector<float> prevPhase, prevMag;
     std::vector<int>   peakBinB, peakLoB, peakHiB;
-    std::vector<float> peakOmegaB;
+    std::vector<float> peakOmegaB, peakNoiseB;
+    std::vector<float> ptPosB, ptLogB;
     bool  havePrev = false;
+    float pitchedNow = 0.0f;
 };
 
 } // namespace legion

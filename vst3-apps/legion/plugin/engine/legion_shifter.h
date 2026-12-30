@@ -44,7 +44,13 @@ public:
     // audio thread. Writes N interleaved complex pairs into outSpec, ready
     // for the inverse transform. pitch and formant are linear frequency
     // ratios (2.0 = an octave up).
-    void render (const Frame& f, int hop, float pitch, float formant, float* outSpec);
+    //
+    // `sibilants` (0..1) is how much of an s, t, k or f this voice carries:
+    // that band stays at its own frequency, since a consonant has no pitch to
+    // shift. `noiseStays` (0..1) does the same for the noise in a scream or a
+    // breath: 0 shifts it with the note, 1 leaves it where it was.
+    void render (const Frame& f, int hop, float pitch, float formant, float* outSpec,
+                 float sibilants = 1.0f, float noiseStays = 0.0f);
 
 private:
     std::vector<int>   trkBin;      // previous frame's peak bins (ascending)

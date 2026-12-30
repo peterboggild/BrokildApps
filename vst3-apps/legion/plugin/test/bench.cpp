@@ -19,6 +19,7 @@
 // Prints ALL CLEAR, or lists what failed.
 
 #include "../engine/legion_harmonizer.h"
+#include "review/voice.h"
 #include "../engine/legion_leveller.h"
 
 #include <algorithm>
@@ -582,30 +583,34 @@ int main()
             }
     }
 
-    // -- 12. transients survive, and the latency is what it says -------------
+    // -- 12. transients survive a real shift, and the latency is what it says -
+    /*  This used to test the click at zero shift, where the engine hands the
+        input through untouched, and so proved nothing (REVIEW-2026-12-30.md,
+        finding 6). One glottal pulse through a vowel, moved a fifth up and an
+        octave down: it must land where the latency says, and hardly anything
+        may arrive early, since a pre-echo is what the ear forgives least. */
+    for (float st : { 0.0f, 7.0f, -12.0f })
     {
+        const int put = 12000;                                  // well clear of the start
+        std::vector<float> click ((size_t) nLen, 0.0f), one;
+        makeVowel (one, 4800, kFs, 11.0, 700.0, 1220.0, 2600.0);  // 11 Hz: one pulse in 0.1 s
+        int at = 0;
+        for (int i = 0; i < 4800; ++i) if (std::abs (one[(size_t) i]) > std::abs (one[(size_t) at])) at = i;
+        for (int i = std::max (0, at - 200); i < std::min (4800, at + 2000); ++i) click[(size_t) (put + i - at)] = one[(size_t) i];
         h.reset();
-        std::vector<float> click ((size_t) nLen, 0.0f);
-        for (int i = 0; i < 40; ++i) click[(size_t) (4800 + i)] = (i < 4 ? 0.8f : 0.0f);
-        auto r = render (h, oneVoice (0.0f, 0.0f), click);
-        int argmax = 0;
-        for (int i = 0; i < nLen; ++i)
-            if (std::abs (r.harmL[(size_t) i]) > std::abs (r.harmL[(size_t) argmax])) argmax = i;
-        CHECK (std::abs (argmax - (4800 + lat)) <= 3,
-               "the click came out at %d, latency says %d", argmax, 4800 + lat);
-
-        //  energy outside +-2 ms of the click is smear; a phase vocoder that
-        //  did not reset on the transient would put most of it there
-        double inWin = 0.0, outWin = 0.0;
-        const int w = (int) (0.002 * kFs);
+        auto r = render (h, oneVoice (st, 0.0f), click);
+        double early = 0.0, all = 0.0; int argmax = 0;
         for (int i = 0; i < nLen; ++i)
         {
             const double e = (double) r.harmL[(size_t) i] * r.harmL[(size_t) i];
-            if (std::abs (i - (4800 + lat)) <= w) inWin += e; else outWin += e;
+            all += e; if (i < put + lat - (int) (0.004 * kFs)) early += e;
+            if (std::abs (r.harmL[(size_t) i]) > std::abs (r.harmL[(size_t) argmax])) argmax = i;
         }
-        const double smearDb = 10.0 * std::log10 ((outWin + 1e-30) / (inWin + 1e-30));
-        std::printf ("  transient smear        %7.1f dB outside +-2 ms\n", smearDb);
-        CHECK (smearDb < -6.0, "the click smeared (%.1f dB outside the window)", smearDb);
+        const double db = 10.0 * std::log10 (early / (all + 1e-30) + 1e-30);
+        std::printf ("  one pulse, %+3.0f st       %7.1f dB arrives more than 4 ms early\n", st, db);
+        CHECK (all > 0.0 && db < -18.0, "a pulse moved %+.0f st pre-echoes at %.1f dB", st, db);
+        CHECK (std::abs (argmax - (put + lat)) <= (int) (0.002 * kFs),
+               "a pulse moved %+.0f st came out at %d, latency says %d", st, argmax, put + lat);
     }
 
     // -- 11b. THE PHASE-VOCODER ACCUSATION, measured -------------------------
@@ -790,14 +795,32 @@ int main()
             h.reset();
             auto r = render (h, oneVoice (7.0f, 0.0f), v);
             const double want = f0 * ratioSemis (7.0);
-            const double got  = measureF0 (r.harmL.data() + skip, 16384, kFs);
-            const double moved = formantMove (v.data() + skip, nLen - skip, f0,
-                                              r.harmL.data() + skip, nLen - skip, want);
-            std::printf ("    f0 %5.0f Hz -> %6.1f Hz   formants moved %+5.2f st\n", f0, got, moved);
-            CHECK (std::abs (got - want) / want < 0.01,
-                   "a %.0f Hz voice landed on %.1f Hz, wanted %.1f", f0, got, want);
-            CHECK (std::abs (moved) < (f0 < 200.0 ? 0.8 : 3.0),
-                   "a %.0f Hz voice dragged the formants %+.2f st", f0, moved);
+            //  against the same tract sung at the new pitch, harmonic by
+            //  harmonic. (An autocorrelation and a spectrum slide were used
+            //  here; with one harmonic every 500 Hz both lock on to the wrong
+            //  one, and reported a perfect 494 Hz voice as 1097 Hz.)
+            std::vector<float> ideal;
+            makeVowel (ideal, nLen, kFs, want, 700.0, 1220.0, 2600.0);
+            const auto a = measureSpectrum (r.harmL.data() + skip, nLen - skip, kFs);
+            const auto b = measureSpectrum (ideal.data() + skip, nLen - skip, kFs);
+            auto at = [&] (const Spectrum& s, double hz) { const int k = (int) (hz / s.binHz + 0.5); float m = -200.0f; for (int j = k - 2; j <= k + 2; ++j) m = std::max (m, s.db[(size_t) j]); return (double) m; };
+            std::vector<double> d; double top = -200.0, between = -200.0;
+            for (int k = 1; k * want < 5000.0; ++k) top = std::max (top, at (b, k * want));
+            double outTop = -200.0;
+            for (int k = 1; k * want < 5000.0; ++k)
+            {
+                outTop = std::max (outTop, at (a, k * want));
+                if (want > 150.0) between = std::max (between, at (a, (k + 0.5) * want));
+                if (at (b, k * want) > top - 40.0) d.push_back (at (a, k * want) - at (b, k * want));
+            }
+            double mean = 0.0, err = 0.0;
+            for (double x : d) mean += x / (double) d.size();
+            for (double x : d) err += (x - mean) * (x - mean) / (double) d.size();
+            err = std::sqrt (err);
+            std::printf ("    f0 %5.0f Hz -> %6.1f Hz   harmonics off by %4.1f dB rms, %6.1f dB between them\n", f0, want, err, between - outTop);
+            CHECK (err < (f0 < 200.0 ? 3.0 : 6.5), "a %.0f Hz voice has its harmonics %.1f dB off", f0, err);
+            CHECK (want < 150.0 || between - outTop < -30.0,
+                   "a %.0f Hz voice is not at %.1f Hz: %.1f dB between the harmonics", f0, want, between - outTop);
         }
         std::printf ("\n");
     }
@@ -857,6 +880,123 @@ int main()
         std::printf ("  four voices            %7.1f x real time (%.1f %% of one core)\n",
                      4.0 / secs, 100.0 * secs / 4.0);
         CHECK (measure (r.harmL.data(), n).finite, "the cost run produced a non-finite sample");
+    }
+
+    // -- 16b. SIBILANTS: a consonant stays where it was sung, at the level asked
+    {
+        std::printf ("\n  an 's' in the harmony voice\n");
+        std::vector<float> ess;
+        rv::bandNoise (ess, nLen, kFs, 6500.0, 3000.0, 0.25, 5);
+        const double in = rv::rmsOf (ess.data() + skip, nLen - skip - lat);
+        for (float st : { -12.0f, 4.0f, 7.0f, 12.0f })
+        {
+            h.reset();
+            auto r = render (h, oneVoice (st, 0.0f), ess);
+            const double lv = rv::dB (rv::rmsOf (r.harmL.data() + skip, nLen - skip) * 1.41421356 / in);
+            std::printf ("    %+3.0f st: level %+.1f dB\n", st, lv);
+            CHECK (std::abs (lv) < 1.0, "an 's' at %+.0f st comes out %+.1f dB", st, lv);
+        }
+        h.reset();
+        auto p = oneVoice (7.0f, 0.0f); p.sibilants = 0.0f;
+        auto r = render (h, p, ess);
+        const double lv = rv::dB (rv::rmsOf (r.harmL.data() + skip, nLen - skip) * 1.41421356 / in);
+        std::printf ("    SIBILANTS 0: %+.1f dB\n", lv);
+        CHECK (lv < -9.0, "SIBILANTS 0 only takes an 's' down to %+.1f dB", lv);
+
+        //  and it must not touch a sung vowel
+        h.reset(); auto a = render (h, oneVoice (7.0f, 0.0f), vowel);
+        h.reset(); auto b = render (h, p, vowel);
+        CHECK (a.harmL == b.harmL, "SIBILANTS changes a sung vowel");
+    }
+
+    // -- 16c. NOISE STAYS: the hiss of a scream holds still, the note does not --
+    {
+        std::vector<float> hiss;
+        rv::bandNoise (hiss, nLen, kFs, 1500.0, 500.0, 0.25, 9);
+        /*  The tract is put back after the move, so the COLOUR of moved noise is
+            much the same as before; what tells the two apart is whether it is
+            still the same noise. */
+        double same[2];
+        for (int i = 0; i < 2; ++i)
+        {
+            h.reset();
+            auto p = oneVoice (7.0f, 0.0f); p.noiseStays = (float) i;
+            const auto r = render (h, p, hiss);
+            double xy = 0.0, xx = 0.0, yy = 0.0;
+            for (int k = skip; k < nLen; ++k) { const double x = r.dryL[(size_t) k], y = r.harmL[(size_t) k]; xy += x * y; xx += x * x; yy += y * y; }
+            same[i] = xy / std::sqrt (xx * yy + 1e-30);
+        }
+        std::printf ("\n  noise, +7 st: likeness to the lead's own noise, NOISE STAYS 0 -> %.2f, 100 -> %.2f\n", same[0], same[1]);
+        CHECK (std::abs (same[0]) < 0.2, "with NOISE STAYS 0 the noise did not move (%.2f)", same[0]);
+        CHECK (same[1] > 0.75, "with NOISE STAYS 100 the noise moved (%.2f)", same[1]);
+
+        //  a clean sung note with vibrato is not noise: the knob leaves it alone
+        std::vector<float> sung;
+        rv::sing (sung, rv::vibF0 (nLen, kFs, 220.0, 5.5, 40.0), kFs, rv::vowelA());
+        h.reset(); auto a = render (h, oneVoice (7.0f, 0.0f), sung);
+        h.reset(); auto p = oneVoice (7.0f, 0.0f); p.noiseStays = 1.0f; auto b = render (h, p, sung);
+        double d = 0.0, e = 0.0;
+        for (int i = skip; i < nLen; ++i) { const double x = a.harmL[(size_t) i] - b.harmL[(size_t) i]; d += x * x; e += (double) a.harmL[(size_t) i] * a.harmL[(size_t) i]; }
+        const double leak = 10.0 * std::log10 (d / e + 1e-30);
+        std::printf ("  a clean note with vibrato: NOISE STAYS 100 changes it by %.1f dB\n", leak);
+        CHECK (leak < -25.0, "NOISE STAYS leaves part of a clean note behind (%.1f dB)", leak);
+    }
+
+    // -- 16d. HUMANISE moves each voice, SINGERS sets them apart ---------------
+    {
+        const int n = (int) (12.0 * kFs);
+        std::vector<float> note ((size_t) n);
+        for (int i = 0; i < n; ++i) note[(size_t) i] = (float) (0.3 * std::sin (2.0 * M_PI * 440.0 * i / kFs));
+        //  cents of a voice in 50 ms steps, from the phase of its 440 Hz
+        auto track = [&] (const std::vector<float>& x)
+        {
+            const int w = (int) (0.05 * kFs); std::vector<double> ph, ct;
+            for (int a = (int) kFs; a + w < n; a += w)
+            {
+                double re = 0.0, im = 0.0;
+                for (int i = 0; i < w; ++i) { const double hn = 0.5 - 0.5 * std::cos (2.0 * M_PI * i / w), t = 2.0 * M_PI * 440.0 * (a + i) / kFs; re += hn * x[(size_t) (a + i)] * std::cos (t); im -= hn * x[(size_t) (a + i)] * std::sin (t); }
+                ph.push_back (std::atan2 (im, re));
+            }
+            for (size_t i = 1; i < ph.size(); ++i) { double d = ph[i] - ph[i - 1]; while (d > M_PI) d -= 2.0 * M_PI; while (d < -M_PI) d += 2.0 * M_PI; ct.push_back (1200.0 * std::log2 (1.0 + d / (2.0 * M_PI * 0.05 * 440.0))); }
+            return ct;
+        };
+        auto stats = [] (const std::vector<double>& c, double& mean, double& rms) { mean = 0.0; rms = 0.0; for (double x : c) mean += x / (double) c.size(); for (double x : c) rms += (x - mean) * (x - mean) / (double) c.size(); rms = std::sqrt (rms); };
+        std::printf ("\n  who the voices are (440 Hz, unison)\n");
+        double own[2];
+        for (int d = 0; d < kDetails; ++d)
+        {
+            h.setDetail (d); h.reset();
+            auto p = oneVoice (0.0f, 0.0f); p.humanize = 1.0f;
+            double m, r; stats (track (render (h, p, note).harmL), m, r);
+            std::printf ("    HUMANISE 100, DETAIL %d: wanders %.1f ct rms\n", d, r);
+            CHECK (r > 3.5 && r < 9.0, "HUMANISE 100 %% wanders %.2f ct rms at DETAIL %d", r, d);
+        }
+        h.setDetail (1);
+        for (int v = 0; v < 2; ++v)
+        {
+            h.reset();
+            Params p; p.singers = 1.0f; p.v[v].on = true;
+            double r; stats (track (render (h, p, note).harmL), own[v], r);
+            CHECK (r < 0.5, "SINGERS alone moves voice %d by %.2f ct", v + 1, r);
+        }
+        std::printf ("    SINGERS 100: voice 1 sits at %+.1f ct, voice 2 at %+.1f ct\n", own[0], own[1]);
+        CHECK (std::abs (own[0] - own[1]) > 15.0, "SINGERS 100 %% sets voices 1 and 2 only %.1f ct apart", std::abs (own[0] - own[1]));
+    }
+
+    // -- 16e. the lamp: too low for the window, and only then ------------------
+    {
+        struct { double f0; int d; bool lit; } c[] = { { 90, 0, true }, { 90, 1, true }, { 90, 2, false }, { 150, 0, true }, { 150, 1, false },
+                                                       { 220, 1, false }, { 300, 0, false } };
+        for (auto& k : c)
+        {
+            std::vector<float> x; rv::sing (x, rv::vibF0 (nLen, kFs, k.f0, 5.5, 30.0), kFs, rv::vowelA());
+            h.setDetail (k.d); h.reset();
+            render (h, oneVoice (7.0f, 0.0f), x);
+            CHECK (h.tooLow() == k.lit, "%.0f Hz at DETAIL %d: the lamp is %s", k.f0, k.d, h.tooLow() ? "lit" : "dark");
+        }
+        std::vector<float> ess; rv::bandNoise (ess, nLen, kFs, 6500.0, 3000.0, 0.25, 5);
+        h.setDetail (1); h.reset(); render (h, oneVoice (7.0f, 0.0f), ess);
+        CHECK (! h.tooLow(), "an 's' lights the lamp");
     }
 
     // -- 17. the LEVELLER --------------------------------------------------------

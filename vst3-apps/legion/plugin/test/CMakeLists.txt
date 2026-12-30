@@ -15,7 +15,7 @@ add_executable(legiontest
 
 target_compile_features(legiontest PRIVATE cxx_std_17)
 if(MSVC)
-    target_compile_definitions(legiontest PRIVATE _USE_MATH_DEFINES)
+    target_compile_definitions(legiontest PRIVATE _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS)
     target_compile_options(legiontest PRIVATE /O2 /W4)
 else()
     target_compile_options(legiontest PRIVATE -O2 -Wall -Wextra)
