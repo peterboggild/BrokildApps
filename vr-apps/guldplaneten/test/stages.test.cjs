@@ -27,7 +27,7 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  if(!only||only==='flat'){
  const p=await open(false);
  await p.screenshot({path:out+'/gp_start.png'});
- let s=await st(p);ok('opens in Fri leg, all worlds open',s.phase==='eva'&&s.walk&&s.fuel===3&&s.open==='moon,mars,gold,earth,world'&&!s.red&&s.seq===1,JSON.stringify(s));
+ let s=await st(p);ok('opens in Fri leg, in orbit, all worlds open',s.phase==='space'&&!s.walk&&s.menu&&s.fuel===3&&s.open==='moon,mars,gold,earth,world'&&!s.red&&s.seq===1,JSON.stringify(s));
  ok('stages hidden in Fri leg',!(await p.isVisible('#stageMars')));
  await p.click('#gameStory');s=await st(p);ok('Historie: only the Moon and Mars, empty tank',s.open==='moon,mars'&&s.fuel===0);
  await p.screenshot({path:out+'/gp_start_story.png'});
@@ -38,7 +38,7 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  await p.click('#stageStart');await p.waitForTimeout(800);s=await st(p);
  ok('back to the beginning',s.phase==='eva'&&s.walk&&s.fuel===0&&!s.map&&s.open==='moon,mars'&&s.seq===1&&!s.cap&&s.site&&!s.menu,JSON.stringify(s));
  await p.click('#stageMars');await p.click('#gameFree');await p.waitForTimeout(800);s=await st(p);
- ok('Fri leg goes back to the pad',s.phase==='eva'&&s.fuel===3&&!s.menu&&!s.map,JSON.stringify(s));
+ ok('Fri leg starts in orbit',s.phase==='space'&&s.at==='earth'&&s.fuel===3&&s.menu&&!s.map,JSON.stringify(s));
  await p.click('#gameStory');
  // the whole leg: after Mars -> Guldplaneten, landed
  await p.click('#stageMars');await p.click('#btnFlat');await p.waitForTimeout(6000);

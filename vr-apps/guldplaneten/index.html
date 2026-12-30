@@ -117,8 +117,7 @@
   <div class="panel" id="startPanel">
     <div class="rivet">Morfars Værft · Startrampe 04 · Danmark</div>
     <h1>Guldplaneten</h1>
-    <p class="sub">Du starter <strong>udenfor</strong> på rampen, ved siden af skibet.
-      Hop hen til lugen, gå ombord, kør startsekvensen — og flyv ud i rummet. Skibet kan ikke smadres.</p>
+    <p class="sub" id="startSub"></p>
     <div class="seg">
       <span>Spil</span>
       <button id="gameFree" aria-pressed="true">Fri leg</button>
@@ -2104,6 +2103,15 @@ function setGameMode(m){
   GAME.open={moon:true,mars:true,gold:false};
   for(const k in gameBtns)gameBtns[k].setAttribute("aria-pressed",String(k===m));
   if(stageSeg)stageSeg.hidden=(m==="free");
+  {                                              /* the board grows by one row, and its title makes room */
+    const f=(m==="free"), u=earthStart.userData;
+    earthStart.visible=f;
+    u.title.position.y=f?.318:.335;u.title.scale.set(f?.72:1,f?.6:.85,1);
+    u.back.scale.y=f?1.09:1;u.back.position.y=f?.03:-.005;
+  }
+  document.getElementById("startSub").textContent=m==="free"
+    ? "Du starter i kredsløb om Jorden og vælger selv, hvilken planet du vil til. Vil du med fra affyringen, så tryk på START FRA JORDEN øverst på tavlen. Skibet kan ikke smadres."
+    : "Du starter udenfor på rampen, ved siden af skibet. Hop hen til lugen, gå ombord, kør startsekvensen, og flyv ud i rummet. Skibet kan ikke smadres.";
   gameHint.textContent = m==="free"
     ? "Flyv hvorhen du vil: alle planeter er åbne, og tanken bliver aldrig tom. På Guldplaneten ligger alle fem opgaver fremme."
     : "Månen og Mars er åbne. Hent brændstof på Månen og kortet på Mars — "+
@@ -2112,11 +2120,14 @@ function setGameMode(m){
 }
 
 const MENU_HITS=[];
+/* Fri leg begins in orbit with the board up; this row on top of it is the
+ * way to the whole journey, from the apron beside the ship. */
+const earthStart=new THREE.Group();
 const menu=new THREE.Group();
 /* In front of the pilot, not on the ship's centreline: once he moved to
  * port the whole board sat off to his right, and with a fourth world on
  * it the top of the list went off the top of the windscreen. */
-menu.position.set(PILOT_X,1.20,-.88);menu.visible=false;ship.add(menu);
+menu.position.set(PILOT_X,1.26,-.88);menu.visible=false;ship.add(menu);
 /* Peter: "it would be cooler with a dialogue showing the planets and the
  * Moon, the Earth too, as pictures with the text under, in a grid; those
  * you cannot reach greyed out." So the list of names is a board of six
@@ -2129,6 +2140,7 @@ const MENU_KEYS=["earth","moon","mars","gold","city","world"];
   const title=new THREE.Mesh(new THREE.PlaneGeometry(.8,.08),
     new THREE.MeshBasicMaterial({map:tex(labelCanvas("VÆLG DESTINATION",{w:512,h:56,size:32,bg:"#07131d",border:"#1d4a63",color:"#7fd4e8"})),transparent:true}));
   title.position.set(0,.335,.002);title.scale.y=.85;menu.add(title);
+  earthStart.userData.title=title;earthStart.userData.back=back;
   MENU_KEYS.forEach((k,i)=>{
     const d=DEST[k];
     const g=new THREE.Group();g.position.set(-.318+(i%3)*.318,.125-Math.floor(i/3)*.33,.004);menu.add(g);
@@ -2142,6 +2154,23 @@ const MENU_KEYS=["earth","moon","mars","gold","city","world"];
     makeInteractive(hit,{onPress:()=>chooseDest(k),poke:.08});
     MENU_HITS.push(hit);
   });
+  earthStart.position.set(0,.394,.004);menu.add(earthStart);
+  const c=cvs(1024,98), g=c.getContext("2d");
+  g.fillStyle="#14603f";g.strokeStyle="#3fe08a";g.lineWidth=8;
+  g.fillRect(0,0,1024,98);g.strokeRect(4,4,1016,90);g.save();g.translate(24,0);g.scale(.8,.8);
+  g.fillStyle="#d9ffe9";                                        /* a little rocket, for whoever cannot read it yet */
+  g.beginPath();g.moveTo(110,14);g.quadraticCurveTo(142,46,132,86);g.lineTo(88,86);g.quadraticCurveTo(78,46,110,14);g.fill();
+  g.beginPath();g.moveTo(88,62);g.lineTo(64,94);g.lineTo(90,88);g.moveTo(132,62);g.lineTo(156,94);g.lineTo(130,88);g.fill();
+  g.fillStyle="#ffb45e";g.beginPath();g.moveTo(96,90);g.lineTo(110,112);g.lineTo(124,90);g.fill();
+  g.fillStyle="#14603f";g.beginPath();g.arc(110,50,10,0,7);g.fill();g.restore();
+  g.fillStyle="#d9ffe9";g.textAlign="center";g.textBaseline="middle";
+  g.font="800 60px 'Bricolage Grotesque', sans-serif";g.fillText("START FRA JORDEN",540,53);
+  earthStart.add(new THREE.Mesh(new THREE.PlaneGeometry(.94,.09),
+    new THREE.MeshBasicMaterial({map:tex(c),transparent:true})));
+  const hit=new THREE.Mesh(new THREE.PlaneGeometry(.96,.1),new THREE.MeshBasicMaterial({visible:false}));
+  hit.userData.glow=[.95,.1];hit.position.z=.004;earthStart.add(hit);
+  makeInteractive(hit,{onPress:()=>startFromEarth(),poke:.08});
+  MENU_HITS.push(hit);
 })();
 /* A globe as you would see it from the cockpit: the world's own map
  * wrapped on a ball and lit from the upper left. Made once per world;
@@ -9292,7 +9321,7 @@ function cardTargets(){
   if(recUp())return R;
   if(o.state==="in"||o.state==="up")
     return (R||[]).concat([o.yes,o.no,o.ok,o.hit].filter(t=>t.visible));
-  if(o.state==="off"&&!WALK.active&&menu.visible)return MENU_HITS;
+  if(o.state==="off"&&!WALK.active&&menu.visible)return MENU_HITS.filter(chainVisible);
   return R;
 }
 const _cr=new THREE.Raycaster(), _cdm=new THREE.Matrix4();
@@ -10666,8 +10695,27 @@ function startStage(key){
     log("START: "+g.name.toUpperCase());
     showMsg(g.say,9);
   }
+  else if(GAME.mode==="free")freeStart();
   refreshMenu();drawStatus();drawMap();
   showStage(key);
+}
+/* Fri leg opens where the choice is: in the seat, in orbit over Jorden,
+ * with every world on the board. */
+function freeStart(){
+  seatInOrbit("earth");
+  yaw=0;pitch=.12;                               /* on a flat screen: eyes on the board, not on the wheel */
+}
+/* The whole journey instead: out on the apron beside the ship. */
+function startFromEarth(){
+  if(St.phase!=="space"||overlayUp()||fadePending)return;
+  Audio_.ok();
+  blink(()=>{
+    stopEverything();
+    GAME.at="earth";GAME.beenOut=false;
+    restartFlight();
+    refreshMenu();drawStatus();drawMap();
+    log("START FRA JORDEN");showMsg("Du står på rampen. Gå hen til skibet, og gå ombord.",8);
+  });
 }
 /* ---------- stop mission ----------
  * Always in reach of the pilot's left hand, whatever the ship is doing:
@@ -10726,7 +10774,8 @@ const stageHint=document.getElementById("stageHint");
 /* Changing the game from a later stage goes back to the pad: the mode
  * empties the tank and the hold, and the ship has to follow. */
 for(const k in gameBtns)gameBtns[k].addEventListener("click",()=>{
-  setGameMode(k);if(stageKey!=="start")startStage("start");
+  if(k===GAME.mode&&stageKey==="start")return;   /* pressing the game you are in must not throw the trip away */
+  GAME.mode=k;startStage("start");
 });
 for(const k in stageBtns)stageBtns[k].addEventListener("click",()=>startStage(k));
 const gfxBtns={low:document.getElementById("gfxLow"),high:document.getElementById("gfxHigh")};
@@ -11079,6 +11128,7 @@ function recenter(final){
   if(final){
     /* The first centring is on the way in, and it must not wipe what the
      * stage had to say. */
+    if(stageSay||St.phase!=="space")            /* the board speaks for itself; a line of text would lie across it */
     showMsg(stageSay||"Sædet er centreret — du kigger nu lige frem.",stageSay?9:5);
     stageSay="";
   }
@@ -11247,6 +11297,7 @@ function buildTouchbar(){
      * there the sequence IS the game's first move. */
     if(St.seqing)tbMain.appendChild(mkBtn("AFBRYD","",()=>cancelSeq()));
   }else if(St.phase==="space"){
+    if(GAME.mode==="free")tbMain.appendChild(mkBtn("START FRA JORDEN","",()=>startFromEarth()));
     ["moon","mars","gold","city","earth","world"].forEach(k=>{
       if((k==="earth"||k==="world"||k==="city")&&!destOpen(k))return;
       tbMain.appendChild(mkBtn(DEST[k].name,"lit",()=>chooseDest(k)));
@@ -13056,6 +13107,7 @@ function startOutside(){
 }
 setLimb("earth");setMode("auto");setGameMode("free");showStage("start");newSequence();drawStatus();drawMap();drawMsg();syncWorld();
 startOutside();
+freeStart();
 try{
   if(window.claude&&window.claude.hot)
     window.claude.hot.snapshot(()=>({phase:St.phase,dest:St.dest}));

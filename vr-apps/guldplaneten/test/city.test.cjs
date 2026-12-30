@@ -24,6 +24,9 @@ let fails=0;const ok=(n,c,i='')=>{console.log((c?'ok   ':'FAIL ')+n+'  '+i);if(!
  await p.click('#gameStory');
  ok('Historie: the town is shut',await p.evaluate(()=>!destOpen('city')&&/Fri leg/.test(lockedWhy('city'))));
  await p.click('#gameFree');await p.click('#btnFlat');await p.waitForTimeout(1500);
+ ok('Fri leg begins in orbit with the board up',await p.evaluate(()=>St.phase==='space'&&GAME.at==='earth'&&menu.visible&&earthStart.visible&&!WALK.active));
+ await p.evaluate(()=>startFromEarth());await p.waitForFunction(()=>WALK.active&&fadeAmt<=0,null,{timeout:240000,polling:200});
+ ok('START FRA JORDEN: out on the apron',await p.evaluate(()=>St.phase==='eva'&&terrainKey==='earth'&&site.visible&&!menu.visible));
  ok('Fri leg: the town is on the board',await p.evaluate(()=>destOpen('city')&&!!DEST.city.plate));
  for(const mode of ['auto','easy']){
   const r=await p.evaluate(mode=>{
