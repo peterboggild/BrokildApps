@@ -4764,6 +4764,28 @@ function cityFxBuild(){
 }
 /* ---------- grain: one small picture, four materials ---------- */
 let CITY_GRAIN=null;
+const CITY_GRAIN_ON={value:1};
+/* The plain town, for when the frame rate matters more than the finish
+ * (a race): no shadow-casting sun, no grain, no smoke or fireflies, and
+ * the insides of the houses, which nobody on the track can see, are not
+ * drawn at all. Costs one hitch each way, taken while the screen is dark. */
+function cityLite(on){
+  if(CITY.lite===on||!CITY.built)return;
+  CITY.lite=on;
+  CITY_GRAIN_ON.value=on?0:1;
+  if(CITY.sun)CITY.sun.visible=!on;
+  if(CITY.smoke)CITY.smoke.visible=!on;
+  if(CITY.flies)CITY.flies.visible=!on;
+  if(CITY.flat)CITY.flat.visible=!on;
+  /* and the headset may blur the corners of the picture more */
+  try{
+    const L=renderer.xr.isPresenting&&renderer.xr.getSession().renderState.baseLayer;
+    if(L&&"fixedFoveation" in L){
+      if(on){CITY.fov=L.fixedFoveation;L.fixedFoveation=1;}
+      else if(CITY.fov!==undefined&&CITY.fov!==null)L.fixedFoveation=CITY.fov;
+    }
+  }catch(e){}
+}
 function cityGrainTex(){
   if(CITY_GRAIN)return CITY_GRAIN;
   const N=256, D=new Uint8Array(N*N*4), R=mulberry32(77), H=new Float32Array(4096);
@@ -4808,14 +4830,14 @@ function cityGrainTex(){
 function cityGrain(mat){
   const tx=cityGrainTex();
   mat.onBeforeCompile=sh=>{
-    sh.uniforms.uDet={value:tx};
+    sh.uniforms.uDet={value:tx};sh.uniforms.uGrain=CITY_GRAIN_ON;
     sh.vertexShader=sh.vertexShader
       .replace("#include <common>","#include <common>\nattribute vec3 detail;varying vec3 vDet;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvDet=detail;");
     sh.fragmentShader=sh.fragmentShader
-      .replace("#include <common>","#include <common>\nuniform sampler2D uDet;varying vec3 vDet;")
+      .replace("#include <common>","#include <common>\nuniform sampler2D uDet;uniform float uGrain;varying vec3 vDet;")
       .replace("#include <color_fragment>","#include <color_fragment>\n"+
-        "if(vDet.z>.5){vec4 dt=texture2D(uDet,vDet.xy);float k=vDet.z;"+
+        "if(vDet.z>.5&&uGrain>.5){vec4 dt=texture2D(uDet,vDet.xy);float k=vDet.z;"+
         "float d=k<1.5?dt.r:(k<2.5?dt.g:(k<3.5?dt.b:dt.a));"+
         "float a=k<1.5?.22:(k<2.5?.62:(k<3.5?.72:.36));"+
         "diffuseColor.rgb*=1.-a*.5+a*d;}");
@@ -5870,7 +5892,7 @@ function cityUnbuild(){
   world.remove(root);
   CITY.root=null;CITY.walls=[];CITY.circles=[];CITY.houses=[];CITY.nodes=[];CITY.folk=[];
   CITY.parts=null;CITY.sun=null;CITY.smoke=null;CITY.flies=null;CITY.bubble=null;CITY.device=null;
-  CITY.last=null;CITY.built=false;
+  CITY.last=null;CITY.built=false;CITY.lite=false;CITY.flat=null;CITY_GRAIN_ON.value=1;
   sun.intensity=1.25;
   PRIK.pearls=null;PRIK.balloon=null;PRIK.fire=null;PRIK.fireN=0;
   UFO.list=[];RIDES.cur=null;RIDES.coaster=RIDES.race=null;
@@ -5886,7 +5908,7 @@ function cityBuild(){
   CITY_FX.shade={p:[],u:[],t:[]};CITY_FX.pool={p:[],u:[],t:[]};CITY_FX.halo={p:[],c:[]};
   cityPlan();
   CITY.lit=cityMerge("lit",new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x0c0816}));
-  cityMerge("flat",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
+  CITY.flat=cityMerge("flat",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
   cityMerge("glow",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
   CITY.lamp=cityMerge("lamp",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
   for(const k in CITY_BUF)CITY_BUF[k]=null;
@@ -6011,7 +6033,7 @@ function updateCity(dt){
   if(!CITY.built)return;
   const here=terrainKey==="city";
   CITY.root.visible=here;
-  if(CITY.sun)sun.intensity=here?.5:1.25;    /* the seat's own sun steps back for the town's */
+  if(CITY.sun)sun.intensity=here&&CITY.sun.visible?.5:1.25;    /* the seat's own sun steps back for the town's */
   if(!here){
     if(CITY.dimmed){CITY.dimmed=false;renderer.toneMappingExposure=1.08;}
     return;
@@ -6783,6 +6805,7 @@ function ufoRide(dt){
   }
   s.turn+=(u-s.turn)*Math.min(1,dt*8);
   ufoCarry(s);
+  rideTunnel(dt,Math.max(Math.abs(s.turn)*(s.on?1:0),(s.v-22)/24));
   /* what walking does at the end of every frame, done here for it */
   ensureChunks(terrainKey,s.x,s.z);
   enterMark.visible=false;tpMark.group.visible=false;
@@ -6803,6 +6826,7 @@ function ufoUpdate(dt){
     s.wheel.rotation.z=-s.turn*1.3;
     s.lamps.forEach((m,k)=>{m.scale.setScalar((s.on||s.landing)?(.7+.6*((Math.floor(t*6)+k)%4===0?1:0)):.8);});
     const riding=s===mine;
+    s.g.visible=riding||!CITY.lite;             /* parked saucers are not drawn during a race */
     s.sign.visible=!riding&&!aboard();s.door.visible=s.sign.visible;
     if(s.sign.visible)s.sign.rotation.y=Math.atan2(WALK.pos.x-s.x,WALK.pos.z-s.z)-s.yaw;
     for(const b of [s.start,s.leave,s.hop])b.hit.visible=riding;
@@ -6883,6 +6907,30 @@ function rideFrameEnd(dt,alt,v){
   vignette.material.opacity=0;vignette.visible=false;
   shaker.position.set(0,0,0);
   syncWorld();
+}
+/* The comfort tunnel: when you are turned or carried fast, the edge of
+ * the picture goes dark and only the middle is left, which is what stops
+ * the stomach noticing. It is a black sheet with a round hole in it, hung
+ * a metre in front of the head and far wider than the view, so its own
+ * edge can never be seen (the old vignette was smaller than the view,
+ * and showed as a square). Headset only; ?tunnel shows it on a flat
+ * screen for testing. */
+const RIDE_TUNNEL={mesh:null,k:0,flat:/[?&]tunnel\b/.test(location.search)};
+function rideTunnel(dt,want){
+  const T=RIDE_TUNNEL;
+  if(!renderer.xr.isPresenting&&!T.flat)want=0;
+  if(!T.mesh){
+    if(want<=0)return;
+    T.mesh=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
+      uniforms:{uR:{value:2}},
+      vertexShader:"varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader:"uniform float uR;varying vec2 vP;void main(){gl_FragColor=vec4(0.,0.,0.,smoothstep(uR,uR+.24,length(vP))*.97);}"}));
+    T.mesh.position.z=-1;T.mesh.renderOrder=940;T.mesh.frustumCulled=false;camera.add(T.mesh);
+  }
+  T.k+=(Math.min(1,Math.max(0,want))-T.k)*Math.min(1,dt*(want>T.k?7:2.2));
+  T.mesh.visible=T.k>.015;
+  /* the hole: from wider than the eye can see down to about 28 degrees each way */
+  T.mesh.material.uniforms.uR.value=1.55-(1.55-.53)*T.k;
 }
 function rideBoard(done){
   blink(()=>{
@@ -7058,6 +7106,7 @@ RIDES.coasterRide={
   ride(dt){
     const C=RIDES.coaster, f=C.cars[0];
     rideCarry(f.position.x,f.position.y+.42,f.position.z+0,f.rotation.y);
+    rideTunnel(dt,(C.v-6)/8);
     rideFrameEnd(dt,f.position.y,C.v);
   },
   leave(){coasterLeave();},
@@ -7275,6 +7324,8 @@ RIDES.raceRide={
   ride(dt){
     const k=RIDES.race.me;
     rideCarry(k.x,cityGroundH(k.x,k.z)-.12,k.z,k.yaw);
+    /* narrow for a bend, and a little for speed alone */
+    rideTunnel(dt,Math.max(Math.abs(k.turn||0)*Math.min(1,k.v/6)*1.1,(k.v-9)/11));
     rideFrameEnd(dt,0,k.v);
   },
   leave(){raceLeave();},
@@ -7299,6 +7350,8 @@ function ridesBuild(){
 function ridesUpdate(dt){
   if(RIDES.coaster)coasterUpdate(dt);
   if(RIDES.race)raceUpdate(dt);
+  if(!aboard())rideTunnel(dt,0);
+  cityLite(RIDES.cur===RIDES.raceRide);              /* a race is run in the plain quality */
 }
 function ridesNear(){
   if(aboard()||!WALK.active)return null;
