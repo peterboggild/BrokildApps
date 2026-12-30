@@ -86,6 +86,7 @@ If the folder is there already: `git checkout main` and `git pull`. Start Claude
 | 0.46 | | Blow away and Into the wall have a slider "What lies below": when the clip with the effect lies on a lane, what is drawn under that lane shows where the clip has dissolved, so a picture of the empty place can lie under the people. The Compositor hands the effect the picture so far, seen from the layer's own place (`UNDER`, `this.below`). On a main clip or the whole video there is nothing below, and the slider does nothing |
 | 0.47 | | "What lies below" starts at 100 %: the owner found the guessed background too artificial, so a clip on a lane shows the real one under it without being asked. The guess is left for a clip with nothing below |
 | 0.48 | | "Dust to pixels" in Blow away and Into the wall reaches further both ways: from one point of the finished picture (dust) to upright squares a fourteenth of the short side across. The squares stand upright whatever the wind (they used to lie along it) |
+| 0.49 | | four filters under Drawn: Graphic novel, Comic print, Engraving, Dark oil (`js/effects-drawn.js`). An effect's `before` may be a list of passes |
 
 ## Speed, and the render that failed
 
@@ -153,6 +154,13 @@ His order: speed curves (done), then his choice among the rest. Ask him.
 - He wants short answers. The explanations are in the app instead (0.23): all texts and the tour are in `js/help.js`. A new button, slider or panel needs its sentence there; `check-browser.cjs help` fails and names it when it has none.
 - He found the finished video a little softer than the original, "not bad though". Offered, not asked for yet: a High quality choice
   (about twice the data) and 4K. `bitrate` in `js/render.js` is 0.2 bit per pixel now.
+- **The Drawn filters** (0.49, 30 December 2026; he asked for "3-4 cartoon style filters, dark / graphic novel / art / sinister ... state of the art, detailed, realistic,
+  useful more than gimmicky"). `js/effects-drawn.js`; its head tells how they are built: six small passes on a sheet of 540 lines find the flow of the picture,
+  even out texture and measure light against its surroundings (flow-based XDoG), and the last pass cuts ink, dots, ruled lines or paint (a Kuwahara filter along the flow) from that
+  at the size shown. Judged on photographs and film of faces, at the size of the render, and on four pictures in a row for flicker. Syn++ (Linux build) draws them as the browser does, and they
+  compile in WebKit on Linux. Not seen on an iPhone. They are heavy: on the cloud machine 1.5 to 2.5 times Black metal at a preview of 360 lines; `most: 2` keeps the sheet from
+  being more than twice as fine as the picture, which is what makes the small pictures in the panel cheap. Mind that an effect's name in the code is used once only: `ink` was the
+  transition Ink, and a filter of that name silently took its place (there is a check for it now).
 - What he thinks of the Dark suite. Judge new effects on photographs, never on test patterns, and compare how heavy they are with Glow.
 - Key markers and sound sources are on fractals (0.19) and on filters, effects, colour and looks (0.20). Not on the place of a clip in the frame, nor its level:
   `valueAt` and `followed` do not care what the setting is. Running backwards is not made either.
