@@ -6,6 +6,8 @@ import * as S_ from '../syn/vendor/fractal/schema.js';
 import * as P_ from '../syn/vendor/fractal/palettes.js';
 import * as M_ from '../syn/vendor/fractal/formulas.js';
 import { Engine } from './engine.js';
+import { keyOf, prepare, at, framesIn, pose, setEye, flown } from './movie.js';
+import { film } from './film.js';
 
 const G = globalThis, Schema = S_.default || G.FVSchema, Palettes = P_.default || G.FVPalettes, Formulas = M_.default || G.FVFormulas;
 const $ = (id) => document.getElementById(id), clone = (x) => structuredClone(x), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -19,7 +21,9 @@ const quiet = (l) => { for (const e of [l.filter, ...l.fx]) if (e) e.kick = 'off
 const first = () => ({ f: own(F.newFractal({ shape: 'mandelbulb', colours: 'doomsday', move: 'orbit' })), look: emptyLook(), finish: make('colour') });
 function whole(x) {
   const look = quiet(cleanLook(x.look || {}));
-  return { f: own(F.cleanFractal(x.f)), look, finish: (x.finish && cleanLook({ colour: x.finish }).colour) || make('colour') };
+  const f = own(F.cleanFractal(x.f)), cam = x.f?.scene?.camera; // flying goes farther and closer than Syn's own limits
+  if (cam && f.scene) { for (const k of ['dist', 'tx', 'ty', 'tz']) if (Number.isFinite(cam[k])) f.scene.camera[k] = clamp(cam[k], k === 'dist' ? 0.02 : -1e4, 1e4); if (Number.isFinite(x.f.near)) f.near = clamp(x.f.near, -0.25, 1.75); }
+  return { f, look, finish: (x.finish && cleanLook({ colour: x.finish }).colour) || make('colour') };
 }
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -33,6 +37,15 @@ const SHAPES_OF = [['screen', 'Full screen'], ['1:1', 'Square'], ['4:5', '4:5'],
 const pic = { size: 'screen', shape: 'screen', q: 2, blur: 0, soft: 0, shift: 0, focus: [0, 0], type: 'png' };
 { const was = read('fractalviewer-picture', {}); for (const k of ['q', 'blur', 'soft', 'shift']) if (typeof was[k] === 'number' && Number.isFinite(was[k])) pic[k] = was[k]; pic.q = clamp(Math.round(pic.q), 0, QUALITY.length - 1); pic.blur = clamp(pic.blur, 0, 1); pic.soft = clamp(pic.soft, 0, 1); pic.shift = clamp(pic.shift, -1, 1);
   if (SIZES.some(([v]) => v === was.size)) pic.size = was.size; if (SHAPES_OF.some(([v]) => v === was.shape)) pic.shape = was.shape; if (was.type === 'jpeg') pic.type = 'jpeg'; if (Array.isArray(was.focus) && was.focus.length === 2 && was.focus.every(Number.isFinite)) pic.focus = was.focus.map((v) => clamp(v, -2, 2)); }
+/* The movie: how it is made, and its keyframes. A keyframe is all that is seen at that moment. */
+const MOVIE_Q = [['Fast', { steps: 130, shadow: 18, samples: 1, rough: 1.3 }, 0.6], ['Good', { steps: 220, shadow: 32, samples: 1, rough: 1 }, 1], ['Fine', { steps: 300, shadow: 48, samples: 4, rough: 1 }, 1], ['Superb', { steps: 380, shadow: 64, samples: 2, rough: 1 }, 2], ['Fabulous', { steps: 400, shadow: 64, samples: 4, rough: 0.8 }, 2]];
+const LINES = [[720, '720p'], [1080, '1080p'], [1440, '1440p'], [2160, '4K']], RATES = [[24, '24'], [25, '25'], [30, '30'], [60, '60']];
+const mov = { shape: '16:9', lines: 1080, q: 1, fps: 30, between: 60, smooth: true }, reel = { keys: [], on: false, at: -1, play: null, made: null };
+{ const was = read('fractalviewer-movie', {}) || {}, ok = (list_, v) => list_.some(([x]) => x === v);
+  if (ok(SHAPES_OF, was.shape)) mov.shape = was.shape; if (ok(LINES, was.lines)) mov.lines = was.lines; if (ok(RATES, was.fps)) mov.fps = was.fps; if (was.smooth === false) mov.smooth = false;
+  if (Number.isInteger(was.q) && MOVIE_Q[was.q]) mov.q = was.q; if (Number.isInteger(was.between)) mov.between = clamp(was.between, 1, 300);
+  for (const k of Array.isArray(was.keys) ? was.keys : []) try { F.fractalFrame(k.f, k); prepare([k]); k.look = quiet(cleanLook(k.look)); if (k.finish.p) reel.keys.push(k); } catch { /* one that cannot be read is left out */ } }
+const keepMovie = () => { reel.made = null; if (!write('fractalviewer-movie', { ...mov, keys: reel.keys })) say('No room to keep the movie here after you close the app.', 4000); };
 const keepPic = () => write('fractalviewer-picture', pic);
 let saveLater = 0; const keepState = () => { clearTimeout(saveLater); saveLater = setTimeout(() => write('fractalviewer', S), 500); };
 
@@ -56,24 +69,29 @@ function moment() {
 function changed() { dirty = true; sharp = false; touched = performance.now(); keepState(); }
 engine.comp.onrestore = () => { engine.sheet = null; engine.is = ''; goneAt = 0; changed(); };
 engine.comp.onready = () => { dirty = true; sharp = false; };
-engine.comp.onbad = () => { say('This phone cannot draw that shape.', 4000); setTimeout(() => rescue(true), 0); };
+engine.comp.onbad = () => { if (busy || reel.play) return; say('This phone cannot draw that shape.', 4000); setTimeout(() => rescue(true), 0); };
 let sayUntil = 0; function say(t, ms = 0) { $('msg').textContent = t; sayUntil = ms ? performance.now() + ms : 0; }
 
 function size() {
+  if (busy) return; // a render has the canvas
   const d = Math.min(2, devicePixelRatio || 1), w = Math.max(2, Math.round(view.clientWidth * d)), h = Math.max(2, Math.round(view.clientHeight * d));
   if (view.width !== w || view.height !== h) { view.width = w; view.height = h; engine.forget(); changed(); }
 }
 new ResizeObserver(() => { size(); mark(); }).observe(view);
-/* While a picture is being set up the fractal is shown in the very shape the picture will have, with the rest of the stage left dark. */
+function movieSize() {
+  const [a, b] = mov.shape === 'screen' ? [innerWidth, innerHeight] : mov.shape.split(':').map(Number), k = mov.lines / Math.min(a, b), even = (v) => Math.max(16, Math.round(v * k / 2) * 2);
+  return { W: even(a), H: even(b) };
+}
+/* While a picture or a movie is being set up the fractal is shown in the very shape the picture will have, with the rest of the stage left dark. */
 function frame() {
-  const on = tab === 'Picture' && !document.body.classList.contains('full'), box = $('stage'), st = view.style;
+  const film_ = reel.on || reel.play || tab === 'Movie', on = film_ || (tab === 'Picture' && !document.body.classList.contains('full')), box = $('stage'), st = view.style;
   box.classList.toggle('framed', on);
   if (!on) { st.left = st.top = st.width = st.height = ''; return; }
-  const top = $('top').offsetHeight, gap = 10, w = Math.max(40, box.clientWidth - 2 * gap), h = Math.max(40, box.clientHeight - top - gap), { W, H } = pictureSize(), k = Math.min(w / W, h / H);
+  const top = $('top').offsetHeight, gap = 10, w = Math.max(40, box.clientWidth - 2 * gap), h = Math.max(40, box.clientHeight - top - gap), { W, H } = film_ ? movieSize() : pictureSize(), k = Math.min(w / W, h / H);
   st.width = W * k + 'px'; st.height = H * k + 'px'; st.left = (box.clientWidth - W * k) / 2 + 'px'; st.top = top + (h - H * k) / 2 + 'px';
 }
 new ResizeObserver(() => frame()).observe($('stage'));
-addEventListener('resize', () => { if (tab === 'Picture' && !busy) panel(); });
+addEventListener('resize', () => { if ((tab === 'Picture' || tab === 'Movie') && !busy) panel(); });
 
 /* Always a way back: another start for the fractal, and new graphics if the phone has taken them away. */
 function restart() { clearTimeout(saveLater); write('fractalviewer', S); write('fractalviewer-again', Date.now()); location.reload(); }
@@ -94,9 +112,14 @@ function gone(now) {
 }
 /* The eye never stays inside the shape, where all is dark: it backs out until it is free. */
 function backOut(now) {
-  const f = S.f; if (F.isPlanet(f) || f.near <= 0.5) { retreat = false; return; }
+  const f = S.f, away = flown(f); if (F.isPlanet(f) || flying || (!away && f.near <= 0.5)) { retreat = false; return; }
   if (!retreat && now - probed < 250) return;
-  probed = now; const a = engine.ahead(); retreat = !!(a && a.inside);
+  probed = now;
+  if (away) { // flown there: moved clear as in flight
+    const { eye } = pose(f), shot = shotNow(), g = shot.gpu, [axes, six] = around(g), a = engine.probe(shot, six); if (!a) { retreat = false; return; }
+    const to = clear(eye, a, axes, g.size, 0.0015 * g.size); retreat = to !== eye; if (retreat) { setEye(f, to); if (pointers.size) grab(); changed(); } return;
+  }
+  const a = engine.ahead(); retreat = !!(a && a.inside);
   if (retreat) { f.near = Math.max(0.5, f.near - 0.02); if (pointers.size) grab(); changed(); }
 }
 function tick(now) {
@@ -112,7 +135,15 @@ function tick(now) {
     if (fast > 30 && level < STEPS.length - 1) { level += 1; fast = 0; }
   }
   lastDrew = false;
-  const active = moves() || pointers.size > 0 || now - touched < 250;
+  if (reel.play) {
+    const p = reel.play, [name, scale] = STEPS[level]; if (p.going) p.t += dt; p.going = false;
+    const pos = p.t * mov.fps / mov.between; let ok; try { ok = engine.film({ ...at(p.movie, pos, mov.smooth), time: p.t }, F.EFFORT[name], scale); } catch (err) { console.warn(err); say('This phone cannot draw one of the shapes.', 4000); stopPlay(); return; }
+    if (ok) { p.going = lastDrew = true; if ($('msg').textContent === 'Preparing the shape…') say(''); } else say('Preparing the shape…');
+    if (pos >= reel.keys.length - 1) stopPlay();
+    return;
+  }
+  roam(dt, now);
+  const active = moves() || flying || pointers.size > 0 || now - touched < 250;
   if (!dirty && !active && sharp) return;
   const [effort, scale] = active ? STEPS[level] : ['still', 1];
   const check = !active || now - looked > 600; if (check) looked = now;
@@ -125,11 +156,73 @@ function tick(now) {
   lastDrew = active && r === 'traced'; if (!retreat) { dirty = false; sharp = !active; }
 }
 
+// ---------- flying: two sticks ----------
+/* Left: forwards, back and to the sides. Right: up, down and turning. The nearer the shape, the slower, so that one can go in anywhere. */
+const stick = { l: [0, 0], r: [0, 0] }, go = [0, 0, 0, 0], held = new Set(); let flying = false, felt = 0, room = null;
+let sticksOn = read('fractalviewer-sticks', true) !== false;
+const shotNow = () => { const m = moment(); return F.fractalFrame(m.f, m); };
+/* What the eye looks at becomes the middle of turning and zooming, and it all starts from there. */
+function anchor() {
+  const f = S.f, { eye, D } = pose(f), shot = shotNow(), a = engine.probe(shot, [shot.gpu.camFwd]), way = a ? a[0] : D;
+  f.scene.camera.dist = Math.max(0.02, way < Infinity ? way : Math.max(D, Math.hypot(...eye))); f.near = 0.5; setEye(f, eye);
+}
+function takeOff() { // the motion of its own stops where it is; colours and shape go on living
+  const f = S.f, k = keyOf(moment()).f; Object.assign(f, { angle: k.angle, tilt: k.tilt, near: k.near }); if (f.move !== 'still') f.move = 'still';
+  f.scene.camera = { ...k.scene.camera }; phase = 0; anchor(); flying = true; felt = 0; if (tab === 'View') panel();
+}
+/* The shape breathes and may swell over the eye: it is moved clear, first to where it last was free, else outwards (up, over a land). */
+let safe = null;
+function clear(eye, a, axes, size_, edge) {
+  const near = Math.min(...a.slice(0, 6)), inside = a.slice(0, 6).every((v) => v < 1e-3 * size_);
+  if (!inside) { if (near >= edge) { safe = eye; return eye; } const i = a.indexOf(near); return eye.map((v, k) => v + axes[i >> 1][k] * (i & 1 ? 1 : -1) * edge); }
+  if (safe && Math.hypot(...safe.map((v, k) => v - eye[k])) < 0.3 * size_) { const to = safe; safe = null; return to; }
+  const n = Math.hypot(...eye), up = F.canFly(S.f) || n < 1e-3 ? [0, 1, 0] : eye.map((v) => v / n); return eye.map((v, k) => v + up[k] * 0.06 * size_);
+}
+const around = (g) => { const axes = [g.camRight, g.camUp, g.camFwd]; return [axes, axes.flatMap((v) => [v, v.map((q) => -q)])]; };
+function roam(dt, now) {
+  const key = (a, b) => (held.has(a) ? 1 : 0) - (held.has(b) ? 1 : 0), bend = (v) => v * Math.abs(v);
+  const want = [bend(stick.l[0]) + key('d', 'a'), bend(stick.r[1]) + key('r', 'f'), bend(stick.l[1]) + key('w', 's'), bend(stick.r[0]) + key('e', 'q')].map((v) => clamp(v, -1, 1)), any = want.some(Boolean);
+  if (!any && !flying) return; if (!flying) takeOff();
+  const soft = 1 - Math.exp(-dt * 9); want.forEach((v, i) => { go[i] += (v - go[i]) * soft; });
+  if (!any && Math.max(...go.map(Math.abs)) < 0.02) { go.fill(0); flying = false; anchor(); changed(); return; }
+  const f = S.f; let { eye } = pose(f);
+  if (go[3]) { f.angle = ((f.angle - go[3] * 75 * dt) % 360 + 540) % 360 - 180; setEye(f, eye); }
+  const shot = shotNow(), g = shot.gpu, size_ = g.size, edge = 0.003 * size_, [axes, six] = around(g), len = Math.hypot(go[0], go[1], go[2]);
+  if (len > 0.004) {
+    const dir = [0, 1, 2].map((k) => (axes[0][k] * go[0] + axes[1][k] * go[1] + axes[2][k] * go[2]) / len);
+    if (!room || now - felt > 90) {
+      const a = engine.probe(shot, [...six, dir]); felt = now;
+      room = a && { near: Math.min(...a), side: a.slice(0, 6), ahead: a[6], inside: a.every((v) => v < 1e-3 * size_) };
+      if (a) eye = clear(eye, a, axes, size_, edge);
+      if (a) { const way = a[4], D = pose(f).D, far = way < Infinity ? way : Math.max(D, Math.hypot(...eye)); f.scene.camera.dist = Math.max(0.02, far); f.near = 0.5; setEye(f, eye); }
+    }
+    const pace = room && !room.inside ? clamp(room.near * 0.9, 0.006 * size_, 0.9 * size_) : 0; let step = pace * Math.min(1, len) * dt, way = dir;
+    if (room && !room.inside && room.ahead - step < edge) { // a wall that way: slide along it, if one can
+      let best = -1, most = 0; for (let i = 0; i < 3; i += 1) { const free = room.side[2 * i + (go[i] < 0 ? 1 : 0)]; if (Math.abs(go[i]) > 0.15 && free - step > 2 * edge && Math.abs(go[i]) > most) { best = i; most = Math.abs(go[i]); } }
+      if (best < 0) step = 0; else { way = axes[best].map((v) => v * Math.sign(go[best])); step *= most; room.side[2 * best + (go[best] < 0 ? 1 : 0)] -= step; }
+    } else if (room) room.ahead -= step;
+    eye = eye.map((v, k) => v + way[k] * step); setEye(f, eye);
+  }
+  changed();
+}
+for (const [id, k] of [['stickL', 'l'], ['stickR', 'r']]) {
+  const pad = $(id), knob = pad.firstElementChild; let who = null;
+  const put = (e) => { const r = pad.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / (R * 0.75), y = (e.clientY - r.top - R) / (R * 0.75); const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
+    const dead = (v) => (Math.abs(v) < 0.12 ? 0 : (v - Math.sign(v) * 0.12) / 0.88); stick[k] = [dead(x), -dead(y)]; knob.style.transform = `translate(${x * R * 0.6}px,${y * R * 0.6}px)`; };
+  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); if (who !== null) return; if (reel.play) stopPlay(); who = e.pointerId; try { pad.setPointerCapture(who); } catch { /* it works without */ } pad.classList.add('on'); put(e); });
+  pad.addEventListener('pointermove', (e) => { if (e.pointerId === who) put(e); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, (e) => { if (e.pointerId !== who) return; who = null; stick[k] = [0, 0]; knob.style.transform = ''; pad.classList.remove('on'); });
+}
+addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && 'wasdqerf'.includes(e.key.toLowerCase()) && !/INPUT|TEXTAREA/.test(e.target.tagName)) held.add(e.key.toLowerCase()); });
+addEventListener('keyup', (e) => held.delete(e.key.toLowerCase())); addEventListener('blur', () => held.clear());
+function sticks() { const on = sticksOn && !tab && !brush; $('stickL').hidden = $('stickR').hidden = !on; $('stage').classList.toggle('sticks', on); $('fly').classList.toggle('on', sticksOn); if (!on) { stick.l = [0, 0]; stick.r = [0, 0]; } }
+$('fly').onclick = () => { sticksOn = tab ? true : !sticksOn; write('fractalviewer-sticks', sticksOn); if (tab) { tab = null; panel(); } else sticks(); };
+
 // ---------- fingers ----------
 let from = null, moved = false, tapped = 0;
 const snapshot = () => [...pointers.values()].map((p) => ({ ...p }));
 function grab() {
-  const c = S.f.scene.camera;
+  const c = S.f.scene.camera; room = null;
   from = { at: snapshot(), angle: S.f.angle, tilt: S.f.tilt, near: S.f.near, land: S.f.land, roll: c.roll, t: [c.tx, c.ty, c.tz], shot: engine.shot, free: F.isPlanet(S.f) ? null : engine.ahead() };
 }
 const pair = ([a, b]) => ({ d: Math.max(24, Math.hypot(b.x - a.x, b.y - a.y)), a: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -159,9 +252,10 @@ function two() {
   if (!g) return;
   const far = Math.hypot(g.camPos[0] - from.t[0], g.camPos[1] - from.t[1], g.camPos[2] - from.t[2]);
   const k = Math.min(far, 4 * g.size) * g.fovT / (0.5 * Math.min(view.clientHeight, view.clientWidth * 1.35)), dx = b.x - a.x, dy = b.y - a.y;
-  [c.tx, c.ty, c.tz] = from.t.map((t, i) => clamp(t - g.camRight[i] * dx * k + g.camUp[i] * dy * k, -10, 10));
+  [c.tx, c.ty, c.tz] = from.t.map((t, i) => clamp(t - g.camRight[i] * dx * k + g.camUp[i] * dy * k, -1e4, 1e4));
 }
 view.addEventListener('pointerdown', (e) => {
+  if (reel.play) { stopPlay(); return; }
   if (pointers.size >= 2) return;
   view.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 1) moved = false; else moved = true;
@@ -180,12 +274,12 @@ const lift = (e) => {
   if (pointers.size) { grab(); return; }
   touched = performance.now(); sharp = false;
   if (moved) { if (tab === 'View') panel(); return; }
-  if (tab === 'Picture' && pic.blur > 0) { // a tap chooses what is sharp
+  if (tab === 'Picture' && pic.blur > 0 && !reel.on) { // a tap chooses what is sharp
     const r = view.getBoundingClientRect(), high = Math.min(r.height, r.width * 1.35);
     pic.focus = [(e.clientX - r.left - r.width / 2) / (high / 2), -(e.clientY - r.top - r.height / 2) / (high / 2)]; keepPic(); mark(); return;
   }
   const now = performance.now();
-  if (now - tapped < 320) { home(); tapped = 0; } else tapped = now;
+  if (now - tapped < 320) { if (reel.on) addKey(); else home(); tapped = 0; } else tapped = now;
   if (document.body.classList.contains('full')) showLeave();
 };
 view.addEventListener('pointerup', lift); view.addEventListener('pointercancel', lift);
@@ -213,6 +307,61 @@ const playFace = () => { $('play').textContent = paused ? '▶' : '❚❚'; $('p
 $('play').onclick = () => { paused = !paused; playFace(); changed(); };
 $('home').onclick = home;
 
+// ---------- the movie ----------
+const secs = (n) => { const s = n / mov.fps; return s < 60 ? `${Math.round(s * 10) / 10} s` : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} min`; };
+function pill() {
+  const n = reel.keys.length; $('reel').hidden = !(reel.on && tab !== 'Movie');
+  $('count').textContent = `● ${n} keyframe${n === 1 ? '' : 's'}` + (n > 1 ? ` · ${secs(framesIn(n, mov.between))}` : '');
+}
+function keyNow() {
+  const key = keyOf(moment()); engine.draw({ ...moment(), effort: 'still', scale: 0.5 });
+  const c = el('canvas', { width: 128, height: 128 }), k = Math.min(view.width, view.height); c.getContext('2d').drawImage(view, (view.width - k) / 2, (view.height - k) / 2, k, k, 0, 0, 128, 128);
+  key.pic = c.toDataURL('image/jpeg', 0.7); dirty = true; return key;
+}
+function addKey() {
+  if (busy || engine.gone) return; if (reel.keys.length >= 200) { say('200 keyframes is the most.', 2500); return; }
+  reel.keys.push(keyNow()); reel.at = reel.keys.length - 1; keepMovie(); say(`Keyframe ${reel.keys.length}`, 1200);
+  $('stage').classList.remove('flash'); void $('stage').offsetWidth; $('stage').classList.add('flash'); pill(); if (tab === 'Movie') panel();
+}
+/* The fractal as it is in a keyframe, to look at or go on from. */
+function goTo(i) {
+  const k = reel.keys[i]; if (!k) return; stopPlay(); reel.at = i;
+  S = { f: clone(k.f), look: clone(k.look), finish: clone(k.finish) }; delete S.f.more; phase = flowed = 0; clock = k.beats / 2; paused = true; playFace(); redo();
+}
+function record(on) {
+  stopPlay(); reel.on = on;
+  if (on) { paused = true; playFace(); tab = null; say(reel.keys.length ? 'Double tap to add the next keyframe' : 'Double tap to set the first keyframe', 4000); }
+  changed(); panel();
+}
+function playMovie() { if (reel.keys.length < 2) return; reel.play = { t: 0, movie: prepare(reel.keys), going: false }; engine.comp.forgetTrails(); panel(); }
+function stopPlay() { if (!reel.play) return; reel.play = null; engine.comp.forgetTrails(); engine.forget(); changed(); panel(); }
+$('addKey').onclick = addKey; $('count').onclick = () => { tab = 'Movie'; panel(); };
+async function makeMovie(o = {}) {
+  if (busy || reel.keys.length < 2) return null; stopPlay();
+  const { W, H } = movieSize(), [name, effort, scale] = MOVIE_Q[mov.q];
+  busy = true; stopNow = false; $('cover').hidden = false; $('cover').classList.add('film'); $('bar').value = 0; $('stop').textContent = 'Stop and keep what is done';
+  $('coverText').textContent = `${W} × ${H}, ${mov.fps} a second, ${name.toLowerCase()}`; $('coverSub').textContent = 'Preparing';
+  let awake = null; try { awake = await navigator.wakeLock?.request('screen'); } catch { /* the screen may sleep */ }
+  try {
+    const r = await film(engine, { keys: reel.keys, between: mov.between, fps: mov.fps, smooth: mov.smooth, W, H, effort, scale, stop: () => stopNow, ...o }, (k, text) => { $('bar').value = k; $('coverSub').textContent = text; });
+    show(r.file, `${W} × ${H} · ${secs(r.frames)} · ${(r.file.size / 1e6).toFixed(1)} MB` + (r.frames < r.all ? ` · stopped at frame ${r.frames} of ${r.all}` : '')); return r;
+  } catch (err) {
+    const why = err && err.message;
+    if (why === 'stop') say('Stopped.', 2000);
+    else if (why === 'lost') say('The phone took the graphics away. Try a lower quality.', 6000);
+    else if (why === 'shape') say('This phone cannot draw one of the shapes.', 6000);
+    else if (why === 'codec') say(`No video of ${W} × ${H} on this device. Try 1080p.`, 6000);
+    else { console.warn(err); say('The movie could not be made.', 5000); }
+    return null;
+  } finally { busy = false; $('cover').hidden = true; $('cover').classList.remove('film'); $('stop').textContent = 'Stop'; try { awake?.release(); } catch { /* gone already */ } size(); changed(); }
+}
+/* A finished picture or movie, to look at, share and save. */
+function show(file, about) {
+  const film_ = file.type.startsWith('video'), img = $('sheet').querySelector('img'), video = $('sheet').querySelector('video'), url = URL.createObjectURL(file);
+  URL.revokeObjectURL($('save').href); img.hidden = film_; video.hidden = !film_; if (film_) { img.removeAttribute('src'); video.src = url; } else { video.removeAttribute('src'); img.src = url; }
+  picture = file; $('save').href = url; $('save').download = file.name; $('about').textContent = about; $('how').textContent = film_ ? 'Tap Share, then Save Video, to have it in Photos.' : 'Press and hold the picture to save it to Photos.';
+  $('share').hidden = !navigator.canShare?.({ files: [file] }); $('sheet').hidden = false;
+}
 let picture = null, stopNow = false;
 $('shot').onclick = () => { if (brush) return; tab = 'Picture'; panel(); };
 /* Where the tap for the focus lies, shown while lens blur is in use. */
@@ -240,10 +389,7 @@ async function makePicture(o) {
     const blob = await new Promise((r) => canvas.toBlob(r, type, 0.95));
     const size = [canvas.width, canvas.height]; canvas.width = canvas.height = 0; // its memory back at once
     if (!blob) throw new Error('big');
-    picture = new File([blob], `FractalViewer ${size[0]}x${size[1]}.${pic.type === 'jpeg' ? 'jpg' : 'png'}`, { type });
-    const img = $('sheet').querySelector('img'), url = URL.createObjectURL(blob); URL.revokeObjectURL(img.src); img.src = url;
-    $('save').href = url; $('save').download = picture.name; $('about').textContent = `${size[0]} × ${size[1]} · ${(blob.size / 1e6).toFixed(1)} MB`;
-    $('share').hidden = !navigator.canShare?.({ files: [picture] }); $('sheet').hidden = false;
+    show(new File([blob], `FractalViewer ${size[0]}x${size[1]}.${pic.type === 'jpeg' ? 'jpg' : 'png'}`, { type }), `${size[0]} × ${size[1]} · ${(blob.size / 1e6).toFixed(1)} MB`);
     return blob;
   } catch (err) {
     const why = err && err.message;
@@ -256,7 +402,7 @@ async function makePicture(o) {
 }
 $('stop').onclick = () => { stopNow = true; $('coverSub').textContent = 'Stopping…'; };
 $('share').onclick = () => navigator.share({ files: [picture] }).catch(() => {});
-$('closeSheet').onclick = () => { $('sheet').hidden = true; };
+$('closeSheet').onclick = () => { $('sheet').querySelector('video').pause(); $('sheet').hidden = true; };
 
 // ---------- the panel ----------
 function el(tag, at = {}, ...kids) {
@@ -373,7 +519,7 @@ const PANELS = {
   },
   View() {
     const f = S.f, c = f.scene.camera;
-    return [note('One finger turns. Two fingers zoom, move and roll. Double tap puts the view back.'),
+    return [note('One finger turns. Two fingers zoom, move and roll. Double tap puts the view back. The left stick flies forwards, back and to the sides, the right one up, down and round.'),
       seg(F.MOVES.filter(([m]) => m !== 'fly' || F.canFly(f)), f.move, (v) => { f.move = v; if (v === 'orbit') f.pace = F.ownPace(v); else if (v !== 'still') f.pace = 0.5; phase = 0; redo(); }),
       f.move === 'still' ? null : on(f, 'pace', f.move === 'orbit' || f.move === 'fly' ? 'Speed' : 'How much', 0, f.move === 'orbit' || f.move === 'fly' ? 2 : 1, pct),
       F.isPlanet(f) ? on(f, 'land', 'Fly-in', 0, 1, pct) : null, on(f, 'near', 'Closeness', -0.25, F.isPlanet(f) ? 1 : 1.75, plus),
@@ -423,6 +569,22 @@ const PANELS = {
       dial('Soft shadows', pic.soft, 0, 1, (v) => { pic.soft = v; keepPic(); }, pct),
       seg([['png', 'PNG (lossless)'], ['jpeg', 'JPEG (smaller)']], pic.type, (v) => { pic.type = v; keepPic(); panel(); }),
       row(btn('Make the picture', () => makePicture(), { class: 'main' }))];
+  },
+  Movie() {
+    const n = reel.keys.length, { W, H } = movieSize(), said = el('p', { class: 'note' }), save = () => { keepMovie(); tell_(); };
+    const tell_ = () => { const f = framesIn(n, mov.between); said.textContent = `${W} × ${H} points. ` + (n > 1 ? `${n} keyframes, ${f} frames, ${secs(f)}.` : n ? 'One keyframe; it takes two to make a movie.' : `${secs(mov.between)} from one keyframe to the next.`); };
+    const pick = (k) => (v) => { mov[k] = v; save(); panel(); }, i = reel.at; tell_();
+    const move = (to) => { const [k] = reel.keys.splice(i, 1); reel.keys.splice(to, 0, k); reel.at = to; save(); panel(); };
+    return [row(btn(reel.on ? 'Stop' : n ? 'Go on with keyframes' : 'Start the movie', () => record(!reel.on), { class: reel.on || !n ? 'main' : '' }),
+      n > 1 ? btn(reel.play ? 'Stop playing' : 'Play', () => (reel.play ? stopPlay() : playMovie())) : null, n > 1 ? btn('Render', () => makeMovie(), { class: 'main' }) : null),
+      note(reel.on ? 'Fly, turn, zoom and change anything, then double tap the picture for each keyframe. Render whenever you like.' : 'Set the format, tap Start, then double tap the picture for each keyframe.'), said,
+      n ? el('div', { class: 'tiles' }, ...reel.keys.map((k, j) => tile(String(j + 1), j === i, el('img', { src: k.pic, alt: `Keyframe ${j + 1}` }), () => goTo(j)))) : null,
+      reel.keys[i] ? row(btn('Replace with what is shown', () => { reel.keys[i] = keyNow(); save(); panel(); }), btn('◀ Earlier', () => move(Math.max(0, i - 1))), btn('Later ▶', () => move(Math.min(n - 1, i + 1))), btn(`Delete ${i + 1}`, () => { reel.keys.splice(i, 1); reel.at = -1; save(); panel(); })) : null,
+      head('Format'), seg(SHAPES_OF, mov.shape, pick('shape')), head('Resolution'), seg(LINES, mov.lines, pick('lines')),
+      head('Quality, from fast to fabulous'), dial('Render quality', mov.q, 0, MOVIE_Q.length - 1, (v) => { mov.q = v; save(); }, (v) => MOVIE_Q[v][0], true),
+      head('Time'), dial('Frames between keyframes', mov.between, 1, 300, (v) => { mov.between = v; save(); }, (v) => `${v} · ${secs(v)}`, true),
+      seg(RATES.map(([v, t]) => [v, t + ' a second']), mov.fps, pick('fps')), seg([[true, 'Smooth path'], [false, 'Even speed']], mov.smooth, pick('smooth')),
+      n ? row(btn('Delete all keyframes', (ev) => { const b = ev.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Tap again to delete all ${n}`; return; } stopPlay(); reel.keys = []; reel.at = -1; save(); panel(); })) : null];
   },
   Saved() {
     return [row(btn('Save this one', () => {
@@ -493,10 +655,10 @@ function panel() {
   const p = $('panel'), y = p.dataset.tab === tab ? p.scrollTop : 0;
   p.hidden = !tab; p.dataset.tab = tab || '';
   if (tab) { tilesRun += 1; p.replaceChildren(...PANELS[tab]().filter(Boolean)); p.scrollTop = y; } else p.replaceChildren();
-  frame(); mark();
+  frame(); mark(); pill(); sticks();
   for (const b of $('tabs').children) { b.classList.toggle('on', b.textContent === tab); b.setAttribute('aria-pressed', b.textContent === tab); }
 }
 $('tabs').append(...Object.keys(PANELS).map((name) => btn(name, () => { if (brush) return; tab = tab === name ? null : name; panel(); })));
 playFace(); panel(); size(); requestAnimationFrame(tick);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__viewer = { get state() { return S; }, engine, pic, makePicture };
+window.__viewer = { get state() { return S; }, engine, pic, makePicture, mov, reel, makeMovie, moment, own, stick, room: () => room };
