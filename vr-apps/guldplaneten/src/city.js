@@ -336,6 +336,28 @@ function cityFxBuild(){
 }
 /* ---------- grain: one small picture, four materials ---------- */
 let CITY_GRAIN=null;
+const CITY_GRAIN_ON={value:1};
+/* The plain town, for when the frame rate matters more than the finish
+ * (a race): no shadow-casting sun, no grain, no smoke or fireflies, and
+ * the insides of the houses, which nobody on the track can see, are not
+ * drawn at all. Costs one hitch each way, taken while the screen is dark. */
+function cityLite(on){
+  if(CITY.lite===on||!CITY.built)return;
+  CITY.lite=on;
+  CITY_GRAIN_ON.value=on?0:1;
+  if(CITY.sun)CITY.sun.visible=!on;
+  if(CITY.smoke)CITY.smoke.visible=!on;
+  if(CITY.flies)CITY.flies.visible=!on;
+  if(CITY.flat)CITY.flat.visible=!on;
+  /* and the headset may blur the corners of the picture more */
+  try{
+    const L=renderer.xr.isPresenting&&renderer.xr.getSession().renderState.baseLayer;
+    if(L&&"fixedFoveation" in L){
+      if(on){CITY.fov=L.fixedFoveation;L.fixedFoveation=1;}
+      else if(CITY.fov!==undefined&&CITY.fov!==null)L.fixedFoveation=CITY.fov;
+    }
+  }catch(e){}
+}
 function cityGrainTex(){
   if(CITY_GRAIN)return CITY_GRAIN;
   const N=256, D=new Uint8Array(N*N*4), R=mulberry32(77), H=new Float32Array(4096);
@@ -380,14 +402,14 @@ function cityGrainTex(){
 function cityGrain(mat){
   const tx=cityGrainTex();
   mat.onBeforeCompile=sh=>{
-    sh.uniforms.uDet={value:tx};
+    sh.uniforms.uDet={value:tx};sh.uniforms.uGrain=CITY_GRAIN_ON;
     sh.vertexShader=sh.vertexShader
       .replace("#include <common>","#include <common>\nattribute vec3 detail;varying vec3 vDet;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvDet=detail;");
     sh.fragmentShader=sh.fragmentShader
-      .replace("#include <common>","#include <common>\nuniform sampler2D uDet;varying vec3 vDet;")
+      .replace("#include <common>","#include <common>\nuniform sampler2D uDet;uniform float uGrain;varying vec3 vDet;")
       .replace("#include <color_fragment>","#include <color_fragment>\n"+
-        "if(vDet.z>.5){vec4 dt=texture2D(uDet,vDet.xy);float k=vDet.z;"+
+        "if(vDet.z>.5&&uGrain>.5){vec4 dt=texture2D(uDet,vDet.xy);float k=vDet.z;"+
         "float d=k<1.5?dt.r:(k<2.5?dt.g:(k<3.5?dt.b:dt.a));"+
         "float a=k<1.5?.22:(k<2.5?.62:(k<3.5?.72:.36));"+
         "diffuseColor.rgb*=1.-a*.5+a*d;}");
@@ -1442,7 +1464,7 @@ function cityUnbuild(){
   world.remove(root);
   CITY.root=null;CITY.walls=[];CITY.circles=[];CITY.houses=[];CITY.nodes=[];CITY.folk=[];
   CITY.parts=null;CITY.sun=null;CITY.smoke=null;CITY.flies=null;CITY.bubble=null;CITY.device=null;
-  CITY.last=null;CITY.built=false;
+  CITY.last=null;CITY.built=false;CITY.lite=false;CITY.flat=null;CITY_GRAIN_ON.value=1;
   sun.intensity=1.25;
   PRIK.pearls=null;PRIK.balloon=null;PRIK.fire=null;PRIK.fireN=0;
   UFO.list=[];RIDES.cur=null;RIDES.coaster=RIDES.race=null;
@@ -1458,7 +1480,7 @@ function cityBuild(){
   CITY_FX.shade={p:[],u:[],t:[]};CITY_FX.pool={p:[],u:[],t:[]};CITY_FX.halo={p:[],c:[]};
   cityPlan();
   CITY.lit=cityMerge("lit",new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x0c0816}));
-  cityMerge("flat",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
+  CITY.flat=cityMerge("flat",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
   cityMerge("glow",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
   CITY.lamp=cityMerge("lamp",new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
   for(const k in CITY_BUF)CITY_BUF[k]=null;
@@ -1583,7 +1605,7 @@ function updateCity(dt){
   if(!CITY.built)return;
   const here=terrainKey==="city";
   CITY.root.visible=here;
-  if(CITY.sun)sun.intensity=here?.5:1.25;    /* the seat's own sun steps back for the town's */
+  if(CITY.sun)sun.intensity=here&&CITY.sun.visible?.5:1.25;    /* the seat's own sun steps back for the town's */
   if(!here){
     if(CITY.dimmed){CITY.dimmed=false;renderer.toneMappingExposure=1.08;}
     return;

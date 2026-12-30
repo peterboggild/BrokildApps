@@ -237,6 +237,7 @@ function ufoRide(dt){
   }
   s.turn+=(u-s.turn)*Math.min(1,dt*8);
   ufoCarry(s);
+  rideTunnel(dt,Math.max(Math.abs(s.turn)*(s.on?1:0),(s.v-22)/24));
   /* what walking does at the end of every frame, done here for it */
   ensureChunks(terrainKey,s.x,s.z);
   enterMark.visible=false;tpMark.group.visible=false;
@@ -257,6 +258,7 @@ function ufoUpdate(dt){
     s.wheel.rotation.z=-s.turn*1.3;
     s.lamps.forEach((m,k)=>{m.scale.setScalar((s.on||s.landing)?(.7+.6*((Math.floor(t*6)+k)%4===0?1:0)):.8);});
     const riding=s===mine;
+    s.g.visible=riding||!CITY.lite;             /* parked saucers are not drawn during a race */
     s.sign.visible=!riding&&!aboard();s.door.visible=s.sign.visible;
     if(s.sign.visible)s.sign.rotation.y=Math.atan2(WALK.pos.x-s.x,WALK.pos.z-s.z)-s.yaw;
     for(const b of [s.start,s.leave,s.hop])b.hit.visible=riding;

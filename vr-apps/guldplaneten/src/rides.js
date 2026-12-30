@@ -36,6 +36,30 @@ function rideFrameEnd(dt,alt,v){
   shaker.position.set(0,0,0);
   syncWorld();
 }
+/* The comfort tunnel: when you are turned or carried fast, the edge of
+ * the picture goes dark and only the middle is left, which is what stops
+ * the stomach noticing. It is a black sheet with a round hole in it, hung
+ * a metre in front of the head and far wider than the view, so its own
+ * edge can never be seen (the old vignette was smaller than the view,
+ * and showed as a square). Headset only; ?tunnel shows it on a flat
+ * screen for testing. */
+const RIDE_TUNNEL={mesh:null,k:0,flat:/[?&]tunnel\b/.test(location.search)};
+function rideTunnel(dt,want){
+  const T=RIDE_TUNNEL;
+  if(!renderer.xr.isPresenting&&!T.flat)want=0;
+  if(!T.mesh){
+    if(want<=0)return;
+    T.mesh=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
+      uniforms:{uR:{value:2}},
+      vertexShader:"varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader:"uniform float uR;varying vec2 vP;void main(){gl_FragColor=vec4(0.,0.,0.,smoothstep(uR,uR+.24,length(vP))*.97);}"}));
+    T.mesh.position.z=-1;T.mesh.renderOrder=940;T.mesh.frustumCulled=false;camera.add(T.mesh);
+  }
+  T.k+=(Math.min(1,Math.max(0,want))-T.k)*Math.min(1,dt*(want>T.k?7:2.2));
+  T.mesh.visible=T.k>.015;
+  /* the hole: from wider than the eye can see down to about 28 degrees each way */
+  T.mesh.material.uniforms.uR.value=1.55-(1.55-.53)*T.k;
+}
 function rideBoard(done){
   blink(()=>{
     const hp=prikHead().world.pos;UFO.off.x=hp.x;UFO.off.z=hp.z;
@@ -210,6 +234,7 @@ RIDES.coasterRide={
   ride(dt){
     const C=RIDES.coaster, f=C.cars[0];
     rideCarry(f.position.x,f.position.y+.42,f.position.z+0,f.rotation.y);
+    rideTunnel(dt,(C.v-6)/8);
     rideFrameEnd(dt,f.position.y,C.v);
   },
   leave(){coasterLeave();},
@@ -427,6 +452,8 @@ RIDES.raceRide={
   ride(dt){
     const k=RIDES.race.me;
     rideCarry(k.x,cityGroundH(k.x,k.z)-.12,k.z,k.yaw);
+    /* narrow for a bend, and a little for speed alone */
+    rideTunnel(dt,Math.max(Math.abs(k.turn||0)*Math.min(1,k.v/6)*1.1,(k.v-9)/11));
     rideFrameEnd(dt,0,k.v);
   },
   leave(){raceLeave();},
@@ -451,6 +478,8 @@ function ridesBuild(){
 function ridesUpdate(dt){
   if(RIDES.coaster)coasterUpdate(dt);
   if(RIDES.race)raceUpdate(dt);
+  if(!aboard())rideTunnel(dt,0);
+  cityLite(RIDES.cur===RIDES.raceRide);              /* a race is run in the plain quality */
 }
 function ridesNear(){
   if(aboard()||!WALK.active)return null;
