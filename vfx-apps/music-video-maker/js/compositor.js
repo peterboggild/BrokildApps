@@ -67,7 +67,7 @@ function source(def) {
   if (def.kind === 'transition') return HEAD + common + `uniform sampler2D a,b; uniform float x; vec3 A(vec2 p){return texture(a,p).rgb;} vec3 B(vec2 p){return texture(b,p).rgb;}\n${def.glsl}\nvoid main(){ o=vec4(clamp(effect(uv,x),0.,1.),1.); }`;
   return HEAD + common + `uniform sampler2D src; vec3 S(vec2 p){return texture(src,p).rgb;}\n${def.glsl}\nvoid main(){ o=vec4(mix(S(uv),clamp(effect(uv),0.,1.),strength),1.); }`;
 }
-const beforeSource = (def) => HEAD + Object.keys(def.params).map((k) => `uniform float ${k};`).join('') + 'uniform sampler2D src;' + def.before;
+const beforeSource = (def, text) => HEAD + Object.keys(def.params).map((k) => `uniform float ${k};`).join('') + 'uniform sampler2D src;' + text;
 
 export class Compositor {
   constructor(canvas) {
@@ -250,14 +250,14 @@ export class Compositor {
   effect(e, from, time, pulse, key, ran = gone(e, time)) {
     const def = defOf(e.id), { w, h } = from, unit = Math.min(w, h), out = this.take(w, h);
     const u = { ...e.p, ...ran, src: from.tex, size: [w, h], unit, time, pulse, drive: e.kick === 'off' ? 1 : pulse, strength: e.strength };
-    let tape, past;
+    let tapes = [], past;
     if (def.mips) this.filter(from.tex, true);
     if (def.area) this.areaFor(e, u, w, h);
     if (def.before) {
       // The tape has the same number of lines whatever size is drawn, so preview and render look alike.
-      const k = (def.lines || 480) / unit; u.tape = [Math.round(w * k), Math.round(h * k)];
-      tape = this.take(...u.tape);
-      this.pass(this.program(e.id + ' before', () => beforeSource(def)), tape, u); u.tex = tape.tex;
+      const k = Math.min(def.lines || 480, def.most ? unit * def.most : Infinity) / unit; u.tape = [Math.round(w * k), Math.round(h * k)];
+      // One pass, or several after each other: each reads the one before as tex, and any of them as t0, t1 ...
+      [].concat(def.before).forEach((text, i) => { const t = this.take(...u.tape); this.pass(this.program(`${e.id} before${i || ''}`, () => beforeSource(def, text)), t, u); tapes.push(t); u.tex = u['t' + i] = t.tex; });
     }
     if (def.history) {
       past = this.history.get(key);
@@ -268,7 +268,7 @@ export class Compositor {
     const ring = def.echo ? this.echoes(def, u, key, from, time, e.kick) : null;
     this.pass(this.program(e.id, () => source(def)), out, u);
     if (def.mips) this.filter(from.tex, false);
-    if (tape) this.give(tape);
+    for (const t of tapes) this.give(t);
     if (past) { this.copy(out.tex, past.t); past.time = time; past.used = this.frame; }
     if (ring) this.remember(ring, from, time);
     this.give(from);

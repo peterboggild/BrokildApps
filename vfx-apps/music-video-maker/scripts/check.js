@@ -309,6 +309,11 @@ test('fractals: made whole, kept, moved between lanes, and the same picture for 
   const yaw = (pace, beats) => F.fractalFrame(F.newFractal({ move: 'orbit', pace, morph: 0, flow: 0 }), { beats }).gpu.camPos; assert.deepEqual(yaw(0.5, 0).map((v) => +v.toFixed(6)), yaw(0.5, 64).map((v) => +v.toFixed(6)), 'one turn in 16 bars');
   for (const [n, x] of F.FEELS) assert.deepEqual(F.cleanFractal({ ...F.newFractal({}), ...x }), { ...F.newFractal({}), ...x }, n);
 });
+test('effects: the drawn ones, and no name taken twice', async () => {
+  const { drawn } = await import('../js/effects-drawn.js'), { dark } = await import('../js/effects-dark.js'), mine = drawn(), ids = Object.keys(mine); assert.deepEqual(ids, ['novel', 'comic', 'engraving', 'oil']);
+  for (const id of ids) { const d = E.defOf(id); assert.equal(d.name, mine[id].name, id + ': another effect has this name'); assert.equal(d.group, 'Drawn'); assert.ok(d.before.length === 6 && d.mips && d.most && d.hint, id); assert.ok(!/[^\x00-\x7f]/.test(d.glsl + d.before.join('')), 'plain letters in the shader'); for (const k of Object.keys(d.params)) assert.ok(!['flat', 'cross', 'smooth', 'mix', 'step', 'sample', 'input', 'output', 'filter', 'common', 'half', 'fixed', 'active', 'partition'].includes(k), `${id}: ${k} is a word of the shader language`); }
+  for (const part of [dark(''), mine]) for (const id of Object.keys(part)) assert.equal(E.EFFECTS[id].name, part[id].name, id + ' is there twice'); // a name used twice would silently replace the first
+});
 test('fractals: two in one, made whole, swapped and named', () => {
   for (const [name, c] of F.COMBOS) { const f = F.newFractal(c); assert.equal(F.shapeName(f), name); assert.deepEqual(F.cleanFractal(JSON.parse(JSON.stringify(f))), f); for (const k of ['size', 'amount', 'y', 'tile', 'how']) if (k in c.b) assert.equal(f.b[k], c.b[k], name + k); assert.equal(f.move, c.move || 'orbit'); }
   for (const s of F.SHAPES) { const t = F.shaderOf(`${s.id}+${s.id}`); for (const n of ['fdeA_', 'fdeB_', 'fde']) assert.equal(t.split(`float ${n}(`).length, 2, s.id + n); assert.ok(F.shaderOf(s.id).length < t.length); }
