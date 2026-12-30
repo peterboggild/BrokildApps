@@ -1,6 +1,7 @@
 /* What is behind the fractal: a universe worked out from numbers alone (stars, the Milky Way, dust, glowing gas, galaxies, planets and suns),
-   or a picture. Everything is infinitely far away, so only the way one looks matters. It is drawn by the fractal's own shader, where the
-   fractal is not, and so it is as sharp as the fractal in any size. Suns also light the shape. */
+   or a picture. Everything is infinitely far away, so only the way one looks matters. It has small programs of its own, and the fractal is laid
+   over it: a fractal's shader is already as large as a phone can bear. The heavy part (Milky Way and gas) is worked out once, on the six sides
+   of a cube round the eye, and only looked up while things move. Suns also light the shape. */
 
 // ---------- the settings ----------
 const DEG = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, x) => a + (b - a) * x;
@@ -95,27 +96,35 @@ export function litBy(shot, sky) {
   const g = shot.gpu, d = g.sunDir.map((v, i) => lerp(v, k.dir[i], k.f)), n = Math.hypot(...d) || 1;
   return { ...shot, gpu: { ...g, sunDir: d.map((v) => v / n), sunColor: g.sunColor.map((v, i) => lerp(v, k.col[i], k.f)) } };
 }
-export const SKY_UNIFORMS = ['uBgKind', 'uBgFlat', 'uBgTex', 'uBgFog', 'uBgRot', 'uBgA', 'uBgB', 'uBgC', 'uSunN', 'uSunA', 'uSunB', 'uPlN', 'uPlA', 'uPlB', 'uPlC', 'uGxN', 'uGxA', 'uGxB', 'uGxC', 'uLightN', 'uLightDir', 'uLightCol'];
-/* Tell a fractal's program about the sky. u: name -> place; unit: where the picture is bound. */
-export function tellSky(gl, u, sky, unit) {
-  gl.uniform1i(u.uBgTex, unit); gl.uniform1i(u.uBgKind, sky ? sky.kind : 0); gl.uniform1i(u.uLightN, sky ? sky.lightN : 0); if (!sky) return;
-  gl.uniform1i(u.uBgFlat, sky.flat); gl.uniform3fv(u.uBgFog, sky.fog); gl.uniformMatrix3fv(u.uBgRot, false, sky.rot);
-  gl.uniform4fv(u.uBgA, sky.A); gl.uniform4fv(u.uBgB, sky.B); gl.uniform4fv(u.uBgC, sky.C);
+/* What the fractal's own shader is told: the colour of the haze, and the light of the second sun and on. */
+export const SKY_UNIFORMS = ['uBgFog', 'uLightN', 'uLightDir', 'uLightCol'];
+export function tellLamps(gl, u, sky) { gl.uniform1i(u.uLightN, sky ? sky.lightN : 0); if (sky) { gl.uniform3fv(u.uBgFog, sky.fog); gl.uniform3fv(u.uLightDir, sky.lightDir); gl.uniform3fv(u.uLightCol, sky.lightCol); } }
+/* What the Milky Way and the gas look like depends on this alone. */
+export const spaceKey = (sky) => [...sky.B, sky.C[0], sky.C[2]].join();
+export function tellSpace(gl, u, sky) { gl.uniform4fv(u.uBgB, sky.B); gl.uniform4fv(u.uBgC, sky.C); }
+/* Tell the sky's program about one frame. shot: the fractal's, for the camera, the light and the finish. */
+export function tellSky(gl, u, sky, { gpu: g, post }) {
+  tellSpace(gl, u, sky); gl.uniform1i(u.uBgKind, sky.kind); gl.uniform1i(u.uBgFlat, sky.flat); gl.uniformMatrix3fv(u.uBgRot, false, sky.rot); gl.uniform4fv(u.uBgA, sky.A);
+  gl.uniform3fv(u.uCamRight, g.camRight); gl.uniform3fv(u.uCamUp, g.camUp); gl.uniform3fv(u.uCamFwd, g.camFwd); gl.uniform1f(u.uFovT, g.fovT); gl.uniform3fv(u.uSunDir, g.sunDir); gl.uniform3fv(u.uSunCol, g.sunColor);
+  gl.uniform1f(u.uExposure, post.exposure); gl.uniform1f(u.uContrast, post.contrast); gl.uniform1f(u.uSat, post.saturation); gl.uniform1f(u.uHue, post.hue); gl.uniform1i(u.uTone, post.tonemap);
   gl.uniform1i(u.uSunN, sky.sunN); gl.uniform4fv(u.uSunA, sky.sunA); gl.uniform4fv(u.uSunB, sky.sunB);
   gl.uniform1i(u.uPlN, sky.plN); gl.uniform4fv(u.uPlA, sky.plA); gl.uniform4fv(u.uPlB, sky.plB); gl.uniform4fv(u.uPlC, sky.plC);
   gl.uniform1i(u.uGxN, sky.gxN); gl.uniform4fv(u.uGxA, sky.gxA); gl.uniform4fv(u.uGxB, sky.gxB); gl.uniform4fv(u.uGxC, sky.gxC);
-  gl.uniform3fv(u.uLightDir, sky.lightDir); gl.uniform3fv(u.uLightCol, sky.lightCol);
 }
 
 // ---------- the shader ----------
-const GLSL = `
-uniform int uBgKind,uBgFlat,uSunN,uPlN,uGxN,uLightN; uniform sampler2D uBgTex; uniform mat3 uBgRot; uniform vec3 uBgFog,uLightDir[3],uLightCol[3];
-uniform vec4 uBgA,uBgB,uBgC,uSunA[4],uSunB[4],uPlA[4],uPlB[4],uPlC[4],uGxA[4],uGxB[4],uGxC[4];
+const TOP = `#version 300 es
+precision highp float; precision highp int; precision highp samplerCube;
+out vec4 o; uniform vec4 uBgB,uBgC;
+`, NOISE = `
 float bkR(ivec3 p,int s){ uint h=uint(p.x)*0x9E3779B1u^uint(p.y)*0x85EBCA77u^uint(p.z)*0xC2B2AE3Du^uint(s)*0x27D4EB2Fu; h^=h>>15; h*=0x2C1B3C6Du; h^=h>>12; h*=0x297A2D39u; h^=h>>15; return float(h>>8)/16777216.0; }
 float bkN(vec3 p,int s){ vec3 i=floor(p),f=p-i; f=f*f*(3.0-2.0*f); ivec3 c=ivec3(i); const ivec2 e=ivec2(0,1);
   return mix(mix(mix(bkR(c,s),bkR(c+e.yxx,s),f.x),mix(bkR(c+e.xyx,s),bkR(c+e.yyx,s),f.x),f.y),mix(mix(bkR(c+e.xxy,s),bkR(c+e.yxy,s),f.x),mix(bkR(c+e.xyy,s),bkR(c+e.yyy,s),f.x),f.y),f.z); }
 float bkF(vec3 p,int s,int n){ float a=0.5,v=0.0; for(int i=0;i<6;i++){ if(i>=n) break; v+=a*bkN(p,s+i); p=p.yzx*2.03+vec3(1.7,9.2,3.1); a*=0.5; } return v/(1.0-a*2.0); }
 vec3 bkHue(vec3 c,float a){ if(a==0.0) return c; const vec3 k=vec3(0.57735); return max(c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.0-cos(a)),0.0); }
+`, SIGHT = `
+uniform vec2 uRes,uJitter,uFrom; uniform vec3 uCamRight,uCamUp,uCamFwd,uSunDir,uSunCol; uniform float uFovT,uExposure,uContrast,uSat,uHue; uniform int uTone;
+uniform int uBgKind,uBgFlat,uSunN,uPlN,uGxN; uniform sampler2D uBgTex; uniform samplerCube uBgCube; uniform mat3 uBgRot; uniform vec4 uBgA,uSunA[4],uSunB[4],uPlA[4],uPlB[4],uPlC[4],uGxA[4],uGxB[4],uGxC[4];
 vec3 bkTemp(float t){ return t<0.5?mix(vec3(1.0,0.48,0.25),vec3(1.0,0.93,0.85),t*2.0):mix(vec3(1.0,0.93,0.85),vec3(0.55,0.70,1.0),t*2.0-1.0); }
 void bkBasis(vec3 c,out vec3 u,out vec3 v){ u=abs(c.y)>0.999?vec3(1.0,0.0,0.0):normalize(cross(vec3(0.0,1.0,0.0),c)); v=cross(c,u); }
 // stars: four sheets of cells over a cube round the eye, from few and bright to many and faint; each cell has one star or none
@@ -125,7 +134,7 @@ vec3 bkStars(vec3 d,float px,float dens){
   q=atan(q)*0.63662+0.5; float tight=max(dot(d,normalize(uBgRot*uCamFwd)),0.2); tight*=sqrt(tight); float want=uBgA.y*uFovT*0.0015*tight;
   for(int l=0;l<4;l++){
     float n=l==0?9.0:l==1?28.0:l==2?85.0:240.0; vec2 g=q*n,c=floor(g); ivec3 id=ivec3(ivec2(c),face*4+l);
-    if(bkR(id,s)>min(0.88,uBgA.x*dens*(l==0?0.10:0.15))) continue;
+    if(bkR(id,s)>min(0.88,uBgA.x*(l==0?0.10:l==1?0.18:0.15*dens))) continue;
     vec2 w=g-c-(0.24+0.52*vec2(bkR(id,s+1),bkR(id,s+2))); float rc=length(w),k=1.5708/n,ang=rc*k,m=bkR(id,s+3); m*=m; m*=m;
     float flux=(l==0?5.0:l==1?2.2:l==2?0.8:0.26)*(0.15+3.4*m),sw=min(want*(l==0?1.6:l==1?1.2:l==2?0.9:0.7),0.05*k),sg=max(sw,min(0.5*px*tight,0.07*k)),e=sw/sg,x=ang/sg;
     float lum=exp(-0.5*x*x)*e*e;
@@ -133,25 +142,6 @@ vec3 bkStars(vec3 d,float px,float dens){
     col+=bkTemp(clamp(0.52+(bkR(id,s+4)-0.42)*uBgA.z,0.0,1.0))*flux*lum*(1.0-smoothstep(0.10,0.24,rc));
   }
   return col;
-}
-// the Milky Way with its dark dust, and gas that glows; then the stars, more of them where the Milky Way is and fewer behind the dust
-vec3 bkSpace(vec3 g,float px){
-  int s=int(uBgC.x); vec3 so=vec3(float(s%97),float(s%89),float(s%83))*0.37,col=vec3(0.0); float dens=1.0,dark=0.0;
-  if(uBgB.x>0.0){
-    float c=g.z,wd=mix(0.10,0.27,smoothstep(-0.3,1.0,c)); vec3 w=g*2.6+so; float n1=bkF(w,s+11,5),n2=bkF(w*2.3+n1*1.6,s+17,5),lat=g.y+(n1-0.5)*0.12;
-    float band=exp(-lat*lat/(wd*wd)),bulge=c>0.0?exp(-(g.x*g.x*5.0+lat*lat*20.0)):0.0;
-    float lane=smoothstep(0.44,0.70,bkF(vec3(g.x,lat*5.5,g.z)*4.2+so+n1,s+23,5))*exp(-lat*lat/(wd*wd*0.45)); dark=min(1.0,lane*uBgB.y*1.5);
-    float lum=(band*(0.15+2.6*n2*n2*n2)*(0.3+1.0*smoothstep(-0.8,1.0,c))+bulge*(1.2+1.2*n2))*uBgB.x*(1.0-0.93*dark);
-    col+=mix(vec3(0.50,0.62,1.0),vec3(1.0,0.76,0.52),clamp(bulge*1.5+0.45*n1+0.25*c-0.1,0.0,1.0))*lum*0.3*(0.85+0.3*bkN(g*260.0,s+31));
-    dens+=uBgB.x*(band*(1.5+6.0*n2*n2)+bulge*7.0)*(1.0-dark);
-  }
-  if(uBgB.z>0.0){
-    vec3 p=g*uBgC.z+so.zxy,w=vec3(bkF(p+3.1,s+41,4),bkF(p+7.7,s+43,4),bkF(p+5.3,s+47,4))-0.5; float n=bkF(p+w*2.4,s+51,6),th=mix(0.74,0.44,uBgB.z);
-    float m=smoothstep(th,th+0.34,n); if(m>0.0){ float fil=1.0-abs(2.0*bkF(p*2.1+w*3.6,s+57,5)-1.0),kind=bkF(p*0.7+w,s+61,3),blob=smoothstep(0.58,0.78,bkF(p*3.3+w*4.0,s+67,4))*m; fil*=fil*fil;
-    vec3 e=mix(vec3(1.0,0.13,0.22),vec3(0.15,0.75,0.80),smoothstep(0.46,0.60,kind)); e=mix(e,vec3(0.22,0.38,1.0),smoothstep(0.1,0.5,w.x)*0.7); e=mix(e,vec3(1.0,0.62,0.50),m*m*0.35); float fine=bkF(p*7.0+w*9.0,s+71,4);
-    col=col*(1.0-0.55*blob)+bkHue(e,uBgB.w)*m*(0.10+1.5*fil*(0.4+m)+0.5*m*m)*(0.55+0.9*fine)*(1.0-0.85*blob)*(0.5+1.6*uBgB.z); dark=max(dark,blob*0.9); }
-  }
-  return col+bkStars(g,px,dens)*(1.0-0.85*dark);
 }
 vec3 bkGalaxy(vec3 d,vec4 A,vec4 B,vec4 C){
   if(dot(d,A.xyz)<0.0) return vec3(0.0);
@@ -170,7 +160,7 @@ vec3 bkGalaxy(vec3 d,vec4 A,vec4 B,vec4 C){
 vec3 bkSun(vec3 d,vec4 A,vec4 B,int i){
   float cs=dot(d,A.xyz); if(cs<0.15) return vec3(0.0);
   vec3 u,v; bkBasis(A.xyz,u,v); vec2 p=vec2(dot(d,u),dot(d,v))/A.w; float x=length(p),y=max(x-1.0,0.0),an=atan(p.y,p.x);
-  float disc=smoothstep(1.02,0.98,x),mu=sqrt(max(1.0-x*x,0.0)),grain=0.86+0.28*bkF(vec3(p*7.0,mu*3.0),40+i,4);
+  float disc=smoothstep(1.02,0.98,x),mu=sqrt(max(1.0-x*x,0.0)),grain=x>1.1?1.0:0.86+0.28*bkF(vec3(p*7.0,mu*3.0),40+i,4);
   float stream=0.4+1.2*bkN(vec3(cos(an)*2.6,sin(an)*2.6,y*0.5+float(i)*7.0),50+i);
   float glow=exp(-y*2.4)*2.0*stream+0.7/(1.0+y*y*1.3)+0.06/(1.0+y*y*0.02)*exp(-y*0.03);
   float rays=B.w*(exp(-abs(p.x)*2.6-abs(p.y)*0.11)+exp(-abs(p.y)*2.6-abs(p.x)*0.11)+0.4*exp(-abs(p.x-p.y)*2.2-abs(p.x+p.y)*0.2)+0.4*exp(-abs(p.x+p.y)*2.2-abs(p.x-p.y)*0.2))*0.9*smoothstep(45.0,15.0,x);
@@ -226,20 +216,65 @@ vec3 backdrop(vec3 rd,vec2 sc){
   if(uBgKind==2){
     vec2 t; if(uBgFlat==1){ t=sc-0.5; float sa=uRes.x/uRes.y; if(sa>uBgC.w) t.y*=uBgC.w/sa; else t.x*=sa/uBgC.w; t=vec2(t.x+0.5,0.5-t.y); } else t=vec2(atan(g.x,g.z)*0.1591549+0.5,0.5-asin(clamp(g.y,-1.0,1.0))*0.3183099);
     col=pow(texture(uBgTex,t).rgb,vec3(2.2));
-  } else col=bkSpace(g,px);
+  } else { vec4 S=SPACE; col=S.rgb+bkStars(g,px,S.a); }
   col*=uBgC.y;
   for(int i=0;i<4;i++){ if(i>=uGxN) break; col+=bkGalaxy(rd,uGxA[i],uGxB[i],uGxC[i]); }
   for(int i=0;i<4;i++){ if(i>=uSunN) break; col+=bkSun(rd,uSunA[i],uSunB[i],i); }
   for(int i=0;i<4;i++){ if(i>=uPlN) break; vec4 P=bkPlanet(rd,uPlA[i],uPlB[i],uPlC[i],px); col=col*(1.0-P.a)+P.rgb; }
   return col;
 }
+vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+vec3 finish(vec3 c){
+  c=min(max(c,vec3(0.0)),vec3(256.0))*exp2(uExposure); c=0.18*pow(max(c,vec3(1e-6))/0.18,vec3(uContrast));
+  c=max(mix(vec3(dot(c,vec3(0.2126,0.7152,0.0722))),c,uSat),0.0); c=bkHue(c,uHue); return uTone==0?aces(c):uTone==1?c/(1.0+c):clamp(c,0.0,1.0);
+}
+void main(){ // upside down, as the fractal is
+  vec2 px=gl_FragCoord.xy-uFrom,at=vec2(px.x,uRes.y-px.y)+uJitter; float high=min(uRes.y,uRes.x*1.35); vec2 uv=(at-0.5*uRes)/(0.5*high);
+  vec3 c=backdrop(normalize(uCamFwd+uFovT*(uv.x*uCamRight+uv.y*uCamUp)),at/uRes); if(any(isnan(c))||any(isinf(c))) c=vec3(0.0);
+  c=uBgKind==2?clamp(c,0.0,1.0):finish(c); c=mix(c*12.92,1.055*pow(max(c,vec3(1e-6)),vec3(1.0/2.4))-0.055,step(0.0031308,c));
+  o=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0,1.0);
+}`;
+const SPACE = `
+// the Milky Way with its dark dust, and gas that glows; and, as the fourth number, how close the stars lie there
+vec4 bkSpace(vec3 g){
+  int s=int(uBgC.x); vec3 so=vec3(float(s%97),float(s%89),float(s%83))*0.37,col=vec3(0.0); float dens=1.0,dark=0.0;
+  if(uBgB.x>0.0){
+    float c=g.z,wd=mix(0.10,0.27,smoothstep(-0.3,1.0,c)); vec3 w=g*2.6+so; float n1=bkF(w,s+11,5),n2=bkF(w*2.3+n1*1.6,s+17,5),lat=g.y+(n1-0.5)*0.12;
+    float band=exp(-lat*lat/(wd*wd)),bulge=c>0.0?exp(-(g.x*g.x*5.0+lat*lat*20.0)):0.0;
+    float lane=smoothstep(0.44,0.70,bkF(vec3(g.x,lat*5.5,g.z)*4.2+so+n1,s+23,5))*exp(-lat*lat/(wd*wd*0.45)); dark=min(1.0,lane*uBgB.y*1.5);
+    float lum=(band*(0.15+2.6*n2*n2*n2)*(0.3+1.0*smoothstep(-0.8,1.0,c))+bulge*(1.2+1.2*n2))*uBgB.x*(1.0-0.93*dark);
+    col+=mix(vec3(0.50,0.62,1.0),vec3(1.0,0.76,0.52),clamp(bulge*1.5+0.45*n1+0.25*c-0.1,0.0,1.0))*lum*0.3*(0.85+0.3*bkN(g*260.0,s+31));
+    dens+=uBgB.x*(band*(1.5+6.0*n2*n2)+bulge*7.0)*(1.0-dark);
+  }
+  if(uBgB.z>0.0){
+    vec3 p=g*uBgC.z+so.zxy,w=vec3(bkF(p+3.1,s+41,4),bkF(p+7.7,s+43,4),bkF(p+5.3,s+47,4))-0.5; float n=bkF(p+w*2.4,s+51,6),th=mix(0.74,0.44,uBgB.z);
+    float m=smoothstep(th,th+0.34,n); if(m>0.0){ float fil=1.0-abs(2.0*bkF(p*2.1+w*3.6,s+57,5)-1.0),kind=bkF(p*0.7+w,s+61,3),blob=smoothstep(0.58,0.78,bkF(p*3.3+w*4.0,s+67,4))*m; fil*=fil*fil;
+    vec3 e=mix(vec3(1.0,0.13,0.22),vec3(0.15,0.75,0.80),smoothstep(0.46,0.60,kind)); e=mix(e,vec3(0.22,0.38,1.0),smoothstep(0.1,0.5,w.x)*0.7); e=mix(e,vec3(1.0,0.62,0.50),m*m*0.35); float fine=bkF(p*7.0+w*9.0,s+71,4);
+    col=col*(1.0-0.55*blob)+bkHue(e,uBgB.w)*m*(0.10+1.5*fil*(0.4+m)+0.5*m*m)*(0.55+0.9*fine)*(1.0-0.85*blob)*(0.5+1.6*uBgB.z); dark=max(dark,blob*0.9); }
+  }
+  return vec4(col,dens*(1.0-0.85*dark));
+}
 `;
-/* Where it goes into the fractal's shader: [what is there, what it becomes]. If Syn's shader is ever written differently the sky is left out. */
+/* Kept on the cube as roots, so that the dark has steps enough. */
+const BAKE = TOP + NOISE + SPACE + `
+uniform int uFace; uniform float uSide;
+void main(){ vec2 q=gl_FragCoord.xy/uSide*2.0-1.0; vec3 d=uFace==0?vec3(1.0,-q.y,-q.x):uFace==1?vec3(-1.0,-q.y,q.x):uFace==2?vec3(q.x,1.0,q.y):uFace==3?vec3(q.x,-1.0,-q.y):uFace==4?vec3(q.x,-q.y,1.0):vec3(-q.x,-q.y,-1.0);
+  o=sqrt(clamp(bkSpace(normalize(d))*vec4(vec3(0.25),0.03125),0.0,1.0))+(bkR(ivec3(gl_FragCoord.xy,uFace),977)-0.5)/255.0; }`;
+/* bake: the sides of the cube; live: with the cube looked up; fine: everything worked out afresh at every point, for what is kept. */
+export const PROGRAMS = {
+  bake: BAKE,
+  live: TOP + NOISE + SIGHT.replace('SPACE', 'texture(uBgCube,g); S*=S*vec4(vec3(4.0),32.0)'),
+  fine: TOP + NOISE + SPACE + SIGHT.replace('SPACE', 'bkSpace(g)')
+};
+/* The fractal over the sky, both upside down until now, and the darker edges over both. */
+export const OVER = `uniform sampler2D src,behind; uniform vec2 size; uniform float vig;
+void main(){ vec2 p=vec2(uv.x,1.-uv.y),q=uv*2.-1.; vec4 a=texture(src,p); vec3 c=min(texture(behind,p).rgb*(1.-a.a)+a.rgb,1.); float v=mix(1.,smoothstep(2.2,.4,length(q*vec2(.8,1.))),vig);
+  c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c))*v; o=vec4(mix(c*12.92,1.055*pow(max(c,vec3(1e-6)),vec3(1./2.4))-.055,step(.0031308,c)),1.); }`;
+/* Three small changes to a fractal's shader, made only once a background is in use: haze takes the sky's darkness instead of letting stars
+   through, and the second sun and on give light (without shadows). Without them it still works. */
 const INTO = [
-  ['vec3 aces(vec3 x){', (a) => GLSL + a],
-  ['vec3 sky=mix(uBgBot,uBgTop,smoothstep(-0.65,0.85,rd.y)),col=sky; float solid=0.0;', (a) => a + ' if(uBgKind>0){ sky=uBgFog; if(!hit) col=backdrop(rd,at/uRes); }'],
-  ['} else if(uFogMatch==0) col=', () => '} else if(uFogMatch==0&&uBgKind==0) col='],
-  ['fre*ao*0.25*air*uAmbient;', (a) => a + ' for(int i=0;i<3;i++){ if(i>=uLightN) break; vec3 L=uLightDir[i]; float d2=max(dot(n,L),0.0),s2=1.0; if(uShadowSteps>0&&d2>0.001) s2=shade(p+n*e*4.0,L); col+=uLightCol[i]*d2*s2*(alb+pow(max(dot(n,normalize(L-rd)),0.0),48.0)*uSpec*0.5); }'],
-  ['vec3 c=finish(col+halo);', () => 'vec3 c=uBgKind==2&&!hit?min(col,vec3(1.0))+finish(halo):finish(col+halo);']
+  ['vec3 aces(vec3 x){', (a) => 'uniform vec3 uBgFog,uLightDir[3],uLightCol[3]; uniform int uLightN;\n' + a],
+  ['fre*ao*0.25*air*uAmbient;', (a) => a + ' for(int i=0;i<3;i++){ if(i>=uLightN) break; col+=alb*ao*uLightCol[i]*max(dot(n,uLightDir[i]),0.0); }'],
+  ['o=hit?vec4(screen_(finish(col+halo))*solid,solid):', () => 'o=hit?vec4(screen_(finish(mix(uBgFog,col,solid)+halo)),1.0):']
 ];
-export const withSky = (src) => (src.includes('uBgKind') || INTO.some(([a]) => src.split(a).length !== 2) ? src : INTO.reduce((s, [a, b]) => s.replace(a, () => b(a)), src));
+export const withLamps = (src) => (src.includes('uLightN') || INTO.some(([a]) => src.split(a).length !== 2) ? src : INTO.reduce((s, [a, b]) => s.replace(a, () => b(a)), src));
