@@ -1,0 +1,19 @@
+
+== THE SAMPLING LIMIT: exact harmonic levels, straight lines in dB between them ==
+  (no window, no noise, no estimator: what is knowable from one frame)
+  a   90 Hz:   +7 st  0.23 dB  +12 st  0.00 dB   -5 st  0.66 dB  -12 st  1.00 dB
+  a  130 Hz:   +7 st  0.97 dB  +12 st  0.00 dB   -5 st  0.91 dB  -12 st  1.26 dB
+  a  180 Hz:   +7 st  2.63 dB  +12 st  0.00 dB   -5 st  2.18 dB  -12 st  2.35 dB
+  a  260 Hz:   +7 st  3.78 dB  +12 st  0.00 dB   -5 st  3.02 dB  -12 st  2.80 dB
+  a  370 Hz:   +7 st  1.92 dB  +12 st  0.00 dB   -5 st  2.46 dB  -12 st  1.78 dB
+  a  520 Hz:   +7 st  5.89 dB  +12 st  0.00 dB   -5 st  5.51 dB  -12 st  4.97 dB
+  a  740 Hz:   +7 st  0.00 dB  +12 st  0.00 dB   -5 st  7.71 dB  -12 st  6.82 dB
+  i   90 Hz:   +7 st  0.38 dB  +12 st  0.00 dB   -5 st  0.64 dB  -12 st  1.15 dB
+  i  130 Hz:   +7 st  1.79 dB  +12 st  0.00 dB   -5 st  1.52 dB  -12 st  1.63 dB
+  i  180 Hz:   +7 st  3.84 dB  +12 st  0.00 dB   -5 st  3.26 dB  -12 st  2.75 dB
+  i  260 Hz:   +7 st  1.20 dB  +12 st  0.00 dB   -5 st  3.30 dB  -12 st  2.94 dB
+  i  370 Hz:   +7 st  3.93 dB  +12 st  0.00 dB   -5 st  6.78 dB  -12 st  3.21 dB
+  i  520 Hz:   +7 st  4.96 dB  +12 st  0.00 dB   -5 st  5.20 dB  -12 st 10.69 dB
+  i  740 Hz:   +7 st  3.72 dB  +12 st  0.00 dB   -5 st  7.07 dB  -12 st  8.60 dB
+
+done: floor

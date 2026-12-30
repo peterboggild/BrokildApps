@@ -1,0 +1,10 @@
+
+== COST (one core, this machine) ==
+  1 voice(s), TIGHT  :  5.23 % of a core, latency  21.4 ms
+  1 voice(s), NATURAL:  5.93 % of a core, latency  42.7 ms
+  1 voice(s), SMOOTH :  6.74 % of a core, latency  85.4 ms
+  4 voice(s), TIGHT  :  6.66 % of a core, latency  21.4 ms
+  4 voice(s), NATURAL:  7.45 % of a core, latency  42.7 ms
+  4 voice(s), SMOOTH :  8.29 % of a core, latency  85.4 ms
+
+done: cpu

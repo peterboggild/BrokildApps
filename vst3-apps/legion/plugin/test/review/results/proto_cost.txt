@@ -1,0 +1,6 @@
+
+== COST, 4 voices, NATURAL ==
+  shipped  :  6.91 % of a core
+  proposed :  4.61 % of a core
+
+done: cost

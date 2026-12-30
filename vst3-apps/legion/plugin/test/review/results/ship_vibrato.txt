@@ -1,0 +1,15 @@
+
+== VIBRATO and GLIDE [shipped] ==
+  f0 220 vib 5.5 Hz +- 50 ct,  +7 st NATURAL: depth  46.8 ct (ideal  46.9), lag  -0.1 ms, tuning  +0.4 ct, wobble  0.5 ct (ideal  0.4) | crest  6.9 ref  6.6 | mod 0.47 ref 0.31
+  f0 220 vib 5.5 Hz +- 50 ct,  -5 st NATURAL: depth  47.8 ct (ideal  46.5), lag  -2.0 ms, tuning  -0.7 ct, wobble  0.6 ct (ideal  0.9) | crest  8.2 ref  8.7 | mod 0.40 ref 0.76
+  f0 440 vib 6.0 Hz +-100 ct,  +4 st NATURAL: depth  90.9 ct (ideal  88.2), lag  -2.0 ms, tuning  -0.2 ct, wobble  1.3 ct (ideal  5.3) | crest  5.9 ref  6.7 | mod 0.85 ref 1.53
+  f0 130 vib 5.0 Hz +- 40 ct, +12 st NATURAL: depth  37.7 ct (ideal  37.7), lag  -2.5 ms, tuning  +0.7 ct, wobble  0.7 ct (ideal  0.7) | crest  8.4 ref  7.4 | mod 0.94 ref 1.04
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st NATURAL: depth  79.6 ct (ideal  74.6), lag  +0.9 ms, tuning  +3.3 ct, wobble  3.2 ct (ideal  0.9) | crest  8.1 ref  6.9 | mod 1.79 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st TIGHT  : depth  76.3 ct (ideal  74.6), lag  -0.2 ms, tuning  +2.2 ct, wobble  1.8 ct (ideal  0.9) | crest  6.7 ref  6.9 | mod 0.95 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st NATURAL: depth  73.6 ct (ideal  71.5), lag  -2.3 ms, tuning  +2.7 ct, wobble  2.6 ct (ideal  3.2) | crest  5.2 ref  4.8 | mod 0.84 ref 1.79
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st TIGHT  : depth  71.3 ct (ideal  71.5), lag  -2.3 ms, tuning  +4.1 ct, wobble  2.8 ct (ideal  3.2) | crest  5.9 ref  4.8 | mod 1.36 ref 1.79
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st NATURAL: depth  96.4 ct (ideal  94.5), lag  +0.9 ms, tuning  -1.9 ct, wobble  3.9 ct (ideal  2.2) | crest  7.4 ref  5.8 | mod 2.18 ref 1.32
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st TIGHT  : depth  94.3 ct (ideal  94.5), lag  +0.7 ms, tuning  -1.6 ct, wobble  2.9 ct (ideal  2.2) | crest  7.1 ref  5.8 | mod 1.87 ref 1.32
+  octave glide in 0.4 s, +7 st: pitch error rms 8.2 ct, worst 21.6 ct | crest  9.6 ref 10.1
+
+done: vibrato

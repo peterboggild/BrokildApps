@@ -1,0 +1,167 @@
+
+== VIBRATO and GLIDE [shipped (true env 0.40)] ==
+  f0 220 vib 5.5 Hz +- 50 ct,  +7 st NATURAL: depth  46.8 ct (ideal  46.9), lag  -0.1 ms, tuning  +0.4 ct, wobble  0.5 ct (ideal  0.4) | crest  6.9 ref  6.6 | mod 0.47 ref 0.31
+  f0 220 vib 5.5 Hz +- 50 ct,  -5 st NATURAL: depth  47.8 ct (ideal  46.5), lag  -2.0 ms, tuning  -0.7 ct, wobble  0.6 ct (ideal  0.9) | crest  8.2 ref  8.7 | mod 0.40 ref 0.76
+  f0 440 vib 6.0 Hz +-100 ct,  +4 st NATURAL: depth  90.9 ct (ideal  88.2), lag  -2.0 ms, tuning  -0.2 ct, wobble  1.3 ct (ideal  5.3) | crest  5.9 ref  6.7 | mod 0.85 ref 1.53
+  f0 130 vib 5.0 Hz +- 40 ct, +12 st NATURAL: depth  37.7 ct (ideal  37.7), lag  -2.5 ms, tuning  +0.7 ct, wobble  0.7 ct (ideal  0.7) | crest  8.4 ref  7.4 | mod 0.94 ref 1.04
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st NATURAL: depth  79.6 ct (ideal  74.6), lag  +0.9 ms, tuning  +3.3 ct, wobble  3.2 ct (ideal  0.9) | crest  8.1 ref  6.9 | mod 1.79 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st TIGHT  : depth  76.3 ct (ideal  74.6), lag  -0.2 ms, tuning  +2.2 ct, wobble  1.8 ct (ideal  0.9) | crest  6.7 ref  6.9 | mod 0.95 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st NATURAL: depth  73.6 ct (ideal  71.5), lag  -2.3 ms, tuning  +2.7 ct, wobble  2.6 ct (ideal  3.2) | crest  5.2 ref  4.8 | mod 0.84 ref 1.79
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st TIGHT  : depth  71.3 ct (ideal  71.5), lag  -2.3 ms, tuning  +4.1 ct, wobble  2.8 ct (ideal  3.2) | crest  5.9 ref  4.8 | mod 1.36 ref 1.79
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st NATURAL: depth  96.4 ct (ideal  94.5), lag  +0.9 ms, tuning  -1.9 ct, wobble  3.9 ct (ideal  2.2) | crest  7.4 ref  5.8 | mod 2.18 ref 1.32
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st TIGHT  : depth  94.3 ct (ideal  94.5), lag  +0.7 ms, tuning  -1.6 ct, wobble  2.9 ct (ideal  2.2) | crest  7.1 ref  5.8 | mod 1.87 ref 1.32
+  octave glide in 0.4 s, +7 st: pitch error rms 8.2 ct, worst 21.6 ct | crest  9.6 ref 10.1
+
+== FORMANT KNOB (pitch 0) and LEVEL vs SHIFT [shipped (true env 0.40)] ==
+  f0 130 formant  -6 st: envErr  3.10 dB (max  7.54) resid  -48.0 crest  9.2 ref  7.4 level  -1.4 dB
+  f0 130 formant  -3 st: envErr  2.63 dB (max  4.08) resid  -53.2 crest  7.4 ref  7.4 level  -1.7 dB
+  f0 130 formant  +3 st: envErr  2.23 dB (max  4.24) resid  -53.0 crest  9.9 ref  8.7 level  +1.7 dB
+  f0 130 formant  +6 st: envErr  2.79 dB (max  8.14) resid  -52.7 crest  9.1 ref  9.3 level  +3.1 dB
+  f0 260 formant  -6 st: envErr  7.81 dB (max 13.53) resid  -36.1 crest  6.5 ref  5.7 level  +0.6 dB
+  f0 260 formant  -3 st: envErr  4.15 dB (max  7.94) resid  -46.5 crest  5.3 ref  6.6 level  +5.6 dB
+  f0 260 formant  +3 st: envErr  4.21 dB (max 11.25) resid  -42.1 crest  6.3 ref  7.4 level  +4.6 dB
+  f0 260 formant  +6 st: envErr  6.37 dB (max 15.89) resid  -36.4 crest  6.7 ref  7.4 level  +6.4 dB
+  level of the shifted voice re the input (vowel a, 180 Hz):  -12 st: +3.3 dB  -7 st: +2.0 dB  -3 st: +0.8 dB  +0 st: -0.0 dB  +3 st: -0.7 dB  +7 st: +2.4 dB  +12 st: -1.0 dB
+  unity shift error: -93.9 dB
+
+== ROUGH VOICE (period doubling, subharmonic at f0/2) [shipped (true env 0.40)] ==
+  f0 140  +7 st: subharmonic re harmonics  -9.0 dB (ideal  -4.9) | noise   -3.4 dB | mod 0.04 ref 0.00
+  f0 140  -5 st: subharmonic re harmonics -11.1 dB (ideal  -4.0) | noise   -9.2 dB | mod 0.03 ref 0.00
+  f0 240  +7 st: subharmonic re harmonics  -1.7 dB (ideal  -5.7) | noise  -36.3 dB | mod 0.04 ref 0.00
+  f0 240  -5 st: subharmonic re harmonics  -2.4 dB (ideal  -0.9) | noise  -42.9 dB | mod 0.02 ref 0.00
+  f0 400  +7 st: subharmonic re harmonics   8.8 dB (ideal  -1.6) | noise  -32.0 dB | mod 0.17 ref 0.00
+  f0 400  -5 st: subharmonic re harmonics -12.2 dB (ideal  -2.3) | noise  -36.1 dB | mod 0.11 ref 0.00
+
+== VIBRATO and GLIDE [true env 0.50] ==
+  f0 220 vib 5.5 Hz +- 50 ct,  +7 st NATURAL: depth  46.4 ct (ideal  46.9), lag  -0.1 ms, tuning  +0.1 ct, wobble  0.4 ct (ideal  0.4) | crest  7.5 ref  6.6 | mod 0.17 ref 0.31
+  f0 220 vib 5.5 Hz +- 50 ct,  -5 st NATURAL: depth  47.8 ct (ideal  46.5), lag  -1.7 ms, tuning  -0.4 ct, wobble  0.6 ct (ideal  0.9) | crest  8.7 ref  8.7 | mod 0.33 ref 0.76
+  f0 440 vib 6.0 Hz +-100 ct,  +4 st NATURAL: depth  91.0 ct (ideal  88.2), lag  -2.0 ms, tuning  +0.6 ct, wobble  1.4 ct (ideal  5.3) | crest  5.6 ref  6.7 | mod 0.56 ref 1.53
+  f0 130 vib 5.0 Hz +- 40 ct, +12 st NATURAL: depth  37.9 ct (ideal  37.7), lag  -2.5 ms, tuning  +0.7 ct, wobble  0.6 ct (ideal  0.7) | crest  8.5 ref  7.4 | mod 1.02 ref 1.04
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st NATURAL: depth  77.0 ct (ideal  74.6), lag  +0.8 ms, tuning  +2.1 ct, wobble  1.9 ct (ideal  0.9) | crest  7.7 ref  6.9 | mod 0.94 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st TIGHT  : depth  74.4 ct (ideal  74.6), lag  -0.4 ms, tuning  +1.5 ct, wobble  1.9 ct (ideal  0.9) | crest  6.6 ref  6.9 | mod 0.59 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st NATURAL: depth  72.5 ct (ideal  71.5), lag  -2.3 ms, tuning  +2.2 ct, wobble  2.2 ct (ideal  3.2) | crest  5.0 ref  4.8 | mod 0.74 ref 1.79
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st TIGHT  : depth  70.6 ct (ideal  71.5), lag  -2.3 ms, tuning  +3.6 ct, wobble  3.4 ct (ideal  3.2) | crest  6.5 ref  4.8 | mod 1.31 ref 1.79
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st NATURAL: depth  95.2 ct (ideal  94.5), lag  +0.2 ms, tuning  -3.2 ct, wobble  3.8 ct (ideal  2.2) | crest  8.4 ref  5.8 | mod 2.36 ref 1.32
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st TIGHT  : depth  92.3 ct (ideal  94.5), lag  -0.3 ms, tuning  -4.8 ct, wobble  4.6 ct (ideal  2.2) | crest  7.6 ref  5.8 | mod 2.70 ref 1.32
+  octave glide in 0.4 s, +7 st: pitch error rms 6.6 ct, worst 16.2 ct | crest  9.0 ref 10.1
+
+== FORMANT KNOB (pitch 0) and LEVEL vs SHIFT [true env 0.50] ==
+  f0 130 formant  -6 st: envErr  3.08 dB (max  8.33) resid  -48.2 crest  8.6 ref  7.4 level  -0.3 dB
+  f0 130 formant  -3 st: envErr  2.70 dB (max  5.63) resid  -53.1 crest  6.7 ref  7.4 level  -0.8 dB
+  f0 130 formant  +3 st: envErr  3.02 dB (max  7.31) resid  -51.9 crest  9.5 ref  8.7 level  +2.3 dB
+  f0 130 formant  +6 st: envErr  4.22 dB (max 15.23) resid  -47.9 crest  9.1 ref  9.3 level  +3.7 dB
+  f0 260 formant  -6 st: envErr  6.71 dB (max 11.79) resid  -35.4 crest  6.5 ref  5.7 level  -1.5 dB
+  f0 260 formant  -3 st: envErr  5.03 dB (max  9.61) resid  -40.0 crest  5.4 ref  6.6 level  +7.3 dB
+  f0 260 formant  +3 st: envErr  5.85 dB (max 10.77) resid  -40.1 crest  6.0 ref  7.4 level  +8.1 dB
+  f0 260 formant  +6 st: envErr  8.45 dB (max 22.05) resid  -38.0 crest  6.7 ref  7.4 level  +8.3 dB
+  level of the shifted voice re the input (vowel a, 180 Hz):  -12 st: +3.5 dB  -7 st: +2.4 dB  -3 st: +0.8 dB  +0 st: -0.0 dB  +3 st: -0.1 dB  +7 st: -0.9 dB  +12 st: -3.5 dB
+  unity shift error: -93.9 dB
+
+== ROUGH VOICE (period doubling, subharmonic at f0/2) [true env 0.50] ==
+  f0 140  +7 st: subharmonic re harmonics  -8.9 dB (ideal  -4.9) | noise   -3.4 dB | mod 0.04 ref 0.00
+  f0 140  -5 st: subharmonic re harmonics -10.1 dB (ideal  -4.0) | noise   -8.7 dB | mod 0.04 ref 0.00
+  f0 240  +7 st: subharmonic re harmonics  -0.1 dB (ideal  -5.7) | noise  -38.6 dB | mod 0.04 ref 0.00
+  f0 240  -5 st: subharmonic re harmonics  -2.0 dB (ideal  -0.9) | noise  -35.1 dB | mod 0.04 ref 0.00
+  f0 400  +7 st: subharmonic re harmonics   0.4 dB (ideal  -1.6) | noise  -30.5 dB | mod 0.07 ref 0.00
+  f0 400  -5 st: subharmonic re harmonics   4.2 dB (ideal  -2.3) | noise  -31.3 dB | mod 0.13 ref 0.00
+
+== VIBRATO and GLIDE [harmonic points] ==
+  f0 220 vib 5.5 Hz +- 50 ct,  +7 st NATURAL: depth  46.5 ct (ideal  46.9), lag  -0.0 ms, tuning  -0.0 ct, wobble  0.4 ct (ideal  0.4) | crest  7.1 ref  6.6 | mod 0.24 ref 0.31
+  f0 220 vib 5.5 Hz +- 50 ct,  -5 st NATURAL: depth  47.4 ct (ideal  46.5), lag  -1.9 ms, tuning  -0.3 ct, wobble  0.5 ct (ideal  0.9) | crest  9.0 ref  8.7 | mod 0.11 ref 0.76
+  f0 440 vib 6.0 Hz +-100 ct,  +4 st NATURAL: depth  93.1 ct (ideal  88.2), lag  -1.4 ms, tuning  -3.5 ct, wobble  3.6 ct (ideal  5.3) | crest  7.8 ref  6.7 | mod 1.38 ref 1.53
+  f0 130 vib 5.0 Hz +- 40 ct, +12 st NATURAL: depth  37.8 ct (ideal  37.7), lag  -2.5 ms, tuning  +0.8 ct, wobble  0.7 ct (ideal  0.7) | crest  8.5 ref  7.4 | mod 1.18 ref 1.04
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st NATURAL: depth  74.4 ct (ideal  74.6), lag  +0.9 ms, tuning  +2.6 ct, wobble  1.1 ct (ideal  0.9) | crest  8.3 ref  6.9 | mod 0.87 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st TIGHT  : depth  74.8 ct (ideal  74.6), lag  -0.2 ms, tuning  +2.0 ct, wobble  1.0 ct (ideal  0.9) | crest  7.8 ref  6.9 | mod 0.93 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st NATURAL: depth  74.0 ct (ideal  71.5), lag  -2.3 ms, tuning  +1.9 ct, wobble  0.8 ct (ideal  3.2) | crest  4.3 ref  4.8 | mod 0.28 ref 1.79
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st TIGHT  : depth  73.7 ct (ideal  71.5), lag  -2.3 ms, tuning  +2.6 ct, wobble  0.9 ct (ideal  3.2) | crest  4.7 ref  4.8 | mod 0.51 ref 1.79
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st NATURAL: depth  93.9 ct (ideal  94.5), lag  +0.9 ms, tuning  -3.2 ct, wobble  3.6 ct (ideal  2.2) | crest  6.6 ref  5.8 | mod 2.29 ref 1.32
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st TIGHT  : depth  93.4 ct (ideal  94.5), lag  +0.7 ms, tuning  -2.5 ct, wobble  3.2 ct (ideal  2.2) | crest  6.1 ref  5.8 | mod 1.92 ref 1.32
+  octave glide in 0.4 s, +7 st: pitch error rms 5.9 ct, worst 17.1 ct | crest  9.6 ref 10.1
+
+== FORMANT KNOB (pitch 0) and LEVEL vs SHIFT [harmonic points] ==
+  f0 130 formant  -6 st: envErr  0.77 dB (max  1.84) resid  -64.8 crest  8.9 ref  7.4 level  -2.7 dB
+  f0 130 formant  -3 st: envErr  0.74 dB (max  2.27) resid  -68.3 crest  7.3 ref  7.4 level  -1.4 dB
+  f0 130 formant  +3 st: envErr  0.71 dB (max  1.75) resid  -67.4 crest  9.5 ref  8.7 level  +1.5 dB
+  f0 130 formant  +6 st: envErr  1.07 dB (max  2.56) resid  -64.1 crest  9.6 ref  9.3 level  +2.3 dB
+  f0 260 formant  -6 st: envErr  2.56 dB (max  4.57) resid  -66.7 crest  5.7 ref  5.7 level  -2.6 dB
+  f0 260 formant  -3 st: envErr  1.57 dB (max  3.62) resid  -74.6 crest  6.2 ref  6.6 level  +0.7 dB
+  f0 260 formant  +3 st: envErr  1.79 dB (max  4.52) resid  -72.6 crest  7.2 ref  7.4 level  +2.0 dB
+  f0 260 formant  +6 st: envErr  2.20 dB (max  5.18) resid  -68.2 crest  7.0 ref  7.4 level  +3.7 dB
+  level of the shifted voice re the input (vowel a, 180 Hz):  -12 st: +2.2 dB  -7 st: +1.1 dB  -3 st: -0.1 dB  +0 st: -0.0 dB  +3 st: -1.7 dB  +7 st: -2.8 dB  +12 st: -3.0 dB
+  unity shift error: -93.9 dB
+
+== ROUGH VOICE (period doubling, subharmonic at f0/2) [harmonic points] ==
+  f0 140  +7 st: subharmonic re harmonics  -8.2 dB (ideal  -4.9) | noise   -3.2 dB | mod 0.04 ref 0.00
+  f0 140  -5 st: subharmonic re harmonics  -7.0 dB (ideal  -4.0) | noise   -9.8 dB | mod 0.04 ref 0.00
+  f0 240  +7 st: subharmonic re harmonics  -1.3 dB (ideal  -5.7) | noise  -59.5 dB | mod 0.00 ref 0.00
+  f0 240  -5 st: subharmonic re harmonics  -0.1 dB (ideal  -0.9) | noise  -62.7 dB | mod 0.00 ref 0.00
+  f0 400  +7 st: subharmonic re harmonics   2.5 dB (ideal  -1.6) | noise  -58.1 dB | mod 0.01 ref 0.00
+  f0 400  -5 st: subharmonic re harmonics   1.2 dB (ideal  -2.3) | noise  -61.3 dB | mod 0.00 ref 0.00
+
+== VIBRATO and GLIDE [harmonic points + 40 ms smooth] ==
+  f0 220 vib 5.5 Hz +- 50 ct,  +7 st NATURAL: depth  46.4 ct (ideal  46.9), lag  -0.0 ms, tuning  -0.0 ct, wobble  0.4 ct (ideal  0.4) | crest  7.0 ref  6.6 | mod 0.26 ref 0.31
+  f0 220 vib 5.5 Hz +- 50 ct,  -5 st NATURAL: depth  47.4 ct (ideal  46.5), lag  -1.9 ms, tuning  -0.3 ct, wobble  0.6 ct (ideal  0.9) | crest  8.9 ref  8.7 | mod 0.37 ref 0.76
+  f0 440 vib 6.0 Hz +-100 ct,  +4 st NATURAL: depth  93.3 ct (ideal  88.2), lag  -1.4 ms, tuning  -4.4 ct, wobble  4.2 ct (ideal  5.3) | crest  7.8 ref  6.7 | mod 1.53 ref 1.53
+  f0 130 vib 5.0 Hz +- 40 ct, +12 st NATURAL: depth  37.8 ct (ideal  37.7), lag  -2.4 ms, tuning  +0.5 ct, wobble  0.5 ct (ideal  0.7) | crest  8.5 ref  7.4 | mod 0.84 ref 1.04
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st NATURAL: depth  74.8 ct (ideal  74.6), lag  +0.9 ms, tuning  +1.5 ct, wobble  0.8 ct (ideal  0.9) | crest  8.0 ref  6.9 | mod 0.56 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st TIGHT  : depth  74.0 ct (ideal  74.6), lag  -0.2 ms, tuning  +1.2 ct, wobble  0.8 ct (ideal  0.9) | crest  7.1 ref  6.9 | mod 0.58 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st NATURAL: depth  73.9 ct (ideal  71.5), lag  -2.4 ms, tuning  +2.8 ct, wobble  1.3 ct (ideal  3.2) | crest  4.7 ref  4.8 | mod 0.72 ref 1.79
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st TIGHT  : depth  73.9 ct (ideal  71.5), lag  -2.3 ms, tuning  +3.6 ct, wobble  1.7 ct (ideal  3.2) | crest  5.2 ref  4.8 | mod 1.08 ref 1.79
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st NATURAL: depth  94.4 ct (ideal  94.5), lag  +0.8 ms, tuning  -2.0 ct, wobble  2.9 ct (ideal  2.2) | crest  6.3 ref  5.8 | mod 1.88 ref 1.32
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st TIGHT  : depth  93.7 ct (ideal  94.5), lag  +0.6 ms, tuning  -1.3 ct, wobble  2.4 ct (ideal  2.2) | crest  5.7 ref  5.8 | mod 1.49 ref 1.32
+  octave glide in 0.4 s, +7 st: pitch error rms 5.2 ct, worst 15.1 ct | crest  8.1 ref 10.1
+
+== FORMANT KNOB (pitch 0) and LEVEL vs SHIFT [harmonic points + 40 ms smooth] ==
+  f0 130 formant  -6 st: envErr  0.72 dB (max  1.86) resid  -66.1 crest  8.9 ref  7.4 level  -2.7 dB
+  f0 130 formant  -3 st: envErr  0.82 dB (max  2.30) resid  -67.4 crest  7.3 ref  7.4 level  -1.4 dB
+  f0 130 formant  +3 st: envErr  0.77 dB (max  1.79) resid  -68.2 crest  9.4 ref  8.7 level  +1.5 dB
+  f0 130 formant  +6 st: envErr  1.05 dB (max  2.62) resid  -64.9 crest  9.6 ref  9.3 level  +2.3 dB
+  f0 260 formant  -6 st: envErr  2.42 dB (max  4.20) resid  -66.9 crest  5.7 ref  5.7 level  -2.7 dB
+  f0 260 formant  -3 st: envErr  1.60 dB (max  3.57) resid  -75.2 crest  6.1 ref  6.6 level  +0.9 dB
+  f0 260 formant  +3 st: envErr  1.84 dB (max  4.45) resid  -72.8 crest  7.2 ref  7.4 level  +2.2 dB
+  f0 260 formant  +6 st: envErr  2.29 dB (max  5.36) resid  -68.4 crest  7.0 ref  7.4 level  +3.8 dB
+  level of the shifted voice re the input (vowel a, 180 Hz):  -12 st: +2.1 dB  -7 st: +1.0 dB  -3 st: -0.0 dB  +0 st: -0.0 dB  +3 st: -1.6 dB  +7 st: -2.7 dB  +12 st: -3.2 dB
+  unity shift error: -93.9 dB
+
+== ROUGH VOICE (period doubling, subharmonic at f0/2) [harmonic points + 40 ms smooth] ==
+  f0 140  +7 st: subharmonic re harmonics  -8.0 dB (ideal  -4.9) | noise   -3.4 dB | mod 0.04 ref 0.00
+  f0 140  -5 st: subharmonic re harmonics  -7.6 dB (ideal  -4.0) | noise   -9.7 dB | mod 0.04 ref 0.00
+  f0 240  +7 st: subharmonic re harmonics  -1.8 dB (ideal  -5.7) | noise  -59.8 dB | mod 0.00 ref 0.00
+  f0 240  -5 st: subharmonic re harmonics  -0.5 dB (ideal  -0.9) | noise  -63.8 dB | mod 0.00 ref 0.00
+  f0 400  +7 st: subharmonic re harmonics   1.8 dB (ideal  -1.6) | noise  -63.1 dB | mod 0.00 ref 0.00
+  f0 400  -5 st: subharmonic re harmonics   0.5 dB (ideal  -2.3) | noise  -67.4 dB | mod 0.00 ref 0.00
+
+== VIBRATO and GLIDE [shipped + 40 ms smooth] ==
+  f0 220 vib 5.5 Hz +- 50 ct,  +7 st NATURAL: depth  46.3 ct (ideal  46.9), lag  +0.1 ms, tuning  +0.2 ct, wobble  0.4 ct (ideal  0.4) | crest  6.2 ref  6.6 | mod 0.32 ref 0.31
+  f0 220 vib 5.5 Hz +- 50 ct,  -5 st NATURAL: depth  47.6 ct (ideal  46.5), lag  -1.9 ms, tuning  -0.4 ct, wobble  0.5 ct (ideal  0.9) | crest  7.8 ref  8.7 | mod 0.21 ref 0.76
+  f0 440 vib 6.0 Hz +-100 ct,  +4 st NATURAL: depth  91.6 ct (ideal  88.2), lag  -2.1 ms, tuning  +1.1 ct, wobble  0.7 ct (ideal  5.3) | crest  5.1 ref  6.7 | mod 0.52 ref 1.53
+  f0 130 vib 5.0 Hz +- 40 ct, +12 st NATURAL: depth  37.8 ct (ideal  37.7), lag  -2.5 ms, tuning  +0.6 ct, wobble  0.6 ct (ideal  0.7) | crest  8.3 ref  7.4 | mod 0.76 ref 1.04
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st NATURAL: depth  75.3 ct (ideal  74.6), lag  +1.6 ms, tuning  +3.5 ct, wobble  2.0 ct (ideal  0.9) | crest  6.7 ref  6.9 | mod 1.02 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st TIGHT  : depth  74.3 ct (ideal  74.6), lag  -0.0 ms, tuning  +2.8 ct, wobble  1.2 ct (ideal  0.9) | crest  6.3 ref  6.9 | mod 0.73 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st NATURAL: depth  73.5 ct (ideal  71.5), lag  -2.3 ms, tuning  +3.4 ct, wobble  1.6 ct (ideal  3.2) | crest  4.6 ref  4.8 | mod 0.82 ref 1.79
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st TIGHT  : depth  73.1 ct (ideal  71.5), lag  -2.5 ms, tuning  +4.4 ct, wobble  2.0 ct (ideal  3.2) | crest  4.8 ref  4.8 | mod 1.25 ref 1.79
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st NATURAL: depth  94.8 ct (ideal  94.5), lag  +1.1 ms, tuning  -2.2 ct, wobble  3.4 ct (ideal  2.2) | crest  6.9 ref  5.8 | mod 2.18 ref 1.32
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st TIGHT  : depth  93.9 ct (ideal  94.5), lag  +0.7 ms, tuning  -1.5 ct, wobble  2.8 ct (ideal  2.2) | crest  6.3 ref  5.8 | mod 1.81 ref 1.32
+  octave glide in 0.4 s, +7 st: pitch error rms 5.6 ct, worst 15.4 ct | crest  7.8 ref 10.1
+
+== FORMANT KNOB (pitch 0) and LEVEL vs SHIFT [shipped + 40 ms smooth] ==
+  f0 130 formant  -6 st: envErr  3.10 dB (max  7.53) resid  -59.7 crest  9.2 ref  7.4 level  -1.4 dB
+  f0 130 formant  -3 st: envErr  2.63 dB (max  4.08) resid  -62.5 crest  7.4 ref  7.4 level  -1.7 dB
+  f0 130 formant  +3 st: envErr  2.23 dB (max  4.24) resid  -59.5 crest  9.9 ref  8.7 level  +1.7 dB
+  f0 130 formant  +6 st: envErr  2.79 dB (max  8.14) resid  -61.7 crest  9.1 ref  9.3 level  +3.1 dB
+  f0 260 formant  -6 st: envErr  7.81 dB (max 13.51) resid  -50.7 crest  6.3 ref  5.7 level  +0.6 dB
+  f0 260 formant  -3 st: envErr  4.15 dB (max  7.94) resid  -60.8 crest  5.2 ref  6.6 level  +5.6 dB
+  f0 260 formant  +3 st: envErr  4.21 dB (max 11.25) resid  -57.1 crest  6.2 ref  7.4 level  +4.6 dB
+  f0 260 formant  +6 st: envErr  6.37 dB (max 15.87) resid  -51.3 crest  6.5 ref  7.4 level  +6.4 dB
+  level of the shifted voice re the input (vowel a, 180 Hz):  -12 st: +3.3 dB  -7 st: +2.0 dB  -3 st: +0.8 dB  +0 st: -0.0 dB  +3 st: -0.7 dB  +7 st: +2.4 dB  +12 st: -1.0 dB
+  unity shift error: -93.9 dB
+
+== ROUGH VOICE (period doubling, subharmonic at f0/2) [shipped + 40 ms smooth] ==
+  f0 140  +7 st: subharmonic re harmonics  -9.0 dB (ideal  -4.9) | noise   -3.4 dB | mod 0.04 ref 0.00
+  f0 140  -5 st: subharmonic re harmonics -11.1 dB (ideal  -4.0) | noise   -9.2 dB | mod 0.03 ref 0.00
+  f0 240  +7 st: subharmonic re harmonics  -1.7 dB (ideal  -5.7) | noise  -47.9 dB | mod 0.01 ref 0.00
+  f0 240  -5 st: subharmonic re harmonics  -2.4 dB (ideal  -0.9) | noise  -54.4 dB | mod 0.00 ref 0.00
+  f0 400  +7 st: subharmonic re harmonics   8.8 dB (ideal  -1.6) | noise  -43.0 dB | mod 0.05 ref 0.00
+  f0 400  -5 st: subharmonic re harmonics -12.2 dB (ideal  -2.3) | noise  -46.6 dB | mod 0.03 ref 0.00
+
+done: vib

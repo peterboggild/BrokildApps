@@ -1,0 +1,14 @@
+
+== FORMANT KNOB (pitch 0) and LEVEL vs SHIFT [shipped] ==
+  f0 130 formant  -6 st: envErr  3.10 dB (max  7.54) resid  -48.0 crest  9.2 ref  7.4 level  -1.4 dB
+  f0 130 formant  -3 st: envErr  2.63 dB (max  4.08) resid  -53.2 crest  7.4 ref  7.4 level  -1.7 dB
+  f0 130 formant  +3 st: envErr  2.23 dB (max  4.24) resid  -53.0 crest  9.9 ref  8.7 level  +1.7 dB
+  f0 130 formant  +6 st: envErr  2.79 dB (max  8.14) resid  -52.7 crest  9.1 ref  9.3 level  +3.1 dB
+  f0 260 formant  -6 st: envErr  7.81 dB (max 13.53) resid  -36.1 crest  6.5 ref  5.7 level  +0.6 dB
+  f0 260 formant  -3 st: envErr  4.15 dB (max  7.94) resid  -46.5 crest  5.3 ref  6.6 level  +5.6 dB
+  f0 260 formant  +3 st: envErr  4.21 dB (max 11.25) resid  -42.1 crest  6.3 ref  7.4 level  +4.6 dB
+  f0 260 formant  +6 st: envErr  6.37 dB (max 15.89) resid  -36.4 crest  6.7 ref  7.4 level  +6.4 dB
+  level of the shifted voice re the input (vowel a, 180 Hz):  -12 st: +3.3 dB  -7 st: +2.0 dB  -3 st: +0.8 dB  +0 st: -0.0 dB  +3 st: -0.7 dB  +7 st: +2.4 dB  +12 st: -1.0 dB
+  unity shift error: -93.9 dB
+
+done: formant

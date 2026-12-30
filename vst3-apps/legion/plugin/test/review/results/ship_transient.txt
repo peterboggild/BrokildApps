@@ -1,0 +1,11 @@
+
+== TRANSIENTS [shipped] ==
+  single pulse,  +0 st: energy before -2 ms -149.2 dB, 90 % of energy within  1.29 ms (input  1.29), level  -0.0 dB
+  single pulse,  +7 st: energy before -2 ms  -31.8 dB, 90 % of energy within  1.35 ms (input  1.29), level  -5.2 dB
+  single pulse, -12 st: energy before -2 ms  -26.4 dB, 90 % of energy within  1.56 ms (input  1.29), level  +1.2 dB
+  't' burst (6 ms) before a vowel,  +7 st: 90 % width  3.9 ms ->  3.4 ms, std 1.14 -> 1.30 ms, energy arriving early -27.6 dB, burst level  -2.4 dB
+      vowel onset: level 30..5 ms before it -46.6 dB re steady (input -200.0), reaches -3 dB  +4.6 ms from the true onset
+  't' burst (6 ms) before a vowel,  -5 st: 90 % width  3.9 ms ->  3.9 ms, std 1.14 -> 1.25 ms, energy arriving early -29.0 dB, burst level  +0.4 dB
+      vowel onset: level 30..5 ms before it -39.7 dB re steady (input -200.0), reaches -3 dB  -0.2 ms from the true onset
+
+done: transient

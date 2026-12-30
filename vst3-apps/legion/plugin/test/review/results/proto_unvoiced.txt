@@ -1,0 +1,165 @@
+
+== SIBILANT 's' (noise, 6.5 kHz) and BREATH [shipped] ==
+  input: centroid  6197 Hz, 5 ms level flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   +0 st: centroid  6197 Hz, level  -0.0 dB, 5 ms flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   +4 st: centroid  6212 Hz, level  -2.7 dB, 5 ms flutter 0.71 dB, 20 ms flutter 0.38 dB, kurtosis 3.00
+   +7 st: centroid  6198 Hz, level  -3.6 dB, 5 ms flutter 0.69 dB, 20 ms flutter 0.34 dB, kurtosis 3.02
+  +12 st: centroid  6212 Hz, level  -5.0 dB, 5 ms flutter 0.73 dB, 20 ms flutter 0.41 dB, kurtosis 2.98
+   -5 st: centroid  6024 Hz, level  -0.5 dB, 5 ms flutter 0.67 dB, 20 ms flutter 0.34 dB, kurtosis 3.07
+  -12 st: centroid  5770 Hz, level  +1.1 dB, 5 ms flutter 0.74 dB, 20 ms flutter 0.36 dB, kurtosis 2.98
+  90 ms 's',  +7 st: 90 % width  77.6 ->  77.2 ms, energy before the onset -35.5 dB
+  90 ms 's', -12 st: 90 % width  77.6 ->  77.2 ms, energy before the onset -37.5 dB
+  breathy vowel 220 Hz +7: noise-to-harmonic -23.5 dB (a breathy singer at that pitch: -23.0 dB)
+
+== TRANSIENTS [shipped] ==
+  single pulse,  +0 st: energy before -2 ms -149.2 dB, 90 % of energy within  1.29 ms (input  1.29), level  -0.0 dB
+  single pulse,  +7 st: energy before -2 ms  -31.8 dB, 90 % of energy within  1.35 ms (input  1.29), level  -5.2 dB
+  single pulse, -12 st: energy before -2 ms  -26.4 dB, 90 % of energy within  1.56 ms (input  1.29), level  +1.2 dB
+  't' burst (6 ms) before a vowel,  +7 st: 90 % width  3.9 ms ->  3.4 ms, std 1.14 -> 1.30 ms, energy arriving early -27.6 dB, burst level  -2.4 dB
+      vowel onset: level 30..5 ms before it -46.6 dB re steady (input -200.0), reaches -3 dB  +4.6 ms from the true onset
+  't' burst (6 ms) before a vowel,  -5 st: 90 % width  3.9 ms ->  3.9 ms, std 1.14 -> 1.25 ms, energy arriving early -29.0 dB, burst level  +0.4 dB
+      vowel onset: level 30..5 ms before it -39.7 dB re steady (input -200.0), reaches -3 dB  -0.2 ms from the true onset
+
+== SIBILANT 's' (noise, 6.5 kHz) and BREATH [unvoiced frames left in place] ==
+  input: centroid  6197 Hz, 5 ms level flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   +0 st: centroid  6197 Hz, level  -0.0 dB, 5 ms flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   +4 st: centroid  6197 Hz, level  -0.0 dB, 5 ms flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   +7 st: centroid  6197 Hz, level  -0.0 dB, 5 ms flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+  +12 st: centroid  6197 Hz, level  -0.0 dB, 5 ms flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   -5 st: centroid  6197 Hz, level  -0.0 dB, 5 ms flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+  -12 st: centroid  6197 Hz, level  -0.0 dB, 5 ms flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+  90 ms 's',  +7 st: 90 % width  77.6 ->  77.6 ms, energy before the onset -84.1 dB
+  90 ms 's', -12 st: 90 % width  77.6 ->  77.6 ms, energy before the onset -79.1 dB
+  breathy vowel 220 Hz +7: noise-to-harmonic -23.5 dB (a breathy singer at that pitch: -23.0 dB)
+
+== TRANSIENTS [unvoiced frames left in place] ==
+  single pulse,  +0 st: energy before -2 ms -149.2 dB, 90 % of energy within  1.29 ms (input  1.29), level  -0.0 dB
+  single pulse,  +7 st: energy before -2 ms -149.2 dB, 90 % of energy within  1.29 ms (input  1.29), level  -0.0 dB
+  single pulse, -12 st: energy before -2 ms -149.2 dB, 90 % of energy within  1.29 ms (input  1.29), level  -0.0 dB
+  't' burst (6 ms) before a vowel,  +7 st: 90 % width  3.9 ms ->  3.9 ms, std 1.14 -> 1.14 ms, energy arriving early -96.9 dB, burst level  -0.0 dB
+      vowel onset: level 30..5 ms before it -53.0 dB re steady (input -200.0), reaches -3 dB  +5.4 ms from the true onset
+  't' burst (6 ms) before a vowel,  -5 st: 90 % width  3.9 ms ->  3.9 ms, std 1.14 -> 1.14 ms, energy arriving early -92.7 dB, burst level  -0.0 dB
+      vowel onset: level 30..5 ms before it -48.4 dB re steady (input -200.0), reaches -3 dB  +0.8 ms from the true onset
+
+== STEADY VOWELS [unvoiced-in-place, on vowels (must equal shipped)] fs=48000 ==
+vowel  f0   shift detail | envErr envMax | resid  | crest  ref   lo..hi    | mod   ref  | level
+  a     90    +7  NATURAL |  3.54   8.91  |  -30.1 |   6.7   8.1   6.5..6.7   | 0.16 0.00 |  -2.8
+  a     90   +12  NATURAL |  3.13   8.87  |  -28.7 |   8.9   7.4   8.8..8.9   | 0.17 0.00 |  -4.3
+  a     90   -12  NATURAL |  3.23  14.47  |  -32.1 |  12.9  12.8  12.6..13.3  | 0.06 0.00 |  +5.2
+  a    180    +7  NATURAL |  5.90  11.38  |  -31.0 |   7.4   6.4   7.3..7.4   | 0.19 0.00 |  -3.9
+  a    180   +12  NATURAL |  5.36  11.19  |  -29.7 |   7.4   5.9   7.4..7.4   | 0.18 0.00 |  -4.5
+  a    180   -12  NATURAL |  5.61  18.31  |  -33.4 |  11.2   9.5  11.2..11.2  | 0.05 0.00 |  +4.0
+  a    260    +7  NATURAL | 11.03  16.31  |  -32.2 |   6.4   4.6   6.3..6.4   | 0.18 0.00 |  -4.1
+  a    260   +12  NATURAL |  9.09  18.38  |  -31.8 |   4.3   5.8   4.2..4.3   | 0.21 0.00 |  +7.6
+  a    260   -12  NATURAL |  9.20  19.84  |  -38.7 |   7.9   8.1   7.9..7.9   | 0.02 0.00 |  +5.1
+  a    520    +7  NATURAL |  6.37   6.37  |  -36.7 |   3.3   3.1   3.2..3.3   | 0.12 0.00 |  +1.6
+  a    520   +12  NATURAL |  9.05  12.78  |  -35.0 |   3.3   3.2   3.2..3.3   | 0.15 0.00 |  +7.5
+  a    520   -12  NATURAL | 12.07  20.59  |  -32.7 |   6.8   5.8   6.8..6.8   | 0.15 0.00 |  +5.5
+  i     90    +7  NATURAL |  5.21  10.24  |  -25.7 |   5.7   6.4   5.4..5.8   | 0.37 0.00 |  -1.0
+  i     90   +12  NATURAL |  3.83  11.34  |  -25.5 |   4.4   4.8   4.3..4.6   | 0.42 0.00 |  +4.2
+  i     90   -12  NATURAL |  4.03  12.49  |  -18.4 |   7.9  11.0   7.6..8.1   | 0.19 0.00 |  +6.1
+  i    180    +7  NATURAL |  5.70   8.68  |  -28.3 |   3.8   3.8   3.7..3.8   | 0.32 0.00 |  -0.6
+  i    180   +12  NATURAL |  4.42  11.90  |  -27.9 |   4.1   3.6   4.0..4.1   | 0.34 0.00 |  +5.1
+  i    180   -12  NATURAL |  5.75  15.81  |  -28.0 |   6.4   8.2   6.1..6.4   | 0.25 0.00 |  +4.0
+  i    260    +7  NATURAL |  9.71  20.64  |  -35.5 |   3.5   3.9   3.3..3.5   | 0.13 0.00 | +17.7
+  i    260   +12  NATURAL |  9.17  21.20  |  -36.1 |   3.5   6.3   3.3..3.5   | 0.13 0.00 | +15.5
+  i    260   -12  NATURAL |  9.60  19.59  |  -36.6 |   5.2   6.5   5.1..5.2   | 0.04 0.00 |  +2.9
+  i    520    +7  NATURAL | 12.02  19.01  |  -39.4 |   4.5   6.6   4.4..4.5   | 0.09 0.00 | +14.3
+  i    520   +12  NATURAL | 11.62  19.56  |  -37.8 |   4.3   5.2   4.2..4.3   | 0.11 0.00 |  +2.3
+  i    520   -12  NATURAL | 19.54  32.49  |  -41.2 |   6.7   3.8   6.6..6.6   | 0.05 0.00 | -18.0
+SUMMARY steady [unvoiced-in-place, on vowels (must equal shipped)]: mean envErr 7.67 dB, worst 19.54 dB, mean crest loss 0.17 dB, mean resid -32.2 dB (24 cases)
+
+== VIBRATO and GLIDE [unvoiced-in-place] ==
+  f0 220 vib 5.5 Hz +- 50 ct,  +7 st NATURAL: depth  46.8 ct (ideal  46.9), lag  -0.1 ms, tuning  +0.4 ct, wobble  0.5 ct (ideal  0.4) | crest  6.9 ref  6.6 | mod 0.47 ref 0.31
+  f0 220 vib 5.5 Hz +- 50 ct,  -5 st NATURAL: depth  47.8 ct (ideal  46.5), lag  -2.0 ms, tuning  -0.7 ct, wobble  0.6 ct (ideal  0.9) | crest  8.2 ref  8.7 | mod 0.40 ref 0.76
+  f0 440 vib 6.0 Hz +-100 ct,  +4 st NATURAL: depth  90.9 ct (ideal  88.2), lag  -2.0 ms, tuning  -0.2 ct, wobble  1.3 ct (ideal  5.3) | crest  5.9 ref  6.7 | mod 0.85 ref 1.53
+  f0 130 vib 5.0 Hz +- 40 ct, +12 st NATURAL: depth  37.7 ct (ideal  37.7), lag  -2.5 ms, tuning  +0.7 ct, wobble  0.7 ct (ideal  0.7) | crest  8.4 ref  7.4 | mod 0.94 ref 1.04
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st NATURAL: depth  79.6 ct (ideal  74.6), lag  +0.9 ms, tuning  +3.3 ct, wobble  3.2 ct (ideal  0.9) | crest  8.1 ref  6.9 | mod 1.79 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st TIGHT  : depth  76.3 ct (ideal  74.6), lag  -0.2 ms, tuning  +2.2 ct, wobble  1.8 ct (ideal  0.9) | crest  6.7 ref  6.9 | mod 0.95 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st NATURAL: depth  73.6 ct (ideal  71.5), lag  -2.3 ms, tuning  +2.7 ct, wobble  2.6 ct (ideal  3.2) | crest  5.2 ref  4.8 | mod 0.84 ref 1.79
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st TIGHT  : depth  71.3 ct (ideal  71.5), lag  -2.3 ms, tuning  +4.1 ct, wobble  2.8 ct (ideal  3.2) | crest  5.9 ref  4.8 | mod 1.36 ref 1.79
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st NATURAL: depth  96.4 ct (ideal  94.5), lag  +0.9 ms, tuning  -1.9 ct, wobble  3.9 ct (ideal  2.2) | crest  7.4 ref  5.8 | mod 2.18 ref 1.32
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st TIGHT  : depth  94.3 ct (ideal  94.5), lag  +0.7 ms, tuning  -1.6 ct, wobble  2.9 ct (ideal  2.2) | crest  7.1 ref  5.8 | mod 1.87 ref 1.32
+  octave glide in 0.4 s, +7 st: pitch error rms 194.0 ct, worst 2016.0 ct | crest 10.0 ref 10.1
+
+== ROUGH VOICE (period doubling, subharmonic at f0/2) [unvoiced-in-place] ==
+  f0 140  +7 st: subharmonic re harmonics -14.2 dB (ideal  -4.9) | noise   11.2 dB | mod 0.61 ref 0.00
+  f0 140  -5 st: subharmonic re harmonics -19.4 dB (ideal  -4.0) | noise    5.7 dB | mod 0.40 ref 0.00
+  f0 240  +7 st: subharmonic re harmonics  -1.7 dB (ideal  -5.7) | noise  -36.3 dB | mod 0.04 ref 0.00
+  f0 240  -5 st: subharmonic re harmonics  -2.4 dB (ideal  -0.9) | noise  -42.9 dB | mod 0.02 ref 0.00
+  f0 400  +7 st: subharmonic re harmonics   8.8 dB (ideal  -1.6) | noise  -32.0 dB | mod 0.17 ref 0.00
+  f0 400  -5 st: subharmonic re harmonics -12.2 dB (ideal  -2.3) | noise  -36.1 dB | mod 0.11 ref 0.00
+
+== SIBILANT 's' (noise, 6.5 kHz) and BREATH [sibilant band left in place] ==
+  input: centroid  6197 Hz, 5 ms level flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   +0 st: centroid  6197 Hz, level  -0.0 dB, 5 ms flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   +4 st: centroid  6397 Hz, level  -0.1 dB, 5 ms flutter 0.71 dB, 20 ms flutter 0.30 dB, kurtosis 3.02
+   +7 st: centroid  6404 Hz, level  -0.1 dB, 5 ms flutter 0.73 dB, 20 ms flutter 0.32 dB, kurtosis 3.04
+  +12 st: centroid  6438 Hz, level  +0.1 dB, 5 ms flutter 0.78 dB, 20 ms flutter 0.36 dB, kurtosis 3.04
+   -5 st: centroid  6386 Hz, level  -0.2 dB, 5 ms flutter 0.71 dB, 20 ms flutter 0.29 dB, kurtosis 3.02
+  -12 st: centroid  6382 Hz, level  -0.2 dB, 5 ms flutter 0.71 dB, 20 ms flutter 0.29 dB, kurtosis 3.03
+  90 ms 's',  +7 st: 90 % width  77.6 ->  78.1 ms, energy before the onset -41.3 dB
+  90 ms 's', -12 st: 90 % width  77.6 ->  77.9 ms, energy before the onset -43.2 dB
+  breathy vowel 220 Hz +7: noise-to-harmonic -23.5 dB (a breathy singer at that pitch: -23.0 dB)
+
+== TRANSIENTS [sibilant band left in place] ==
+  single pulse,  +0 st: energy before -2 ms -149.2 dB, 90 % of energy within  1.29 ms (input  1.29), level  -0.0 dB
+  single pulse,  +7 st: energy before -2 ms  -31.8 dB, 90 % of energy within  1.35 ms (input  1.29), level  -5.2 dB
+  single pulse, -12 st: energy before -2 ms  -26.4 dB, 90 % of energy within  1.56 ms (input  1.29), level  +1.2 dB
+  't' burst (6 ms) before a vowel,  +7 st: 90 % width  3.9 ms ->  3.9 ms, std 1.14 -> 1.13 ms, energy arriving early -36.1 dB, burst level  +0.2 dB
+      vowel onset: level 30..5 ms before it -46.6 dB re steady (input -200.0), reaches -3 dB  +4.6 ms from the true onset
+  't' burst (6 ms) before a vowel,  -5 st: 90 % width  3.9 ms ->  3.9 ms, std 1.14 -> 1.14 ms, energy arriving early -44.9 dB, burst level  -0.1 dB
+      vowel onset: level 30..5 ms before it -39.7 dB re steady (input -200.0), reaches -3 dB  -0.2 ms from the true onset
+
+== STEADY VOWELS [sibilant-in-place, on vowels (must equal shipped)] fs=48000 ==
+vowel  f0   shift detail | envErr envMax | resid  | crest  ref   lo..hi    | mod   ref  | level
+  a     90    +7  NATURAL |  3.54   8.91  |  -30.1 |   6.7   8.1   6.5..6.7   | 0.16 0.00 |  -2.8
+  a     90   +12  NATURAL |  3.13   8.87  |  -28.7 |   8.9   7.4   8.8..8.9   | 0.17 0.00 |  -4.3
+  a     90   -12  NATURAL |  3.23  14.47  |  -32.1 |  12.9  12.8  12.6..13.3  | 0.06 0.00 |  +5.2
+  a    180    +7  NATURAL |  5.90  11.38  |  -31.0 |   7.4   6.4   7.3..7.4   | 0.19 0.00 |  -3.9
+  a    180   +12  NATURAL |  5.36  11.19  |  -29.7 |   7.4   5.9   7.4..7.4   | 0.18 0.00 |  -4.5
+  a    180   -12  NATURAL |  5.61  18.31  |  -33.4 |  11.2   9.5  11.2..11.2  | 0.05 0.00 |  +4.0
+  a    260    +7  NATURAL | 11.03  16.31  |  -32.2 |   6.4   4.6   6.3..6.4   | 0.18 0.00 |  -4.1
+  a    260   +12  NATURAL |  9.09  18.38  |  -31.8 |   4.3   5.8   4.2..4.3   | 0.21 0.00 |  +7.6
+  a    260   -12  NATURAL |  9.20  19.84  |  -38.7 |   7.9   8.1   7.9..7.9   | 0.02 0.00 |  +5.1
+  a    520    +7  NATURAL |  6.37   6.37  |  -36.7 |   3.3   3.1   3.2..3.3   | 0.12 0.00 |  +1.6
+  a    520   +12  NATURAL |  9.05  12.78  |  -35.0 |   3.3   3.2   3.2..3.3   | 0.15 0.00 |  +7.5
+  a    520   -12  NATURAL | 12.07  20.59  |  -32.7 |   6.8   5.8   6.8..6.8   | 0.15 0.00 |  +5.5
+  i     90    +7  NATURAL |  5.21  10.24  |  -25.7 |   5.7   6.4   5.4..5.8   | 0.37 0.00 |  -1.0
+  i     90   +12  NATURAL |  3.83  11.34  |  -25.5 |   4.4   4.8   4.3..4.6   | 0.42 0.00 |  +4.2
+  i     90   -12  NATURAL |  4.03  12.49  |  -18.4 |   7.9  11.0   7.6..8.1   | 0.19 0.00 |  +6.1
+  i    180    +7  NATURAL |  5.70   8.68  |  -28.3 |   3.8   3.8   3.7..3.8   | 0.32 0.00 |  -0.6
+  i    180   +12  NATURAL |  4.42  11.90  |  -27.9 |   4.1   3.6   4.0..4.1   | 0.34 0.00 |  +5.1
+  i    180   -12  NATURAL |  5.75  15.81  |  -28.0 |   6.4   8.2   6.1..6.4   | 0.25 0.00 |  +4.0
+  i    260    +7  NATURAL |  9.71  20.64  |  -35.5 |   3.5   3.9   3.3..3.5   | 0.13 0.00 | +17.7
+  i    260   +12  NATURAL |  9.17  21.20  |  -36.1 |   3.5   6.3   3.3..3.5   | 0.13 0.00 | +15.5
+  i    260   -12  NATURAL |  9.60  19.59  |  -36.6 |   5.2   6.5   5.1..5.2   | 0.04 0.00 |  +2.9
+  i    520    +7  NATURAL | 12.02  19.01  |  -39.4 |   4.5   6.6   4.4..4.5   | 0.09 0.00 | +14.3
+  i    520   +12  NATURAL | 11.62  19.56  |  -37.8 |   4.3   5.2   4.2..4.3   | 0.11 0.00 |  +2.3
+  i    520   -12  NATURAL | 19.54  32.49  |  -41.2 |   6.7   3.8   6.6..6.6   | 0.05 0.00 | -18.0
+SUMMARY steady [sibilant-in-place, on vowels (must equal shipped)]: mean envErr 7.67 dB, worst 19.54 dB, mean crest loss 0.17 dB, mean resid -32.2 dB (24 cases)
+
+== VIBRATO and GLIDE [sibilant-in-place] ==
+  f0 220 vib 5.5 Hz +- 50 ct,  +7 st NATURAL: depth  46.8 ct (ideal  46.9), lag  -0.1 ms, tuning  +0.4 ct, wobble  0.5 ct (ideal  0.4) | crest  6.9 ref  6.6 | mod 0.47 ref 0.31
+  f0 220 vib 5.5 Hz +- 50 ct,  -5 st NATURAL: depth  47.8 ct (ideal  46.5), lag  -2.0 ms, tuning  -0.7 ct, wobble  0.6 ct (ideal  0.9) | crest  8.2 ref  8.7 | mod 0.40 ref 0.76
+  f0 440 vib 6.0 Hz +-100 ct,  +4 st NATURAL: depth  90.9 ct (ideal  88.2), lag  -2.0 ms, tuning  -0.2 ct, wobble  1.3 ct (ideal  5.3) | crest  5.9 ref  6.7 | mod 0.85 ref 1.53
+  f0 130 vib 5.0 Hz +- 40 ct, +12 st NATURAL: depth  37.7 ct (ideal  37.7), lag  -2.5 ms, tuning  +0.7 ct, wobble  0.7 ct (ideal  0.7) | crest  8.4 ref  7.4 | mod 0.94 ref 1.04
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st NATURAL: depth  79.6 ct (ideal  74.6), lag  +0.9 ms, tuning  +3.3 ct, wobble  3.2 ct (ideal  0.9) | crest  8.1 ref  6.9 | mod 1.79 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st TIGHT  : depth  76.3 ct (ideal  74.6), lag  -0.2 ms, tuning  +2.2 ct, wobble  1.8 ct (ideal  0.9) | crest  6.7 ref  6.9 | mod 0.95 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st NATURAL: depth  73.6 ct (ideal  71.5), lag  -2.3 ms, tuning  +2.7 ct, wobble  2.6 ct (ideal  3.2) | crest  5.2 ref  4.8 | mod 0.84 ref 1.79
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st TIGHT  : depth  71.3 ct (ideal  71.5), lag  -2.3 ms, tuning  +4.1 ct, wobble  2.8 ct (ideal  3.2) | crest  5.9 ref  4.8 | mod 1.36 ref 1.79
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st NATURAL: depth  96.4 ct (ideal  94.5), lag  +0.9 ms, tuning  -1.9 ct, wobble  3.9 ct (ideal  2.2) | crest  7.4 ref  5.8 | mod 2.18 ref 1.32
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st TIGHT  : depth  94.3 ct (ideal  94.5), lag  +0.7 ms, tuning  -1.6 ct, wobble  2.9 ct (ideal  2.2) | crest  7.1 ref  5.8 | mod 1.87 ref 1.32
+  octave glide in 0.4 s, +7 st: pitch error rms 8.2 ct, worst 21.6 ct | crest  9.6 ref 10.1
+
+== ROUGH VOICE (period doubling, subharmonic at f0/2) [sibilant-in-place] ==
+  f0 140  +7 st: subharmonic re harmonics  -9.0 dB (ideal  -4.9) | noise   -3.4 dB | mod 0.04 ref 0.00
+  f0 140  -5 st: subharmonic re harmonics -11.1 dB (ideal  -4.0) | noise   -9.2 dB | mod 0.03 ref 0.00
+  f0 240  +7 st: subharmonic re harmonics  -1.7 dB (ideal  -5.7) | noise  -36.3 dB | mod 0.04 ref 0.00
+  f0 240  -5 st: subharmonic re harmonics  -2.4 dB (ideal  -0.9) | noise  -42.9 dB | mod 0.02 ref 0.00
+  f0 400  +7 st: subharmonic re harmonics   8.8 dB (ideal  -1.6) | noise  -32.0 dB | mod 0.17 ref 0.00
+  f0 400  -5 st: subharmonic re harmonics -12.2 dB (ideal  -2.3) | noise  -36.1 dB | mod 0.11 ref 0.00
+
+  clipped scream (330 Hz, subharmonic, breath): sibilant switch changes the output by -300.0 dB re the output
+
+done: unvoiced

@@ -1,0 +1,21 @@
+
+== VOICING: the shipped measure and the raw cepstral peak ==
+  's' noise                          N=1024: shipped 'voiced' 5%..median..95% 0.83 1.00 1.00 | cep peak 0.036 0.045 0.057 | f0 estimate  173.. 857 Hz
+  breath (wide noise)                N=1024: shipped 'voiced' 5%..median..95% 0.84 1.00 1.00 | cep peak 0.037 0.045 0.060 | f0 estimate  182.. 869 Hz
+  's' noise                          N=2048: shipped 'voiced' 5%..median..95% 0.86 1.00 1.00 | cep peak 0.041 0.049 0.062 | f0 estimate   90.. 725 Hz
+  breath (wide noise)                N=2048: shipped 'voiced' 5%..median..95% 0.87 1.00 1.00 | cep peak 0.041 0.050 0.065 | f0 estimate  113.. 739 Hz
+  's' noise                          N=4096: shipped 'voiced' 5%..median..95% 0.82 0.96 1.00 | cep peak 0.046 0.053 0.066 | f0 estimate   64.. 522 Hz
+  breath (wide noise)                N=4096: shipped 'voiced' 5%..median..95% 0.81 0.98 1.00 | cep peak 0.045 0.054 0.066 | f0 estimate   69.. 670 Hz
+  vowel a  90 Hz, vibrato            N=2048: shipped 'voiced' 5%..median..95% 1.00 1.00 1.00 | cep peak 0.065 0.114 0.182 | f0 estimate   88..  92 Hz
+  vowel i  90 Hz, very breathy       N=2048: shipped 'voiced' 5%..median..95% 0.00 1.00 1.00 | cep peak 0.051 0.066 0.080 | f0 estimate    0..  92 Hz
+  vowel a 150 Hz, vibrato            N=2048: shipped 'voiced' 5%..median..95% 1.00 1.00 1.00 | cep peak 0.176 0.214 0.315 | f0 estimate  147.. 153 Hz
+  vowel i 150 Hz, very breathy       N=2048: shipped 'voiced' 5%..median..95% 1.00 1.00 1.00 | cep peak 0.088 0.108 0.125 | f0 estimate  147.. 153 Hz
+  vowel a 300 Hz, vibrato            N=2048: shipped 'voiced' 5%..median..95% 1.00 1.00 1.00 | cep peak 0.352 0.378 0.417 | f0 estimate  294.. 306 Hz
+  vowel i 300 Hz, very breathy       N=2048: shipped 'voiced' 5%..median..95% 1.00 1.00 1.00 | cep peak 0.100 0.120 0.140 | f0 estimate  293.. 307 Hz
+  vowel a 600 Hz, vibrato            N=2048: shipped 'voiced' 5%..median..95% 1.00 1.00 1.00 | cep peak 0.353 0.420 0.455 | f0 estimate  589.. 613 Hz
+  vowel i 600 Hz, very breathy       N=2048: shipped 'voiced' 5%..median..95% 1.00 1.00 1.00 | cep peak 0.082 0.103 0.123 | f0 estimate  196.. 609 Hz
+  vowel a 900 Hz, vibrato            N=2048: shipped 'voiced' 5%..median..95% 1.00 1.00 1.00 | cep peak 0.308 0.376 0.421 | f0 estimate  885.. 920 Hz
+  vowel i 900 Hz, very breathy       N=2048: shipped 'voiced' 5%..median..95% 1.00 1.00 1.00 | cep peak 0.076 0.093 0.110 | f0 estimate  230.. 929 Hz
+  scream: 6 % jitter, subharm, clipped N=2048: shipped 'voiced' 5%..median..95% 1.00 1.00 1.00 | cep peak 0.121 0.186 0.284 | f0 estimate  111.. 119 Hz
+
+done: calib

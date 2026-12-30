@@ -1,0 +1,10 @@
+
+== ROUGH VOICE (period doubling, subharmonic at f0/2) [shipped] ==
+  f0 140  +7 st: subharmonic re harmonics  -9.0 dB (ideal  -4.9) | noise   -3.4 dB | mod 0.04 ref 0.00
+  f0 140  -5 st: subharmonic re harmonics -11.1 dB (ideal  -4.0) | noise   -9.2 dB | mod 0.03 ref 0.00
+  f0 240  +7 st: subharmonic re harmonics  -1.7 dB (ideal  -5.7) | noise  -36.3 dB | mod 0.04 ref 0.00
+  f0 240  -5 st: subharmonic re harmonics  -2.4 dB (ideal  -0.9) | noise  -42.9 dB | mod 0.02 ref 0.00
+  f0 400  +7 st: subharmonic re harmonics   8.8 dB (ideal  -1.6) | noise  -32.1 dB | mod 0.17 ref 0.00
+  f0 400  -5 st: subharmonic re harmonics -12.2 dB (ideal  -2.3) | noise  -36.2 dB | mod 0.10 ref 0.00
+
+done: rough

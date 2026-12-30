@@ -1,0 +1,6 @@
+
+== PROTOTYPE WITH EVERY SWITCH OFF vs SHIPPED ==
+   +7 st: largest sample difference 0 (identical)
+  -12 st: largest sample difference 0 (identical)
+
+done: ident

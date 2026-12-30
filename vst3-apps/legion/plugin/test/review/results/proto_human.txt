@@ -1,0 +1,9 @@
+
+== HUMANISE: two voices on the same interval, hard left / right ==
+  shipped    HUMANISE   0 %: best L/R correlation 1.000 (at  +0.0 ms) | pitch apart: mean  -0.0 ct, moving  0.0 ct rms, worst  0.0 ct | level of each +0.19 dB flutter
+  shipped    HUMANISE  50 %: best L/R correlation 0.471 (at +36.1 ms) | pitch apart: mean  -0.0 ct, moving  1.1 ct rms, worst  3.9 ct | level of each +0.21 dB flutter
+  shipped    HUMANISE 100 %: best L/R correlation 0.320 (at -38.7 ms) | pitch apart: mean  -0.1 ct, moving  2.3 ct rms, worst  7.6 ct | level of each +0.23 dB flutter
+  prototype  HUMANISE  50 %: best L/R correlation 0.211 (at -38.4 ms) | pitch apart: mean  -1.9 ct, moving  4.3 ct rms, worst 16.5 ct | level of each +0.44 dB flutter
+  prototype  HUMANISE 100 %: best L/R correlation 0.090 (at +38.1 ms) | pitch apart: mean  -3.8 ct, moving  8.7 ct rms, worst 32.9 ct | level of each +0.83 dB flutter
+
+done: human

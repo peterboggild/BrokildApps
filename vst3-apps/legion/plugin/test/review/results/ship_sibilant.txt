@@ -1,0 +1,14 @@
+
+== SIBILANT 's' (noise, 6.5 kHz) and BREATH [shipped] ==
+  input: centroid  6197 Hz, 5 ms level flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   +0 st: centroid  6197 Hz, level  -0.0 dB, 5 ms flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   +4 st: centroid  6212 Hz, level  -2.7 dB, 5 ms flutter 0.71 dB, 20 ms flutter 0.38 dB, kurtosis 3.00
+   +7 st: centroid  6198 Hz, level  -3.6 dB, 5 ms flutter 0.69 dB, 20 ms flutter 0.34 dB, kurtosis 3.02
+  +12 st: centroid  6212 Hz, level  -5.0 dB, 5 ms flutter 0.73 dB, 20 ms flutter 0.41 dB, kurtosis 2.98
+   -5 st: centroid  6024 Hz, level  -0.5 dB, 5 ms flutter 0.67 dB, 20 ms flutter 0.34 dB, kurtosis 3.07
+  -12 st: centroid  5770 Hz, level  +1.1 dB, 5 ms flutter 0.74 dB, 20 ms flutter 0.36 dB, kurtosis 2.98
+  90 ms 's',  +7 st: 90 % width  77.6 ->  77.2 ms, energy before the onset -35.5 dB
+  90 ms 's', -12 st: 90 % width  77.6 ->  77.2 ms, energy before the onset -37.5 dB
+  breathy vowel 220 Hz +7: noise-to-harmonic -23.5 dB (a breathy singer at that pitch: -23.0 dB)
+
+done: sibilant

@@ -1,0 +1,140 @@
+
+== STEADY VOWELS [PROPOSED (harmonic points + sibilant band + voicing)] fs=48000 ==
+vowel  f0   shift detail | envErr envMax | resid  | crest  ref   lo..hi    | mod   ref  | level
+  a     90    +7  NATURAL |  0.43   0.87  |  -42.0 |   7.4   8.1   7.3..7.5   | 0.01 0.00 |  -4.1
+  a     90   +12  NATURAL |  0.60   1.29  |  -35.2 |   8.7   7.4   8.7..8.7   | 0.03 0.00 |  -6.5
+  a     90    -5  NATURAL |  0.77   1.93  |  -32.0 |   7.1  10.9   7.0..7.1   | 0.01 0.00 |  +1.5
+  a     90   -12  NATURAL |  1.03   5.18  |  -43.8 |  12.9  12.8  12.5..13.3  | 0.01 0.00 |  +4.7
+  a    130    +7  NATURAL |  1.06   2.91  |  -58.6 |   8.3   6.6   8.2..8.3   | 0.00 0.00 |  -3.7
+  a    130   +12  NATURAL |  0.34   0.59  |  -47.3 |   7.4   5.8   7.4..7.5   | 0.01 0.00 |  -6.8
+  a    130    -5  NATURAL |  1.03   2.83  |  -41.8 |   9.5   9.3   9.4..9.7   | 0.01 0.00 |  +1.9
+  a    130   -12  NATURAL |  1.25   5.59  |  -53.6 |  13.1  11.1  12.8..13.4  | 0.00 0.00 |  +4.9
+  a    180    +7  NATURAL |  2.70   6.41  |  -56.8 |   7.9   6.4   7.8..7.9   | 0.00 0.00 |  -9.0
+  a    180   +12  NATURAL |  0.33   0.60  |  -56.6 |   7.2   5.9   7.2..7.2   | 0.01 0.00 |  -6.5
+  a    180    -5  NATURAL |  2.17   6.70  |  -59.5 |   8.7   8.1   8.6..8.8   | 0.00 0.00 |  -1.2
+  a    180   -12  NATURAL |  2.33   6.68  |  -50.2 |  11.5   9.5  11.5..11.5  | 0.01 0.00 |  +2.9
+  a    260    +7  NATURAL |  3.87   6.70  |  -64.5 |   4.9   4.6   4.9..4.9   | 0.00 0.00 |  -4.4
+  a    260   +12  NATURAL |  0.36   0.48  |  -64.4 |   5.8   5.8   5.7..5.8   | 0.00 0.00 |  -6.3
+  a    260    -5  NATURAL |  3.09   7.76  |  -69.5 |   7.0   6.6   6.9..7.1   | 0.00 0.00 |  +1.7
+  a    260   -12  NATURAL |  2.75   7.40  |  -58.5 |   9.3   8.1   9.2..9.3   | 0.00 0.00 |  +5.3
+  a    370    +7  NATURAL |  2.06   3.42  |  -76.3 |   5.8   5.3   5.8..5.8   | 0.00 0.00 |  -3.3
+  a    370   +12  NATURAL |  0.32   0.45  |  -67.4 |   3.5   3.3   3.5..3.5   | 0.00 0.00 |  -6.4
+  a    370    -5  NATURAL |  2.41   4.16  |  -65.0 |   7.4   6.8   7.3..7.4   | 0.00 0.00 |  +0.2
+  a    370   -12  NATURAL |  1.72   3.61  |  -54.9 |   7.0   7.4   6.9..7.0   | 0.00 0.00 |  +6.1
+  a    520    +7  NATURAL |  5.81   5.81  |  -83.4 |   3.7   3.1   3.7..3.7   | 0.00 0.00 | -15.3
+  a    520   +12  NATURAL |  0.31   0.42  |  -81.3 |   3.2   3.2   3.2..3.2   | 0.00 0.00 |  -6.4
+  a    520    -5  NATURAL |  5.45   6.67  |  -79.8 |   7.3   4.6   7.3..7.3   | 0.00 0.00 |  -7.9
+  a    520   -12  NATURAL |  4.93   8.67  |  -66.2 |   5.2   5.8   5.2..5.2   | 0.00 0.00 |  -1.1
+  a    740    +7  NATURAL |  0.00   0.00  |  -81.7 |   3.5   3.0   3.5..3.5   | 0.00 0.00 | -15.7
+  a    740   +12  NATURAL |  0.30   0.41  |  -75.6 |   5.5   5.3   5.5..5.5   | 0.00 0.00 |  -6.9
+  a    740    -5  NATURAL |  7.72  11.79  |  -95.9 |   3.7   5.3   3.7..3.7   | 0.00 0.00 |  +3.5
+  a    740   -12  NATURAL |  6.92  12.34  |  -69.1 |   5.3   5.6   5.3..5.3   | 0.00 0.00 |  +6.0
+  i     90    +7  NATURAL |  1.81   4.83  |  -27.2 |   6.8   6.4   6.6..6.8   | 0.04 0.00 |  -3.7
+  i     90   +12  NATURAL |  0.75   1.97  |  -29.9 |   6.2   4.8   6.2..6.2   | 0.02 0.00 |  -6.4
+  i     90    -5  NATURAL |  0.79   1.82  |  -12.2 |   8.2   9.4   7.4..8.4   | 0.46 0.00 |  +1.4
+  i     90   -12  NATURAL |  1.21   4.48  |  -22.2 |   8.1  11.0   7.8..8.3   | 0.08 0.00 |  +4.2
+  i    130    +7  NATURAL |  1.85   4.46  |  -49.3 |   4.2   4.1   4.2..4.2   | 0.00 0.00 |  -2.2
+  i    130   +12  NATURAL |  0.42   0.58  |  -32.0 |   3.4   3.8   3.4..3.4   | 0.00 0.00 |  -7.1
+  i    130    -5  NATURAL |  1.62   4.68  |  -42.0 |   7.6   7.5   7.5..7.8   | 0.01 0.00 |  +1.8
+  i    130   -12  NATURAL |  1.71   4.68  |  -57.6 |   8.8   9.6   8.6..9.1   | 0.00 0.00 |  +5.0
+  i    180    +7  NATURAL |  3.62   6.06  |  -60.6 |   4.1   3.8   4.1..4.1   | 0.01 0.00 | -13.2
+  i    180   +12  NATURAL |  0.37   0.54  |  -56.4 |   4.6   3.6   4.6..4.6   | 0.01 0.00 |  -6.7
+  i    180    -5  NATURAL |  3.25   7.99  |  -62.3 |   6.0   6.4   5.9..6.1   | 0.00 0.00 |  -2.5
+  i    180   -12  NATURAL |  2.85   8.57  |  -49.2 |   7.4   8.2   7.4..7.4   | 0.00 0.00 |  +1.7
+  i    260    +7  NATURAL |  1.05   2.54  |  -78.6 |   3.8   3.9   3.8..3.8   | 0.00 0.00 |  -0.8
+  i    260   +12  NATURAL |  0.33   0.49  |  -72.0 |   5.2   6.3   5.2..5.2   | 0.00 0.00 |  -6.4
+  i    260    -5  NATURAL |  3.38   6.66  |  -79.2 |   4.7   4.1   4.7..4.7   | 0.00 0.00 |  +6.5
+  i    260   -12  NATURAL |  2.96   6.39  |  -59.2 |   6.1   6.5   6.1..6.1   | 0.00 0.00 |  +7.2
+  i    370    +7  NATURAL |  3.90   8.86  |  -73.8 |   6.5   4.5   6.5..6.5   | 0.00 0.00 |  -1.4
+  i    370   +12  NATURAL |  0.31   0.50  |  -70.1 |   8.1   7.1   8.1..8.1   | 0.00 0.00 |  -6.6
+  i    370    -5  NATURAL |  6.65  11.28  |  -82.1 |   5.5   3.3   5.5..5.6   | 0.00 0.00 | -11.4
+  i    370   -12  NATURAL |  3.11   9.32  |  -62.9 |   7.4   4.4   7.4..7.4   | 0.00 0.00 |  -1.5
+  i    520    +7  NATURAL |  4.98  10.86  |  -86.8 |   7.4   6.6   7.4..7.5   | 0.00 0.00 |  -2.0
+  i    520   +12  NATURAL |  0.33   0.41  |  -76.4 |   5.6   5.2   5.6..5.6   | 0.00 0.00 |  -6.9
+  i    520    -5  NATURAL |  5.27  11.00  |  -88.1 |   5.0   3.9   5.0..5.0   | 0.00 0.00 |  -6.7
+  i    520   -12  NATURAL | 10.49  20.25  |  -65.9 |   6.9   3.8   6.9..6.9   | 0.00 0.00 | -17.0
+  i    740    +7  NATURAL |  3.68   6.07  |  -83.8 |   5.2   5.5   5.2..5.2   | 0.00 0.00 |  -3.9
+  i    740   +12  NATURAL |  0.31   0.42  |  -80.7 |   4.1   4.2   4.1..4.1   | 0.00 0.00 |  -6.4
+  i    740    -5  NATURAL |  6.96  11.88  |  -81.4 |   8.2   4.5   8.1..8.2   | 0.00 0.00 |  -0.2
+  i    740   -12  NATURAL |  8.62  21.79  |  -57.8 |   7.9   4.1   7.9..7.9   | 0.00 0.00 |  -7.2
+SUMMARY steady [PROPOSED (harmonic points + sibilant band + voicing)]: mean envErr 2.58 dB, worst 10.49 dB, mean crest loss -0.51 dB, mean resid -61.3 dB (56 cases)
+
+== DETAIL vs F0, vowel a, +7 st [PROPOSED (harmonic points + sibilant band + voicing)] ==
+  f0   detail  | envErr | resid  | crest  ref  | mod
+   80  TIGHT   | 29.53  |   -2.9 |  12.3   8.5 | 0.09
+   80  NATURAL |  9.49  |  -12.3 |   9.6   8.5 | 0.10
+   80  SMOOTH  |  0.35  |  -60.6 |  10.8   8.5 | 0.00
+  100  TIGHT   | 41.33  |   -3.6 |  10.4   7.4 | 0.07
+  100  NATURAL |  0.49  |  -39.3 |   9.9   7.4 | 0.01
+  100  SMOOTH  |  0.37  |  -64.5 |   9.8   7.4 | 0.00
+  130  TIGHT   | 23.68  |    2.7 |  11.7   6.6 | 0.93
+  130  NATURAL |  1.06  |  -58.6 |   8.3   6.6 | 0.00
+  130  SMOOTH  |  0.88  |  -69.9 |   8.8   6.6 | 0.00
+  180  TIGHT   |  2.97  |  -29.7 |   7.0   6.4 | 0.03
+  180  NATURAL |  2.70  |  -56.8 |   7.9   6.4 | 0.00
+  180  SMOOTH  |  2.40  |  -72.4 |   7.8   6.4 | 0.00
+  260  TIGHT   |  3.88  |  -55.7 |   5.3   4.6 | 0.00
+  260  NATURAL |  3.87  |  -64.5 |   4.9   4.6 | 0.00
+  260  SMOOTH  |  3.95  |  -82.3 |   5.3   4.6 | 0.00
+  520  TIGHT   |  6.28  |  -79.4 |   3.8   3.1 | 0.00
+  520  NATURAL |  5.81  |  -83.4 |   3.7   3.1 | 0.00
+  520  SMOOTH  |  5.75  |  -94.0 |   3.6   3.1 | 0.00
+  800  TIGHT   |  4.06  |  -73.1 |   3.3   3.1 | 0.00
+  800  NATURAL |  3.66  |  -92.4 |   3.3   3.1 | 0.00
+  800  SMOOTH  |  3.46  |  -95.6 |   3.3   3.1 | 0.00
+
+== FORMANT KNOB (pitch 0) and LEVEL vs SHIFT [PROPOSED (harmonic points + sibilant band + voicing)] ==
+  f0 130 formant  -6 st: envErr  0.77 dB (max  1.84) resid  -64.8 crest  8.9 ref  7.4 level  -2.7 dB
+  f0 130 formant  -3 st: envErr  0.74 dB (max  2.27) resid  -68.3 crest  7.3 ref  7.4 level  -1.4 dB
+  f0 130 formant  +3 st: envErr  0.71 dB (max  1.75) resid  -67.4 crest  9.5 ref  8.7 level  +1.5 dB
+  f0 130 formant  +6 st: envErr  1.07 dB (max  2.56) resid  -64.1 crest  9.6 ref  9.3 level  +2.3 dB
+  f0 260 formant  -6 st: envErr  2.56 dB (max  4.57) resid  -66.7 crest  5.7 ref  5.7 level  -2.6 dB
+  f0 260 formant  -3 st: envErr  1.57 dB (max  3.62) resid  -74.6 crest  6.2 ref  6.6 level  +0.7 dB
+  f0 260 formant  +3 st: envErr  1.79 dB (max  4.52) resid  -72.6 crest  7.2 ref  7.4 level  +2.0 dB
+  f0 260 formant  +6 st: envErr  2.20 dB (max  5.18) resid  -68.2 crest  7.0 ref  7.4 level  +3.7 dB
+  level of the shifted voice re the input (vowel a, 180 Hz):  -12 st: +2.2 dB  -7 st: +1.1 dB  -3 st: -0.1 dB  +0 st: -0.0 dB  +3 st: -1.7 dB  +7 st: -2.8 dB  +12 st: -3.0 dB
+  unity shift error: -93.9 dB
+
+== VIBRATO and GLIDE [PROPOSED (harmonic points + sibilant band + voicing)] ==
+  f0 220 vib 5.5 Hz +- 50 ct,  +7 st NATURAL: depth  46.5 ct (ideal  46.9), lag  -0.0 ms, tuning  -0.0 ct, wobble  0.4 ct (ideal  0.4) | crest  7.1 ref  6.6 | mod 0.24 ref 0.31
+  f0 220 vib 5.5 Hz +- 50 ct,  -5 st NATURAL: depth  47.4 ct (ideal  46.5), lag  -1.9 ms, tuning  -0.3 ct, wobble  0.5 ct (ideal  0.9) | crest  9.0 ref  8.7 | mod 0.11 ref 0.76
+  f0 440 vib 6.0 Hz +-100 ct,  +4 st NATURAL: depth  93.1 ct (ideal  88.2), lag  -1.4 ms, tuning  -3.5 ct, wobble  3.6 ct (ideal  5.3) | crest  7.8 ref  6.7 | mod 1.38 ref 1.53
+  f0 130 vib 5.0 Hz +- 40 ct, +12 st NATURAL: depth  37.8 ct (ideal  37.7), lag  -2.5 ms, tuning  +0.8 ct, wobble  0.7 ct (ideal  0.7) | crest  8.5 ref  7.4 | mod 1.18 ref 1.04
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st NATURAL: depth  74.4 ct (ideal  74.6), lag  +0.9 ms, tuning  +2.6 ct, wobble  1.1 ct (ideal  0.9) | crest  8.3 ref  6.9 | mod 0.87 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct, -12 st TIGHT  : depth  74.8 ct (ideal  74.6), lag  -0.2 ms, tuning  +2.0 ct, wobble  1.0 ct (ideal  0.9) | crest  7.8 ref  6.9 | mod 0.93 ref 0.52
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st NATURAL: depth  74.0 ct (ideal  71.5), lag  -2.3 ms, tuning  +1.9 ct, wobble  0.8 ct (ideal  3.2) | crest  4.3 ref  4.8 | mod 0.28 ref 1.79
+  f0 660 vib 6.0 Hz +- 80 ct,  +4 st TIGHT  : depth  73.7 ct (ideal  71.5), lag  -2.3 ms, tuning  +2.6 ct, wobble  0.9 ct (ideal  3.2) | crest  4.7 ref  4.8 | mod 0.51 ref 1.79
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st NATURAL: depth  93.9 ct (ideal  94.5), lag  +0.9 ms, tuning  -3.2 ct, wobble  3.6 ct (ideal  2.2) | crest  6.6 ref  5.8 | mod 2.29 ref 1.32
+  f0 880 vib 6.0 Hz +-100 ct,  -5 st TIGHT  : depth  93.4 ct (ideal  94.5), lag  +0.7 ms, tuning  -2.5 ct, wobble  3.2 ct (ideal  2.2) | crest  6.1 ref  5.8 | mod 1.92 ref 1.32
+  octave glide in 0.4 s, +7 st: pitch error rms 5.9 ct, worst 17.1 ct | crest  9.6 ref 10.1
+
+== TRANSIENTS [PROPOSED (harmonic points + sibilant band + voicing)] ==
+  single pulse,  +0 st: energy before -2 ms -149.2 dB, 90 % of energy within  1.29 ms (input  1.29), level  -0.0 dB
+  single pulse,  +7 st: energy before -2 ms  -31.8 dB, 90 % of energy within  1.35 ms (input  1.29), level  -8.6 dB
+  single pulse, -12 st: energy before -2 ms  -23.3 dB, 90 % of energy within  1.75 ms (input  1.29), level  -9.6 dB
+  't' burst (6 ms) before a vowel,  +7 st: 90 % width  3.9 ms ->  3.9 ms, std 1.14 -> 1.13 ms, energy arriving early -36.3 dB, burst level  +0.2 dB
+      vowel onset: level 30..5 ms before it -40.9 dB re steady (input -200.0), reaches -3 dB  +1.5 ms from the true onset
+  't' burst (6 ms) before a vowel,  -5 st: 90 % width  3.9 ms ->  3.9 ms, std 1.14 -> 1.14 ms, energy arriving early -45.4 dB, burst level  -0.1 dB
+      vowel onset: level 30..5 ms before it -39.4 dB re steady (input -200.0), reaches -3 dB  -0.2 ms from the true onset
+
+== SIBILANT 's' (noise, 6.5 kHz) and BREATH [PROPOSED (harmonic points + sibilant band + voicing)] ==
+  input: centroid  6197 Hz, 5 ms level flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   +0 st: centroid  6197 Hz, level  -0.0 dB, 5 ms flutter 0.68 dB, 20 ms flutter 0.28 dB, kurtosis 3.00
+   +4 st: centroid  6394 Hz, level  -0.1 dB, 5 ms flutter 0.71 dB, 20 ms flutter 0.30 dB, kurtosis 3.02
+   +7 st: centroid  6406 Hz, level  -0.1 dB, 5 ms flutter 0.73 dB, 20 ms flutter 0.31 dB, kurtosis 3.04
+  +12 st: centroid  6435 Hz, level  +0.1 dB, 5 ms flutter 0.77 dB, 20 ms flutter 0.35 dB, kurtosis 3.04
+   -5 st: centroid  6389 Hz, level  -0.2 dB, 5 ms flutter 0.71 dB, 20 ms flutter 0.29 dB, kurtosis 3.02
+  -12 st: centroid  6381 Hz, level  -0.2 dB, 5 ms flutter 0.70 dB, 20 ms flutter 0.29 dB, kurtosis 3.03
+  90 ms 's',  +7 st: 90 % width  77.6 ->  78.0 ms, energy before the onset -41.5 dB
+  90 ms 's', -12 st: 90 % width  77.6 ->  77.9 ms, energy before the onset -42.9 dB
+  breathy vowel 220 Hz +7: noise-to-harmonic -27.6 dB (a breathy singer at that pitch: -23.0 dB)
+
+== ROUGH VOICE (period doubling, subharmonic at f0/2) [PROPOSED (harmonic points + sibilant band + voicing)] ==
+  f0 140  +7 st: subharmonic re harmonics  -8.2 dB (ideal  -4.9) | noise   -3.5 dB | mod 0.06 ref 0.00
+  f0 140  -5 st: subharmonic re harmonics  -7.0 dB (ideal  -4.0) | noise   -9.9 dB | mod 0.10 ref 0.00
+  f0 240  +7 st: subharmonic re harmonics  -1.3 dB (ideal  -5.7) | noise  -59.5 dB | mod 0.00 ref 0.00
+  f0 240  -5 st: subharmonic re harmonics  -0.1 dB (ideal  -0.9) | noise  -62.7 dB | mod 0.00 ref 0.00
+  f0 400  +7 st: subharmonic re harmonics   2.5 dB (ideal  -1.6) | noise  -58.1 dB | mod 0.01 ref 0.00
+  f0 400  -5 st: subharmonic re harmonics   1.2 dB (ideal  -2.3) | noise  -61.3 dB | mod 0.00 ref 0.00
+
+done: after
