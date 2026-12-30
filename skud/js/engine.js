@@ -54,7 +54,7 @@ export class Engine {
 
   init() {
     const gl = this.gl = this.gl || this.canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
-    if (!gl) throw new Error('This browser has no WebGL2, which Bandphoto needs.');
+    if (!gl) throw new Error('This browser has no WebGL2, which Skud needs.');
     gl.bindVertexArray(gl.createVertexArray());
     this.deep = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     this.max = gl.getParameter(gl.MAX_TEXTURE_SIZE);

@@ -40,7 +40,7 @@ files:
 | The Plok Ind Collection (all 18) | [`vst3-apps/collection`](vst3-apps/collection) | 18 plug-ins for Windows in one download: eleven instruments and seven effects. Most come with a manual and a standalone version. |
 | The Beetmachine Collection (all 5) | [`vst3-apps/beetmachine-collection`](vst3-apps/beetmachine-collection) | Five drum instruments for Windows in one download: kick, snare, hats and cymbals, toms, and Beetmachine, which plays them as a kit. |
 | The Mixalot Collection (all 5) | [`vst3-apps/mixalot`](vst3-apps/mixalot) | Five plug-ins for mixing: Drum and Guitar for tracks, Bus for group buses, Mix Master and Loud for the master. |
-| The Kvantespor Collection (all 4) | [`spor`](spor) | Four programs for music. Spor is a complete DAW for recorded or electronic music (Windows). |
+| The Kvantespor Collection (all 5) | [`spor`](spor) | Five programs for music and what goes with it. Spor is a complete DAW for recorded or electronic music (Windows). |
 | The Tools Collection (all 5) | [`tools-collection`](tools-collection) | Five small programs. FractalViewer flies around 3D fractals, Screenshooter takes screenshots, Sleeper Agent plays sleep sounds, Note Words turns… |
 | Beetmachine (VST3) | [`vst3-apps/beetmachine`](vst3-apps/beetmachine) | Plays Kickstart, Snare Tactics, Hats Off and ATom as one drum kit. Nine slots, each with level, pan, mute, solo and its own output. |
 | Kickstart (VST3) | [`vst3-apps/kickstart`](vst3-apps/kickstart) | Kick drum synthesiser for acoustic kicks, classic drum machines, techno, gabber, dubstep and trap 808. |
@@ -71,7 +71,6 @@ files:
 | Screenshooter (Windows) | [`desktop-apps/screenshooter`](desktop-apps/screenshooter) | Screenshot tool for Windows. Alt+Shift+S copies a selected area to the clipboard. |
 | Sleeper Agent (HTML) | [`health-apps/sleep-noise`](health-apps/sleep-noise) | Sleep sounds for phone or computer. Mix brown noise, green noise, rain, soft rain and ocean. |
 | FractalViewer (HTML) | [`vfx-apps/fractal-viewer`](vfx-apps/fractal-viewer) | Fly around 3D fractals, colour them and add filters and effects. Saves pictures up to 8K and movies made from keyframes. |
-| Bandphoto (HTML) | [`vfx-apps/bandphoto`](vfx-apps/bandphoto) | Finishes a band photo in the browser: light, colour, black and white, retouching, dark looks, grain and a logo. Made for hard, dark pictures. |
 | DSW | [`dsw`](dsw) | **Digital Science Workstation** (build from source): a native host that runs C++/HTML digital-experiment plugins the way a DAW runs VST3s — drop a bundle in `plugins/`, the browser is the GUI, the math runs native. Ships with Gray–Scott and double-slit wave-tank experiments. |
 | Rite of Passage | [`rite-of-passage`](rite-of-passage) | **VST3 transition processor** (build from source): one automatable slider, six slots of build-up and transitory effects on their own schedules, and a separate sample-accurate ARRIVAL. Design: [`RITE-OF-PASSAGE-DESIGN.md`](RITE-OF-PASSAGE-DESIGN.md). |
 | Legion | [`vocal-harmonizer`](vocal-harmonizer) | **VST3 vocal harmoniser** (build from source): a singing or screaming voice pitch shifted with independent formant control, up to four voices, with BWFX on the harmony bus. Design: [`LEGION-DESIGN.md`](LEGION-DESIGN.md). |

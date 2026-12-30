@@ -1,4 +1,4 @@
-/* Bandphoto's own stand-in for Syn's fractal.js, of which effects.js wants a few names for settings that change over time
+/* Skud's own stand-in for Syn's fractal.js, of which effects.js wants a few names for settings that change over time
    or follow the music. Nothing moves in a photo, so here they do nothing. (The other files in this folder are plain copies.) */
 export const SOURCES = [];
 export const baseOf = (e, id) => (id === 'strength' || id === 'amount' ? e[id] : e.p[id]);

@@ -1,13 +1,14 @@
-/* Bandphoto: the screen. The recipe (js/recipe.js) is what is being edited; js/engine.js makes the picture from it. */
+/* Skud: the screen. The recipe (js/recipe.js) is what is being edited; js/engine.js makes the picture from it. */
 import { EFFECTS } from '../syn/js/effects.js';
 import { filterIds, fxIds } from './doom.js';
 import { TOOLS, HUES, BLENDS, MAXPTS, MAXGRADS, curveValues } from './tools.js';
 import { Engine, softens } from './engine.js';
 import { fresh, clean, chain, idle, makeTool, makeFx, applyLook, lookOf, READY, MAXFILTERS, MAXFX, outSize, outToSrc, srcToOut, upright, inside, fitBox, fullBox } from './recipe.js';
 import { applyHeal, chooseSource } from './heal.js';
-import { pngWriter } from './png16.js';
+import { pngWriter, withPpi } from './png16.js';
+import { tiffWriter } from './tiff.js';
 
-const VERSION = '0.2';
+const VERSION = '0.3';
 const $ = (id) => document.getElementById(id), cv = $('view'), ov = $('over'), og = ov.getContext('2d');
 const clone = (x) => JSON.parse(JSON.stringify(x)), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 700;
@@ -20,7 +21,7 @@ const ui = { hold: false, split: false, splitX: 0.5, warn: false, local: 'points
 const keys = { space: false };
 
 /* ---------- small things kept in the browser */
-const db = new Promise((res, rej) => { const r = indexedDB.open('bandphoto', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const db = new Promise((res, rej) => { const r = indexedDB.open('skud', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const put = (k, v) => db.then((d) => new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); })).catch(() => {});
 const get = (k) => db.then((d) => new Promise((res) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); })).catch(() => undefined);
 let ownLooks = [];
@@ -232,8 +233,10 @@ const PANELS = {
     head('Your own'),
     ownLooks.length ? el('div', { class: 'tiles' }, ownLooks.map((l, i) => tile(l.name, false, thumb(() => applyLook(clone(viewR()), l.look)), () => { applyLook(R, l.look); changed(); commit(); panel(); },
       { x: btn('✕', (ev) => { ev.stopPropagation(); if (confirm(`Delete the look "${l.name}"?`)) { ownLooks.splice(i, 1); put('looks', ownLooks); panel(); } }, { class: 'x', title: 'Delete this look' }) }))) : note('None yet.'),
-    el('div', { class: 'row' }, btn('Save the look of this photo…', () => { const name = prompt('A name for the look:'); if (!name) return; ownLooks.push({ name: name.slice(0, 40), look: lookOf(R) }); put('looks', ownLooks); panel(); }),
-      btn('Start over', () => { if (!confirm('Take everything off this photo, crop and retouching too?')) return; R = fresh(); healSync(); maskSync(); changed(); commit(); panel(); }))
+    el('div', { class: 'row' }, btn('Keep the look of this photo…', () => { const name = prompt('A name for the look:'); if (!name) return; ownLooks.push({ name: name.slice(0, 40), look: lookOf(R) }); put('looks', ownLooks); panel(); }, { title: 'Kept in this browser, among your own looks' }),
+      btn('Start over', () => { if (!confirm('Take everything off this photo, crop and retouching too?')) return; R = fresh(); healSync(); maskSync(); changed(); commit(); panel(); })),
+    head('As files'), note('A look file holds what a look sets and can be put on any photo. A work file holds everything done to this photo, crop and retouching too; the photo itself is not in it.'),
+    el('div', { class: 'row' }, btn('Save the look…', () => saveText('look')), btn('Save the work…', () => saveText('work')), btn('Open a look or work file…', openText))
   ],
   crop: () => {
     const g = R.geo, [ow, oh] = outSize(g, photo.w, photo.h), setRatio = (r) => { g.ratio = r; const [uw, uh] = upright(g, photo.w, photo.h); if (r) fullBox(g, photo.w, photo.h, r < 0 ? uw / uh : r); changed(); commit(); panel(); };
@@ -408,43 +411,87 @@ ov.addEventListener('contextmenu', (e) => e.preventDefault());
 ov.addEventListener('wheel', (e) => { if (!photo) return; e.preventDefault(); zoomAt(at(e), view.s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016))); }, { passive: false });
 ov.addEventListener('dblclick', () => { if (!photo || brushOn() || tab === 'crop' || (tab === 'local')) return; if (view.fit) { view.s = dprNow(); view.fit = false; } else { view.fit = true; } resize(); });
 
-/* ---------- saving the finished picture */
-const save = { type: 'jpeg', quality: 0.93, long: 0, sharp: 0 };
+/* ---------- files: where a picture, a look or the whole work is saved, and looks and work opened again */
+const KINDS = { jpeg: ['JPEG', 'jpg', 'image/jpeg'], png: ['PNG', 'png', 'image/png'], png16: ['PNG, 16 bits', 'png', 'image/png'], tiff: ['TIFF', 'tif', 'image/tiff'], tiff16: ['TIFF, 16 bits', 'tif', 'image/tiff'], webp: ['WebP', 'webp', 'image/webp'] };
+/* Ask where it should go (a Save dialog), where the browser can; elsewhere the file goes to the downloads. Gives null when the dialog was closed. */
+async function place(name, what, mime, ext) {
+  if (!window.showSaveFilePicker) return { name };
+  try { const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: what, accept: { [mime]: ['.' + ext] } }] }); return { handle, name: handle.name }; }
+  catch (err) { if (err.name === 'AbortError') return null; return { name }; }
+}
+async function put2(where, blob) {
+  if (where.handle) { const w = await where.handle.createWritable(); await w.write(blob); await w.close(); return; }
+  const file = new File([blob], where.name, { type: blob.type });
+  if (PHONE && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch { /* the download below */ } }
+  const a = el('a', { href: URL.createObjectURL(blob), download: where.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const save = { type: 'jpeg', quality: 0.93, long: 0, sharp: 0, ink: 'rgb', ppi: 300 };
+get('save').then((v) => { if (v && typeof v === 'object') Object.assign(save, v); });
+function saveSize() { const [ow, oh] = outSize(R.geo, photo.w, photo.h), big = Math.max(ow, oh), most = Math.min(engine.max, Math.floor(big * 2)), long = save.long ? clamp(Math.round(save.long), 16, most) : big, k = long / big; return { ow, oh, big, most, W: Math.max(1, Math.round(ow * k)), H: Math.max(1, Math.round(oh * k)) }; }
 function saveSheet() {
-  if (!photo) return; const [ow, oh] = outSize(R.geo, photo.w, photo.h), longs = [0, 6000, 4000, 3000, 2048, 1600, 1080].filter((l) => !l || l < Math.max(ow, oh)), k = save.long && save.long < Math.max(ow, oh) ? save.long / Math.max(ow, oh) : 1, W = Math.round(ow * k), H = Math.round(oh * k);
-  const again = () => saveSheet();
-  $('sheetIn').replaceChildren(el('h2', {}, 'Save the picture'),
-    head('Kind of file'), seg([['jpeg', 'JPEG'], ['png', 'PNG'], ['png16', 'PNG, 16 bits'], ['webp', 'WebP']], save.type, (v) => { save.type = v; again(); }),
-    note(save.type === 'jpeg' ? 'The usual choice for the web, press and print shops.' : save.type === 'png' ? 'Nothing is lost, and the file is large.' : save.type === 'png16' ? (engine.deep ? 'For more work in another program: every step of brightness the picture was worked out with is kept. Very large.' : 'This device works with 8 bits, so the file would hold no more than an ordinary PNG.') : 'Small and good, for the web.'),
+  if (!photo) return; const { big, most, W, H } = saveSize(), longs = [0, 6000, 4000, 3000, 2048, 1600, 1080].filter((l) => !l || l < big), again = () => { put('save', save); saveSheet(); };
+  if (save.ink !== 'rgb' && !save.type.startsWith('tiff')) save.type = 'tiff';
+  const cm = (px) => (px / save.ppi * 2.54).toFixed(1);
+  const num = (value, lo, hi, set) => el('input', { type: 'number', value, min: lo, max: hi, style: 'width:92px;background:var(--fill);border:0;border-radius:7px;padding:7px 8px', onchange: (ev) => { const v = +ev.target.value; if (Number.isFinite(v)) set(clamp(Math.round(v), lo, hi)); again(); } });
+  $('sheetIn').replaceChildren(...[el('h2', {}, 'Save the picture'),
+    head('Kind of file'), seg(Object.entries(KINDS).map(([k, v]) => [k, v[0]]), save.type, (v) => { save.type = v; if (!v.startsWith('tiff')) save.ink = 'rgb'; again(); }),
+    note({ jpeg: 'The usual choice for the web and the press.', png: 'Nothing is lost, and the file is large.', png16: engine.deep ? 'For more work in another program: every step of brightness is kept. Very large.' : 'This device works with 8 bits, so the file holds no more than an ordinary PNG.',
+      tiff: 'What print shops and layout programs ask for. Nothing is lost.', tiff16: engine.deep ? 'For more work in Photoshop or for the finest print: every step of brightness is kept. Very large.' : 'This device works with 8 bits, so the file holds no more than an ordinary TIFF.', webp: 'Small and good, for the web.' }[save.type]),
     (save.type === 'jpeg' || save.type === 'webp') && dial('Quality', save.quality, (x) => { save.quality = Math.max(0.3, x); }, { def: 0.93 }),
-    head('Size'), seg(longs.map((l) => [l, l ? `${l} px` : 'Full size']), longs.includes(save.long) ? save.long : 0, (v) => { save.long = v; again(); }), note(`${W} × ${H} pixels, ${(W * H / 1e6).toFixed(1)} megapixels.`),
-    dial('Sharpen for this size', save.sharp, (x) => { save.sharp = x; }, { def: 0 }), note('A made-smaller picture loses a little bite; this gives it back on the pixels of the file itself. About 25 for the web.'),
-    el('div', { class: 'row' }, btn('Save', () => { $('sheet').hidden = true; makeFile(W, H); }, { class: 'main' }), btn('Cancel', () => { $('sheet').hidden = true; })));
+    head('Colours'), seg([['rgb', 'RGB'], ['grey', 'Grey'], ['cmyk', 'CMYK']], save.ink, (v) => { save.ink = v; if (v !== 'rgb' && !save.type.startsWith('tiff')) save.type = 'tiff'; if (v === 'cmyk') save.type = 'tiff'; again(); }),
+    note(save.ink === 'rgb' ? 'Red, green and blue (sRGB): for screens, and what most printers want to be sent.' : save.ink === 'grey' ? 'One channel of brightness, as a TIFF: for a black-and-white print. A toned picture loses its tone.'
+      : 'The four printing inks, as an 8-bit TIFF. It is a plain separation worked out from the colours (black takes over in the dark, never more than 300 % ink), not matched to a press or a paper. Send it only when CMYK is asked for; otherwise RGB, which the printer converts better.'),
+    head('Size'), seg(longs.map((l) => [l, l ? `${l} px` : 'Full size']), longs.includes(save.long) ? save.long : -1, (v) => { save.long = v; again(); }),
+    el('div', { class: 'row' }, el('span', { class: 'dim' }, 'Long side, pixels'), num(save.long || big, 16, most, (v) => { save.long = v === big ? 0 : v; }), el('span', { class: 'dim' }, 'Pixels per inch'), num(save.ppi, 30, 2400, (v) => { save.ppi = v; })),
+    note(`${W} × ${H} pixels, ${(W * H / 1e6).toFixed(1)} megapixels. On paper at ${save.ppi} pixels per inch: ${cm(W)} × ${cm(H)} cm.` + (W > saveSize().ow ? ' Larger than the photo: it is made bigger, which adds no detail.' : '')),
+    dial('Sharpen for this size', save.sharp, (x) => { save.sharp = x; put('save', save); }, { def: 0 }), note('A made-smaller picture loses a little bite; this gives it back on the pixels of the file itself. About 25 for the web.'),
+    el('div', { class: 'row' }, btn(window.showSaveFilePicker ? 'Save as…' : 'Save', () => { $('sheet').hidden = true; makeFile(W, H); }, { class: 'main' }), btn('Cancel', () => { $('sheet').hidden = true; })),
+    !window.showSaveFilePicker && note('This browser cannot ask where to put the file: it goes to the downloads folder. Chrome and Edge on a computer can ask.')].flat(5).filter(Boolean));
   $('sheet').hidden = false;
 }
 async function makeFile(W, H) {
-  const RR = clone(R); RR.t.outsharp.p.amount = save.sharp; const deep = save.type === 'png16' && engine.deep, progress = (v) => { $('prog').value = v; };
+  const [, ext, mime] = KINDS[save.type], where = await place(`${photo.name} skud.${ext}`, KINDS[save.type][0], mime, ext); if (!where) return;
+  const RR = clone(R); RR.t.outsharp.p.amount = save.sharp; const sixteen = save.type.endsWith('16') && engine.deep && save.ink !== 'cmyk', progress = (v) => { $('prog').value = v; };
   $('cover').hidden = false; $('coverText').textContent = `Making ${W} × ${H}…`; progress(0); await new Promise((r) => setTimeout(r, 30));
   let blob = null, ok = false;
   try {
-    if (deep) { const w = pngWriter(W, H); ok = await engine.finish(RR, W, H, true, (y, n, buf) => w.rows(n, buf.subarray(0, n * W * 4)), progress); if (ok) { $('coverText').textContent = 'Writing the file…'; blob = await w.done(); } }
+    if (save.type.startsWith('tiff')) { const w = tiffWriter(W, H, { bits: sixteen ? 16 : 8, colour: save.ink, ppi: save.ppi }); ok = await engine.finish(RR, W, H, sixteen, (y, n, buf, float) => w.rows(n, buf.subarray(0, n * W * 4), float), progress); if (ok) { $('coverText').textContent = 'Writing the file…'; blob = await w.done(); } }
+    else if (sixteen) { const w = pngWriter(W, H, save.ppi); ok = await engine.finish(RR, W, H, true, (y, n, buf) => w.rows(n, buf.subarray(0, n * W * 4)), progress); if (ok) { $('coverText').textContent = 'Writing the file…'; blob = await w.done(); } }
     else {
       const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
       ok = await engine.finish(RR, W, H, false, (y, n, buf) => { const img = new ImageData(W, n); for (let r = 0; r < n; r += 1) img.data.set(buf.subarray((n - 1 - r) * W * 4, (n - r) * W * 4), r * W * 4); g.putImageData(img, 0, y); }, progress);
-      if (ok) { $('coverText').textContent = 'Writing the file…'; const type = save.type === 'jpeg' ? 'image/jpeg' : save.type === 'webp' ? 'image/webp' : 'image/png'; blob = await new Promise((r) => c.toBlob(r, type, save.quality)); }
+      if (ok) { $('coverText').textContent = 'Writing the file…'; blob = await new Promise((r) => c.toBlob(r, mime, save.quality)); if (blob) blob = await withPpi(blob, save.ppi); }
     }
-  } catch (err) { console.error(err); }
+    if (ok && blob) await put2(where, blob);
+  } catch (err) { console.error(err); ok = false; }
   $('cover').hidden = true; shownKey = ''; changed(false);
-  if (!ok || !blob) { say('The picture could not be made at this size on this device. Try a smaller size.', 8000); return; }
-  const ext = save.type === 'jpeg' ? 'jpg' : save.type === 'webp' ? 'webp' : 'png', name = `${photo.name} bandphoto.${ext}`, file = new File([blob], name, { type: blob.type });
-  if (PHONE && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch { /* the download below */ } }
-  const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  say(`Saved ${name}: ${W} × ${H}, ${(blob.size / 1e6).toFixed(1)} MB`, 6000);
+  if (!ok || !blob) { say('The picture could not be made or written at this size. Try a smaller size, or another place.', 8000); return; }
+  say(`Saved ${where.name}: ${W} × ${H}, ${(blob.size / 1e6).toFixed(1)} MB`, 6000);
+}
+/* A look (what a look sets) or the whole work (crop, retouching and local light too) as a small file, to keep, to send, or to put on another photo. */
+async function saveText(kind) {
+  const look = kind === 'look', name = look ? (prompt('A name for the look:', photo.name) || '').trim() : photo.name; if (!name) return;
+  const body = look ? { app: 'skud', kind: 'look', version: VERSION, name, look: lookOf(R) } : { app: 'skud', kind: 'work', version: VERSION, photo: { name: photo.name, w: photo.w, h: photo.h }, recipe: R };
+  const ext = look ? 'skudlook' : 'skud', where = await place(`${name}.${ext}`, look ? 'Skud look' : 'Skud work', 'application/json', ext); if (!where) return;
+  try { await put2(where, new Blob([JSON.stringify(body)], { type: 'application/json' })); say(`Saved ${where.name}`, 4000); } catch (err) { console.error(err); say('It could not be written there.', 6000); }
+}
+function openText() {
+  const f = $('file3'); f.value = ''; f.onchange = async () => {
+    const file = f.files[0]; if (!file) return; let x; try { x = JSON.parse(await file.text()); } catch { x = null; }
+    if (!x || x.app !== 'skud' || (x.kind === 'look' ? !x.look : !x.recipe)) { say('That is not a look or a work file from Skud.', 5000); return; }
+    if (x.kind === 'look') { applyLook(R, x.look); ownLooks.push({ name: String(x.name || file.name.replace(/\.[^.]+$/, '')).slice(0, 40), look: lookOf(R) }); put('looks', ownLooks); say(`The look "${x.name || ''}" is on the photo, and among your own looks.`, 5000); }
+    else {
+      const same = x.photo && x.photo.w === photo.w && x.photo.h === photo.h, was = R; R = clean(x.recipe);
+      if (!same) { R.heal = []; R.t.local = was.t.local; R.geo = was.geo; say('The work was made on another photo: its retouching, crop and painted light were left out.', 8000); } else say(`Opened ${file.name}`, 4000);
+      for (const id of ['logo', 'texture']) if (R.t[id].d.pic && !engine.pics.has(id)) R.t[id].d.pic = null;
+    }
+    healSync(); maskSync(); changed(false); commit(); panel();
+  }; f.click();
 }
 function helpSheet() {
   const rows = [['Mouse wheel, pinch', 'Zoom in and out'], ['Drag, Space + drag, right button', 'Move the photo (with a brush in the hand: Space or the right button)'], ['Double click', 'Between the whole picture and 100 %'], ['F and 1', 'The whole picture; 100 %'], ['\\ (hold)', 'The photo as it was'], ['Ctrl + Z, Ctrl + Y', 'Undo and redo'],
-    ['[ and ]', 'Brush smaller and larger'], ['Double click a slider', 'Put it back'], ['Ctrl + O, Ctrl + S', 'Open a photo; save the picture'], ['Ctrl + V', 'Paste a photo']];
-  $('sheetIn').replaceChildren(el('h2', {}, `Bandphoto ${VERSION}`), note('Finishes a band photo: light, colour, black and white, retouching, dark looks, grain, a logo. Nothing is done to the photo itself; what you do is written down and can be changed or undone at any time. The photo never leaves this device.'),
+    ['[ and ]', 'Brush smaller and larger'], ['Double click a slider', 'Put it back'], ['Ctrl + O, Ctrl + S', 'Open a photo; save the picture (asks where)'], ['Ctrl + V', 'Paste a photo']];
+  $('sheetIn').replaceChildren(el('h2', {}, `Skud ${VERSION}`), note('Finishes a band photo: light, colour, black and white, retouching, dark looks, grain, a logo. Nothing is done to the photo itself; what you do is written down and can be changed or undone at any time. The photo never leaves this device.'),
     note('The steps come in this order whatever order you use them in: noise, light put on by hand, light, curve, colour, black and white, detail, filters, toning, air, lens, sharpening, grain, edges, texture, logo.'),
     el('table', {}, rows.map(([a, b]) => el('tr', {}, el('td', {}, a), el('td', {}, b)))), el('div', { class: 'row' }, btn('Close', () => { $('sheet').hidden = true; }, { class: 'main' })));
   $('sheet').hidden = false;
@@ -489,4 +536,4 @@ engine.onrestore = () => { cur = bef = null; shownKey = befKey = ''; if (photo) 
   if (file && !photo) { if (saved) try { R = clean(JSON.parse(saved)); lastSaved = JSON.stringify(R); } catch { R = fresh(); } await openPhoto(file, { keep: true, name }); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
-window.__bandphoto = { get R() { return R; }, engine, openPhoto, setTab, changed, commit, panel, view, ui, save, makeFile, get photo() { return photo; }, get cur() { return cur; }, paint: () => paint(false), undo, redo };
+window.__skud = { get R() { return R; }, engine, openPhoto, setTab, changed, commit, panel, view, ui, save, makeFile, get photo() { return photo; }, get cur() { return cur; }, paint: () => paint(false), undo, redo };

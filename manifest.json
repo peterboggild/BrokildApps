@@ -78,7 +78,6 @@
     "music-apps/note-words",
     "desktop-apps/screenshooter",
     "health-apps/sleep-noise",
-    "vfx-apps/fractal-viewer",
-    "vfx-apps/bandphoto"
+    "vfx-apps/fractal-viewer"
   ]
 }

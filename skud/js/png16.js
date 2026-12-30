@@ -8,9 +8,18 @@ function chunk(type, data) {
   return out;
 }
 
-export function pngWriter(W, H) {
+const inch = (ppi) => { const d = new Uint8Array(9), v = new DataView(d.buffer), ppm = Math.round((ppi || 300) / 0.0254); v.setUint32(0, ppm); v.setUint32(4, ppm); d[8] = 1; return chunk('pHYs', d); };
+/* A JPEG or PNG the browser made, told how many pixels go to an inch on paper. Nothing in the picture changes. */
+export async function withPpi(blob, ppi) {
+  const b = new Uint8Array(await blob.arrayBuffer()), v = new DataView(b.buffer);
+  if (blob.type === 'image/jpeg' && b[2] === 0xff && b[3] === 0xe0 && b[6] === 0x4a && b[7] === 0x46) { b[13] = 1; v.setUint16(14, ppi); v.setUint16(16, ppi); return new Blob([b], { type: blob.type }); }
+  if (blob.type === 'image/png' && b[0] === 137 && b[12] === 0x49) return new Blob([b.subarray(0, 33), inch(ppi), b.subarray(33)], { type: blob.type });
+  return blob;
+}
+
+export function pngWriter(W, H, ppi) {
   const head = new Uint8Array(13), hv = new DataView(head.buffer); hv.setUint32(0, W); hv.setUint32(4, H); head[8] = 16; head[9] = 2;
-  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('sRGB', new Uint8Array([0]))];
+  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('sRGB', new Uint8Array([0])), inch(ppi)];
   const squeeze = new CompressionStream('deflate'), writer = squeeze.writable.getWriter(), reader = squeeze.readable.getReader();
   const reading = (async () => { for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(chunk('IDAT', value)); } })();
   let queue = Promise.resolve();

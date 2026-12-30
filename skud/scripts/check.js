@@ -53,10 +53,18 @@ let n = 0; const ok = (what, cond) => { n += 1; if (!cond) { console.error('FAIL
   const raw = zlib.inflateSync(Buffer.concat(data)); ok('png: the rows', raw.length === 2 * (1 + 18) && raw[0] === 1 && raw[19] === 1);
   ok('png: the top row is the last one handed over', raw.readUInt16BE(1) === 0 && raw.readUInt16BE(7) === 32768 && raw.readUInt16BE(20) === 65535);
 
+  // the TIFF: inks, and a file another program must be able to read
+  const { inks, tiffWriter } = await import(url('js/tiff.js'));
+  ok('white takes no ink, black only black', inks(1, 1, 1).join() === '0,0,0,0' && inks(0, 0, 0).join() === '0,0,0,1'); ok('red is magenta and yellow', inks(1, 0, 0).map((v) => Math.round(v)).join() === '0,1,1,0');
+  let most = 0; for (let r = 0; r <= 1; r += 0.1) for (let g = 0; g <= 1; g += 0.1) for (let b = 0; b <= 1; b += 0.1) most = Math.max(most, inks(r, g, b).reduce((a, v) => a + v, 0)); ok('never more than 300 % ink', most <= 3.0001);
+  for (const [bits, colour, per] of [[8, 'rgb', 3], [16, 'rgb', 6], [8, 'cmyk', 4], [16, 'grey', 2]]) { const t = tiffWriter(5, 4, { bits, colour, ppi: 300 }); t.rows(4, new Float32Array(5 * 4 * 4).fill(0.5), true); const b = Buffer.from(await (await t.done()).arrayBuffer()), ifd = b.readUInt32LE(4), n = b.readUInt16LE(ifd), tags = {};
+    for (let i = 0; i < n; i += 1) { const p = ifd + 2 + i * 12; tags[b.readUInt16LE(p)] = [b.readUInt16LE(p + 2), b.readUInt32LE(p + 4), b.readUInt32LE(p + 8)]; }
+    const strip = zlib.inflateSync(b.subarray(tags[273][2], tags[273][2] + tags[279][2])); ok(`tiff ${colour} ${bits}: head, tags and rows`, b.readUInt16LE(0) === 0x4949 && b.readUInt16LE(2) === 42 && tags[256][2] === 5 && tags[257][2] === 4 && (tags[262][2] & 0xffff) === (colour === 'cmyk' ? 5 : colour === 'grey' ? 1 : 2) && strip.length === 5 * 4 * per); }
+
   // what works without a network holds every file
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   for (const f of [...fs.readdirSync(path.join(root, 'js')).map((x) => 'js/' + x), ...fs.readdirSync(path.join(root, 'syn/js')).map((x) => 'syn/js/' + x)]) { const [dir, name] = [path.dirname(f), path.basename(f, '.js')]; ok(`sw.js keeps ${f}`, sw.includes(`'${name}'`) && sw.includes(dir + '/')); }
   // Syn's files are Syn's, untouched
-  const syn = path.join(root, '../music-video-maker/js'); if (fs.existsSync(syn)) for (const f of fs.readdirSync(path.join(root, 'syn/js'))) if (f !== 'fractal.js') ok(`syn/js/${f} is the file Syn has or had`, fs.existsSync(path.join(syn, f)));
+  const syn = path.join(root, '../vfx-apps/music-video-maker/js'); if (fs.existsSync(syn)) for (const f of fs.readdirSync(path.join(root, 'syn/js'))) if (f !== 'fractal.js') ok(`syn/js/${f} is the file Syn has or had`, fs.existsSync(path.join(syn, f)));
   console.log(process.exitCode ? 'checks failed' : `${n} checks passed`);
 })();

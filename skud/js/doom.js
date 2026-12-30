@@ -1,6 +1,6 @@
-/* Bandphoto's own filters and FX, beside those it takes from Syn; which of Syn's it offers; and the ready-made looks.
+/* Skud's own filters and FX, beside those it takes from Syn; which of Syn's it offers; and the ready-made looks.
    How an entry is written stands in ../syn/js/effects.js. Importing this file adds them to Syn's table.
-   Nothing here moves: where Syn's effects ask for the time, Bandphoto gives a fixed moment ("Another pattern"). */
+   Nothing here moves: where Syn's effects ask for the time, Skud gives a fixed moment ("Another pattern"). */
 import { EFFECTS } from '../syn/js/effects.js';
 
 const DH = `

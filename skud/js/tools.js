@@ -1,4 +1,4 @@
-/* Bandphoto's own tools: what a photo needs before and after a look. Written like Syn's effects (../syn/js/effects.js):
+/* Skud's own tools: what a photo needs before and after a look. Written like Syn's effects (../syn/js/effects.js):
    sliders 0..1, each a GLSL float of the same name, and vec3 effect(vec2 uv) that reads the picture with S(uv).
 
    Beside what Syn gives (size, unit, time, rnd, cloud, grey ...) a tool has:

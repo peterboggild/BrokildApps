@@ -1,14 +1,14 @@
 {
   "slug": "spor",
-  "name": "The Kvantespor Collection (all 4)",
-  "description": "Four programs for music. Spor is a complete DAW for recorded or electronic music (Windows). Snit edits sound files, Syn makes music videos that follow the beat, and Lydtøj is a tuner with level and room measurement. The last three run in the browser. All are still being developed.",
+  "name": "The Kvantespor Collection (all 5)",
+  "description": "Five programs for music and what goes with it. Spor is a complete DAW for recorded or electronic music (Windows). Snit edits sound files, Syn makes music videos that follow the beat, Skud finishes band photos, and Lydtøj is a tuner with level and room measurement. The last four run in the browser. All are still being developed.",
   "status": "live",
   "collection": true,
   "url": "spor/index.html",
   "icon": "more",
-  "cta": "See all 4 →",
+  "cta": "See all 5 →",
   "preview": "assets/app-previews/kvantespor.jpg",
-  "note": "Spor for Windows, 9 MB, or 170 MB with the Brokild plug-ins · Snit, Syn and Lydtøj in the browser.",
+  "note": "Spor for Windows, 9 MB, or 170 MB with the Brokild plug-ins · Snit, Syn, Skud and Lydtøj in the browser.",
   "tags": [
     "desktop",
     "browser",
@@ -19,6 +19,7 @@
     "Spor",
     "Snit",
     "Syn",
+    "Skud",
     "Lydtøj"
   ]
 }
