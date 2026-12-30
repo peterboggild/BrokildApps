@@ -1,6 +1,6 @@
 # Bandphoto: handover
 
-Read README.md first. Asked for by Peter on 2026-12-30 (GODAW INPUT-LOG entry 1355): Syn's and FractalViewer's filters and tools wrapped into an app for finishing band photos, "specifically aimed at hard, dark, sinister, foreboding, dystopic, badass looking bandphotos but capable of all basic stuff"; everything time-based or gimmicky left out; high quality output.
+Read README.md first. Asked for by Peter on 2026-12-30 (GODAW INPUT-LOG entry 1358): Syn's and FractalViewer's filters and tools wrapped into an app for finishing band photos, "specifically aimed at hard, dark, sinister, foreboding, dystopic, badass looking bandphotos but capable of all basic stuff"; everything time-based or gimmicky left out; high quality output.
 
 ## What came when
 
