@@ -40,7 +40,7 @@ files:
 | The Plok Ind Collection (all 18) | [`vst3-apps/collection`](vst3-apps/collection) | 18 plug-ins for Windows in one download: eleven instruments and seven effects. Most come with a manual and a standalone version. |
 | The Beetmachine Collection (all 5) | [`vst3-apps/beetmachine-collection`](vst3-apps/beetmachine-collection) | Five drum instruments for Windows in one download: kick, snare, hats and cymbals, toms, and Beetmachine, which plays them as a kit. |
 | The Mixalot Collection (all 5) | [`vst3-apps/mixalot`](vst3-apps/mixalot) | Five plug-ins for mixing: Drum and Guitar for tracks, Bus for group buses, Mix Master and Loud for the master. |
-| The Kvantespor Collection (all 5) | [`spor`](spor) | Five programs for music and what goes with it. Spor is a complete DAW for recorded or electronic music (Windows). |
+| The Kvantespor Collection (all 6) | [`spor`](spor) | Six programs for music and what goes with it. Spor is a complete DAW for recorded or electronic music (Windows). |
 | The Tools Collection (all 5) | [`tools-collection`](tools-collection) | Five small programs. FractalViewer flies around 3D fractals, Screenshooter takes screenshots, Sleeper Agent plays sleep sounds, Note Words turns… |
 | Beetmachine (VST3) | [`vst3-apps/beetmachine`](vst3-apps/beetmachine) | Plays Kickstart, Snare Tactics, Hats Off and ATom as one drum kit. Nine slots, each with level, pan, mute, solo and its own output. |
 | Kickstart (VST3) | [`vst3-apps/kickstart`](vst3-apps/kickstart) | Kick drum synthesiser for acoustic kicks, classic drum machines, techno, gabber, dubstep and trap 808. |
