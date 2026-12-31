@@ -11,5 +11,13 @@
   "tags": [
     "vst3",
     "synth"
+  ],
+  "downloads": [
+    {
+      "name": "Syre-VST3-win64.zip",
+      "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Syre-VST3-win64.zip",
+      "bytes": 7739018,
+      "sha256": "58d6d73716d3b8b7c8c61209f094035600dfae4a807bf67ca1973f811a4cc468"
+    }
   ]
 }
