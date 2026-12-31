@@ -1,4 +1,5 @@
 /* FractalViewer: the fractals, filters and effects of Syn, without the video editing. */
+import { shapeFace } from './shapes-more.js'; // first: it changes the list of shapes that the next line reads
 import * as F from '../syn/js/fractal.js';
 import { EFFECTS, COLOUR, STARTERS, defOf, make, defaults, emptyLook, cleanLook, list, filtersOf, setFilters } from '../syn/js/effects.js';
 import { blank, stroke, keep, copyOf, pictureOf } from '../syn/js/area.js';
@@ -23,7 +24,8 @@ const quiet = (l) => { for (const e of [...filtersOf(l), ...l.fx]) if (e) e.kick
 const first = () => ({ f: own(F.newFractal({ shape: 'mandelbulb', colours: 'doomsday', move: 'orbit' })), look: emptyLook(), finish: make('colour'), bg: newBg() });
 function whole(x) {
   const look = quiet(cleanLook(x.look || {}));
-  const f = own(F.cleanFractal(x.f)), cam = x.f?.scene?.camera; // flying goes farther and closer than Syn's own limits
+  const dressed = F.COLOURS.some((c) => c.id === x.f?.colours) ? x.f : { ...x.f, colours: 'nocturne' }; // Syn has no colours of its own for the shapes of shapes-more.js
+  const f = own(F.cleanFractal(dressed)), cam = x.f?.scene?.camera; // flying goes farther and closer than Syn's own limits
   if (cam && f.scene) { for (const k of ['dist', 'tx', 'ty', 'tz']) if (Number.isFinite(cam[k])) f.scene.camera[k] = clamp(cam[k], k === 'dist' ? 0.02 : -1e4, 1e4); if (Number.isFinite(x.f.near)) f.near = clamp(x.f.near, FAR, 1.75); }
   return { f, look, finish: (x.finish && cleanLook({ colour: x.finish }).colour) || make('colour'), bg: cleanBg(x.bg) };
 }
@@ -526,7 +528,7 @@ function setCombo(c) {
 const faceTile = (name, is, face, go) => { const c = el('canvas', { width: 128, height: 128 }); const paintIt = () => c.getContext('2d').drawImage(face, 0, 0); paintIt(); (face.ready || F.faceReady()).then(() => requestAnimationFrame(paintIt)); return tile(name, is, c, go); };
 function shapes(now, go) {
   const groups = [...new Set(F.SHAPES.map((s) => s.group))];
-  return groups.flatMap((g) => [head(g), el('div', { class: 'tiles' }, ...F.SHAPES.filter((s) => s.group === g).map((s) => faceTile(s.name, s.id === now, F.shapeFace(s.id), () => go(s.id))))]);
+  return groups.flatMap((g) => [head(g), el('div', { class: 'tiles' }, ...F.SHAPES.filter((s) => s.group === g).map((s) => faceTile(s.name, s.id === now, shapeFace(s.id), () => go(s.id))))]);
 }
 function surpriseAll() {
   const any = (l) => l[Math.floor(Math.random() * l.length)], shape = any(F.SHAPES).id, colours = any(F.COLOURS).id;
