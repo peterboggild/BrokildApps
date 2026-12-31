@@ -1,14 +1,14 @@
 /* FractalViewer: the fractals, filters and effects of Syn, without the video editing. */
 import { shapeFace } from './shapes-more.js'; // first: it changes the list of shapes that the next line reads
 import * as F from '../syn/js/fractal.js';
-import { EFFECTS, COLOUR, STARTERS, defOf, make, defaults, emptyLook, cleanLook, list } from '../syn/js/effects.js';
+import { EFFECTS, COLOUR, STARTERS, defOf, make, defaults, emptyLook, cleanLook, list, filtersOf, setFilters } from '../syn/js/effects.js';
 import { blank, stroke, keep, copyOf, pictureOf } from '../syn/js/area.js';
 import * as S_ from '../syn/vendor/fractal/schema.js';
 import * as P_ from '../syn/vendor/fractal/palettes.js';
 import * as M_ from '../syn/vendor/fractal/formulas.js';
 import { CLOCK } from './effects-more.js';
 import { Engine } from './engine.js';
-import { keyOf, prepare, at, framesIn, pose, setEye, flown } from './movie.js';
+import { keyOf, prepare, at, framesIn, pose, setEye, flown, breathed, cleanBreath, MODES } from './movie.js';
 import { film } from './film.js';
 import { OBJECTS, MOST, newBg, cleanBg, surpriseBg, newObject, placeOf } from './sky.js';
 
@@ -20,13 +20,13 @@ const camOf = (shape) => ({ ...Schema.defaultCamera(shape), orbit: 0 }), spaceOf
 const lookFor = (shape, colours) => Schema.makeScene(shape, '', colours).look;
 /* The fractal always carries its own light, space and camera (f.scene), so that all of them can be changed. */
 function own(f) { f.scene ||= { look: lookFor(f.shape, f.colours), space: spaceOf(f.shape), camera: camOf(f.shape) }; return f; }
-const quiet = (l) => { for (const e of [l.filter, ...l.fx]) if (e) e.kick = 'off'; return l; };
+const quiet = (l) => { for (const e of [...filtersOf(l), ...l.fx]) if (e) e.kick = 'off'; return l; };
 const first = () => ({ f: own(F.newFractal({ shape: 'mandelbulb', colours: 'doomsday', move: 'orbit' })), look: emptyLook(), finish: make('colour'), bg: newBg() });
 function whole(x) {
   const look = quiet(cleanLook(x.look || {}));
   const dressed = F.COLOURS.some((c) => c.id === x.f?.colours) ? x.f : { ...x.f, colours: 'nocturne' }; // Syn has no colours of its own for the shapes of shapes-more.js
   const f = own(F.cleanFractal(dressed)), cam = x.f?.scene?.camera; // flying goes farther and closer than Syn's own limits
-  if (cam && f.scene) { for (const k of ['dist', 'tx', 'ty', 'tz']) if (Number.isFinite(cam[k])) f.scene.camera[k] = clamp(cam[k], k === 'dist' ? 0.02 : -1e4, 1e4); if (Number.isFinite(x.f.near)) f.near = clamp(x.f.near, -0.25, 1.75); }
+  if (cam && f.scene) { for (const k of ['dist', 'tx', 'ty', 'tz']) if (Number.isFinite(cam[k])) f.scene.camera[k] = clamp(cam[k], k === 'dist' ? 0.02 : -1e4, 1e4); if (Number.isFinite(x.f.near)) f.near = clamp(x.f.near, FAR, 1.75); }
   return { f, look, finish: (x.finish && cleanLook({ colour: x.finish }).colour) || make('colour'), bg: cleanBg(x.bg) };
 }
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -37,7 +37,7 @@ const afresh = tries >= 2 || /[?&]fresh\b/.test(location.search);
 let skyGone = tries >= 1; // it did not come up last time: without the background, then
 let S; try { S = whole((!afresh && read('fractalviewer', null)) || first()); } catch { S = first(); }
 if (skyGone && S.bg.kind !== 'none') S.bg.kind = 'none'; else skyGone = false;
-let saved = read('fractalviewer-saved', []), tab = null, part = 'a', fxAt = 0, group = null, objAt = null;
+let saved = read('fractalviewer-saved', []), tab = null, part = 'a', fxAt = 0, filterAt = 0, group = null, objAt = null;
 const QUALITY = [['Fast', 4, 300, 48, 1], ['Good', 9, 450, 64, 0.9], ['Fine', 20, 700, 96, 0.8], ['Superb', 48, 1000, 128, 0.65], ['Fabulous', 120, 1500, 200, 0.5]];
 const SHAPES_OF = [['screen', 'Full screen'], ['1:1', 'Square'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9'], ['3:2', '3:2']], SIZES = [['screen', 'Screen'], [1920, 'HD'], [2560, '2.5K'], [3840, '4K'], [5760, '6K'], [7680, '8K']];
 const pic = { size: 'screen', shape: 'screen', q: 2, blur: 0, soft: 0, shift: 0, focus: [0, 0], type: 'png' };
@@ -45,12 +45,17 @@ const pic = { size: 'screen', shape: 'screen', q: 2, blur: 0, soft: 0, shift: 0,
   if (SIZES.some(([v]) => v === was.size)) pic.size = was.size; if (SHAPES_OF.some(([v]) => v === was.shape)) pic.shape = was.shape; if (was.type === 'jpeg') pic.type = 'jpeg'; if (Array.isArray(was.focus) && was.focus.length === 2 && was.focus.every(Number.isFinite)) pic.focus = was.focus.map((v) => clamp(v, -2, 2)); }
 /* The movie: how it is made, and its keyframes. A keyframe is all that is seen at that moment. */
 const MOVIE_Q = [['Fast', { steps: 130, shadow: 18, samples: 1, rough: 1.3 }, 0.6], ['Good', { steps: 220, shadow: 32, samples: 1, rough: 1 }, 1], ['Fine', { steps: 300, shadow: 48, samples: 4, rough: 1 }, 1], ['Superb', { steps: 380, shadow: 64, samples: 2, rough: 1 }, 2], ['Fabulous', { steps: 400, shadow: 64, samples: 4, rough: 0.8 }, 2]];
+/* For a headset: the whole sphere, the same for two eyes (left above right), or the front half for two eyes (left beside right). The size is the height of one eye's picture. */
+const VR = [['off', 'Off'], ['360', '360°'], ['360tb', '360° 3D'], ['180lr', '180° 3D']], VR_SIZES = [[1440, 'Small'], [1920, 'Medium'], [2880, 'Large']];
+const VR_OF = { 360: [1, 2, 1, '_360'], '360tb': [2, 2, 2, '_360_TB'], '180lr': [3, 2, 1, '_180_LR'] }; // mode, how many heights wide, how many high, the name players know it by
 const LINES = [[720, '720p'], [1080, '1080p'], [1440, '1440p'], [2160, '4K']], RATES = [[24, '24'], [25, '25'], [30, '30'], [60, '60']];
-const mov = { shape: '16:9', lines: 1080, q: 1, fps: 30, between: 60, smooth: true }, reel = { keys: [], on: false, at: -1, play: null, made: null };
-{ const was = read('fractalviewer-movie', {}) || {}, ok = (list_, v) => list_.some(([x]) => x === v);
-  if (ok(SHAPES_OF, was.shape)) mov.shape = was.shape; if (ok(LINES, was.lines)) mov.lines = was.lines; if (ok(RATES, was.fps)) mov.fps = was.fps; if (was.smooth === false) mov.smooth = false;
+const mov = { shape: '16:9', lines: 1080, q: 1, fps: 30, between: 60, smooth: true, breath: cleanBreath(), vr: 'off', vrSize: 1920, depth: 0.5 }, reel = { keys: [], on: false, at: -1, play: null, made: null };
+/* The settings and keyframes of a movie, from what was kept or from a file. */
+function takeMovie(was) { const ok = (list_, v) => list_.some(([x]) => x === v);
+  if (ok(SHAPES_OF, was.shape)) mov.shape = was.shape; if (ok(LINES, was.lines)) mov.lines = was.lines; if (ok(RATES, was.fps)) mov.fps = was.fps; mov.smooth = was.smooth !== false; mov.breath = cleanBreath(was.breath); if (ok(VR, was.vr)) mov.vr = was.vr; if (ok(VR_SIZES, was.vrSize)) mov.vrSize = was.vrSize; if (typeof was.depth === 'number' && was.depth >= 0 && was.depth <= 1) mov.depth = was.depth;
   if (Number.isInteger(was.q) && MOVIE_Q[was.q]) mov.q = was.q; if (Number.isInteger(was.between)) mov.between = clamp(was.between, 1, 300);
   for (const k of Array.isArray(was.keys) ? was.keys : []) try { F.fractalFrame(k.f, k); prepare([k]); k.look = quiet(cleanLook(k.look)); k.bg = cleanBg(k.bg); if (k.finish.p) reel.keys.push(k); } catch { /* one that cannot be read is left out */ } }
+takeMovie(read('fractalviewer-movie', {}) || {});
 const keepMovie = () => { reel.made = null; if (!write('fractalviewer-movie', { ...mov, keys: reel.keys })) say('No room to keep the movie here after you close the app.', 4000); };
 const keepPic = () => write('fractalviewer-picture', pic);
 let saveLater = 0; const keepState = () => { clearTimeout(saveLater); saveLater = setTimeout(() => write('fractalviewer', S), 500); };
@@ -85,7 +90,8 @@ function size() {
   if (view.width !== w || view.height !== h) { view.width = w; view.height = h; engine.forget(); changed(); }
 }
 new ResizeObserver(() => { size(); mark(); }).observe(view);
-function movieSize() {
+function movieSize(file = false) {
+  if (file && mov.vr !== 'off') { const [, w, h] = VR_OF[mov.vr]; return { W: w * mov.vrSize, H: h * mov.vrSize }; } // on the stage the movie is seen as a window, as always
   const [a, b] = mov.shape === 'screen' ? [innerWidth, innerHeight] : mov.shape.split(':').map(Number), k = mov.lines / Math.min(a, b), even = (v) => Math.max(16, Math.round(v * k / 2) * 2);
   return { W: even(a), H: even(b) };
 }
@@ -147,7 +153,7 @@ function tick(now) {
   lastDrew = false;
   if (reel.play) {
     const p = reel.play, [name, scale] = STEPS[level]; if (p.going) p.t += dt; p.going = false;
-    const pos = p.t * mov.fps / mov.between; let ok; try { ok = engine.film({ ...at(p.movie, pos, mov.smooth), time: p.t }, F.EFFORT[name], scale, true); } catch (err) { console.warn(err); say('This phone cannot draw one of the shapes.', 4000); stopPlay(); return; }
+    const pos = p.t * mov.fps / mov.between; let ok; try { ok = engine.film({ ...breathed(at(p.movie, pos, mov.smooth), p.t, mov.breath), time: p.t }, F.EFFORT[name], scale, true); } catch (err) { console.warn(err); say('This phone cannot draw one of the shapes.', 4000); stopPlay(); return; }
     if (ok) { p.going = lastDrew = true; if ($('msg').textContent === 'Preparing the shape…') say(''); } else say('Preparing the shape…');
     if (pos >= reel.keys.length - 1) stopPlay();
     return;
@@ -168,7 +174,8 @@ function tick(now) {
 
 // ---------- flying: two sticks ----------
 /* Left: forwards, back and to the sides. Right: up, down and turning. The nearer the shape, the slower, so that one can go in anywhere. */
-const stick = { l: [0, 0], r: [0, 0] }, go = [0, 0, 0, 0], held = new Set(); let flying = false, felt = 0, room = null;
+const FAR = -1; // how far out one can zoom: Closeness at its least is 64 times the shape's own distance
+const stick = { l: [0, 0], r: [0, 0] }, go = [0, 0, 0, 0, 0], held = new Set(); let flying = false, felt = 0, room = null;
 let sticksOn = read('fractalviewer-sticks', true) !== false;
 const shotNow = () => { const m = moment(); return F.fractalFrame(m.f, m); };
 /* What the eye looks at becomes the middle of turning and zooming, and it all starts from there. */
@@ -191,12 +198,13 @@ function clear(eye, a, axes, size_, edge) {
 const around = (g) => { const axes = [g.camRight, g.camUp, g.camFwd]; return [axes, axes.flatMap((v) => [v, v.map((q) => -q)])]; };
 function roam(dt, now) {
   const key = (a, b) => (held.has(a) ? 1 : 0) - (held.has(b) ? 1 : 0), bend = (v) => v * Math.abs(v);
-  const want = [bend(stick.l[0]) + key('d', 'a'), bend(stick.r[1]) + key('r', 'f'), bend(stick.l[1]) + key('w', 's'), bend(stick.r[0]) + key('e', 'q')].map((v) => clamp(v, -1, 1)), any = want.some(Boolean);
+  const want = [bend(stick.l[0]) + key('d', 'a'), bend(stick.r[1]) + key('r', 'f'), bend(stick.l[1]) + key('w', 's'), bend(stick.r[0]) + key('e', 'q') + key('arrowright', 'arrowleft'), key('arrowup', 'arrowdown')].map((v) => clamp(v, -1, 1)), any = want.some(Boolean);
   if (!any && !flying) return; if (!flying) takeOff();
   const soft = 1 - Math.exp(-dt * 9); want.forEach((v, i) => { go[i] += (v - go[i]) * soft; });
   if (!any && Math.max(...go.map(Math.abs)) < 0.02) { go.fill(0); flying = false; anchor(); changed(); return; }
   const f = S.f; let { eye } = pose(f);
-  if (go[3]) { f.angle = ((f.angle - go[3] * 75 * dt) % 360 + 540) % 360 - 180; setEye(f, eye); }
+  if (go[3] || go[4]) { // the eye turns where it is: round, and up and down
+    f.angle = ((f.angle - go[3] * 75 * dt) % 360 + 540) % 360 - 180; const p = f.scene.camera.pitch; f.tilt = clamp(f.tilt - go[4] * 60 * dt, Math.max(-90, -89 - p), Math.min(90, 89 - p)); setEye(f, eye); }
   const shot = shotNow(), g = shot.gpu, size_ = g.size, edge = 0.003 * size_, [axes, six] = around(g), len = Math.hypot(go[0], go[1], go[2]);
   if (len > 0.004) {
     const dir = [0, 1, 2].map((k) => (axes[0][k] * go[0] + axes[1][k] * go[1] + axes[2][k] * go[2]) / len);
@@ -223,7 +231,8 @@ for (const [id, k] of [['stickL', 'l'], ['stickR', 'r']]) {
   pad.addEventListener('pointermove', (e) => { if (e.pointerId === who) put(e); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, (e) => { if (e.pointerId !== who) return; who = null; stick[k] = [0, 0]; knob.style.transform = ''; pad.classList.remove('on'); });
 }
-addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && 'wasdqerf'.includes(e.key.toLowerCase()) && !/INPUT|TEXTAREA/.test(e.target.tagName)) held.add(e.key.toLowerCase()); });
+const FLY_KEYS = ['w', 'a', 's', 'd', 'q', 'e', 'r', 'f', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'];
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (!e.metaKey && !e.ctrlKey && !e.altKey && FLY_KEYS.includes(k) && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { held.add(k); if (k.startsWith('arrow')) e.preventDefault(); } }); // arrows on a dial move the dial
 addEventListener('keyup', (e) => held.delete(e.key.toLowerCase())); addEventListener('blur', () => held.clear());
 function sticks() { const on = sticksOn && !tab && !brush; $('stickL').hidden = $('stickR').hidden = !on; $('stage').classList.toggle('sticks', on); $('fly').classList.toggle('on', sticksOn); if (!on) { stick.l = [0, 0]; stick.r = [0, 0]; } }
 $('fly').onclick = () => { sticksOn = tab ? true : !sticksOn; write('fractalviewer-sticks', sticksOn); if (tab) { tab = null; panel(); } else sticks(); };
@@ -240,14 +249,14 @@ const pair = ([a, b]) => ({ d: Math.max(24, Math.hypot(b.x - a.x, b.y - a.y)), a
 function closer(doublings, at = from) {
   if (F.isPlanet(S.f)) {
     const land = at.land + doublings / 6.5;
-    S.f.land = clamp(land, 0, 1); S.f.near = clamp(at.near + Math.min(0, land) * 6.5 / 4, -0.25, at.near > 0.5 ? at.near : 0.5);
+    S.f.land = clamp(land, 0, 1); S.f.near = clamp(at.near + Math.min(0, land) * 6.5 / 4, FAR, at.near > 0.5 ? at.near : 0.5);
   } else {
     let near = at.near + doublings / 4; const g = at.shot && at.shot.gpu, a = at.free;
     if (g && a && a.way < Infinity && near > at.near) { // no closer than just before the surface
       const d = Math.hypot(g.camPos[0] - at.t[0], g.camPos[1] - at.t[1], g.camPos[2] - at.t[2]), least = d - a.way + Math.min(a.way, 0.01 * a.size);
       if (least > 0) near = Math.min(near, at.near + Math.log2(d / least) / 4);
     }
-    S.f.near = clamp(near, -0.25, 1.75);
+    S.f.near = clamp(near, FAR, 1.75);
   }
 }
 function turn(dx, dy) {
@@ -348,19 +357,19 @@ function stopPlay() { if (!reel.play) return; reel.play = null; engine.comp.forg
 $('addKey').onclick = addKey; $('count').onclick = () => { tab = 'Movie'; panel(); };
 async function makeMovie(o = {}) {
   if (busy || reel.keys.length < 2) return null; stopPlay();
-  const { W, H } = movieSize(), [name, effort, scale] = MOVIE_Q[mov.q];
+  const { W, H } = movieSize(true), [name, effort, scale] = MOVIE_Q[mov.q], vr = mov.vr === 'off' ? null : { mode: VR_OF[mov.vr][0], sep: 0.016 * 2 ** ((mov.depth - 0.5) * 4) };
   busy = true; stopNow = false; $('cover').hidden = false; $('cover').classList.add('film'); $('bar').value = 0; $('stop').textContent = 'Stop and keep what is done';
   $('coverText').textContent = `${W} × ${H}, ${mov.fps} a second, ${name.toLowerCase()}`; $('coverSub').textContent = 'Preparing';
   let awake = null; try { awake = await navigator.wakeLock?.request('screen'); } catch { /* the screen may sleep */ }
   try {
-    const r = await film(engine, { keys: reel.keys, between: mov.between, fps: mov.fps, smooth: mov.smooth, W, H, effort, scale, stop: () => stopNow, ...o }, (k, text) => { $('bar').value = k; $('coverSub').textContent = text; });
+    const r = await film(engine, { keys: reel.keys, between: mov.between, fps: mov.fps, smooth: mov.smooth, breath: mov.breath, vr, name: vr ? VR_OF[mov.vr][3] : '', W, H, effort, scale, stop: () => stopNow, ...o }, (k, text) => { $('bar').value = k; $('coverSub').textContent = text; });
     show(r.file, `${W} × ${H} · ${secs(r.frames)} · ${(r.file.size / 1e6).toFixed(1)} MB` + (r.frames < r.all ? ` · stopped at frame ${r.frames} of ${r.all}` : '')); return r;
   } catch (err) {
     const why = err && err.message;
     if (why === 'stop') say('Stopped.', 2000);
     else if (why === 'lost') say('The phone took the graphics away. Try a lower quality.', 6000);
     else if (why === 'shape') say('This phone cannot draw one of the shapes.', 6000);
-    else if (why === 'codec') say(`No video of ${W} × ${H} on this device. Try 1080p.`, 6000);
+    else if (why === 'codec') say(`No video of ${W} × ${H} on this device. Try ${vr ? 'a smaller size' : '1080p'}.`, 6000);
     else { console.warn(err); say('The movie could not be made.', 5000); }
     return null;
   } finally { busy = false; $('cover').hidden = true; $('cover').classList.remove('film'); $('stop').textContent = 'Stop'; try { awake?.release(); } catch { /* gone already */ } size(); changed(); }
@@ -468,6 +477,38 @@ function dial(name, value, lo, hi, set, fmt = num, whole = false) {
   input.oninput = () => { const v = Number(input.value); set(v); out.textContent = fmt(v); changed(); };
   return el('label', { class: 'dial' }, el('span', {}, name), out, input);
 }
+/* The movie's breathing: the shape swings while the movie plays and in the rendered file. */
+function breathing(save) {
+  const b = mov.breath, s = (v) => (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + ' s', time = (k, name, lo, hi) => dial(name, Math.log2(b[k]), Math.log2(lo), Math.log2(hi), (v) => { b[k] = 2 ** v; save(); }, (v) => s(2 ** v));
+  const shown = b.depth > 0, depth = dial('Depth', b.depth, 0, 1, (v) => { b.depth = v; save(); }, (v) => (v > 0 ? pct(v) : 'Off'));
+  depth.querySelector('input').addEventListener('change', () => { if (shown !== b.depth > 0) panel(); }); // the other dials come and go when the finger lets go
+  return [head('Breathing'), depth,
+    ...(b.depth > 0 ? [seg(MODES, b.mode, (v) => { b.mode = v; save(); panel(); }),
+      b.mode === 'pulse' ? null : time('pace', 'One breath takes', 1, 120),
+      b.mode === 'steady' ? null : time('step', b.mode === 'ladder' ? 'Slow and fast, one of each, takes' : 'One pulse takes', 0.5, 60),
+      dial('From simple to complex: measures that change', b.count, 1, 6, (v) => { b.count = v; save(); }, String, true),
+      note(b.mode === 'steady' ? 'The shape changes all through the movie and never stops. Keyframes after the first will not look exactly as you set them.' : b.mode === 'ladder' ? 'The change goes slowly, then fast, then slowly again. Keyframes after the first will not look exactly as you set them.' : 'The shape swells and comes back to rest, each time another way. A keyframe looks as you set it when a pulse ends there.')] : [note('The shape changes by itself while the movie plays. It is seen in Play and in the rendered movie.')])];
+}
+/* Fractals and movie sets as files, to keep anywhere and to move between devices. A movie set is the keyframes and the settings, not the film. */
+async function saveFile(name, kind, what) {
+  const blob = new Blob([JSON.stringify({ app: 'FractalViewer', kind, ...what })], { type: 'application/json' });
+  if (window.showSaveFilePicker) try {
+    const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'FractalViewer ' + kind, accept: { 'application/json': ['.json'] } }] }), w = await h.createWritable(); await w.write(blob); await w.close(); say('Saved as ' + h.name, 3000); return;
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); say('Saved with your downloads as ' + name, 4000);
+}
+/* Either kind opens from either button: the file says what it is. */
+function takeFile(x) {
+  if (!x || x.app !== 'FractalViewer') throw new Error('not ours');
+  if (x.kind === 'fractal') { S = whole(clone(x.state)); phase = 0; stopPlay(); redo(); say('Opened the fractal' + (S.bg.kind === 'image' && !engine.pic ? '. Its background picture is not in the file: choose it again under Background.' : '.'), 5000); return; }
+  if (x.kind === 'movie') { stopPlay(); const before = reel.keys; reel.keys = []; takeMovie(x.movie || {}); if (!reel.keys.length) { reel.keys = before; throw new Error('no keyframes'); } reel.at = -1; keepMovie(); tab = 'Movie'; redo(); say(`Opened the movie set: ${reel.keys.length} keyframes.`, 4000); return; }
+  throw new Error('kind');
+}
+function openFile() {
+  const i = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { const f = i.files[0]; i.remove(); if (!f) return; try { takeFile(JSON.parse(await f.text())); } catch (err) { console.warn(err); say('That is not a FractalViewer file, or it could not be read.', 5000); } } });
+  document.body.append(i); i.click();
+}
+const fileName = (t) => t.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'fractal';
 /* A dial on one key of an object. */
 const on = (o, k, name, lo, hi, fmt, whole) => dial(name, o[k], lo, hi, (v) => { o[k] = v; }, fmt, whole);
 function tile(name, is, pic, go) { return el('button', { type: 'button', class: 'tile' + (is ? ' on' : ''), onclick: go }, pic, el('span', {}, name)); }
@@ -551,11 +592,13 @@ const PANELS = {
     const f = S.f, l = f.scene.look;
     const colour = (k, name) => el('label', { class: 'stop' }, el('input', { type: 'color', value: l[k], oninput: (e) => { l[k] = e.target.value; changed(); } }), el('span', {}, name));
     const look = (k) => { const d = Schema.LOOK_NUM[k]; return on(l, k, d.label, d.min, d.max); };
-    return [on(f, 'light', 'Light', 0, 1, plus), on(f, 'glow', 'Glow', 0, 1, plus), on(f, 'haze', 'Haze', 0, 1, plus),
-      head('Sun and shadow'), ...['sun', 'sunAz', 'sunEl', 'fill', 'ambient', 'specular', 'ao'].map(look),
-      row(btn(l.shadows ? 'Shadows on' : 'Shadows off', () => { l.shadows = !l.shadows; redo(); }, { class: l.shadows ? 'on' : '' }), btn(l.fogMatch ? 'Haze takes the sky’s colour' : 'Haze has its own colour', () => { l.fogMatch = !l.fogMatch; redo(); })),
-      head('Sky and light colours'), el('div', { class: 'row' }, ...Object.entries(Schema.LOOK_COLORS).map(([k, n]) => colour(k, n))),
-      head('Picture'), ...['exposure', 'contrast', 'saturation', 'vignette', 'fog', 'glow'].map(look),
+    const bg = S.bg, behind = bg.kind === 'stars' || (bg.kind === 'image' && engine.pic), sun = behind && bg.lit ? bg.objects.find((q) => q.type === 'sun') : null; // a sun in the background is the light
+    return [on(f, 'light', behind ? 'Light on the shape' : 'Light', 0, 1, plus), on(f, 'glow', 'Glow', 0, 1, plus), on(f, 'haze', 'Haze', 0, 1, plus),
+      behind ? note('The background has its own Brightness, under Background.') : null,
+      head('Sun and shadow'), ...(sun ? [note('Sun 1 in the background is the light here. Where it stands and its colour are set under Background.'), on(sun, 'light', 'Sun 1: light on the shape', 0, 1, pct)] : ['sun', 'sunAz', 'sunEl'].map(look)), ...['fill', 'ambient', 'specular', 'ao'].map(look),
+      row(btn(l.shadows ? 'Shadows on' : 'Shadows off', () => { l.shadows = !l.shadows; redo(); }, { class: l.shadows ? 'on' : '' }), behind ? null : btn(l.fogMatch ? 'Haze takes the sky’s colour' : 'Haze has its own colour', () => { l.fogMatch = !l.fogMatch; redo(); })),
+      head(behind ? 'Light colours' : 'Sky and light colours'), el('div', { class: 'row' }, ...Object.entries(Schema.LOOK_COLORS).filter(([k]) => !(sun && k === 'sunColor') && !(behind && ['bgTop', 'bgBottom', 'fogColor'].includes(k))).map(([k, n]) => colour(k, n))),
+      head(behind ? 'Picture: the shape and the background' : 'Picture'), ...['exposure', 'contrast', 'saturation', 'vignette', 'fog', 'glow'].map(look),
       seg(Schema.TONEMAPS.map((c) => [c.id, c.label]), l.tonemap, (v) => { l.tonemap = v; redo(); }),
       row(btn('As it was', () => { const stops = l.palette; f.scene.look = { ...lookFor(f.shape, f.colours), palette: stops }; Object.assign(f, { light: 0.5, glow: 0.5, haze: 0.5 }); redo(); }))];
   },
@@ -584,21 +627,25 @@ const PANELS = {
       b.objects.length ? seg(b.objects.map((q) => [q.id, `${OBJECTS[q.type].name} ${(count[q.type] = (count[q.type] || 0) + 1)}`]), o && o.id, (id) => { objAt = objAt === id ? null : id; panel(); }) : note('They can be put anywhere in the sky. A sun also lights the fractal, and the planets, from where it stands.'),
       ...(o ? objectDials(o) : []),
       b.objects.some((q) => q.type === 'sun') ? row(btn(b.lit ? 'Suns light the shape' : 'Suns do not light the shape', () => { b.lit = !b.lit; redo(); }, { class: b.lit ? 'on' : '' })) : null,
-      b.objects.some((q) => q.type === 'sun') && b.lit ? note('The first sun takes the place of the light set under Light, shadows and all. More suns each add their own.') : null];
+      b.objects.some((q) => q.type === 'sun') && b.lit ? note('The first sun takes the place of the sun set under Light, shadows and all. More suns each add their own. Planets are lit by the first sun.') : null];
   },
   View() {
     const f = S.f, c = f.scene.camera;
     return [note('One finger turns. Two fingers zoom, move and roll. Double tap puts the view back. The left stick flies forwards, back and to the sides, the right one up, down and round.'),
       seg(F.MOVES.filter(([m]) => m !== 'fly' || F.canFly(f)), f.move, (v) => { f.move = v; if (v === 'orbit') f.pace = F.ownPace(v); else if (v !== 'still') f.pace = 0.5; phase = 0; redo(); }),
       f.move === 'still' ? null : on(f, 'pace', f.move === 'orbit' || f.move === 'fly' ? 'Speed' : 'How much', 0, f.move === 'orbit' || f.move === 'fly' ? 2 : 1, pct),
-      F.isPlanet(f) ? on(f, 'land', 'Fly-in', 0, 1, pct) : null, on(f, 'near', 'Closeness', -0.25, F.isPlanet(f) ? 1 : 1.75, plus),
+      F.isPlanet(f) ? on(f, 'land', 'Fly-in', 0, 1, pct) : null, on(f, 'near', 'Closeness', FAR, F.isPlanet(f) ? 1 : 1.75, plus),
       on(f, 'angle', 'Turned', -180, 180, deg), on(f, 'tilt', 'From above', -90, 90, deg), on(c, 'roll', 'Roll', -180, 180, deg), on(c, 'fov', 'Lens (field of view)', 10, 120, deg),
       row(btn('Reset the view', home))];
   },
   Filters() {
-    const e = S.look.filter;
-    return [e ? settings(e, () => { S.look.filter = null; redo(); }, (n) => { S.look.filter = n; }) : null,
-      ...effectTiles('filter', e && e.id, (id) => { S.look.filter = id ? { ...make(id), kick: 'off' } : null; redo(); })];
+    const fs = filtersOf(S.look), put = () => setFilters(S.look, fs); filterAt = clamp(filterAt, 0, Math.max(0, fs.length - 1)); // one after the other, as in Syn
+    const e = fs[filterAt];
+    return [fs.length > 1 ? seg(fs.map((x, i) => [i, `${i + 1}. ${defOf(x.id).name}`]), filterAt, (i) => { filterAt = i; panel(); }) : fs.length ? null : note('Tap a filter. Tap more to lay them over each other, up to six; each works on what the one before made.'),
+      e ? settings(e, () => { fs.splice(filterAt, 1); put(); redo(); }, (n) => { fs[filterAt] = n; put(); }) : null,
+      ...effectTiles('filter', fs.map((x) => x.id), (id) => {
+        if (!id) fs.length = 0; else { const i = fs.findIndex((x) => x.id === id); if (i >= 0) filterAt = i; else if (fs.length < 6) { fs.push({ ...make(id), kick: 'off' }); filterAt = fs.length - 1; } else say('Six is the most. Remove one first.', 2500); }
+        put(); redo(); })];
   },
   FX() {
     const fx = S.look.fx; fxAt = clamp(fxAt, 0, Math.max(0, fx.length - 1));
@@ -640,7 +687,7 @@ const PANELS = {
       row(btn('Make the picture', () => makePicture(), { class: 'main' }))];
   },
   Movie() {
-    const n = reel.keys.length, { W, H } = movieSize(), said = el('p', { class: 'note' }), save = () => { keepMovie(); tell_(); };
+    const n = reel.keys.length, { W, H } = movieSize(true), said = el('p', { class: 'note' }), save = () => { keepMovie(); tell_(); };
     const tell_ = () => { const f = framesIn(n, mov.between); said.textContent = `${W} × ${H} points. ` + (n > 1 ? `${n} keyframes, ${f} frames, ${secs(f)}.` : n ? 'One keyframe; it takes two to make a movie.' : `${secs(mov.between)} from one keyframe to the next.`); };
     const pick = (k) => (v) => { mov[k] = v; save(); panel(); }, i = reel.at; tell_();
     const move = (to) => { const [k] = reel.keys.splice(i, 1); reel.keys.splice(to, 0, k); reel.at = to; save(); panel(); };
@@ -653,6 +700,13 @@ const PANELS = {
       head('Quality, from fast to fabulous'), dial('Render quality', mov.q, 0, MOVIE_Q.length - 1, (v) => { mov.q = v; save(); }, (v) => MOVIE_Q[v][0], true),
       head('Time'), dial('Frames between keyframes', mov.between, 1, 300, (v) => { mov.between = v; save(); }, (v) => `${v} · ${secs(v)}`, true),
       seg(RATES.map(([v, t]) => [v, t + ' a second']), mov.fps, pick('fps')), seg([[true, 'Smooth path'], [false, 'Even speed']], mov.smooth, pick('smooth')),
+      ...breathing(save),
+      head('For a headset (VR)'), seg(VR, mov.vr, pick('vr')),
+      ...(mov.vr === 'off' ? [note('Makes a movie one can look round in, with a headset or by dragging on a phone or computer.')] : [seg(VR_SIZES, mov.vrSize, pick('vrSize')),
+        mov.vr === '360' ? null : dial('Depth: how far apart the eyes are', mov.depth, 0, 1, (v) => { mov.depth = v; save(); }, plus),
+        note((mov.vr === '360' ? 'All round, the same for both eyes.' : mov.vr === '360tb' ? 'All round and in depth: the left eye above the right.' : 'The front half, in depth: the left eye beside the right.') + ` The file is ${W} × ${H} points; Format and Resolution above are not used. The horizon is level, and the middle of the picture is the way you look. Play still shows the ordinary view. The file name ends in ${VR_OF[mov.vr][3]}, which headset players go by. Filters and FX that work on the edges or blur the picture can show a seam.`)]),
+      head('The movie set as a file'), row(n ? btn('Save the movie set…', () => saveFile('FractalViewer movie set.movie.json', 'movie', { movie: { ...mov, keys: reel.keys } })) : null, btn('Open a movie set…', openFile)),
+      note('The keyframes and all the settings here, without the film itself: open it later, or on another device, and render again.'),
       n ? row(btn('Delete all keyframes', (ev) => { const b = ev.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Tap again to delete all ${n}`; return; } stopPlay(); reel.keys = []; reel.at = -1; save(); panel(); })) : null];
   },
   Saved() {
@@ -664,6 +718,9 @@ const PANELS = {
       if (write('fractalviewer-saved', next)) saved = next; else say('No room to save it here.', 3000);
       redo();
     }, { class: 'main' }), btn('Start over', () => { S = first(); phase = 0; redo(); })),
+    head('As a file'), row(btn('Save to a file…', () => saveFile(fileName(F.shapeName(S.f)) + '.fractal.json', 'fractal', { state: clone(S) })), btn('Open a file…', openFile)),
+    note('A file holds everything about the fractal: shape, colours, light, background, filters and FX. It can be kept anywhere and opened on another device. A background picture of your own is not in the file.'),
+    head('In this browser'),
     saved.length ? el('div', { class: 'tiles' }, ...saved.map((s) => tile(s.name, false, el('img', { src: s.pic, alt: '' }), () => { try { S = whole(clone(s.state)); phase = 0; redo(); } catch { say('It could not be opened.', 3000); } }))) : note('Nothing saved yet. Saved ones stay in this browser.'),
     saved.length ? row(btn('Delete the one that is open', (ev) => { const b = ev.currentTarget; const now = JSON.stringify(S), i = saved.findIndex((s) => JSON.stringify(whole(clone(s.state))) === now); if (i < 0) { say('Open a saved one first, without changing it.', 3000); return; } if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Tap again to delete “${saved[i].name}”`; return; } saved.splice(i, 1); write('fractalviewer-saved', saved); panel(); })) : null];
   }

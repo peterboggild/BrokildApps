@@ -251,6 +251,25 @@ if (fs.existsSync(path.join(ROOT, SPEC_PATH))) {
 
 }
 
+/* ---- every installable app has an id of its own --------------------------- */
+/*  A web manifest's id is resolved against the ORIGIN, so "./" is the whole
+ *  site. Two apps sharing it are ONE app to Chrome, which then turns the one a
+ *  person has installed into the other: Snit became Syn (2026-12-25) and
+ *  FractalViewer (2026-12-31).                                               */
+{
+  const SITE = "https://peterboggild.github.io/BrokildApps/";
+  const files = require("child_process").execFileSync("git", ["ls-files", "*.webmanifest"], { cwd: ROOT, encoding: "utf8" }).split(/\r?\n/).filter(Boolean);
+  const owner = new Map();
+  for (const f of files) {
+    let j;
+    try { j = JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8")); } catch (e) { note(f, "is not valid JSON"); continue; }
+    const start = new URL(j.start_url || ".", SITE + f);
+    const id = j.id === undefined ? start.href : new URL(j.id, start.origin + "/").href;
+    if (!id.startsWith(SITE) || id === SITE) note(f, `app id ${JSON.stringify(j.id)} means ${id}, not this app: use "/BrokildApps/${path.posix.dirname(f)}/"`);
+    if (owner.has(id)) note(f, `has the same app id as ${owner.get(id)}`); else owner.set(id, f);
+  }
+}
+
 if (problems.length) {
   console.error(`${problems.length} problem(s):\n`);
   for (const p of problems) console.error("  " + p);

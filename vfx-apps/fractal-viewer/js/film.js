@@ -1,6 +1,6 @@
 /* The movie into an MP4, one picture at a time, with the phone's own video encoder. */
 import { Output, Mp4OutputFormat, StreamTarget, BufferTarget, CanvasSource, getFirstEncodableVideoCodec } from '../syn/vendor/mediabunny.min.js';
-import { at, prepare, framesIn } from './movie.js';
+import { at, prepare, framesIn, breathed, pose } from './movie.js';
 const PREFIX = 'fractal-movie-', wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const breathe = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 
@@ -13,7 +13,7 @@ async function place() {
     return { target: new StreamTarget(writable, { chunked: true, chunkSize: 4 * 1024 * 1024 }), file: () => handle.getFile(), discard: () => dir.removeEntry(name).catch(() => {}) };
   } catch { const target = new BufferTarget(); return { target, file: async () => new Blob([target.buffer], { type: 'video/mp4' }), discard: async () => {} }; }
 }
-/* o: { keys, between, fps, W, H, effort, scale, smooth, stop() }; progress(0..1, text). Stopped on the way, it gives what is done. */
+/* o: { keys, between, fps, W, H, effort, scale, smooth, breath, vr, name, stop() }; progress(0..1, text). Stopped on the way, it gives what is done. */
 export async function film(engine, o, progress) {
   const { W, H, fps } = o, canvas = engine.canvas, was = [canvas.width, canvas.height], movie = prepare(o.keys), frames = framesIn(o.keys.length, o.between);
   const bitrate = Math.min(80e6, Math.max(4e6, Math.round(W * H * fps * 0.25))), size = { width: W, height: H, bitrate };
@@ -30,7 +30,8 @@ export async function film(engine, o, progress) {
       if (document.hidden) { await wait(300); continue; } // another app is in front: the graphics come back with the page
       let ok = false;
       if (!engine.gone) try {
-        ok = engine.film({ ...at(movie, done / o.between, o.smooth), time: done / fps }, o.effort, o.scale);
+        const m_ = breathed(at(movie, done / o.between, o.smooth), done / fps, o.breath);
+        ok = engine.film({ ...m_, time: done / fps }, o.effort, o.scale, false, o.vr ? { ...o.vr, far: pose(m_.f).D } : null);
         if (ok && !engine.gone) await video.add(done / fps, 1 / fps); else ok = false; // in the same breath as it was drawn, or the picture is gone
       } catch (err) { if (!engine.gone && err.name !== 'InvalidStateError') throw err; ok = false; bad += 1; }
       if (!ok) {
@@ -47,5 +48,5 @@ export async function film(engine, o, progress) {
     progress(done / frames, 'Saving'); await output.finalize();
   } catch (err) { await output.cancel().catch(() => {}); await out.discard(); throw err; }
   finally { canvas.width = was[0]; canvas.height = was[1]; engine.forget(); engine.comp.forgetTrails(); engine.letGo(); }
-  return { file: new File([await out.file()], `FractalViewer movie ${W}x${H}.mp4`, { type: 'video/mp4' }), frames: done, all: frames };
+  return { file: new File([await out.file()], `FractalViewer movie ${W}x${H}${o.name || ''}.mp4`, { type: 'video/mp4' }), frames: done, all: frames };
 }

@@ -1,10 +1,26 @@
 /* Draws the fractal and everything worn over it, with Syn's own shaders and effects. */
 import { Compositor } from '../syn/js/compositor.js';
-import { fractalFrame, EFFORT, shaderOf, tell, UNIFORMS } from '../syn/js/fractal.js';
+import { fractalFrame as frameOf, EFFORT, shaderOf, tell, UNIFORMS } from '../syn/js/fractal.js';
+import * as Formulas_ from '../syn/vendor/fractal/formulas.js';
+const Formulas = Formulas_.default || globalThis.FVFormulas;
+/* A frame for a headset. The horizon is level whichever way the eye was tilted (a tilted world all round one is hard to bear), the middle of
+   the picture is the way it looked, and the darker edges are left out. vr: { mode: 1|2|3, sep: half the way between the eyes, as a part of the way to what is looked at }. */
+function rounded(shot, vr) {
+  const g = shot.gpu, n3 = (v) => { const l = Math.hypot(...v) || 1; return v.map((q) => q / l); }; let F = [g.camFwd[0], 0, g.camFwd[2]];
+  if (Math.hypot(...F) < 1e-3) F = [g.camUp[0], 0, g.camUp[2]]; if (Math.hypot(...F) < 1e-3) F = [0, 0, 1]; F = n3(F);
+  let R = [F[2], 0, -F[0]]; if (R[0] * g.camRight[0] + R[2] * g.camRight[2] < 0) R = R.map((v) => -v);
+  return { ...shot, post: { ...shot.post, vignette: 0 }, gpu: { ...g, camFwd: F, camRight: R, camUp: [0, 1, 0], round: vr.mode, eyeSep: vr.mode > 1 ? vr.sep * (vr.far || 1) : 0 } };
+}
+/* Seen from further away than the shape's own place, the haze thins by as much: the shape keeps the haze it had and does not sink into it. */
+function fractalFrame(f, m) {
+  const shot = frameOf(f, m), s = Formulas.get(f.shape); if (s.planet && !f.scene) return shot;
+  const home = s.camera.dist, D = Math.max(0.02, f.scene ? f.scene.camera.dist : home) * 2 ** ((0.5 - f.near) * 4);
+  return D > home ? { ...shot, gpu: { ...shot.gpu, fog: shot.gpu.fog * home / D } } : shot;
+}
 import { chain, finishing, HEAD } from '../syn/js/effects.js';
-import { withLamps, skyOf, litBy, tellSky, tellLamps, tellSpace, spaceKey, PROGRAMS, OVER, SKY_UNIFORMS } from './sky.js';
+import { withLamps, skyOf, litBy, tellSky, tellLamps, tellRound, ROUND_GLSL, tellSpace, spaceKey, PROGRAMS, OVER, SKY_UNIFORMS } from './sky.js';
 
-UNIFORMS.push(...SKY_UNIFORMS.filter((n) => !UNIFORMS.includes(n))); // where a fractal's program has them
+UNIFORMS.push(...[...SKY_UNIFORMS, 'uRound', 'uEyeSep'].filter((n) => !UNIFORMS.includes(n))); // where a fractal's program has them
 const PIC_UNIT = 6, CUBE_UNIT = 7, OVER_ = HEAD + OVER;
 
 /* Syn writes a fractal upside down, as pictures from a file are; this turns it upright. */
@@ -13,7 +29,16 @@ const VERT = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
 /* Every fractal shader also gets a way to tell how far off the shape is at one point, as a colour. */
 const AT = 'if(!hit&&t<uMaxDist&&d<pix*t*12.0) hit=true;', RES = 'uniform vec2 uRes,uJitter,uFrom;';
-const probing = (src) => (src.includes('uProbe') || src.split(AT).length !== 2 || src.split(RES).length !== 2 ? src : src.replace(RES, 'uniform int uProbe; ' + RES)
+/* From far away the way to the shape is misjudged and the ray steps past it: where the shape says itself that nothing is nearer, the ray
+   starts at a ball round it (three times its size) instead of at the eye. */
+const START = 't=0.0,d=1e9,glow=0.0; bool hit=false;';
+const MAIN = 'void main(){\n  // the picture is written upside down', RAY = 'vec3 rd=normalize(uCamFwd+uFovT*(uv.x*uCamRight+uv.y*uCamUp)),ro=uCamPos;';
+/* For a headset every point of the picture is a way to look, all round; the two eyes stand a little apart. */
+const allRound = (src) => (src.includes('uRound') || [MAIN, RAY, START].some((a) => src.split(a).length !== 2) ? src : src.replace(MAIN, ROUND_GLSL + MAIN)
+  .replace(RAY, RAY + ' float roundPix_=0.0; if(uRound>0){ vec3 off_; rd=roundDir_(at/uRes*2.0-1.0,off_,roundPix_); ro+=off_; }').replace(START, START + ' if(uRound>0) pix=roundPix_*uDetail;'));
+const fromAfar = (src) => (src.includes('farB_') || src.split(START).length !== 2 ? src : src.replace(START, START + '\n  if(uRepeat<=0.0){ float farR_=3.0*uSize,farB_=dot(ro,rd),farC_=dot(ro,ro)-farR_*farR_,farH_=farB_*farB_-farC_; if(farC_>0.0&&farH_>0.0&&farB_<0.0){ float farT_=-farB_-sqrt(farH_); if(mapD(ro)>=farT_*0.5) t=farT_; } }'));
+const probing = (src) => fromAfar(allRound(probing_(src)));
+const probing_ = (src) => (src.includes('uProbe') || src.split(AT).length !== 2 || src.split(RES).length !== 2 ? src : src.replace(RES, 'uniform int uProbe; ' + RES)
   .replace(AT, AT + '\n  if(uProbe==1){ float v=hit?clamp(t/uMaxDist,0.0,0.998):0.9999; vec3 e=fract(v*vec3(1.0,255.0,65025.0)); e.xy-=e.yz/255.0; o=vec4(e,1.0); return; }'));
 const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const TILE = 224, clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -156,7 +181,7 @@ export class Engine {
     const c = this.comp, gl = c.gl;
     if (this.gone) return false;
     c.sweep();
-    let sky = this.sky(bg); if (sky) this.useLamps(true); const shot = litBy(fractalFrame(f, { beats, x }), sky), e = EFFORT[effort];
+    let sky = this.sky(bg); if (sky) this.useLamps(true); const shot = litBy(fractalFrame(f, { beats, x }), sky, f), e = EFFORT[effort];
     const W = this.canvas.width, H = this.canvas.height, w = Math.max(2, Math.round(W * scale)), h = Math.max(2, Math.round(H * scale));
     const is = JSON.stringify([shot, w, h, effort, sky && [sky.fog, sky.lightN, sky.lightDir, sky.lightCol]]);
     let traced = false;
@@ -164,7 +189,7 @@ export class Engine {
       const s = c.shape(shot.shape);
       if (!s) return false;
       if (!this.sheet || this.sheet.w !== w || this.sheet.h !== h) { this.forget(); this.sheet = c.take(w, h); }
-      gl.useProgram(s.p); tellLamps(gl, s.u, sky); c.trace(s, this.sheet, { ...shot, clear: !!sky }, e);
+      gl.useProgram(s.p); tellLamps(gl, s.u, sky); tellRound(gl, s.u, shot.gpu); c.trace(s, this.sheet, { ...shot, clear: !!sky }, e);
       this.is = is; this.shot = shot; traced = true;
     }
     this.sheet.used = c.frame;
@@ -186,18 +211,19 @@ export class Engine {
   }
   /* One picture of a movie on the canvas. m may hold a second fractal, g, that the first dissolves into. e: how hard to work; scale: how much
      finer than the canvas the fractal is worked out. false while a shader is being made. */
-  film(m, e, scale, live = false) {
+  film(m, e, scale, live = false, vr = null) {
     const c = this.comp; if (this.gone) return false; c.sweep();
-    const sky = this.sky(m.bg), gl = c.gl; if (sky) this.useLamps(true); let shots = [m.f, m.g].filter(Boolean).map((f) => ({ ...litBy(fractalFrame(f, m), sky), clear: !!sky }));
+    const sky = this.sky(m.bg), gl = c.gl; if (sky) this.useLamps(true); let shots = [m.f, m.g].filter(Boolean).map((f) => ({ ...litBy(fractalFrame(f, m), sky, f), clear: !!sky }));
     if (m.morph) { // one shape on the way to another: a single picture, with the measures of both
-      const one = { ...litBy(fractalFrame(m.morph, m), sky), clear: !!sky }, [a, b] = shots; one.gpu = { ...one.gpu }; for (const k of ['size', 'maxDist']) one.gpu[k] = a.gpu[k] + (b.gpu[k] - a.gpu[k]) * m.mix;
+      const one = { ...litBy(fractalFrame(m.morph, m), sky, m.morph), clear: !!sky }, [a, b] = shots; one.gpu = { ...one.gpu }; for (const k of ['size', 'maxDist']) one.gpu[k] = a.gpu[k] + (b.gpu[k] - a.gpu[k]) * m.mix;
       if (c.shape(one.shape)) shots = [one]; else if (!c.shapes.get(one.shape)?.bad) return false; // where the phone cannot, they dissolve
     }
+    if (vr && !live) shots = shots.map((x) => rounded(x, vr));
     const makers = shots.map((x) => c.shape(x.shape)); if (shots.some((x) => c.shapes.get(x.shape)?.bad)) throw new Error('shape'); if (makers.some((x) => !x)) return false;
     const W = this.canvas.width, H = this.canvas.height, lim = this.limits(), k = Math.min(scale, Math.max(1, Math.sqrt(lim.area / (W * H))), Math.max(1, lim.side / Math.max(W, H)));
     const back = sky && c.take(live ? Math.max(2, Math.round(W * k)) : W, live ? Math.max(2, Math.round(H * k)) : H);
     if (back && !this.paintSky(back, sky, shots[0], !live)) { c.give(back); return false; }
-    const pics = shots.map((shot, i) => { const t = c.take(Math.max(2, Math.round(W * k)), Math.max(2, Math.round(H * k))), pic = c.take(W, H); gl.useProgram(makers[i].p); tellLamps(gl, makers[i].u, sky); c.trace(makers[i], t, shot, e); this.lay(t, back, shot, pic); c.give(t); return pic; });
+    const pics = shots.map((shot, i) => { const t = c.take(Math.max(2, Math.round(W * k)), Math.max(2, Math.round(H * k))), pic = c.take(W, H); gl.useProgram(makers[i].p); tellLamps(gl, makers[i].u, sky); tellRound(gl, makers[i].u, shot.gpu); c.trace(makers[i], t, shot, e); this.lay(t, back, shot, pic); c.give(t); return pic; });
     if (back) c.give(back);
     let pic = pics[0];
     if (pics[1]) { pic = c.transition('crossfade', pics[0], pics[1], m.mix, m.time); c.give(pics[0]); c.give(pics[1]); }
@@ -236,7 +262,7 @@ export class Engine {
     const c = this.comp, gl = c.gl, { W, H, samples } = o;
     const lost = () => { if (c.lost || gl.isContextLost()) throw new Error('lost'); if (o.stop()) throw new Error('stop'); };
     progress(0, 'Preparing the shape');
-    const sky = this.sky(m.bg), shot = { ...litBy(fractalFrame(m.f, m), sky), clear: !!sky }, g = shot.gpu, s = (sky && this.useLamps(true), await this.fineShader(shot.shape)), u = s.u;
+    const sky = this.sky(m.bg), shot = { ...litBy(fractalFrame(m.f, m), sky, m.f), clear: !!sky }, g = shot.gpu, s = (sky && this.useLamps(true), await this.fineShader(shot.shape)), u = s.u;
     lost();
     let back = null; if (sky) for (let i = 0; !(back = this.skyProgram('fine')) && !this.skyOff && i < 1200; i += 1) { await pause(50); lost(); }
     if (sky && !back) throw new Error('sky');
@@ -245,7 +271,7 @@ export class Engine {
     const sheet = c.take(TILE, TILE), px = new Uint8Array(TILE * TILE * 4), sum = new Float32Array(TILE * TILE * 3), far_ = back && new Float32Array(TILE * TILE * 3), vig = shot.post.vignette;
     const set = () => { gl.useProgram(s.p); gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.fb); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); };
     try {
-      set(); tellLamps(gl, u, sky); tell(gl, u, shot, { steps: o.steps, shadow: o.shadow, rough: o.rough }, !!sky); gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uJitter, 0, 0);
+      set(); tellLamps(gl, u, sky); tellRound(gl, u, shot.gpu); tell(gl, u, shot, { steps: o.steps, shadow: o.shadow, rough: o.rough }, !!sky); gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uJitter, 0, 0);
       // how far away is what should be sharp
       const high = Math.min(H, W * 1.35), add = (a, b, k) => a.map((v, i) => v + b[i] * k);
       let far = Math.max(1e-3, Math.hypot(...g.camPos));

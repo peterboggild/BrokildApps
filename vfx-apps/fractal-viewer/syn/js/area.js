@@ -23,7 +23,7 @@ function read(png) {
 /* Every area of a project read and at hand: before a render, which cannot wait in the middle. */
 export async function ready(p) {
   const all = [];
-  const look = (l) => { if (!l) return; for (const e of [l.colour, l.filter, ...(l.fx || [])]) if (e && e.area && e.area.png) all.push(e.area.png); };
+  const look = (l) => { if (!l) return; for (const e of [l.colour, l.filter, ...(l.more || []), ...(l.fx || [])]) if (e && e.area && e.area.png) all.push(e.area.png); };
   look(p.look); for (const c of [...p.clips, ...p.over]) look(c.look);
   await Promise.all(all.map((png) => { pictureOf(png); return made.get(png); }));
 }
