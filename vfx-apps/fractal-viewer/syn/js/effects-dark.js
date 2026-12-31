@@ -1,12 +1,12 @@
 /* The dark ones: dystopia, science fiction, the end of the world. Made for doom and metal, and meant to be believed: they are built on
    what film, lenses, weather and broken machines do, and start out restrained. How an entry is written stands in effects.js.
    film = the functions for dust, grain and scratches shared with the film filters */
-const FOG = `
+export const FOG = `
 float fog(vec2 p,int s){ float v=0.,a=.5; for(int i=0;i<5;i++){ v+=a*cloud(p,s+i); p=mat2(.8,.6,-.6,.8)*p*2.03+17.3; a*=.5; } return v/.97; }
 vec3 curve(vec3 c,float k){ c=clamp(c,0.,1.); return mix(c,c*c*(3.-2.*c),k); }
 `;
 // for those that ask for blurred copies (mips): the light in the whole picture, and a soft copy of it, r in parts of the short side
-const SOFT = `
+export const SOFT = `
 float mean_(){ return grey(textureLod(src,vec2(.5),16.).rgb)*.5+.125*(grey(textureLod(src,vec2(.25),2.+log2(unit)-3.).rgb)+grey(textureLod(src,vec2(.75),2.+log2(unit)-3.).rgb)+grey(textureLod(src,vec2(.25,.75),2.+log2(unit)-3.).rgb)+grey(textureLod(src,vec2(.75,.25),2.+log2(unit)-3.).rgb)); }
 vec3 blur_(vec2 p,float r){ float l=max(0.,log2(r*unit)); vec2 d=r*.6*unit/size; return (textureLod(src,p,l).rgb*2.+textureLod(src,p+d,l).rgb+textureLod(src,p-d,l).rgb+textureLod(src,p+vec2(d.x,-d.y),l).rgb+textureLod(src,p+vec2(-d.x,d.y),l).rgb)/6.; }
 vec3 lit_(vec2 p,float from){ vec3 b=vec3(0.); for(int i=0;i<4;i++){ vec3 v=blur_(p,.006*pow(2.6,float(i))); float m=max(v.r,max(v.g,v.b)); b+=v*smoothstep(from,from+.35,m); } return b*.25; }

@@ -12,13 +12,16 @@
    uv runs 0..1 with y upwards. Measure in parts of the picture, never in pixels, or the preview
    and the render will differ.
    kick    what it kicks with to begin with: off | bar | beat | hit (absent = no such choice)
-   mips    ask for blurred copies of the picture (textureLod)      before   a pass of its own first, on a sheet called tex
-   lines   how fine that sheet is (absent = 480 lines)
+   mips    ask for blurred copies of the picture (textureLod)      before   a pass of its own first, on a sheet called tex (or a list of passes: each reads the one before as tex, and all are there as t0, t1 ...)
+   lines   how fine that sheet is (absent = 480 lines)                most    but never more than this many times finer than the picture itself
    history also gets the last finished picture, as last(uv), with dt  hint     shown under the sliders
    area    works on a part of the picture that is painted on it (js/area.js, js/effects-blow.js)
    echo    shows the picture as it was a moment ago (see Rhythm); a slider may have a third entry: how its value is written */
 
 import { dark, darkLooks } from './effects-dark.js';
+import { drawn } from './effects-drawn.js';
+import { cinema, cinemaLooks } from './effects-cinema.js';
+import { films } from './effects-film.js';
 import { blow } from './effects-blow.js';
 import { clean as cleanArea } from './area.js';
 import { SOURCES, valueAt, baseOf, setBase, keyed, cleanMoves } from './fractal.js';
@@ -58,6 +61,7 @@ const ECHO = `vec3 lay(vec3 base,sampler2D e,vec2 p,float a,float k){ if(a<=0.) 
 `;
 
 export const EFFECTS = {
+  ...films(FILM), // Cinema and Film stock: the picture graded as films of different kinds are: effects-film.js
   // ---------------------------------------------------------------- filters
   vhs: { kind: 'filter', group: 'Tape and TV', name: 'VHS', kick: 'bar',
     params: { age: ['Age', 0.5], bleed: ['Colour bleed', 0.5], hiss: ['Noise', 0.5], wobble: ['Wobble', 0.5], damage: ['Damage', 0.5] },
@@ -407,6 +411,8 @@ vec3 effect(vec2 uv,float x){ vec2 q=uv-.5; float e=x<.5?4.*x*x*x:1.-pow(2.-2.*x
   p=mir(p); float s=.012*w; vec3 c=b?vec3(B(mir(p+vec2(s,0.))).r,B(p).g,B(mir(p-vec2(s,0.))).b):vec3(A(mir(p+vec2(s,0.))).r,A(p).g,A(mir(p-vec2(s,0.))).b); float sn=rnd(ivec3(int(uv.x*size.x/unit*150.),L,fr)),a=smoothstep(.25,.95,w); a*=a; c=mix(c,vec3(sn*sn),a*.8*step(.25,rnd(ivec3(L/9,fr,253)))); return mix(c,vec3(.04),seam*.8); }` },
 
   ...dark(FILM), // Dark: effects-dark.js
+  ...drawn(), // Drawn: effects-drawn.js
+  ...cinema(FILM), // Neon noir and Metropolis: effects-cinema.js
   ...blow() // a part of the picture blown away: effects-blow.js
 };
 
@@ -429,7 +435,10 @@ export const emptyLook = () => ({ colour: null, filter: null, fx: [], amount: 1 
 export const nameOf = (l) => chain(l).map((e) => defOf(e.id).name).join(' + ');
 export const isEmpty = (l) => !l || (!l.colour && !l.filter && !l.fx.length);
 /* All that a look is made of. */
-export const parts = (l) => (l ? [l.colour, l.filter, ...l.fx].filter((e) => e && defOf(e.id)) : []);
+export const parts = (l) => (l ? [l.colour, l.filter, ...(l.more || []), ...l.fx].filter((e) => e && defOf(e.id)) : []);
+/* A look can have several filters, one after the other: `filter` is the first, `more` the ones after it (absent when there is only one). */
+export const filtersOf = (l) => (l && l.filter ? [l.filter, ...(l.more || [])] : []);
+export function setFilters(l, list) { l.filter = list[0] || null; if (list.length > 1) l.more = list.slice(1, 6); else delete l.more; }
 /* What is applied, in order: colour, then the filter, then the FX as they are stacked. */
 export const chain = (l) => parts(l).filter((e) => e.strength > 0 || (e.keys && e.keys.strength) || (e.mod && e.mod.strength));
 
@@ -479,7 +488,8 @@ export const STARTERS = [
   ['Home movie 1974', look(['super8', { age: 0.7, leak: 0.6 }], [], { sat: 0.55, temp: 0.6 })],
   ['Club', look(null, [['glow', { amount: 0.7, tint: 0.3 }, 'beat'], ['punch', { amount: 0.35 }, 'beat'], ['trails', { keepOn: 0.45 }]], { contrast: 0.65, sat: 0.65 })],
   ['Broken broadcast', look(['tv50', { age: 0.7, roll: 0.6 }, 'bar'], [['glitch', { amount: 0.45 }, 'beat']])],
-  ...darkLooks.map(([name, ...parts]) => [name, look(...parts)])
+  ...darkLooks.map(([name, ...parts]) => [name, look(...parts)]),
+  ...cinemaLooks.map(([name, ...parts]) => [name, look(...parts)])
 ];
 
 /* A look from a file or an older version: keep what is known, fill in what is missing. */
@@ -496,5 +506,6 @@ export function cleanLook(x) {
     return cleanMoves(m, e, -1e6);
   };
   const l = { colour: one(x.colour, 'colour'), filter: one(x.filter, 'filter'), fx: (Array.isArray(x.fx) ? x.fx : []).map((e) => one(e, 'fx')).filter(Boolean).slice(0, 12), amount: num(x.amount, 1) };
+  const more = (Array.isArray(x.more) ? x.more : []).map((e) => one(e, 'filter')).filter((e) => e && e.id !== l.filter?.id).slice(0, 5); if (l.filter && more.length) l.more = more;
   return cleanMoves(l, x, -1e6);
 }

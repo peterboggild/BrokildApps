@@ -1,6 +1,6 @@
 /* The movie as arithmetic: keyframes in, the fractal at any place between them out. Nothing is drawn here. */
 import * as M_ from '../syn/vendor/fractal/formulas.js';
-import { make, emptyLook } from '../syn/js/effects.js';
+import { make, emptyLook, filtersOf, setFilters } from '../syn/js/effects.js';
 import { mixBg, cleanBg } from './sky.js';
 const Formulas = M_.default || globalThis.FVFormulas, TAU = 2 * Math.PI, clone = (x) => structuredClone(x);
 const filled = (o) => { const s = Formulas.get(o.shape); o.p = { ...Formulas.defaults(s.id), ...o.p }; o.iter ??= s.iter.def; return o; };
@@ -84,6 +84,10 @@ function mixLook(a, b, x) {
   if (a.colour || b.colour) out.colour = mixEffect(a.colour || make('colour'), b.colour || make('colour'), x);
   if (a.filter || b.filter) out.filter = mixEffect(a.filter, b.filter, x) || (x < 0.5 ? a.filter && { ...a.filter, strength: a.filter.strength * (b.filter ? 1 - 2 * x : 1 - x) } : null)
     || (b.filter ? { ...b.filter, strength: b.filter.strength * (a.filter ? Math.max(0, 2 * x - 1) : x) } : a.filter && { ...a.filter, strength: a.filter.strength * (1 - x) });
+  if (a.more || b.more) { // several filters: the same ones change their settings, the others go out and come in
+    const A = filtersOf(a), B = filtersOf(b), all = A.map((e) => { const o = B.find((q) => q.id === e.id); return o ? mixEffect(e, o, x) : { ...e, strength: e.strength * (1 - x) }; });
+    for (const e of B) if (!A.some((q) => q.id === e.id)) all.push({ ...e, strength: e.strength * x }); setFilters(out, all);
+  }
   out.fx = a.fx.map((e) => { const o = b.fx.find((q) => q.id === e.id); return o ? mixEffect(e, o, x) : { ...e, strength: e.strength * (1 - x) }; });
   for (const e of b.fx) if (!a.fx.some((q) => q.id === e.id)) out.fx.push({ ...e, strength: e.strength * x });
   return out;

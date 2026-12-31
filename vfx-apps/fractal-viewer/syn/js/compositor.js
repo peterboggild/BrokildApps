@@ -10,7 +10,7 @@ const VERT = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
 
 const FIT = HEAD + `
-uniform sampler2D a; uniform vec2 sa,size; uniform int fitMode,placed; uniform float zoom,turn; uniform vec2 shift;
+uniform sampler2D a; uniform vec2 sa,size; uniform int fitMode,placed; uniform float zoom,turn,dark; uniform vec2 shift;
 void main(){
   vec2 p=uv-.5,z=p;
   if(placed==1){ vec2 d=(p-shift)*size; float c=cos(turn),s=sin(turn); z=vec2(d.x*c-d.y*s,d.x*s+d.y*c)/size; }
@@ -20,10 +20,10 @@ void main(){
   float in_=fitMode==0||(all(greaterThanEqual(c,vec2(0.)))&&all(lessThanEqual(c,vec2(1.))))?1.:0.;
   if(placed==1){ vec2 e=(.5-abs(c-.5))/max(fwidth(c),vec2(1e-6)); in_=clamp(min(e.x,e.y)+.5,0.,1.); } // its own edges, smooth when turned
   vec3 pic_=textureLod(a,clamp(c,0.,1.),0.).rgb;
-  if(in_>=1.||fitMode!=2){ o.rgb=pic_*in_; return; }
+  if(in_>=1.||fitMode!=2){ o.rgb=pic_*in_*(1.-dark); return; }
   vec2 q=p*cover*.9+.5; q.y=1.-q.y; vec3 sum=vec3(0.); float lod=log2(max(sa.x,sa.y)/28.);
   for(int i=0;i<12;i++){ float r=sqrt((float(i)+.5)/12.)*.07,g=float(i)*2.39996; sum+=textureLod(a,q+vec2(cos(g),sin(g))*r,lod).rgb; }
-  o.rgb=mix(sum/12.*.55,pic_,in_);
+  o.rgb=mix(sum/12.*.55,pic_,in_)*(1.-dark);
 }`;
 /* A picture as the decoder gave it: turned upright, made smaller without flicker, and HDR (HLG) brought down to an ordinary screen. */
 const FILM = HEAD + `uniform sampler2D src; uniform vec2 size,from; uniform int turn,mirror,hdr; uniform float gain;
@@ -67,7 +67,7 @@ function source(def) {
   if (def.kind === 'transition') return HEAD + common + `uniform sampler2D a,b; uniform float x; vec3 A(vec2 p){return texture(a,p).rgb;} vec3 B(vec2 p){return texture(b,p).rgb;}\n${def.glsl}\nvoid main(){ o=vec4(clamp(effect(uv,x),0.,1.),1.); }`;
   return HEAD + common + `uniform sampler2D src; vec3 S(vec2 p){return texture(src,p).rgb;}\n${def.glsl}\nvoid main(){ o=vec4(mix(S(uv),clamp(effect(uv),0.,1.),strength),1.); }`;
 }
-const beforeSource = (def) => HEAD + Object.keys(def.params).map((k) => `uniform float ${k};`).join('') + 'uniform sampler2D src;' + def.before;
+const beforeSource = (def, text) => HEAD + Object.keys(def.params).map((k) => `uniform float ${k};`).join('') + 'uniform sampler2D src;' + text;
 
 export class Compositor {
   constructor(canvas) {
@@ -250,14 +250,14 @@ export class Compositor {
   effect(e, from, time, pulse, key, ran = gone(e, time)) {
     const def = defOf(e.id), { w, h } = from, unit = Math.min(w, h), out = this.take(w, h);
     const u = { ...e.p, ...ran, src: from.tex, size: [w, h], unit, time, pulse, drive: e.kick === 'off' ? 1 : pulse, strength: e.strength };
-    let tape, past;
+    let tapes = [], past;
     if (def.mips) this.filter(from.tex, true);
     if (def.area) this.areaFor(e, u, w, h);
     if (def.before) {
       // The tape has the same number of lines whatever size is drawn, so preview and render look alike.
-      const k = (def.lines || 480) / unit; u.tape = [Math.round(w * k), Math.round(h * k)];
-      tape = this.take(...u.tape);
-      this.pass(this.program(e.id + ' before', () => beforeSource(def)), tape, u); u.tex = tape.tex;
+      const k = Math.min(def.lines || 480, def.most ? unit * def.most : Infinity) / unit; u.tape = [Math.round(w * k), Math.round(h * k)];
+      // One pass, or several after each other: each reads the one before as tex, and any of them as t0, t1 ...
+      [].concat(def.before).forEach((text, i) => { const t = this.take(...u.tape); this.pass(this.program(`${e.id} before${i || ''}`, () => beforeSource(def, text)), t, u); tapes.push(t); u.tex = u['t' + i] = t.tex; });
     }
     if (def.history) {
       past = this.history.get(key);
@@ -268,7 +268,7 @@ export class Compositor {
     const ring = def.echo ? this.echoes(def, u, key, from, time, e.kick) : null;
     this.pass(this.program(e.id, () => source(def)), out, u);
     if (def.mips) this.filter(from.tex, false);
-    if (tape) this.give(tape);
+    for (const t of tapes) this.give(t);
     if (past) { this.copy(out.tex, past.t); past.time = time; past.used = this.frame; }
     if (ring) this.remember(ring, from, time);
     this.give(from);
@@ -317,7 +317,7 @@ export class Compositor {
     const sheets = f.layers.map((l, i) => {
       const clip = p.clips[l.clip], own = clip.fractal && this.fractal(clip, p, t, clipStart(p, l.clip), p.cuts[l.clip], W, H, pulseOf, l.src), s = own || this.slots[i], at = placeOf(clip), sheet = this.take(W, H);
       this.filter(s.tex, fitMode === 2);
-      this.pass(this.program('fit', () => FIT), sheet, { a: s.tex, sa: [s.w, s.h], size: [W, H], fitMode, zoom: zoomAt(p, l.clip, t) * at.scale, placed: clip.place ? 1 : 0, shift: [at.x, -at.y], turn: at.turn * Math.PI / 180 });
+      this.pass(this.program('fit', () => FIT), sheet, { a: s.tex, sa: [s.w, s.h], size: [W, H], fitMode, zoom: zoomAt(p, l.clip, t) * at.scale, placed: clip.place ? 1 : 0, shift: [at.x, -at.y], turn: at.turn * Math.PI / 180, dark: 1 - (clip.opacity ?? 1) }); // a clip in the main row has nothing under it: less of it is darker
       return plain ? sheet : this.look(clip.look, sheet, t, pulseOf, 'clip' + clip.id, ownSecond(clip, clipStart(p, l.clip), t), hear);
     });
     let s = sheets[0];

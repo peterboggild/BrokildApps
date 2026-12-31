@@ -1,6 +1,6 @@
 /* FractalViewer: the fractals, filters and effects of Syn, without the video editing. */
 import * as F from '../syn/js/fractal.js';
-import { EFFECTS, COLOUR, STARTERS, defOf, make, defaults, emptyLook, cleanLook, list } from '../syn/js/effects.js';
+import { EFFECTS, COLOUR, STARTERS, defOf, make, defaults, emptyLook, cleanLook, list, filtersOf, setFilters } from '../syn/js/effects.js';
 import { blank, stroke, keep, copyOf, pictureOf } from '../syn/js/area.js';
 import * as S_ from '../syn/vendor/fractal/schema.js';
 import * as P_ from '../syn/vendor/fractal/palettes.js';
@@ -19,7 +19,7 @@ const camOf = (shape) => ({ ...Schema.defaultCamera(shape), orbit: 0 }), spaceOf
 const lookFor = (shape, colours) => Schema.makeScene(shape, '', colours).look;
 /* The fractal always carries its own light, space and camera (f.scene), so that all of them can be changed. */
 function own(f) { f.scene ||= { look: lookFor(f.shape, f.colours), space: spaceOf(f.shape), camera: camOf(f.shape) }; return f; }
-const quiet = (l) => { for (const e of [l.filter, ...l.fx]) if (e) e.kick = 'off'; return l; };
+const quiet = (l) => { for (const e of [...filtersOf(l), ...l.fx]) if (e) e.kick = 'off'; return l; };
 const first = () => ({ f: own(F.newFractal({ shape: 'mandelbulb', colours: 'doomsday', move: 'orbit' })), look: emptyLook(), finish: make('colour'), bg: newBg() });
 function whole(x) {
   const look = quiet(cleanLook(x.look || {}));
@@ -35,7 +35,7 @@ const afresh = tries >= 2 || /[?&]fresh\b/.test(location.search);
 let skyGone = tries >= 1; // it did not come up last time: without the background, then
 let S; try { S = whole((!afresh && read('fractalviewer', null)) || first()); } catch { S = first(); }
 if (skyGone && S.bg.kind !== 'none') S.bg.kind = 'none'; else skyGone = false;
-let saved = read('fractalviewer-saved', []), tab = null, part = 'a', fxAt = 0, group = null, objAt = null;
+let saved = read('fractalviewer-saved', []), tab = null, part = 'a', fxAt = 0, filterAt = 0, group = null, objAt = null;
 const QUALITY = [['Fast', 4, 300, 48, 1], ['Good', 9, 450, 64, 0.9], ['Fine', 20, 700, 96, 0.8], ['Superb', 48, 1000, 128, 0.65], ['Fabulous', 120, 1500, 200, 0.5]];
 const SHAPES_OF = [['screen', 'Full screen'], ['1:1', 'Square'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9'], ['3:2', '3:2']], SIZES = [['screen', 'Screen'], [1920, 'HD'], [2560, '2.5K'], [3840, '4K'], [5760, '6K'], [7680, '8K']];
 const pic = { size: 'screen', shape: 'screen', q: 2, blur: 0, soft: 0, shift: 0, focus: [0, 0], type: 'png' };
@@ -615,9 +615,13 @@ const PANELS = {
       row(btn('Reset the view', home))];
   },
   Filters() {
-    const e = S.look.filter;
-    return [e ? settings(e, () => { S.look.filter = null; redo(); }, (n) => { S.look.filter = n; }) : null,
-      ...effectTiles('filter', e && e.id, (id) => { S.look.filter = id ? { ...make(id), kick: 'off' } : null; redo(); })];
+    const fs = filtersOf(S.look), put = () => setFilters(S.look, fs); filterAt = clamp(filterAt, 0, Math.max(0, fs.length - 1)); // one after the other, as in Syn
+    const e = fs[filterAt];
+    return [fs.length > 1 ? seg(fs.map((x, i) => [i, `${i + 1}. ${defOf(x.id).name}`]), filterAt, (i) => { filterAt = i; panel(); }) : fs.length ? null : note('Tap a filter. Tap more to lay them over each other, up to six; each works on what the one before made.'),
+      e ? settings(e, () => { fs.splice(filterAt, 1); put(); redo(); }, (n) => { fs[filterAt] = n; put(); }) : null,
+      ...effectTiles('filter', fs.map((x) => x.id), (id) => {
+        if (!id) fs.length = 0; else { const i = fs.findIndex((x) => x.id === id); if (i >= 0) filterAt = i; else if (fs.length < 6) { fs.push({ ...make(id), kick: 'off' }); filterAt = fs.length - 1; } else say('Six is the most. Remove one first.', 2500); }
+        put(); redo(); })];
   },
   FX() {
     const fx = S.look.fx; fxAt = clamp(fxAt, 0, Math.max(0, fx.length - 1));
