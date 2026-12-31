@@ -43,10 +43,13 @@ const pic = { size: 'screen', shape: 'screen', q: 2, blur: 0, soft: 0, shift: 0,
   if (SIZES.some(([v]) => v === was.size)) pic.size = was.size; if (SHAPES_OF.some(([v]) => v === was.shape)) pic.shape = was.shape; if (was.type === 'jpeg') pic.type = 'jpeg'; if (Array.isArray(was.focus) && was.focus.length === 2 && was.focus.every(Number.isFinite)) pic.focus = was.focus.map((v) => clamp(v, -2, 2)); }
 /* The movie: how it is made, and its keyframes. A keyframe is all that is seen at that moment. */
 const MOVIE_Q = [['Fast', { steps: 130, shadow: 18, samples: 1, rough: 1.3 }, 0.6], ['Good', { steps: 220, shadow: 32, samples: 1, rough: 1 }, 1], ['Fine', { steps: 300, shadow: 48, samples: 4, rough: 1 }, 1], ['Superb', { steps: 380, shadow: 64, samples: 2, rough: 1 }, 2], ['Fabulous', { steps: 400, shadow: 64, samples: 4, rough: 0.8 }, 2]];
+/* For a headset: the whole sphere, the same for two eyes (left above right), or the front half for two eyes (left beside right). The size is the height of one eye's picture. */
+const VR = [['off', 'Off'], ['360', '360°'], ['360tb', '360° 3D'], ['180lr', '180° 3D']], VR_SIZES = [[1440, 'Small'], [1920, 'Medium'], [2880, 'Large']];
+const VR_OF = { 360: [1, 2, 1, '_360'], '360tb': [2, 2, 2, '_360_TB'], '180lr': [3, 2, 1, '_180_LR'] }; // mode, how many heights wide, how many high, the name players know it by
 const LINES = [[720, '720p'], [1080, '1080p'], [1440, '1440p'], [2160, '4K']], RATES = [[24, '24'], [25, '25'], [30, '30'], [60, '60']];
-const mov = { shape: '16:9', lines: 1080, q: 1, fps: 30, between: 60, smooth: true, breath: cleanBreath() }, reel = { keys: [], on: false, at: -1, play: null, made: null };
+const mov = { shape: '16:9', lines: 1080, q: 1, fps: 30, between: 60, smooth: true, breath: cleanBreath(), vr: 'off', vrSize: 1920, depth: 0.5 }, reel = { keys: [], on: false, at: -1, play: null, made: null };
 { const was = read('fractalviewer-movie', {}) || {}, ok = (list_, v) => list_.some(([x]) => x === v);
-  if (ok(SHAPES_OF, was.shape)) mov.shape = was.shape; if (ok(LINES, was.lines)) mov.lines = was.lines; if (ok(RATES, was.fps)) mov.fps = was.fps; if (was.smooth === false) mov.smooth = false; mov.breath = cleanBreath(was.breath);
+  if (ok(SHAPES_OF, was.shape)) mov.shape = was.shape; if (ok(LINES, was.lines)) mov.lines = was.lines; if (ok(RATES, was.fps)) mov.fps = was.fps; if (was.smooth === false) mov.smooth = false; mov.breath = cleanBreath(was.breath); if (ok(VR, was.vr)) mov.vr = was.vr; if (ok(VR_SIZES, was.vrSize)) mov.vrSize = was.vrSize; if (typeof was.depth === 'number' && was.depth >= 0 && was.depth <= 1) mov.depth = was.depth;
   if (Number.isInteger(was.q) && MOVIE_Q[was.q]) mov.q = was.q; if (Number.isInteger(was.between)) mov.between = clamp(was.between, 1, 300);
   for (const k of Array.isArray(was.keys) ? was.keys : []) try { F.fractalFrame(k.f, k); prepare([k]); k.look = quiet(cleanLook(k.look)); k.bg = cleanBg(k.bg); if (k.finish.p) reel.keys.push(k); } catch { /* one that cannot be read is left out */ } }
 const keepMovie = () => { reel.made = null; if (!write('fractalviewer-movie', { ...mov, keys: reel.keys })) say('No room to keep the movie here after you close the app.', 4000); };
@@ -83,7 +86,8 @@ function size() {
   if (view.width !== w || view.height !== h) { view.width = w; view.height = h; engine.forget(); changed(); }
 }
 new ResizeObserver(() => { size(); mark(); }).observe(view);
-function movieSize() {
+function movieSize(file = false) {
+  if (file && mov.vr !== 'off') { const [, w, h] = VR_OF[mov.vr]; return { W: w * mov.vrSize, H: h * mov.vrSize }; } // on the stage the movie is seen as a window, as always
   const [a, b] = mov.shape === 'screen' ? [innerWidth, innerHeight] : mov.shape.split(':').map(Number), k = mov.lines / Math.min(a, b), even = (v) => Math.max(16, Math.round(v * k / 2) * 2);
   return { W: even(a), H: even(b) };
 }
@@ -349,19 +353,19 @@ function stopPlay() { if (!reel.play) return; reel.play = null; engine.comp.forg
 $('addKey').onclick = addKey; $('count').onclick = () => { tab = 'Movie'; panel(); };
 async function makeMovie(o = {}) {
   if (busy || reel.keys.length < 2) return null; stopPlay();
-  const { W, H } = movieSize(), [name, effort, scale] = MOVIE_Q[mov.q];
+  const { W, H } = movieSize(true), [name, effort, scale] = MOVIE_Q[mov.q], vr = mov.vr === 'off' ? null : { mode: VR_OF[mov.vr][0], sep: 0.016 * 2 ** ((mov.depth - 0.5) * 4) };
   busy = true; stopNow = false; $('cover').hidden = false; $('cover').classList.add('film'); $('bar').value = 0; $('stop').textContent = 'Stop and keep what is done';
   $('coverText').textContent = `${W} × ${H}, ${mov.fps} a second, ${name.toLowerCase()}`; $('coverSub').textContent = 'Preparing';
   let awake = null; try { awake = await navigator.wakeLock?.request('screen'); } catch { /* the screen may sleep */ }
   try {
-    const r = await film(engine, { keys: reel.keys, between: mov.between, fps: mov.fps, smooth: mov.smooth, breath: mov.breath, W, H, effort, scale, stop: () => stopNow, ...o }, (k, text) => { $('bar').value = k; $('coverSub').textContent = text; });
+    const r = await film(engine, { keys: reel.keys, between: mov.between, fps: mov.fps, smooth: mov.smooth, breath: mov.breath, vr, name: vr ? VR_OF[mov.vr][3] : '', W, H, effort, scale, stop: () => stopNow, ...o }, (k, text) => { $('bar').value = k; $('coverSub').textContent = text; });
     show(r.file, `${W} × ${H} · ${secs(r.frames)} · ${(r.file.size / 1e6).toFixed(1)} MB` + (r.frames < r.all ? ` · stopped at frame ${r.frames} of ${r.all}` : '')); return r;
   } catch (err) {
     const why = err && err.message;
     if (why === 'stop') say('Stopped.', 2000);
     else if (why === 'lost') say('The phone took the graphics away. Try a lower quality.', 6000);
     else if (why === 'shape') say('This phone cannot draw one of the shapes.', 6000);
-    else if (why === 'codec') say(`No video of ${W} × ${H} on this device. Try 1080p.`, 6000);
+    else if (why === 'codec') say(`No video of ${W} × ${H} on this device. Try ${vr ? 'a smaller size' : '1080p'}.`, 6000);
     else { console.warn(err); say('The movie could not be made.', 5000); }
     return null;
   } finally { busy = false; $('cover').hidden = true; $('cover').classList.remove('film'); $('stop').textContent = 'Stop'; try { awake?.release(); } catch { /* gone already */ } size(); changed(); }
@@ -655,7 +659,7 @@ const PANELS = {
       row(btn('Make the picture', () => makePicture(), { class: 'main' }))];
   },
   Movie() {
-    const n = reel.keys.length, { W, H } = movieSize(), said = el('p', { class: 'note' }), save = () => { keepMovie(); tell_(); };
+    const n = reel.keys.length, { W, H } = movieSize(true), said = el('p', { class: 'note' }), save = () => { keepMovie(); tell_(); };
     const tell_ = () => { const f = framesIn(n, mov.between); said.textContent = `${W} × ${H} points. ` + (n > 1 ? `${n} keyframes, ${f} frames, ${secs(f)}.` : n ? 'One keyframe; it takes two to make a movie.' : `${secs(mov.between)} from one keyframe to the next.`); };
     const pick = (k) => (v) => { mov[k] = v; save(); panel(); }, i = reel.at; tell_();
     const move = (to) => { const [k] = reel.keys.splice(i, 1); reel.keys.splice(to, 0, k); reel.at = to; save(); panel(); };
@@ -669,6 +673,10 @@ const PANELS = {
       head('Time'), dial('Frames between keyframes', mov.between, 1, 300, (v) => { mov.between = v; save(); }, (v) => `${v} · ${secs(v)}`, true),
       seg(RATES.map(([v, t]) => [v, t + ' a second']), mov.fps, pick('fps')), seg([[true, 'Smooth path'], [false, 'Even speed']], mov.smooth, pick('smooth')),
       ...breathing(save),
+      head('For a headset (VR)'), seg(VR, mov.vr, pick('vr')),
+      ...(mov.vr === 'off' ? [note('Makes a movie one can look round in, with a headset or by dragging on a phone or computer.')] : [seg(VR_SIZES, mov.vrSize, pick('vrSize')),
+        mov.vr === '360' ? null : dial('Depth: how far apart the eyes are', mov.depth, 0, 1, (v) => { mov.depth = v; save(); }, plus),
+        note((mov.vr === '360' ? 'All round, the same for both eyes.' : mov.vr === '360tb' ? 'All round and in depth: the left eye above the right.' : 'The front half, in depth: the left eye beside the right.') + ` The file is ${W} × ${H} points; Format and Resolution above are not used. The horizon is level, and the middle of the picture is the way you look. Play still shows the ordinary view. The file name ends in ${VR_OF[mov.vr][3]}, which headset players go by. Filters and FX that work on the edges or blur the picture can show a seam.`)]),
       n ? row(btn('Delete all keyframes', (ev) => { const b = ev.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Tap again to delete all ${n}`; return; } stopPlay(); reel.keys = []; reel.at = -1; save(); panel(); })) : null];
   },
   Saved() {

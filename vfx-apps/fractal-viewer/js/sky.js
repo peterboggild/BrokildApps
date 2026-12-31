@@ -3,6 +3,17 @@
    over it: a fractal's shader is already as large as a phone can bear. The heavy part (Milky Way and gas) is worked out once, on the six sides
    of a cube round the eye, and only looked up while things move. Suns also light the shape. */
 
+const ROUND_SRC = `uniform int uRound; uniform float uEyeSep;
+// all round: 1 the whole sphere, 2 the same for two eyes (left above right), 3 the front half for two eyes (left beside right). n: -1..1 over the picture, up is +. e: which eye and how far to the side; pixA: the angle of one point
+vec3 roundDir_(vec2 n,out vec3 off,out float pixA){
+  float eye=0.0,lon,lat; pixA=3.14159265/uRes.y;
+  if(uRound==2){ eye=n.y>0.0?-1.0:1.0; n.y=n.y>0.0?n.y*2.0-1.0:n.y*2.0+1.0; pixA*=2.0; }
+  if(uRound==3){ eye=n.x<0.0?-1.0:1.0; n.x=n.x<0.0?n.x*2.0+1.0:n.x*2.0-1.0; lon=n.x*1.57079633; } else lon=n.x*3.14159265;
+  lat=n.y*1.57079633; float cl=cos(lat);
+  off=eye*uEyeSep*cl*(cos(lon)*uCamRight-sin(lon)*uCamFwd); // towards the top and the bottom the eyes come together, or the picture twists there
+  return cl*(sin(lon)*uCamRight+cos(lon)*uCamFwd)+sin(lat)*uCamUp;
+}
+`;
 // ---------- the settings ----------
 const DEG = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, x) => a + (b - a) * x;
 /* name: [least, most, at first] */
@@ -106,6 +117,9 @@ export function litBy(shot, sky, f) {
 }
 /* What the fractal's own shader is told: the colour of the haze, and the light of the second sun and on. */
 export const SKY_UNIFORMS = ['uBgFog', 'uLightN', 'uLightDir', 'uLightCol'];
+/* A movie for a headset: the picture holds every way one can look, not a window. shot.gpu.round: 0 a window, 1 all round, 2 all round for two eyes, 3 the front half for two eyes. */
+export const ROUND_GLSL = ROUND_SRC;
+export function tellRound(gl, u, g) { if (u.uRound) { gl.uniform1i(u.uRound, g.round || 0); gl.uniform1f(u.uEyeSep, g.eyeSep || 0); } }
 export function tellLamps(gl, u, sky) { gl.uniform1i(u.uLightN, sky ? sky.lightN : 0); if (sky) { gl.uniform3fv(u.uBgFog, sky.fog); gl.uniform3fv(u.uLightDir, sky.lightDir); gl.uniform3fv(u.uLightCol, sky.lightCol); } }
 /* What the Milky Way and the gas look like depends on this alone. */
 export const spaceKey = (sky) => [...sky.B, sky.C[0], sky.C[2]].join();
@@ -114,6 +128,7 @@ export function tellSpace(gl, u, sky) { gl.uniform4fv(u.uBgB, sky.B); gl.uniform
 export function tellSky(gl, u, sky, { gpu: g, post, behind = post, planets = { dir: g.sunDir, col: g.sunColor } }) {
   tellSpace(gl, u, sky); gl.uniform1i(u.uBgKind, sky.kind); gl.uniform1i(u.uBgFlat, sky.flat); gl.uniformMatrix3fv(u.uBgRot, false, sky.rot); gl.uniform4fv(u.uBgA, sky.A);
   gl.uniform3fv(u.uCamRight, g.camRight); gl.uniform3fv(u.uCamUp, g.camUp); gl.uniform3fv(u.uCamFwd, g.camFwd); gl.uniform1f(u.uFovT, g.fovT); gl.uniform3fv(u.uSunDir, planets.dir); gl.uniform3fv(u.uSunCol, planets.col);
+  gl.uniform1i(u.uRound, g.round || 0); gl.uniform1f(u.uEyeSep, 0);
   gl.uniform1f(u.uExposure, behind.exposure); gl.uniform1f(u.uContrast, post.contrast); gl.uniform1f(u.uSat, post.saturation); gl.uniform1f(u.uHue, behind.hue); gl.uniform1i(u.uTone, post.tonemap);
   gl.uniform1i(u.uSunN, sky.sunN); gl.uniform4fv(u.uSunA, sky.sunA); gl.uniform4fv(u.uSunB, sky.sunB);
   gl.uniform1i(u.uPlN, sky.plN); gl.uniform4fv(u.uPlA, sky.plA); gl.uniform4fv(u.uPlB, sky.plB); gl.uniform4fv(u.uPlC, sky.plC);
@@ -236,9 +251,10 @@ vec3 finish(vec3 c){
   c=min(max(c,vec3(0.0)),vec3(256.0))*exp2(uExposure); c=0.18*pow(max(c,vec3(1e-6))/0.18,vec3(uContrast));
   c=max(mix(vec3(dot(c,vec3(0.2126,0.7152,0.0722))),c,uSat),0.0); c=bkHue(c,uHue); return uTone==0?aces(c):uTone==1?c/(1.0+c):clamp(c,0.0,1.0);
 }
-void main(){ // upside down, as the fractal is
+` + ROUND_SRC + `void main(){ // upside down, as the fractal is
   vec2 px=gl_FragCoord.xy-uFrom,at=vec2(px.x,uRes.y-px.y)+uJitter; float high=min(uRes.y,uRes.x*1.35); vec2 uv=(at-0.5*uRes)/(0.5*high);
-  vec3 c=backdrop(normalize(uCamFwd+uFovT*(uv.x*uCamRight+uv.y*uCamUp)),at/uRes); if(any(isnan(c))||any(isinf(c))) c=vec3(0.0);
+  vec3 rd=normalize(uCamFwd+uFovT*(uv.x*uCamRight+uv.y*uCamUp)); if(uRound>0){ vec3 off_; float pa_; rd=roundDir_(at/uRes*2.0-1.0,off_,pa_); }
+  vec3 c=backdrop(rd,at/uRes); if(any(isnan(c))||any(isinf(c))) c=vec3(0.0);
   c=uBgKind==2?clamp(c,0.0,1.0):finish(c); c=mix(c*12.92,1.055*pow(max(c,vec3(1e-6)),vec3(1.0/2.4))-0.055,step(0.0031308,c));
   o=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0,1.0);
 }`;
