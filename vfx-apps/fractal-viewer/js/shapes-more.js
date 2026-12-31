@@ -207,48 +207,65 @@ float fde(vec3 p, out vec4 trap, out float it) {
 }`
   },
   {
-    id: 'dysonShell', name: 'Shell Station',
-    blurb: 'A hollow ball of a station with windows in windows in windows, and inside it a smaller shell turned its own way, and another inside that.',
-    size: 1.2, step: 0.6, iter: { min: 1, max: 5, def: 3 }, camera: { dist: 3.5, pitch: 20, yaw: 28 },
+    id: 'battleMoon', name: 'Battle Moon',
+    blurb: 'An armoured moon of a battle station: a great dish with a ring of smaller dishes round it and smaller ones round those, trenches beside trenches, and hull panels sunk in panels.',
+    size: 1.2, step: 0.6, iter: { min: 1, max: 6, def: 4 }, camera: { dist: 3.3, pitch: 22, yaw: 80 },
     params: [
-      P('shells', 'Shells', 1, 6, 1, 4),
-      P('ratio', 'Shrink', 1.15, 3, 0.005, 1.45, { calm: [1.3, 1.7], hint: 'How much smaller the next shell inside is.' }),
-      P('window', 'Windows', 0.12, 0.7, 0.002, 0.34, { calm: [0.26, 0.44], hint: 'A third is the classic carpet.' }),
-      P('wall', 'Wall', 0.005, 0.15, 0.001, 0.03, { calm: [0.02, 0.05] }),
-      P('detail', 'Detail', 0, 1, 0.005, 0.7, { calm: [0.45, 0.9], hint: 'Ribs on ribs and trenches in trenches, on every hull.' }),
-      P('core', 'Core', 0, 1, 0.005, 0.45, { calm: [0.3, 0.6], hint: 'The ball in the middle, measured against the innermost shell.' }),
-      ...rot([22, 31, 13], [-40, 40])
+      P('around', 'Dishes round a dish', 2, 10, 1, 5),
+      P('dish', 'Dish', 0.1, 0.8, 0.002, 0.36, { calm: [0.28, 0.46], hint: 'How large the great dish is.' }),
+      P('ratio', 'Shrink', 1.6, 5, 0.005, 2.6, { calm: [2.2, 3.2], hint: 'How much smaller the dishes round a dish are.' }),
+      P('place', 'Dish placed', -180, 180, 0.5, 38, { unit: '°', calm: [20, 60], hint: 'How far from the top the great dish sits.' }),
+      P('trench', 'Trench width', 0, 0.3, 0.001, 0.05, { calm: [0.035, 0.07] }),
+      P('depth', 'Trench depth', 0, 0.2, 0.001, 0.09, { calm: [0.06, 0.12] }),
+      P('panels', 'Panels', 0.12, 0.7, 0.002, 0.34, { calm: [0.26, 0.44], hint: 'A third is the classic carpet.' }),
+      P('detail', 'Detail', 0, 1, 0.005, 0.8, { calm: [0.5, 0.95], hint: 'Ribs on ribs and trenches in trenches, on every hull.' })
     ],
-    pack: (v) => ({ p: [v.ratio, v.wall, v.window, v.core, Math.round(v.shells), v.detail, 0, 0], rotA: [v.rotX, v.rotY, v.rotZ] }),
+    pack: (v) => ({ p: [Math.round(v.around), v.dish, v.ratio, v.trench, v.depth, v.panels, v.detail, rad(v.place)] }),
     glsl: `${DETAIL}
 float fde(vec3 p, out vec4 trap, out float it) {
-  vec3 z = p;
-  float s = uP[0], th = uP[1], win = uP[2], shells = max(uP[4], 1.0);
-  float dr = 1.0, d = length(p) - uP[3] * pow(s, 1.0 - shells);
-  trap = vec4(1e9); it = 1.0;
-  for (int i = 0; i < 6; i++) {
-    if (float(i) >= shells) break;
-    float r = length(z);
-    vec3 n = z / max(r, 1e-6), a = abs(n);
-    // the ball as the six faces of a cube, and a carpet of windows on each
-    vec2 t = a.x >= a.y && a.x >= a.z ? n.yz / a.x : a.y >= a.z ? n.xz / a.y : n.xy / a.z;
-    t = atan(t) * 1.2732395;
-    float hole = 1e9, sc = 1.0, lv = 0.0;
-    for (int k = 0; k < MAX_ITER; k++) {
-      if (k >= uIter) break;
-      vec2 b = abs(t);
-      float h = (max(b.x, b.y) - win) / sc;
-      if (h < hole) { hole = h; lv = float(k); }
-      t = mod(t * 3.0 + 1.0, 2.0) - 1.0; sc *= 3.0;
-    }
-    float g = max(abs(r - 1.0) - th, -hole * r * 0.55);
-    g = max(spDetail(z * 7.0, (abs(r - 1.0) - th) * 7.0, uP[5]) / 7.0, -hole * r * 0.55);
-    if (g / dr < d) { d = g / dr; it = float(i) / shells; }
-    trap = min(trap, vec4(abs(z) * (0.4 + 0.2 * lv), 0.15 + 0.2 * lv + 0.5 * float(i) / shells));
-    z = uRotA * z;
-    z *= s; dr *= s;
+  float m = max(uP[0], 2.0), rr = uP[1], s = uP[2];
+  float r = length(p);
+  it = 0.0; trap = vec4(abs(p), 1.0);
+  if (r > 1.3) return r - 1.12;
+  vec3 n = p / max(r, 1e-6), a = abs(n);
+  // the ball as the six faces of a cube, and on each a carpet of sunken panels: panels in panels
+  vec2 t = a.x >= a.y && a.x >= a.z ? n.yz / a.x : a.y >= a.z ? n.xz / a.y : n.xy / a.z;
+  t = atan(t) * 1.2732395;
+  float g = r - 1.0, sc = 1.0, lv = 0.0;
+  for (int k = 0; k < 3; k++) {
+    vec2 b = abs(t);
+    float h = (max(b.x, b.y) - uP[5]) / sc;
+    if (h < 0.0) lv = float(k + 1);
+    g = max(g, min(-h * r * 0.55, g + 0.05 / sc));
+    t = mod(t * 3.0 + 1.0, 2.0) - 1.0; sc *= 3.0;
   }
-  return d;
+  g = spDetail(p * 7.0, g * 7.0, uP[6]) / 7.0;
+  // trenches round it: one at the equator, thinner ones either side, thinner again beside those
+  float q = asin(clamp(n.y, -1.0, 1.0)) / 1.5707963; sc = 1.0;
+  for (int k = 0; k < 4; k++) {
+    float h = (abs(q) - uP[3]) / sc;
+    g = max(g, min(-h * r * 1.2, g + uP[4] / sc));
+    q = mod(q * 3.0 + 1.0, 2.0) - 1.0; sc *= 3.0;
+  }
+  // the dishes: each a hollow with a ball at its bottom, and a ring of smaller dishes round its rim
+  vec3 z = p;
+  float c0 = cos(uP[7]), s0 = sin(uP[7]);
+  z.xy = vec2(z.x * c0 - z.y * s0, z.x * s0 + z.y * c0);
+  for (int i = 0; i < MAX_ITER; i++) {
+    if (i >= uIter) break;
+    float sr = sin(rr), Rd = 1.7 * sr, h = cos(rr) + sqrt(Rd * Rd - sr * sr);
+    float dish = Rd - length(z - vec3(0.0, h, 0.0));
+    if (dish > g) { g = dish; it = float(i + 1) / float(uIter + 1); lv = 4.0 + float(i); }
+    float ball = length(z - vec3(0.0, h - Rd, 0.0)) - 0.16 * sr;
+    if (ball < g) { g = ball; it = 1.0; }
+    float cs = 6.2831853 / m, ca = mod(atan(z.z, z.x) + 0.5 * cs, cs) - 0.5 * cs, rx = length(z.xz);
+    z.xz = rx * vec2(cos(ca), sin(ca));
+    float nr = rr / s, ang = (rr + nr) * 1.12, c1 = cos(ang), s1 = sin(ang);
+    z.xy = vec2(z.x * c1 - z.y * s1, z.x * s1 + z.y * c1);
+    rr = nr;
+  }
+  trap = vec4(abs(p) * (0.5 + 0.12 * lv), 0.1 + 0.11 * lv);
+  return g;
 }`
   },
   {
@@ -317,7 +334,7 @@ if (!Formulas.CATEGORIES.some((c) => c.id === CAT.id)) {
 }
 
 /* The colours a new shape is first shown in (the ready-made colours of Syn). */
-export const WORN = { wheelStation: 'nocturne', solarArray: 'deepsea', cruiser: 'rustteal', fleet: 'arctic', dysonShell: 'ember', mothership: 'neon' };
+export const WORN = { wheelStation: 'nocturne', solarArray: 'deepsea', cruiser: 'rustteal', fleet: 'arctic', battleMoon: 'bunker', mothership: 'neon' };
 
 // ---------- the small pictures ----------
 /* One picture of every shape in the menu, in the menu's order (shapes.jpg, made by scripts/shape-sheet.cjs). */
