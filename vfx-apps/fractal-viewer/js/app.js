@@ -48,10 +48,12 @@ const VR = [['off', 'Off'], ['360', '360°'], ['360tb', '360° 3D'], ['180lr', '
 const VR_OF = { 360: [1, 2, 1, '_360'], '360tb': [2, 2, 2, '_360_TB'], '180lr': [3, 2, 1, '_180_LR'] }; // mode, how many heights wide, how many high, the name players know it by
 const LINES = [[720, '720p'], [1080, '1080p'], [1440, '1440p'], [2160, '4K']], RATES = [[24, '24'], [25, '25'], [30, '30'], [60, '60']];
 const mov = { shape: '16:9', lines: 1080, q: 1, fps: 30, between: 60, smooth: true, breath: cleanBreath(), vr: 'off', vrSize: 1920, depth: 0.5 }, reel = { keys: [], on: false, at: -1, play: null, made: null };
-{ const was = read('fractalviewer-movie', {}) || {}, ok = (list_, v) => list_.some(([x]) => x === v);
-  if (ok(SHAPES_OF, was.shape)) mov.shape = was.shape; if (ok(LINES, was.lines)) mov.lines = was.lines; if (ok(RATES, was.fps)) mov.fps = was.fps; if (was.smooth === false) mov.smooth = false; mov.breath = cleanBreath(was.breath); if (ok(VR, was.vr)) mov.vr = was.vr; if (ok(VR_SIZES, was.vrSize)) mov.vrSize = was.vrSize; if (typeof was.depth === 'number' && was.depth >= 0 && was.depth <= 1) mov.depth = was.depth;
+/* The settings and keyframes of a movie, from what was kept or from a file. */
+function takeMovie(was) { const ok = (list_, v) => list_.some(([x]) => x === v);
+  if (ok(SHAPES_OF, was.shape)) mov.shape = was.shape; if (ok(LINES, was.lines)) mov.lines = was.lines; if (ok(RATES, was.fps)) mov.fps = was.fps; mov.smooth = was.smooth !== false; mov.breath = cleanBreath(was.breath); if (ok(VR, was.vr)) mov.vr = was.vr; if (ok(VR_SIZES, was.vrSize)) mov.vrSize = was.vrSize; if (typeof was.depth === 'number' && was.depth >= 0 && was.depth <= 1) mov.depth = was.depth;
   if (Number.isInteger(was.q) && MOVIE_Q[was.q]) mov.q = was.q; if (Number.isInteger(was.between)) mov.between = clamp(was.between, 1, 300);
   for (const k of Array.isArray(was.keys) ? was.keys : []) try { F.fractalFrame(k.f, k); prepare([k]); k.look = quiet(cleanLook(k.look)); k.bg = cleanBg(k.bg); if (k.finish.p) reel.keys.push(k); } catch { /* one that cannot be read is left out */ } }
+takeMovie(read('fractalviewer-movie', {}) || {});
 const keepMovie = () => { reel.made = null; if (!write('fractalviewer-movie', { ...mov, keys: reel.keys })) say('No room to keep the movie here after you close the app.', 4000); };
 const keepPic = () => write('fractalviewer-picture', pic);
 let saveLater = 0; const keepState = () => { clearTimeout(saveLater); saveLater = setTimeout(() => write('fractalviewer', S), 500); };
@@ -485,6 +487,26 @@ function breathing(save) {
       dial('From simple to complex: measures that change', b.count, 1, 6, (v) => { b.count = v; save(); }, String, true),
       note(b.mode === 'steady' ? 'The shape changes all through the movie and never stops. Keyframes after the first will not look exactly as you set them.' : b.mode === 'ladder' ? 'The change goes slowly, then fast, then slowly again. Keyframes after the first will not look exactly as you set them.' : 'The shape swells and comes back to rest, each time another way. A keyframe looks as you set it when a pulse ends there.')] : [note('The shape changes by itself while the movie plays. It is seen in Play and in the rendered movie.')])];
 }
+/* Fractals and movie sets as files, to keep anywhere and to move between devices. A movie set is the keyframes and the settings, not the film. */
+async function saveFile(name, kind, what) {
+  const blob = new Blob([JSON.stringify({ app: 'FractalViewer', kind, ...what })], { type: 'application/json' });
+  if (window.showSaveFilePicker) try {
+    const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'FractalViewer ' + kind, accept: { 'application/json': ['.json'] } }] }), w = await h.createWritable(); await w.write(blob); await w.close(); say('Saved as ' + h.name, 3000); return;
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); say('Saved with your downloads as ' + name, 4000);
+}
+/* Either kind opens from either button: the file says what it is. */
+function takeFile(x) {
+  if (!x || x.app !== 'FractalViewer') throw new Error('not ours');
+  if (x.kind === 'fractal') { S = whole(clone(x.state)); phase = 0; stopPlay(); redo(); say('Opened the fractal' + (S.bg.kind === 'image' && !engine.pic ? '. Its background picture is not in the file: choose it again under Background.' : '.'), 5000); return; }
+  if (x.kind === 'movie') { stopPlay(); const before = reel.keys; reel.keys = []; takeMovie(x.movie || {}); if (!reel.keys.length) { reel.keys = before; throw new Error('no keyframes'); } reel.at = -1; keepMovie(); tab = 'Movie'; redo(); say(`Opened the movie set: ${reel.keys.length} keyframes.`, 4000); return; }
+  throw new Error('kind');
+}
+function openFile() {
+  const i = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { const f = i.files[0]; i.remove(); if (!f) return; try { takeFile(JSON.parse(await f.text())); } catch (err) { console.warn(err); say('That is not a FractalViewer file, or it could not be read.', 5000); } } });
+  document.body.append(i); i.click();
+}
+const fileName = (t) => t.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'fractal';
 /* A dial on one key of an object. */
 const on = (o, k, name, lo, hi, fmt, whole) => dial(name, o[k], lo, hi, (v) => { o[k] = v; }, fmt, whole);
 function tile(name, is, pic, go) { return el('button', { type: 'button', class: 'tile' + (is ? ' on' : ''), onclick: go }, pic, el('span', {}, name)); }
@@ -681,6 +703,8 @@ const PANELS = {
       ...(mov.vr === 'off' ? [note('Makes a movie one can look round in, with a headset or by dragging on a phone or computer.')] : [seg(VR_SIZES, mov.vrSize, pick('vrSize')),
         mov.vr === '360' ? null : dial('Depth: how far apart the eyes are', mov.depth, 0, 1, (v) => { mov.depth = v; save(); }, plus),
         note((mov.vr === '360' ? 'All round, the same for both eyes.' : mov.vr === '360tb' ? 'All round and in depth: the left eye above the right.' : 'The front half, in depth: the left eye beside the right.') + ` The file is ${W} × ${H} points; Format and Resolution above are not used. The horizon is level, and the middle of the picture is the way you look. Play still shows the ordinary view. The file name ends in ${VR_OF[mov.vr][3]}, which headset players go by. Filters and FX that work on the edges or blur the picture can show a seam.`)]),
+      head('The movie set as a file'), row(n ? btn('Save the movie set…', () => saveFile('FractalViewer movie set.movie.json', 'movie', { movie: { ...mov, keys: reel.keys } })) : null, btn('Open a movie set…', openFile)),
+      note('The keyframes and all the settings here, without the film itself: open it later, or on another device, and render again.'),
       n ? row(btn('Delete all keyframes', (ev) => { const b = ev.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Tap again to delete all ${n}`; return; } stopPlay(); reel.keys = []; reel.at = -1; save(); panel(); })) : null];
   },
   Saved() {
@@ -692,6 +716,9 @@ const PANELS = {
       if (write('fractalviewer-saved', next)) saved = next; else say('No room to save it here.', 3000);
       redo();
     }, { class: 'main' }), btn('Start over', () => { S = first(); phase = 0; redo(); })),
+    head('As a file'), row(btn('Save to a file…', () => saveFile(fileName(F.shapeName(S.f)) + '.fractal.json', 'fractal', { state: clone(S) })), btn('Open a file…', openFile)),
+    note('A file holds everything about the fractal: shape, colours, light, background, filters and FX. It can be kept anywhere and opened on another device. A background picture of your own is not in the file.'),
+    head('In this browser'),
     saved.length ? el('div', { class: 'tiles' }, ...saved.map((s) => tile(s.name, false, el('img', { src: s.pic, alt: '' }), () => { try { S = whole(clone(s.state)); phase = 0; redo(); } catch { say('It could not be opened.', 3000); } }))) : note('Nothing saved yet. Saved ones stay in this browser.'),
     saved.length ? row(btn('Delete the one that is open', (ev) => { const b = ev.currentTarget; const now = JSON.stringify(S), i = saved.findIndex((s) => JSON.stringify(whole(clone(s.state))) === now); if (i < 0) { say('Open a saved one first, without changing it.', 3000); return; } if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Tap again to delete “${saved[i].name}”`; return; } saved.splice(i, 1); write('fractalviewer-saved', saved); panel(); })) : null];
   }
