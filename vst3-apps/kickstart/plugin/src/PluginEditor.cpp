@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "Dansk.h"            // the panel's words in Danish; ids and host names never change
 #include "MachineArt.h"      // the drum family's shared machine parts
 
 namespace
@@ -203,7 +204,7 @@ void HitDisplay::paint (juce::Graphics& g)
         g.drawVerticalLine ((int) x, area.getY(), area.getBottom());
         g.setColour (kDim);
         const juce::String lab = step < 0.1 ? juce::String (juce::roundToInt (t * 1000.0)) + " ms"
-                                            : juce::String (t, step < 1.0 ? 2 : 1) + " s";
+                                            : dansk::number (juce::String (t, step < 1.0 ? 2 : 1)) + " s";
         if (x + 64.0f < b.getRight())      //  a label cut by the frame is worse than none
             g.drawText (lab, (int) x + 3, (int) area.getBottom() + 2, 70, 14, juce::Justification::left);
     }
@@ -269,18 +270,18 @@ void HitDisplay::paint (juce::Graphics& g)
     //  the readout
     char nb[32];
     const double start = params.pitch * std::pow (2.0, (params.sweep + params.skin * 2.5) / 12.0);
-    const juce::String info = "PITCH " + juce::String (params.pitch, 1) + " Hz  " + ks::noteName (params.pitch, nb, 32)
-                            + "     STARTS " + juce::String (juce::roundToInt (start)) + " Hz"
-                            + "     60 dB IN " + (params.decay >= 1000.0f ? juce::String (params.decay / 1000.0f, 2) + " s"
+    const juce::String info = dansk::tr ("PITCH ") + dansk::number (juce::String (params.pitch, 1)) + " Hz  " + ks::noteName (params.pitch, nb, 32)
+                            + "     " + dansk::tr ("STARTS ") + juce::String (juce::roundToInt (start)) + " Hz"
+                            + "     " + dansk::tr ("60 dB IN ") + (params.decay >= 1000.0f ? dansk::number (juce::String (params.decay / 1000.0f, 2)) + " s"
                                                                           : juce::String (juce::roundToInt (params.decay)) + " ms");
     g.setColour (kInk);
     g.setFont (mono (13.0f, true));
     g.drawText (info, (int) b.getX() + 14, (int) b.getY() + 9, (int) b.getWidth() - 200, 18, juce::Justification::left);
     g.setFont (mono (11.0f));
     g.setColour (kHot);
-    g.drawText ("HIT", (int) b.getRight() - 170, (int) b.getY() + 10, 40, 16, juce::Justification::right);
+    g.drawText (dansk::tr ("HIT"), (int) b.getRight() - 170, (int) b.getY() + 10, 40, 16, juce::Justification::right);
     g.setColour (kAmber);
-    g.drawText ("PITCH (Hz)", (int) b.getRight() - 124, (int) b.getY() + 10, 110, 16, juce::Justification::right);
+    g.drawText (dansk::tr ("PITCH (Hz)"), (int) b.getRight() - 124, (int) b.getY() + 10, 110, 16, juce::Justification::right);
 }
 
 //==============================================================================
@@ -301,7 +302,7 @@ void HitPad::paint (juce::Graphics& g)
         g.fillRoundedRectangle (well.withTop (well.getBottom() - hgt), 3.0f);
         g.setColour (kDim);
         g.setFont (mono (9.5f, true));
-        g.drawText (label, r.withTop (well.getBottom() + 2).withHeight (12).toNearestInt(), juce::Justification::centred);
+        g.drawText (dansk::tr (label), r.withTop (well.getBottom() + 2).withHeight (12).toNearestInt(), juce::Justification::centred);
         g.setColour (kInk);
         g.drawText (val, r.withTop (well.getBottom() + 14).withHeight (12).toNearestInt(), juce::Justification::centred);
     };
@@ -315,10 +316,10 @@ void HitPad::paint (juce::Graphics& g)
     //  machine-art pad (the snare and the cymbal use the same drawing)
     const float r = juce::jmin (b.getWidth(), b.getHeight()) * 0.40f;
     const auto c = b.getCentre().translated (0.0f, -6.0f);
-    machineart::drawPad (g, c, r, machineart::Pad::Kick, glow, kHot, 0.0f, "HIT", stencil (22.0f));
+    machineart::drawPad (g, c, r, machineart::Pad::Kick, glow, kHot, 0.0f, dansk::on ? dansk::tr ("HIT!") : juce::String ("HIT"), stencil (22.0f));
     g.setColour (kDim);
     g.setFont (sans (11.5f));
-    g.drawText ("click, space or MIDI", juce::Rectangle<float> (b.getX(), c.y + r + 6, b.getWidth(), 16).toNearestInt(),
+    g.drawText (dansk::tr ("click, space or MIDI"), juce::Rectangle<float> (b.getX(), c.y + r + 6, b.getWidth(), 16).toNearestInt(),
                 juce::Justification::centred);
 }
 
@@ -380,6 +381,9 @@ KickstartEditor::KickstartEditor (KickstartProcessor& p)
         addAndMakeVisible (k->slider);
         addAndMakeVisible (k->label);
         k->attach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.apvts, s.id, k->slider);
+        //  the decimal comma, shown and typed, on the panel only
+        k->slider.textFromValueFunction = [f = k->slider.textFromValueFunction] (double v) { return dansk::number (f (v)); };
+        k->slider.valueFromTextFunction = [f = k->slider.valueFromTextFunction] (const juce::String& t) { return f (t.replaceCharacter (',', '.')); };
         knobs.push_back (std::move (k));
     }
 
@@ -431,7 +435,7 @@ KickstartEditor::KickstartEditor (KickstartProcessor& p)
     loadBtn.setTooltip ("Load a patch.");
     saveBtn.onClick = [this]
     {
-        chooser = std::make_unique<juce::FileChooser> ("Save kick", proc.patchFolder().getChildFile (proc.currentName() + ".json"), "*.json");
+        chooser = std::make_unique<juce::FileChooser> (dansk::tr ("Save kick"), proc.patchFolder().getChildFile (proc.currentName() + ".json"), "*.json");
         chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                   | juce::FileBrowserComponent::warnAboutOverwriting,
                               [this] (const juce::FileChooser& fc)
@@ -445,7 +449,7 @@ KickstartEditor::KickstartEditor (KickstartProcessor& p)
     };
     loadBtn.onClick = [this]
     {
-        chooser = std::make_unique<juce::FileChooser> ("Load kick", proc.patchFolder(), "*.json");
+        chooser = std::make_unique<juce::FileChooser> (dansk::tr ("Load kick"), proc.patchFolder(), "*.json");
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                               [this] (const juce::FileChooser& fc)
                               {
@@ -473,6 +477,8 @@ KickstartEditor::KickstartEditor (KickstartProcessor& p)
         refreshEdits();
     };
     addChildComponent (editsBtn);
+    langBtn.onClick = [this] { proc.setDansk (! proc.dansk()); applyLanguage(); };
+    addAndMakeVisible (langBtn);
 
     // ---- the kick ---------------------------------------------------------------
     addAndMakeVisible (display);
@@ -482,8 +488,9 @@ KickstartEditor::KickstartEditor (KickstartProcessor& p)
     for (int i = 0; i < ks::kNumParams; ++i)
         proc.apvts.addParameterListener (ks::specs()[i].id, this);
 
+    dansk::on = proc.dansk();
     setSize (kW, kH);
-    applyView();
+    applyLanguage();
     rebuildDisplay();
     lastHits = proc.hitCount();
     startTimerHz (30);
@@ -504,8 +511,8 @@ void KickstartEditor::refreshPresetBox()
     for (int i = 0; i < ks::numPresets(); ++i)
     {
         const auto& pr = ks::preset (i);
-        if (bank != pr.bank) { bank = pr.bank; if (bank != "INIT") presetBox.addSectionHeading (bank); }
-        presetBox.addItem (pr.name, i + 1);
+        if (bank != pr.bank) { bank = pr.bank; if (bank != "INIT") presetBox.addSectionHeading (dansk::tr (pr.bank)); }
+        presetBox.addItem (dansk::sound (pr.name), i + 1);
     }
     const int cur = proc.getCurrentProgram();
     shownProgram = cur; shownName = proc.currentName();
@@ -537,6 +544,41 @@ void KickstartEditor::rebuildDisplay()
     display.setHit (std::move (w), secs, p);
 }
 
+//  every fixed text on the panel, in the language chosen
+void KickstartEditor::applyLanguage()
+{
+    dansk::on = shownDansk = proc.dansk();
+    for (auto& k : knobs)
+    {
+        const auto& s = ks::specs()[k->spec];
+        k->label.setText (dansk::label (s.id, s.label), juce::dontSendNotification);
+        k->slider.setTooltip (dansk::hint (s.id, s.hint));
+        k->slider.updateText();
+    }
+    const auto& eng = ks::specs()[specIndex ("engine")];
+    const char* engines[ks::NUM_DRIVE_ENGINES] = { "IDLE BURN", "HYPERDRIVE", "RAZOR WING", "SUPERNOVA" };
+    for (int e = 0; e < ks::NUM_DRIVE_ENGINES; ++e)
+    {
+        engineBtn[e].setButtonText (dansk::tr (engines[e]));
+        engineBtn[e].setTooltip (dansk::hint (eng.id, eng.hint));
+    }
+    engineLabel.setText (dansk::tr ("ENGINE"), juce::dontSendNotification);
+    keyToggle.setButtonText (dansk::tr ("KEY TRACK"));
+    keyToggle.setTooltip (dansk::hint ("key", ks::specs()[specIndex ("key")].hint));
+    saveBtn.setButtonText (dansk::tr ("SAVE"));
+    loadBtn.setButtonText (dansk::tr ("LOAD"));
+    saveBtn.setTooltip (dansk::tr ("Save this kick as a patch in Documents\\Brokild patches\\Kickstart."));
+    loadBtn.setTooltip (dansk::tr ("Load a patch."));
+    simpleBtn.setButtonText (dansk::tr ("SIMPLE"));
+    advBtn.setButtonText (dansk::tr ("ADVANCED"));
+    simpleBtn.setTooltip (dansk::tr ("The controls a basic kick needs. The others keep their settings: switching the view never changes the sound."));
+    advBtn.setTooltip (dansk::tr ("Every control."));
+    langBtn.setButtonText (dansk::on ? "ENGLISH" : "DANSK");
+    langBtn.setTooltip (dansk::on ? juce::String ("Show the panel in English.") : dansk::u ("Vis panelet p\xc3\xa5 dansk."));
+    refreshPresetBox();
+    applyView();
+}
+
 void KickstartEditor::applyView()
 {
     const bool adv = proc.advancedView();
@@ -555,7 +597,13 @@ void KickstartEditor::refreshEdits()
     const bool undo = n == 0 && proc.canUndoReset();
     if (n == shownEdits && undo == shownUndo) return;
     shownEdits = n; shownUndo = undo;
-    if (n > 0)
+    if (n > 0 && dansk::on)
+    {
+        editsBtn.setButtonText (juce::String (n) + dansk::u (n == 1 ? " SKJULT ÆNDRING" : " SKJULTE ÆNDRINGER"));
+        editsBtn.setTooltip (juce::String (n) + dansk::u (n == 1 ? " skjult knap står anderledes end i den lyd, du hentede, og den påvirker den stadig. Klik for at stille den tilbage (det kan fortrydes), eller vælg AVANCERET for at se den."
+                                                                 : " skjulte knapper står anderledes end i den lyd, du hentede, og de påvirker den stadig. Klik for at stille dem tilbage (det kan fortrydes), eller vælg AVANCERET for at se dem."));
+    }
+    else if (n > 0)
     {
         editsBtn.setButtonText (juce::String (n) + (n == 1 ? " HIDDEN EDIT" : " HIDDEN EDITS"));
         editsBtn.setTooltip (juce::String (n) + " control" + (n == 1 ? "" : "s") + " hidden in this view "
@@ -564,19 +612,20 @@ void KickstartEditor::refreshEdits()
     }
     else if (undo)
     {
-        editsBtn.setButtonText ("UNDO RESET");
-        editsBtn.setTooltip ("Bring back the hidden controls as they were before the reset.");
+        editsBtn.setButtonText (dansk::tr ("UNDO RESET"));
+        editsBtn.setTooltip (dansk::tr ("Bring back the hidden controls as they were before the reset."));
     }
     else
     {
-        editsBtn.setButtonText ("NO HIDDEN EDITS");
-        editsBtn.setTooltip ("Every control hidden in this view is as the sound was loaded.");
+        editsBtn.setButtonText (dansk::tr ("NO HIDDEN EDITS"));
+        editsBtn.setTooltip (dansk::tr ("Every control hidden in this view is as the sound was loaded."));
     }
     editsBtn.setToggleState (n > 0, juce::dontSendNotification);
 }
 
 void KickstartEditor::timerCallback()
 {
+    if (shownDansk != proc.dansk()) applyLanguage();      // changed in another open panel
     if (! proc.advancedView() && (ticks == 0 || dirty)) refreshEdits();
     if (dirty && ++ticks >= 2) { ticks = 0; rebuildDisplay(); }
     //  a program change can come from the host, not only from this panel
@@ -672,7 +721,8 @@ void KickstartEditor::resized()
 
     simpleBtn.setBounds (790, 16, 84, 32);
     advBtn.setBounds (878, 16, 102, 32);
-    editsBtn.setBounds (986, 16, 136, 32);
+    editsBtn.setBounds (986, 16, dansk::on ? 176 : 136, 32);
+    langBtn.setBounds (kW - 272, 16, 76, 32);
 
     //  the view: every knob the layout below does not place is hidden
     const bool adv = proc.advancedView();
@@ -687,7 +737,7 @@ void KickstartEditor::resized()
 
     auto sec = [&] (const char* title, juce::Colour c, juce::Rectangle<int> r)
     {
-        sections.push_back ({ title, c, r });
+        sections.push_back ({ dansk::tr (title), c, r });
         return r.reduced (8, 0).withTrimmedTop (30).withTrimmedBottom (10);
     };
 

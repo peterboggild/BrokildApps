@@ -10,7 +10,7 @@ cmake_minimum_required(VERSION 3.22)
 
 # The build id goes on the face of the plugin. Bump it AND re-run
 # cmake -S . -B <dir>, or it does not take.
-set(KS_BUILD_ID "261220.1")
+set(KS_BUILD_ID "261231.1")
 project(Kickstart VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -61,6 +61,9 @@ target_sources(Kickstart PRIVATE
     engine/ks_presets.cpp)
 
 target_include_directories(Kickstart PRIVATE "${BWFX_DIR}/adapter")
+if(MSVC)
+    target_compile_options(Kickstart PRIVATE /utf-8)      # Dansk.h holds the Danish letters
+endif()
 
 target_compile_definitions(Kickstart PUBLIC
     JUCE_WEB_BROWSER=0
@@ -93,5 +96,8 @@ target_compile_definitions(kshost PRIVATE $<TARGET_PROPERTY:Kickstart,COMPILE_DE
 # The panel snapshot: renders the real editor to PNGs and measures it.
 add_executable(ksshot test/shoteditor.cpp)
 target_link_libraries(ksshot PRIVATE Kickstart)
+if(MSVC)
+    target_compile_options(ksshot PRIVATE /utf-8)
+endif()
 target_include_directories(ksshot PRIVATE $<TARGET_PROPERTY:Kickstart,INCLUDE_DIRECTORIES>)
 target_compile_definitions(ksshot PRIVATE $<TARGET_PROPERTY:Kickstart,COMPILE_DEFINITIONS>)

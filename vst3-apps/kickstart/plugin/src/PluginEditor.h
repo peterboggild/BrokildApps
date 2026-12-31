@@ -76,6 +76,7 @@ public:
     //  the view (261219), for the snapshot harness too
     void setView (bool advanced) { proc.setAdvancedView (advanced); applyView(); }
     int  visibleKnobs() const { int n = 0; for (auto& k : knobs) if (k->slider.isVisible()) ++n; return n; }
+    void setDansk (bool d) { proc.setDansk (d); applyLanguage(); }
     void refreshEditsNow() { refreshEdits(); }
     juce::String editsText() const { return editsBtn.getButtonText(); }
     void clickEdits() { if (editsBtn.onClick) editsBtn.onClick(); }
@@ -121,6 +122,9 @@ private:
     int shownEdits = -1;
     bool shownUndo = false;
     void applyView();
+    juce::TextButton langBtn;          // DANSK | ENGLISH
+    bool shownDansk = false;
+    void applyLanguage();
     void refreshEdits();
     std::unique_ptr<juce::FileChooser> chooser;
 

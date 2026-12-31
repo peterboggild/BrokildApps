@@ -9,6 +9,7 @@
 
 #include "../src/PluginProcessor.h"
 #include "../src/PluginEditor.h"
+#include "../src/Dansk.h"
 
 static int failures = 0, checks = 0;
 #define CHECK(cond, ...) do { ++checks; if (!(cond)) { ++failures; \
@@ -139,6 +140,51 @@ int main (int argc, char** argv)
         ke->refreshDisplayNow(); ke->refreshEditsNow();
         shoot (*ed, dir.getChildFile ("panel-simple.png"));
         ke->setView (true);
+    }
+
+    // ---- Danish: everything has a word, it fits, and only the panel changes ------------------
+    {
+        proc.setCurrentProgram (1); ke->setView (true); ke->refreshDisplayNow();
+        const auto before = proc.currentParams();
+        auto pixels = [&] { return ed->createComponentSnapshot (ed->getLocalBounds(), false, 1.0f); };
+        auto differ = [] (const juce::Image& a, const juce::Image& b)
+        { int n = 0; for (int y = 0; y < a.getHeight(); ++y) for (int x = 0; x < a.getWidth(); ++x) if (a.getPixelAt (x, y) != b.getPixelAt (x, y)) ++n; return n; };
+        juce::StringArray names, hostText; for (auto* p : proc.getParameters()) { names.add (p->getName (64)); hostText.add (p->getCurrentValueAsText()); }
+        const auto en = pixels();
+        dansk::missing.clear();
+        ke->setDansk (true);
+        geometry ("ADVANCED, Danish");
+        shoot (*ed, dir.getChildFile ("panel-dansk.png"));
+        const auto da = pixels();
+        ke->setView (false);
+        geometry ("SIMPLE, Danish");
+        CHECK (ke->editsText() == dansk::u ("INGEN SKJULTE ÆNDRINGER"), "the lamp says '%s'", ke->editsText().toRawUTF8());
+        auto* sh = proc.apvts.getParameter ("shell");
+        const float was = sh->getValue();
+        sh->setValueNotifyingHost (0.6f); ke->refreshEditsNow();
+        CHECK (ke->editsText() == dansk::u ("1 SKJULT ÆNDRING"), "the lamp says '%s'", ke->editsText().toRawUTF8());
+        shoot (*ed, dir.getChildFile ("panel-dansk-enkel.png"));
+        sh->setValueNotifyingHost (was);
+        for (const auto& m : dansk::missing) std::printf ("  no Danish for: %s\n", m.toRawUTF8());
+        CHECK (dansk::missing.empty(), "%d texts have no Danish", (int) dansk::missing.size());
+        int longHints = 0;
+        for (const auto& k : dansk::knobs)
+        {
+            bool known = false; for (int i = 0; i < ks::kNumParams; ++i) known = known || std::strcmp (ks::specs()[i].id, k.id) == 0;
+            CHECK (known, "Danish for a control that does not exist: %s", k.id);
+            if (dansk::u (k.hint).length() > 176) { ++longHints; std::printf ("  long hint: %s\n", k.id); }
+        }
+        CHECK (longHints == 0, "%d hints do not fit their box", longHints);
+        juce::StringArray names2, hostText2; for (auto* p : proc.getParameters()) { names2.add (p->getName (64)); hostText2.add (p->getCurrentValueAsText()); }
+        CHECK (names == names2 && hostText == hostText2, "the host sees other names or values in Danish");
+        const auto after = proc.currentParams();
+        bool same = true;
+        for (int i = 0; i < ks::kNumParams; ++i) same = same && std::abs (before.*(ks::specs()[i].member) - after.*(ks::specs()[i].member)) < 1.0e-5f * (1.0f + std::abs (before.*(ks::specs()[i].member)));
+        CHECK (same, "the language changed the sound");
+        ke->setDansk (false); ke->setView (true); ke->refreshDisplayNow();
+        const int back = differ (en, pixels()), changed = differ (en, da);
+        std::printf ("  Danish changes %d pixels; back in English %d differ\n", changed, back);
+        CHECK (changed > 2000 && back == 0, "switching back does not give the English panel");
     }
 
     // ---- pictures, and the display actually draws the kick ---------------------

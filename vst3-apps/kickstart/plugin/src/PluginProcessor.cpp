@@ -82,6 +82,21 @@ void KickstartProcessor::setAdvancedView (bool a)
     settings().saveIfNeeded();
 }
 
+namespace { int danskNow = -1; }       // -1: not read yet
+bool KickstartProcessor::dansk()
+{
+    if (danskNow < 0) danskNow = rememberView && settings().getValue ("language") == "da" ? 1 : 0;
+    return danskNow == 1;
+}
+
+void KickstartProcessor::setDansk (bool d)
+{
+    danskNow = d ? 1 : 0;
+    if (! rememberView) return;
+    settings().setValue ("language", d ? "da" : "en");
+    settings().saveIfNeeded();
+}
+
 int KickstartProcessor::hiddenEdits() const
 {
     const auto p = currentParams();

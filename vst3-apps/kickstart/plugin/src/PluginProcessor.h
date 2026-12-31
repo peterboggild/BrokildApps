@@ -62,6 +62,9 @@ public:
     //  hidden controls that differ from it, and can put them back (with one undo).
     bool advancedView() const { return advanced; }
     void setAdvancedView (bool);                     // message thread; also the default for new instances
+    //  the panel's language: one choice for every Kickstart, remembered beside the view (never a parameter)
+    static bool dansk();
+    static void setDansk (bool);
     static inline bool rememberView = true;          // the test harnesses turn it off: they must not change the user's default
     int  hiddenEdits() const;
     void resetHidden();
