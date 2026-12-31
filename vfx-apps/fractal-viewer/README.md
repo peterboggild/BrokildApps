@@ -2,7 +2,7 @@
 
 The fractals of Syn on their own, made for iPhone: look at them, change them, colour them, put filters and effects on them. Movies are made from keyframes; nothing follows a beat.
 
-Two sticks fly: the left one forwards, back and to the sides, the right one up, down and round, slower the nearer the shape is (on a computer W A S D, R F, Q E). One finger turns, two fingers zoom, move and roll, double tap puts the view back. The ⛶ button hides the tools. On iPhone, add it to the Home Screen (Share, Add to Home Screen) to have it without browser bars.
+Two sticks fly: the left one forwards, back and to the sides, the right one up, down and round, slower the nearer the shape is (on a computer W A S D, R F, Q E; the arrow keys turn the eye left, right, up and down). One can zoom out to 64 times the shape's own distance; from far away the haze thins by as much and the ray starts at a ball round the shape (`fromAfar` in `js/engine.js`), or the shape went dark. One finger turns, two fingers zoom, move and roll, double tap puts the view back. The ⛶ button hides the tools. On iPhone, add it to the Home Screen (Share, Add to Home Screen) to have it without browser bars.
 
 The ⤓ button makes a finished picture: up to 4K on a phone (8K on a computer), a quality scale from Fast to Fabulous (4 to 120 looks at every point, longer ray marching, finer surface), lens blur with tap to focus, and soft shadows. It is worked out on the graphics chip a small tile at a time (`render` in `js/engine.js`).
 

@@ -24,7 +24,7 @@ const first = () => ({ f: own(F.newFractal({ shape: 'mandelbulb', colours: 'doom
 function whole(x) {
   const look = quiet(cleanLook(x.look || {}));
   const f = own(F.cleanFractal(x.f)), cam = x.f?.scene?.camera; // flying goes farther and closer than Syn's own limits
-  if (cam && f.scene) { for (const k of ['dist', 'tx', 'ty', 'tz']) if (Number.isFinite(cam[k])) f.scene.camera[k] = clamp(cam[k], k === 'dist' ? 0.02 : -1e4, 1e4); if (Number.isFinite(x.f.near)) f.near = clamp(x.f.near, -0.25, 1.75); }
+  if (cam && f.scene) { for (const k of ['dist', 'tx', 'ty', 'tz']) if (Number.isFinite(cam[k])) f.scene.camera[k] = clamp(cam[k], k === 'dist' ? 0.02 : -1e4, 1e4); if (Number.isFinite(x.f.near)) f.near = clamp(x.f.near, FAR, 1.75); }
   return { f, look, finish: (x.finish && cleanLook({ colour: x.finish }).colour) || make('colour'), bg: cleanBg(x.bg) };
 }
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -166,7 +166,8 @@ function tick(now) {
 
 // ---------- flying: two sticks ----------
 /* Left: forwards, back and to the sides. Right: up, down and turning. The nearer the shape, the slower, so that one can go in anywhere. */
-const stick = { l: [0, 0], r: [0, 0] }, go = [0, 0, 0, 0], held = new Set(); let flying = false, felt = 0, room = null;
+const FAR = -1; // how far out one can zoom: Closeness at its least is 64 times the shape's own distance
+const stick = { l: [0, 0], r: [0, 0] }, go = [0, 0, 0, 0, 0], held = new Set(); let flying = false, felt = 0, room = null;
 let sticksOn = read('fractalviewer-sticks', true) !== false;
 const shotNow = () => { const m = moment(); return F.fractalFrame(m.f, m); };
 /* What the eye looks at becomes the middle of turning and zooming, and it all starts from there. */
@@ -189,12 +190,13 @@ function clear(eye, a, axes, size_, edge) {
 const around = (g) => { const axes = [g.camRight, g.camUp, g.camFwd]; return [axes, axes.flatMap((v) => [v, v.map((q) => -q)])]; };
 function roam(dt, now) {
   const key = (a, b) => (held.has(a) ? 1 : 0) - (held.has(b) ? 1 : 0), bend = (v) => v * Math.abs(v);
-  const want = [bend(stick.l[0]) + key('d', 'a'), bend(stick.r[1]) + key('r', 'f'), bend(stick.l[1]) + key('w', 's'), bend(stick.r[0]) + key('e', 'q')].map((v) => clamp(v, -1, 1)), any = want.some(Boolean);
+  const want = [bend(stick.l[0]) + key('d', 'a'), bend(stick.r[1]) + key('r', 'f'), bend(stick.l[1]) + key('w', 's'), bend(stick.r[0]) + key('e', 'q') + key('arrowright', 'arrowleft'), key('arrowup', 'arrowdown')].map((v) => clamp(v, -1, 1)), any = want.some(Boolean);
   if (!any && !flying) return; if (!flying) takeOff();
   const soft = 1 - Math.exp(-dt * 9); want.forEach((v, i) => { go[i] += (v - go[i]) * soft; });
   if (!any && Math.max(...go.map(Math.abs)) < 0.02) { go.fill(0); flying = false; anchor(); changed(); return; }
   const f = S.f; let { eye } = pose(f);
-  if (go[3]) { f.angle = ((f.angle - go[3] * 75 * dt) % 360 + 540) % 360 - 180; setEye(f, eye); }
+  if (go[3] || go[4]) { // the eye turns where it is: round, and up and down
+    f.angle = ((f.angle - go[3] * 75 * dt) % 360 + 540) % 360 - 180; const p = f.scene.camera.pitch; f.tilt = clamp(f.tilt - go[4] * 60 * dt, Math.max(-90, -89 - p), Math.min(90, 89 - p)); setEye(f, eye); }
   const shot = shotNow(), g = shot.gpu, size_ = g.size, edge = 0.003 * size_, [axes, six] = around(g), len = Math.hypot(go[0], go[1], go[2]);
   if (len > 0.004) {
     const dir = [0, 1, 2].map((k) => (axes[0][k] * go[0] + axes[1][k] * go[1] + axes[2][k] * go[2]) / len);
@@ -221,7 +223,8 @@ for (const [id, k] of [['stickL', 'l'], ['stickR', 'r']]) {
   pad.addEventListener('pointermove', (e) => { if (e.pointerId === who) put(e); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, (e) => { if (e.pointerId !== who) return; who = null; stick[k] = [0, 0]; knob.style.transform = ''; pad.classList.remove('on'); });
 }
-addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && 'wasdqerf'.includes(e.key.toLowerCase()) && !/INPUT|TEXTAREA/.test(e.target.tagName)) held.add(e.key.toLowerCase()); });
+const FLY_KEYS = ['w', 'a', 's', 'd', 'q', 'e', 'r', 'f', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'];
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (!e.metaKey && !e.ctrlKey && !e.altKey && FLY_KEYS.includes(k) && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { held.add(k); if (k.startsWith('arrow')) e.preventDefault(); } }); // arrows on a dial move the dial
 addEventListener('keyup', (e) => held.delete(e.key.toLowerCase())); addEventListener('blur', () => held.clear());
 function sticks() { const on = sticksOn && !tab && !brush; $('stickL').hidden = $('stickR').hidden = !on; $('stage').classList.toggle('sticks', on); $('fly').classList.toggle('on', sticksOn); if (!on) { stick.l = [0, 0]; stick.r = [0, 0]; } }
 $('fly').onclick = () => { sticksOn = tab ? true : !sticksOn; write('fractalviewer-sticks', sticksOn); if (tab) { tab = null; panel(); } else sticks(); };
@@ -238,14 +241,14 @@ const pair = ([a, b]) => ({ d: Math.max(24, Math.hypot(b.x - a.x, b.y - a.y)), a
 function closer(doublings, at = from) {
   if (F.isPlanet(S.f)) {
     const land = at.land + doublings / 6.5;
-    S.f.land = clamp(land, 0, 1); S.f.near = clamp(at.near + Math.min(0, land) * 6.5 / 4, -0.25, at.near > 0.5 ? at.near : 0.5);
+    S.f.land = clamp(land, 0, 1); S.f.near = clamp(at.near + Math.min(0, land) * 6.5 / 4, FAR, at.near > 0.5 ? at.near : 0.5);
   } else {
     let near = at.near + doublings / 4; const g = at.shot && at.shot.gpu, a = at.free;
     if (g && a && a.way < Infinity && near > at.near) { // no closer than just before the surface
       const d = Math.hypot(g.camPos[0] - at.t[0], g.camPos[1] - at.t[1], g.camPos[2] - at.t[2]), least = d - a.way + Math.min(a.way, 0.01 * a.size);
       if (least > 0) near = Math.min(near, at.near + Math.log2(d / least) / 4);
     }
-    S.f.near = clamp(near, -0.25, 1.75);
+    S.f.near = clamp(near, FAR, 1.75);
   }
 }
 function turn(dx, dy) {
@@ -603,7 +606,7 @@ const PANELS = {
     return [note('One finger turns. Two fingers zoom, move and roll. Double tap puts the view back. The left stick flies forwards, back and to the sides, the right one up, down and round.'),
       seg(F.MOVES.filter(([m]) => m !== 'fly' || F.canFly(f)), f.move, (v) => { f.move = v; if (v === 'orbit') f.pace = F.ownPace(v); else if (v !== 'still') f.pace = 0.5; phase = 0; redo(); }),
       f.move === 'still' ? null : on(f, 'pace', f.move === 'orbit' || f.move === 'fly' ? 'Speed' : 'How much', 0, f.move === 'orbit' || f.move === 'fly' ? 2 : 1, pct),
-      F.isPlanet(f) ? on(f, 'land', 'Fly-in', 0, 1, pct) : null, on(f, 'near', 'Closeness', -0.25, F.isPlanet(f) ? 1 : 1.75, plus),
+      F.isPlanet(f) ? on(f, 'land', 'Fly-in', 0, 1, pct) : null, on(f, 'near', 'Closeness', FAR, F.isPlanet(f) ? 1 : 1.75, plus),
       on(f, 'angle', 'Turned', -180, 180, deg), on(f, 'tilt', 'From above', -90, 90, deg), on(c, 'roll', 'Roll', -180, 180, deg), on(c, 'fov', 'Lens (field of view)', 10, 120, deg),
       row(btn('Reset the view', home))];
   },

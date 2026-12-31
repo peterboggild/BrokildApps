@@ -1,6 +1,14 @@
 /* Draws the fractal and everything worn over it, with Syn's own shaders and effects. */
 import { Compositor } from '../syn/js/compositor.js';
-import { fractalFrame, EFFORT, shaderOf, tell, UNIFORMS } from '../syn/js/fractal.js';
+import { fractalFrame as frameOf, EFFORT, shaderOf, tell, UNIFORMS } from '../syn/js/fractal.js';
+import * as Formulas_ from '../syn/vendor/fractal/formulas.js';
+const Formulas = Formulas_.default || globalThis.FVFormulas;
+/* Seen from further away than the shape's own place, the haze thins by as much: the shape keeps the haze it had and does not sink into it. */
+function fractalFrame(f, m) {
+  const shot = frameOf(f, m), s = Formulas.get(f.shape); if (s.planet && !f.scene) return shot;
+  const home = s.camera.dist, D = Math.max(0.02, f.scene ? f.scene.camera.dist : home) * 2 ** ((0.5 - f.near) * 4);
+  return D > home ? { ...shot, gpu: { ...shot.gpu, fog: shot.gpu.fog * home / D } } : shot;
+}
 import { chain, finishing, HEAD } from '../syn/js/effects.js';
 import { withLamps, skyOf, litBy, tellSky, tellLamps, tellSpace, spaceKey, PROGRAMS, OVER, SKY_UNIFORMS } from './sky.js';
 
@@ -13,7 +21,12 @@ const VERT = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
 /* Every fractal shader also gets a way to tell how far off the shape is at one point, as a colour. */
 const AT = 'if(!hit&&t<uMaxDist&&d<pix*t*12.0) hit=true;', RES = 'uniform vec2 uRes,uJitter,uFrom;';
-const probing = (src) => (src.includes('uProbe') || src.split(AT).length !== 2 || src.split(RES).length !== 2 ? src : src.replace(RES, 'uniform int uProbe; ' + RES)
+/* From far away the way to the shape is misjudged and the ray steps past it: where the shape says itself that nothing is nearer, the ray
+   starts at a ball round it (three times its size) instead of at the eye. */
+const START = 't=0.0,d=1e9,glow=0.0; bool hit=false;';
+const fromAfar = (src) => (src.includes('farB_') || src.split(START).length !== 2 ? src : src.replace(START, START + '\n  if(uRepeat<=0.0){ float farR_=3.0*uSize,farB_=dot(ro,rd),farC_=dot(ro,ro)-farR_*farR_,farH_=farB_*farB_-farC_; if(farC_>0.0&&farH_>0.0&&farB_<0.0){ float farT_=-farB_-sqrt(farH_); if(mapD(ro)>=farT_*0.5) t=farT_; } }'));
+const probing = (src) => fromAfar(probing_(src));
+const probing_ = (src) => (src.includes('uProbe') || src.split(AT).length !== 2 || src.split(RES).length !== 2 ? src : src.replace(RES, 'uniform int uProbe; ' + RES)
   .replace(AT, AT + '\n  if(uProbe==1){ float v=hit?clamp(t/uMaxDist,0.0,0.998):0.9999; vec3 e=fract(v*vec3(1.0,255.0,65025.0)); e.xy-=e.yz/255.0; o=vec4(e,1.0); return; }'));
 const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const TILE = 224, clamp01 = (v) => Math.min(1, Math.max(0, v));

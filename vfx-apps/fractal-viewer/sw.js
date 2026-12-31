@@ -1,5 +1,5 @@
 /* Keeps the app for use without a network: the network first, the copy when there is none. */
-const NAME = 'fractalviewer-9';
+const NAME = 'fractalviewer-10';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/engine.js', 'js/movie.js', 'js/effects-more.js', 'js/film.js', 'js/sky.js', 'syn/vendor/mediabunny.min.js', 'icon-180.png', 'syn/fractals.jpg', 'syn/combos.jpg',
   ...['fractal', 'effects', 'effects-dark', 'effects-blow', 'area', 'compositor', 'timeline', 'layers', 'speed'].map((n) => `syn/js/${n}.js`),
   ...['formulas', 'palettes', 'schema', 'evaluator'].map((n) => `syn/vendor/fractal/${n}.js`)];
