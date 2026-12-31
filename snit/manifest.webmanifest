@@ -2,7 +2,7 @@
   "name": "Snit",
   "short_name": "Snit",
   "description": "Snit, a small, fast audio editor (beside Spor and Sigt): cut, trim, normalise, fade, resample, WAV/MP3, split and merge channels.",
-  "id": "./",
+  "id": "/BrokildApps/snit/",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

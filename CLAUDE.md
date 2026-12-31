@@ -3,6 +3,10 @@
 Many small projects in one repo, served by GitHub Pages at `https://peterboggild.github.io/BrokildApps/`.
 A push to `main` deploys the site (a Pages workflow, about two minutes).
 
+**An installable app needs an id of its own**: in its web manifest, `"id": "/BrokildApps/<its folder>/"`. Never `"./"`:
+that means the whole site, and Chrome then replaces one installed app by another (it happened to the owner's Snit twice).
+Do not change the id, name or address of an app he has installed without telling him. `tools/check-links.js` checks the ids.
+
 ## Working on Syn, the music video editor (`vfx-apps/music-video-maker/`)
 
 Read `HANDOVER.md` there first: state, the open problem on the owner's iPhone, his rules, and how to check.
