@@ -156,7 +156,7 @@ export class Engine {
     const c = this.comp, gl = c.gl;
     if (this.gone) return false;
     c.sweep();
-    let sky = this.sky(bg); if (sky) this.useLamps(true); const shot = litBy(fractalFrame(f, { beats, x }), sky), e = EFFORT[effort];
+    let sky = this.sky(bg); if (sky) this.useLamps(true); const shot = litBy(fractalFrame(f, { beats, x }), sky, f), e = EFFORT[effort];
     const W = this.canvas.width, H = this.canvas.height, w = Math.max(2, Math.round(W * scale)), h = Math.max(2, Math.round(H * scale));
     const is = JSON.stringify([shot, w, h, effort, sky && [sky.fog, sky.lightN, sky.lightDir, sky.lightCol]]);
     let traced = false;
@@ -188,9 +188,9 @@ export class Engine {
      finer than the canvas the fractal is worked out. false while a shader is being made. */
   film(m, e, scale, live = false) {
     const c = this.comp; if (this.gone) return false; c.sweep();
-    const sky = this.sky(m.bg), gl = c.gl; if (sky) this.useLamps(true); let shots = [m.f, m.g].filter(Boolean).map((f) => ({ ...litBy(fractalFrame(f, m), sky), clear: !!sky }));
+    const sky = this.sky(m.bg), gl = c.gl; if (sky) this.useLamps(true); let shots = [m.f, m.g].filter(Boolean).map((f) => ({ ...litBy(fractalFrame(f, m), sky, f), clear: !!sky }));
     if (m.morph) { // one shape on the way to another: a single picture, with the measures of both
-      const one = { ...litBy(fractalFrame(m.morph, m), sky), clear: !!sky }, [a, b] = shots; one.gpu = { ...one.gpu }; for (const k of ['size', 'maxDist']) one.gpu[k] = a.gpu[k] + (b.gpu[k] - a.gpu[k]) * m.mix;
+      const one = { ...litBy(fractalFrame(m.morph, m), sky, m.morph), clear: !!sky }, [a, b] = shots; one.gpu = { ...one.gpu }; for (const k of ['size', 'maxDist']) one.gpu[k] = a.gpu[k] + (b.gpu[k] - a.gpu[k]) * m.mix;
       if (c.shape(one.shape)) shots = [one]; else if (!c.shapes.get(one.shape)?.bad) return false; // where the phone cannot, they dissolve
     }
     const makers = shots.map((x) => c.shape(x.shape)); if (shots.some((x) => c.shapes.get(x.shape)?.bad)) throw new Error('shape'); if (makers.some((x) => !x)) return false;
@@ -236,7 +236,7 @@ export class Engine {
     const c = this.comp, gl = c.gl, { W, H, samples } = o;
     const lost = () => { if (c.lost || gl.isContextLost()) throw new Error('lost'); if (o.stop()) throw new Error('stop'); };
     progress(0, 'Preparing the shape');
-    const sky = this.sky(m.bg), shot = { ...litBy(fractalFrame(m.f, m), sky), clear: !!sky }, g = shot.gpu, s = (sky && this.useLamps(true), await this.fineShader(shot.shape)), u = s.u;
+    const sky = this.sky(m.bg), shot = { ...litBy(fractalFrame(m.f, m), sky, m.f), clear: !!sky }, g = shot.gpu, s = (sky && this.useLamps(true), await this.fineShader(shot.shape)), u = s.u;
     lost();
     let back = null; if (sky) for (let i = 0; !(back = this.skyProgram('fine')) && !this.skyOff && i < 1200; i += 1) { await pause(50); lost(); }
     if (sky && !back) throw new Error('sky');

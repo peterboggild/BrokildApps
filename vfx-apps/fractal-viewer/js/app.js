@@ -561,11 +561,13 @@ const PANELS = {
     const f = S.f, l = f.scene.look;
     const colour = (k, name) => el('label', { class: 'stop' }, el('input', { type: 'color', value: l[k], oninput: (e) => { l[k] = e.target.value; changed(); } }), el('span', {}, name));
     const look = (k) => { const d = Schema.LOOK_NUM[k]; return on(l, k, d.label, d.min, d.max); };
-    return [on(f, 'light', 'Light', 0, 1, plus), on(f, 'glow', 'Glow', 0, 1, plus), on(f, 'haze', 'Haze', 0, 1, plus),
-      head('Sun and shadow'), ...['sun', 'sunAz', 'sunEl', 'fill', 'ambient', 'specular', 'ao'].map(look),
+    const bg = S.bg, behind = bg.kind === 'stars' || (bg.kind === 'image' && engine.pic), sun = behind && bg.lit ? bg.objects.find((q) => q.type === 'sun') : null; // a sun in the background is the light
+    return [on(f, 'light', behind ? 'Light on the shape' : 'Light', 0, 1, plus), on(f, 'glow', 'Glow', 0, 1, plus), on(f, 'haze', 'Haze', 0, 1, plus),
+      behind ? note('The background has its own Brightness, under Background.') : null,
+      head('Sun and shadow'), ...(sun ? [note('Sun 1 in the background is the light here. Where it stands and its colour are set under Background.'), on(sun, 'light', 'Sun 1: light on the shape', 0, 1, pct)] : ['sun', 'sunAz', 'sunEl'].map(look)), ...['fill', 'ambient', 'specular', 'ao'].map(look),
       row(btn(l.shadows ? 'Shadows on' : 'Shadows off', () => { l.shadows = !l.shadows; redo(); }, { class: l.shadows ? 'on' : '' }), btn(l.fogMatch ? 'Haze takes the sky’s colour' : 'Haze has its own colour', () => { l.fogMatch = !l.fogMatch; redo(); })),
-      head('Sky and light colours'), el('div', { class: 'row' }, ...Object.entries(Schema.LOOK_COLORS).map(([k, n]) => colour(k, n))),
-      head('Picture'), ...['exposure', 'contrast', 'saturation', 'vignette', 'fog', 'glow'].map(look),
+      head('Sky and light colours'), el('div', { class: 'row' }, ...Object.entries(Schema.LOOK_COLORS).filter(([k]) => !(sun && k === 'sunColor')).map(([k, n]) => colour(k, n))),
+      head(behind ? 'Picture: the shape and the background' : 'Picture'), ...['exposure', 'contrast', 'saturation', 'vignette', 'fog', 'glow'].map(look),
       seg(Schema.TONEMAPS.map((c) => [c.id, c.label]), l.tonemap, (v) => { l.tonemap = v; redo(); }),
       row(btn('As it was', () => { const stops = l.palette; f.scene.look = { ...lookFor(f.shape, f.colours), palette: stops }; Object.assign(f, { light: 0.5, glow: 0.5, haze: 0.5 }); redo(); }))];
   },
@@ -594,7 +596,7 @@ const PANELS = {
       b.objects.length ? seg(b.objects.map((q) => [q.id, `${OBJECTS[q.type].name} ${(count[q.type] = (count[q.type] || 0) + 1)}`]), o && o.id, (id) => { objAt = objAt === id ? null : id; panel(); }) : note('They can be put anywhere in the sky. A sun also lights the fractal, and the planets, from where it stands.'),
       ...(o ? objectDials(o) : []),
       b.objects.some((q) => q.type === 'sun') ? row(btn(b.lit ? 'Suns light the shape' : 'Suns do not light the shape', () => { b.lit = !b.lit; redo(); }, { class: b.lit ? 'on' : '' })) : null,
-      b.objects.some((q) => q.type === 'sun') && b.lit ? note('The first sun takes the place of the light set under Light, shadows and all. More suns each add their own.') : null];
+      b.objects.some((q) => q.type === 'sun') && b.lit ? note('The first sun takes the place of the sun set under Light, shadows and all. More suns each add their own. Planets are lit by the first sun.') : null];
   },
   View() {
     const f = S.f, c = f.scene.camera;

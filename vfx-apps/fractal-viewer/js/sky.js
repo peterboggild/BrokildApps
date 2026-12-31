@@ -77,7 +77,9 @@ export function skyOf(bg, pic) {
   const rot = [cy, sx * sy, cx * sy, 0, cx, -sx, -sy, sx * cy, cx * cy]; // by columns: first round, then tilted
   const fade = (o) => (o.fade ?? 1) * gain, place = (o) => [...dirOf(o.az, o.el), radius(o.type, o.size)];
   const suns = of('sun'), planets = of('planet'), galaxies = of('galaxy');
-  const lamps = bg.lit ? suns.filter((o) => o.light * fade(o) > 0.002).map((o) => ({ dir: dirOf(o.az, o.el), col: temp(o.temp).map((v) => v * o.light * 5), f: fade(o) })) : [];
+  // the first sun is the light of the scene even when it gives none: turned all the way down, the shape is dark, the light set under Light does not come back
+  const lamps = bg.lit ? suns.filter((o, i) => !i || o.light * fade(o) > 0.002).map((o) => ({ dir: dirOf(o.az, o.el), col: temp(o.temp).map((v) => v * o.light * 5), f: fade(o) })) : [];
+  const first = suns[0] ? { dir: dirOf(suns[0].az, suns[0].el), col: temp(suns[0].temp).map((v) => v * 2.5), f: fade(suns[0]) } : null;
   return {
     kind: image ? 2 : 1, flat: image && bg.wrap === 'flat' ? 1 : 0, rot,
     fog: image ? pic.avg.map((v) => v * Math.min(1, level)) : [0.003, 0.004, 0.007].map((v) => v * level * (1 + bg.milky)),
@@ -87,12 +89,18 @@ export function skyOf(bg, pic) {
     plB: pad(planets.map((o) => [OBJECTS.planet.kinds.findIndex(([k]) => k === o.kind), o.seed, o.rings, o.lean * DEG]), 4), plC: pad(planets.map((o) => [o.hue * DEG, o.air, o.spin * DEG, (Math.abs(o.tip) < 2 ? 2 * (o.tip < 0 ? -1 : 1) : o.tip) * DEG]), 4),
     gxN: galaxies.length, gxA: pad(galaxies.map(place), 4), gxB: pad(galaxies.map((o) => [OBJECTS.galaxy.kinds.findIndex(([k]) => k === o.kind), o.seed, o.lean * DEG, o.turn * DEG]), 4),
     gxC: pad(galaxies.map((o) => [o.hue * DEG, o.arms, 0, 2 ** ((o.bright - 0.5) * 4) * fade(o)]), 4),
-    key: lamps[0] || null, lightN: Math.max(0, Math.min(3, lamps.length - 1)), lightDir: pad(lamps.slice(1, 4).map((l) => l.dir), 3).slice(0, 9), lightCol: pad(lamps.slice(1, 4).map((l) => l.col.map((v) => v * l.f)), 3).slice(0, 9)
+    key: lamps[0] || null, first, lightN: Math.max(0, Math.min(3, lamps.length - 1)), lightDir: pad(lamps.slice(1, 4).map((l) => l.dir), 3).slice(0, 9), lightCol: pad(lamps.slice(1, 4).map((l) => l.col.map((v) => v * l.f)), 3).slice(0, 9)
   };
 }
-/* The first sun takes the place of the scene's own, so that light and shadow come from where it is seen. */
-export function litBy(shot, sky) {
-  const k = sky && sky.key; if (!k) return shot;
+/* The first sun takes the place of the scene's own, so that light and shadow come from where it is seen. f: the fractal's settings.
+   behind: how the sky is finished. Light and Hue are the shape's alone (the sky has a brightness and colours of its own); what is set under
+   Picture is for both. planets: the light on the planets, from the first sun in the sky whether or not it lights the shape, else from the
+   scene's; how strong either is on the shape does not count. */
+export function litBy(shot, sky, f) {
+  if (!sky) return shot; const p = shot.post, s0 = shot.gpu.sunColor, top = Math.max(...s0), own = top > 1e-4 ? s0.map((v) => v / top * 2.4) : [2.4, 2.4, 2.4], a = sky.first;
+  const pd = a ? shot.gpu.sunDir.map((v, i) => lerp(v, a.dir[i], a.f)) : shot.gpu.sunDir, pn = Math.hypot(...pd) || 1;
+  shot = { ...shot, behind: { exposure: p.exposure - ((f?.light ?? 0.5) - 0.5) * 4, hue: p.hue - (f?.hue ?? 0) * DEG }, planets: { dir: pd.map((v) => v / pn), col: a ? own.map((v, i) => lerp(v, a.col[i], a.f)) : own } };
+  const k = sky.key; if (!k) return shot;
   const g = shot.gpu, d = g.sunDir.map((v, i) => lerp(v, k.dir[i], k.f)), n = Math.hypot(...d) || 1;
   return { ...shot, gpu: { ...g, sunDir: d.map((v) => v / n), sunColor: g.sunColor.map((v, i) => lerp(v, k.col[i], k.f)) } };
 }
@@ -103,10 +111,10 @@ export function tellLamps(gl, u, sky) { gl.uniform1i(u.uLightN, sky ? sky.lightN
 export const spaceKey = (sky) => [...sky.B, sky.C[0], sky.C[2]].join();
 export function tellSpace(gl, u, sky) { gl.uniform4fv(u.uBgB, sky.B); gl.uniform4fv(u.uBgC, sky.C); }
 /* Tell the sky's program about one frame. shot: the fractal's, for the camera, the light and the finish. */
-export function tellSky(gl, u, sky, { gpu: g, post }) {
+export function tellSky(gl, u, sky, { gpu: g, post, behind = post, planets = { dir: g.sunDir, col: g.sunColor } }) {
   tellSpace(gl, u, sky); gl.uniform1i(u.uBgKind, sky.kind); gl.uniform1i(u.uBgFlat, sky.flat); gl.uniformMatrix3fv(u.uBgRot, false, sky.rot); gl.uniform4fv(u.uBgA, sky.A);
-  gl.uniform3fv(u.uCamRight, g.camRight); gl.uniform3fv(u.uCamUp, g.camUp); gl.uniform3fv(u.uCamFwd, g.camFwd); gl.uniform1f(u.uFovT, g.fovT); gl.uniform3fv(u.uSunDir, g.sunDir); gl.uniform3fv(u.uSunCol, g.sunColor);
-  gl.uniform1f(u.uExposure, post.exposure); gl.uniform1f(u.uContrast, post.contrast); gl.uniform1f(u.uSat, post.saturation); gl.uniform1f(u.uHue, post.hue); gl.uniform1i(u.uTone, post.tonemap);
+  gl.uniform3fv(u.uCamRight, g.camRight); gl.uniform3fv(u.uCamUp, g.camUp); gl.uniform3fv(u.uCamFwd, g.camFwd); gl.uniform1f(u.uFovT, g.fovT); gl.uniform3fv(u.uSunDir, planets.dir); gl.uniform3fv(u.uSunCol, planets.col);
+  gl.uniform1f(u.uExposure, behind.exposure); gl.uniform1f(u.uContrast, post.contrast); gl.uniform1f(u.uSat, post.saturation); gl.uniform1f(u.uHue, behind.hue); gl.uniform1i(u.uTone, post.tonemap);
   gl.uniform1i(u.uSunN, sky.sunN); gl.uniform4fv(u.uSunA, sky.sunA); gl.uniform4fv(u.uSunB, sky.sunB);
   gl.uniform1i(u.uPlN, sky.plN); gl.uniform4fv(u.uPlA, sky.plA); gl.uniform4fv(u.uPlB, sky.plB); gl.uniform4fv(u.uPlC, sky.plC);
   gl.uniform1i(u.uGxN, sky.gxN); gl.uniform4fv(u.uGxA, sky.gxA); gl.uniform4fv(u.uGxB, sky.gxB); gl.uniform4fv(u.uGxC, sky.gxC);
