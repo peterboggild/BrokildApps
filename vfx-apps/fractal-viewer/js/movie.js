@@ -108,5 +108,30 @@ export function at(movie, pos, smooth = true) {
   const b = { shape: g.shape, p: g.p, iter: g.iter, how: 'between', tile: 'once', amount: e, fat: 0, size: 0.5 + Math.log2(sb / sa) / 6, turn: 0, x: 0, y: 0, z: 0, tint: 0 };
   return { f, g, mix: e, morph: { ...clone(f), b }, ...rest };
 }
+/* The breathing of the movie: the shape's own measures swing while it plays, on a clock that runs from the first frame and is laid over the
+   keyframes. depth 0: none. pace: seconds for one breath of the first measure (the others are slower, each at a pace of its own). mode:
+   'steady' never stops, 'ladder' goes slow, fast, slow, fast (one of each in `step` seconds), 'pulse' swells and comes to rest every `step`
+   seconds, each time another way. count: how many measures swing. All are at rest at the start. */
+export const BREATH = { depth: 0, mode: 'steady', pace: 16, step: 4, count: 3 }, MODES = [['steady', 'Steady'], ['ladder', 'Ladder'], ['pulse', 'Pulse']];
+export function cleanBreath(b) {
+  const o = { ...BREATH }, ok = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi; if (!b || typeof b !== 'object') return o;
+  if (ok(b.depth, 0, 1)) o.depth = b.depth; if (ok(b.pace, 1, 240)) o.pace = b.pace; if (ok(b.step, 0.25, 120)) o.step = b.step;
+  if (ok(b.count, 1, 6)) o.count = Math.round(b.count); if (MODES.some(([m]) => m === b.mode)) o.mode = b.mode; return o;
+}
+function swing(b, t, i) {
+  if (b.mode === 'pulse') { const n = Math.floor(t / b.step), v = Math.cos(TAU * (n * 0.618 * (i + 1) + i / 3)); return Math.sin(Math.PI * (t / b.step - n)) ** 2 * Math.sign(v || 1) * (0.55 + 0.45 * Math.abs(v)); }
+  const w = b.mode === 'ladder' ? t - 0.85 * b.step / TAU * Math.sin(TAU * t / b.step) : t;
+  return (i % 2 ? -1 : 1) * Math.sin(TAU * w / (b.pace * (1 + 0.375 * i)));
+}
+function sway(o, b, t) {
+  if (!o) return o; const s = Formulas.get(o.shape), p = { ...Formulas.defaults(s.id), ...o.p };
+  s.params.filter((q) => q.calm && q.step < 1).slice(-b.count).forEach((q, i) => { p[q.key] = Math.min(q.max, Math.max(q.min, p[q.key] + (q.calm[1] - q.calm[0]) / 2 * 0.9 * b.depth * swing(b, t, i))); });
+  return { ...o, p, ...(o.b ? { b: sway(o.b, b, t) } : {}) };
+}
+/* A moment of the movie (from `at`), `t` seconds in, breathing. */
+export function breathed(m, t, b) {
+  if (!b || !(b.depth > 0)) return m; const out = { ...m, f: sway(m.f, b, t) };
+  if (m.g) out.g = sway(m.g, b, t); if (m.morph) out.morph = sway(m.morph, b, t); return out;
+}
 /* `between` frames from one keyframe to the next. */
 export const framesIn = (count, between) => (count < 2 ? 0 : (count - 1) * between + 1);

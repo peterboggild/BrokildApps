@@ -7,7 +7,7 @@ import * as P_ from '../syn/vendor/fractal/palettes.js';
 import * as M_ from '../syn/vendor/fractal/formulas.js';
 import { CLOCK } from './effects-more.js';
 import { Engine } from './engine.js';
-import { keyOf, prepare, at, framesIn, pose, setEye, flown } from './movie.js';
+import { keyOf, prepare, at, framesIn, pose, setEye, flown, breathed, cleanBreath, MODES } from './movie.js';
 import { film } from './film.js';
 import { OBJECTS, MOST, newBg, cleanBg, surpriseBg, newObject, placeOf } from './sky.js';
 
@@ -44,9 +44,9 @@ const pic = { size: 'screen', shape: 'screen', q: 2, blur: 0, soft: 0, shift: 0,
 /* The movie: how it is made, and its keyframes. A keyframe is all that is seen at that moment. */
 const MOVIE_Q = [['Fast', { steps: 130, shadow: 18, samples: 1, rough: 1.3 }, 0.6], ['Good', { steps: 220, shadow: 32, samples: 1, rough: 1 }, 1], ['Fine', { steps: 300, shadow: 48, samples: 4, rough: 1 }, 1], ['Superb', { steps: 380, shadow: 64, samples: 2, rough: 1 }, 2], ['Fabulous', { steps: 400, shadow: 64, samples: 4, rough: 0.8 }, 2]];
 const LINES = [[720, '720p'], [1080, '1080p'], [1440, '1440p'], [2160, '4K']], RATES = [[24, '24'], [25, '25'], [30, '30'], [60, '60']];
-const mov = { shape: '16:9', lines: 1080, q: 1, fps: 30, between: 60, smooth: true }, reel = { keys: [], on: false, at: -1, play: null, made: null };
+const mov = { shape: '16:9', lines: 1080, q: 1, fps: 30, between: 60, smooth: true, breath: cleanBreath() }, reel = { keys: [], on: false, at: -1, play: null, made: null };
 { const was = read('fractalviewer-movie', {}) || {}, ok = (list_, v) => list_.some(([x]) => x === v);
-  if (ok(SHAPES_OF, was.shape)) mov.shape = was.shape; if (ok(LINES, was.lines)) mov.lines = was.lines; if (ok(RATES, was.fps)) mov.fps = was.fps; if (was.smooth === false) mov.smooth = false;
+  if (ok(SHAPES_OF, was.shape)) mov.shape = was.shape; if (ok(LINES, was.lines)) mov.lines = was.lines; if (ok(RATES, was.fps)) mov.fps = was.fps; if (was.smooth === false) mov.smooth = false; mov.breath = cleanBreath(was.breath);
   if (Number.isInteger(was.q) && MOVIE_Q[was.q]) mov.q = was.q; if (Number.isInteger(was.between)) mov.between = clamp(was.between, 1, 300);
   for (const k of Array.isArray(was.keys) ? was.keys : []) try { F.fractalFrame(k.f, k); prepare([k]); k.look = quiet(cleanLook(k.look)); k.bg = cleanBg(k.bg); if (k.finish.p) reel.keys.push(k); } catch { /* one that cannot be read is left out */ } }
 const keepMovie = () => { reel.made = null; if (!write('fractalviewer-movie', { ...mov, keys: reel.keys })) say('No room to keep the movie here after you close the app.', 4000); };
@@ -145,7 +145,7 @@ function tick(now) {
   lastDrew = false;
   if (reel.play) {
     const p = reel.play, [name, scale] = STEPS[level]; if (p.going) p.t += dt; p.going = false;
-    const pos = p.t * mov.fps / mov.between; let ok; try { ok = engine.film({ ...at(p.movie, pos, mov.smooth), time: p.t }, F.EFFORT[name], scale, true); } catch (err) { console.warn(err); say('This phone cannot draw one of the shapes.', 4000); stopPlay(); return; }
+    const pos = p.t * mov.fps / mov.between; let ok; try { ok = engine.film({ ...breathed(at(p.movie, pos, mov.smooth), p.t, mov.breath), time: p.t }, F.EFFORT[name], scale, true); } catch (err) { console.warn(err); say('This phone cannot draw one of the shapes.', 4000); stopPlay(); return; }
     if (ok) { p.going = lastDrew = true; if ($('msg').textContent === 'Preparing the shape…') say(''); } else say('Preparing the shape…');
     if (pos >= reel.keys.length - 1) stopPlay();
     return;
@@ -351,7 +351,7 @@ async function makeMovie(o = {}) {
   $('coverText').textContent = `${W} × ${H}, ${mov.fps} a second, ${name.toLowerCase()}`; $('coverSub').textContent = 'Preparing';
   let awake = null; try { awake = await navigator.wakeLock?.request('screen'); } catch { /* the screen may sleep */ }
   try {
-    const r = await film(engine, { keys: reel.keys, between: mov.between, fps: mov.fps, smooth: mov.smooth, W, H, effort, scale, stop: () => stopNow, ...o }, (k, text) => { $('bar').value = k; $('coverSub').textContent = text; });
+    const r = await film(engine, { keys: reel.keys, between: mov.between, fps: mov.fps, smooth: mov.smooth, breath: mov.breath, W, H, effort, scale, stop: () => stopNow, ...o }, (k, text) => { $('bar').value = k; $('coverSub').textContent = text; });
     show(r.file, `${W} × ${H} · ${secs(r.frames)} · ${(r.file.size / 1e6).toFixed(1)} MB` + (r.frames < r.all ? ` · stopped at frame ${r.frames} of ${r.all}` : '')); return r;
   } catch (err) {
     const why = err && err.message;
@@ -465,6 +465,18 @@ function dial(name, value, lo, hi, set, fmt = num, whole = false) {
   input.value = value;
   input.oninput = () => { const v = Number(input.value); set(v); out.textContent = fmt(v); changed(); };
   return el('label', { class: 'dial' }, el('span', {}, name), out, input);
+}
+/* The movie's breathing: the shape swings while the movie plays and in the rendered file. */
+function breathing(save) {
+  const b = mov.breath, s = (v) => (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + ' s', time = (k, name, lo, hi) => dial(name, Math.log2(b[k]), Math.log2(lo), Math.log2(hi), (v) => { b[k] = 2 ** v; save(); }, (v) => s(2 ** v));
+  const shown = b.depth > 0, depth = dial('Depth', b.depth, 0, 1, (v) => { b.depth = v; save(); }, (v) => (v > 0 ? pct(v) : 'Off'));
+  depth.querySelector('input').addEventListener('change', () => { if (shown !== b.depth > 0) panel(); }); // the other dials come and go when the finger lets go
+  return [head('Breathing'), depth,
+    ...(b.depth > 0 ? [seg(MODES, b.mode, (v) => { b.mode = v; save(); panel(); }),
+      b.mode === 'pulse' ? null : time('pace', 'One breath takes', 1, 120),
+      b.mode === 'steady' ? null : time('step', b.mode === 'ladder' ? 'Slow and fast, one of each, takes' : 'One pulse takes', 0.5, 60),
+      dial('From simple to complex: measures that change', b.count, 1, 6, (v) => { b.count = v; save(); }, String, true),
+      note(b.mode === 'steady' ? 'The shape changes all through the movie and never stops. Keyframes after the first will not look exactly as you set them.' : b.mode === 'ladder' ? 'The change goes slowly, then fast, then slowly again. Keyframes after the first will not look exactly as you set them.' : 'The shape swells and comes back to rest, each time another way. A keyframe looks as you set it when a pulse ends there.')] : [note('The shape changes by itself while the movie plays. It is seen in Play and in the rendered movie.')])];
 }
 /* A dial on one key of an object. */
 const on = (o, k, name, lo, hi, fmt, whole) => dial(name, o[k], lo, hi, (v) => { o[k] = v; }, fmt, whole);
@@ -651,6 +663,7 @@ const PANELS = {
       head('Quality, from fast to fabulous'), dial('Render quality', mov.q, 0, MOVIE_Q.length - 1, (v) => { mov.q = v; save(); }, (v) => MOVIE_Q[v][0], true),
       head('Time'), dial('Frames between keyframes', mov.between, 1, 300, (v) => { mov.between = v; save(); }, (v) => `${v} · ${secs(v)}`, true),
       seg(RATES.map(([v, t]) => [v, t + ' a second']), mov.fps, pick('fps')), seg([[true, 'Smooth path'], [false, 'Even speed']], mov.smooth, pick('smooth')),
+      ...breathing(save),
       n ? row(btn('Delete all keyframes', (ev) => { const b = ev.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Tap again to delete all ${n}`; return; } stopPlay(); reel.keys = []; reel.at = -1; save(); panel(); })) : null];
   },
   Saved() {
