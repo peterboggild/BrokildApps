@@ -568,8 +568,8 @@ const PANELS = {
     return [on(f, 'light', behind ? 'Light on the shape' : 'Light', 0, 1, plus), on(f, 'glow', 'Glow', 0, 1, plus), on(f, 'haze', 'Haze', 0, 1, plus),
       behind ? note('The background has its own Brightness, under Background.') : null,
       head('Sun and shadow'), ...(sun ? [note('Sun 1 in the background is the light here. Where it stands and its colour are set under Background.'), on(sun, 'light', 'Sun 1: light on the shape', 0, 1, pct)] : ['sun', 'sunAz', 'sunEl'].map(look)), ...['fill', 'ambient', 'specular', 'ao'].map(look),
-      row(btn(l.shadows ? 'Shadows on' : 'Shadows off', () => { l.shadows = !l.shadows; redo(); }, { class: l.shadows ? 'on' : '' }), btn(l.fogMatch ? 'Haze takes the sky’s colour' : 'Haze has its own colour', () => { l.fogMatch = !l.fogMatch; redo(); })),
-      head('Sky and light colours'), el('div', { class: 'row' }, ...Object.entries(Schema.LOOK_COLORS).filter(([k]) => !(sun && k === 'sunColor')).map(([k, n]) => colour(k, n))),
+      row(btn(l.shadows ? 'Shadows on' : 'Shadows off', () => { l.shadows = !l.shadows; redo(); }, { class: l.shadows ? 'on' : '' }), behind ? null : btn(l.fogMatch ? 'Haze takes the sky’s colour' : 'Haze has its own colour', () => { l.fogMatch = !l.fogMatch; redo(); })),
+      head(behind ? 'Light colours' : 'Sky and light colours'), el('div', { class: 'row' }, ...Object.entries(Schema.LOOK_COLORS).filter(([k]) => !(sun && k === 'sunColor') && !(behind && ['bgTop', 'bgBottom', 'fogColor'].includes(k))).map(([k, n]) => colour(k, n))),
       head(behind ? 'Picture: the shape and the background' : 'Picture'), ...['exposure', 'contrast', 'saturation', 'vignette', 'fog', 'glow'].map(look),
       seg(Schema.TONEMAPS.map((c) => [c.id, c.label]), l.tonemap, (v) => { l.tonemap = v; redo(); }),
       row(btn('As it was', () => { const stops = l.palette; f.scene.look = { ...lookFor(f.shape, f.colours), palette: stops }; Object.assign(f, { light: 0.5, glow: 0.5, haze: 0.5 }); redo(); }))];
