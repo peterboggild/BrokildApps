@@ -34,6 +34,7 @@
         "thirty-thousand-years",
         "gravity-well",
         "organ-donor",
+        "pocket-dimension",
         "battlestar-overdrive",
         "martian-gain",
         "rite-of-passage",
@@ -47,13 +48,13 @@
         "rite-of-passage-2": "The transition is the host's loop, so outside a host it has nothing to act on. Its folder holds the plug-in and the manual."
       },
       "claims": {
-        "count": 18,
-        "phrase": "eleven instruments and seven effects"
+        "count": 19,
+        "phrase": "twelve instruments and seven effects"
       },
       "archive": "Plok-Ind-Collection-win64",
       "cardSlug": "collection",
       "_nameNote": "Called The Brokild Collection until 2026-12-30. The web address and the installed folder (installGroup) keep their old names, so links and DAWs find everything where it was.",
-      "lede": "Eleven instruments and seven effects. Each folder has the plug-in, a manual and, for all but one, a standalone program. The instruments share a rack of effects.",
+      "lede": "Twelve instruments and seven effects. Each folder has the plug-in, a manual and, for all but one, a standalone program. The instruments share a rack of effects.",
       "alsoInBrowser": [
         {
           "of": "photo-synth",

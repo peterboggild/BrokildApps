@@ -87,6 +87,9 @@ $plugins = @(
   # Organ Donor: tonewheel, Farfisa, Vox and pipe organ, all synthesised (vst3-apps\organ-donor\plugin)
   @{ dir = "OrganDonor";       name = "Organ Donor";        group = "Brokild collection";
      build = "C:\Users\peter\b\_build\OrganDonor\plugin" }
+  # Pocket Dimension: abstract FX and textures (vst3-apps\pocket-dimension\plugin)
+  @{ dir = "PocketDimension";  name = "Pocket Dimension";   group = "Brokild collection";
+     build = "C:\Users\peter\b\_build\PocketDimension\plugin" }
   # Magneto Transport: the physically modelled tape echo (vst3-apps\magneto-transport\plugin).
   # In Experimental while it is being built; Peter picks its collection after testing.
   # Moving it means quarantining the old copy first (install-fleet never looks in another group).

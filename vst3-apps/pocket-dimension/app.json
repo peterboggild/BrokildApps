@@ -1,0 +1,23 @@
+{
+  "slug": "pocket-dimension",
+  "name": "Pocket Dimension (VST3)",
+  "description": "Synthesiser for abstract effects and textures. Each key starts a sound that travels from a beginning to an end, in 50 milliseconds or up to 8 bars, and can end exactly on a bar line. 100 sounds in ten groups.",
+  "status": "live",
+  "url": "vst3-apps/pocket-dimension/index.html",
+  "icon": "atom",
+  "cta": "Get the plugin →",
+  "preview": "assets/app-previews/pocket-dimension.jpg",
+  "note": "Windows VST3 + standalone · build 261231.3 · manual included.",
+  "tags": [
+    "vst3",
+    "synth"
+  ],
+  "downloads": [
+    {
+      "name": "Pocket-Dimension-VST3-win64.zip",
+      "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Pocket-Dimension-VST3-win64.zip",
+      "bytes": 49814895,
+      "sha256": "fb8dd48b32ed3d4e5a70fc4891b77321c4ba6fe01d0c0f063785247c3cf17e73"
+    }
+  ]
+}

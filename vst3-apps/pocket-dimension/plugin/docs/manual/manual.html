@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Pocket Dimension: Manual</title>
+<style>
+/*  Landscape A4, one fixed sheet per .page with overflow hidden: what is too tall is cut off, so tools/shoot-manual.js
+    measures every page. The tables of controls and sounds are written by tools/build-manual.js from Params.h and
+    Sounds.cpp; do not edit them here.                                                                               */
+@page { size: 297mm 210mm; margin: 0; }
+:root{ --bg:#17141f; --card:#211d2b; --thread:#cea490; --lamp:#f2b8a0; --text:#e6dbd8; --soft:#b5a8b0; --white:#fbf3ef; --rule:rgba(206,164,144,.3); }
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; background:var(--bg); }
+body{ font-family:"Segoe UI",Helvetica,Arial,sans-serif; color:var(--text); font-size:10.6pt; line-height:1.47; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.page{ position:relative; width:297mm; height:210mm; overflow:hidden; page-break-after:always; background:var(--bg); }
+.page:last-child{ page-break-after:auto; }
+.pad{ position:absolute; inset:13mm 16mm 18mm 16mm; }
+h1,h2{ font-family:Bahnschrift,"Segoe UI",sans-serif; font-weight:600; letter-spacing:.08em; color:var(--thread); margin:0; line-height:1.05; }
+h1{ font-size:44pt; } h2{ font-size:22pt; }
+h3{ font-family:Bahnschrift,"Segoe UI",sans-serif; font-weight:600; font-size:11.5pt; letter-spacing:.05em; color:var(--lamp); margin:0 0 1.2mm; }
+p{ margin:0 0 2.6mm; } b{ color:var(--white); }
+.stitch{ height:5px; border:0; margin:3.5mm 0 5mm; background:repeating-linear-gradient(90deg,var(--thread) 0 7px,transparent 7px 10px) 0 0/100% 1.5px no-repeat, repeating-linear-gradient(90deg,var(--thread) 0 7px,transparent 7px 10px) 0 100%/100% 1.5px no-repeat; opacity:.7; }
+img{ display:block; width:100%; border-radius:2px; }
+figure{ margin:0; } figcaption{ font-size:8.6pt; color:var(--soft); margin-top:1.4mm; line-height:1.35; }
+.cols{ display:flex; gap:9mm; } .cols > *{ flex:1 1 0; min-width:0; }
+.c40{ flex:0 0 40% !important; } .c55{ flex:0 0 55% !important; }
+.box{ background:var(--card); border-top:1.5px dashed var(--thread); padding:3.5mm 4.5mm; } .box p:last-child{ margin:0; }
+ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
+.toc p{ margin:0; padding:1.25mm 0; border-bottom:1px solid var(--rule); } .toc b{ display:inline-block; width:9mm; color:var(--lamp); }
+.kv{ width:100%; border-collapse:collapse; font-size:9.8pt; } .kv td{ padding:1.3mm 3mm 1.3mm 0; border-bottom:1px solid var(--rule); vertical-align:top; } .kv td:first-child{ color:var(--lamp); width:36mm; }
+/* the tables of controls */
+.par{ column-count:2; column-gap:8mm; font-size:8.1pt; line-height:1.27; }
+.par h4{ font:600 8.6pt/1 Bahnschrift,"Segoe UI",sans-serif; letter-spacing:.1em; color:var(--thread); margin:0 0 .9mm; padding-top:1.8mm; break-after:avoid; }
+.par div{ display:grid; grid-template-columns:29mm 25mm 1fr; gap:0 2mm; padding:.65mm 0; border-top:1px solid var(--rule); break-inside:avoid; }
+.par b{ font-weight:600; } .par b.h::after{ content:" \2022"; color:var(--lamp); } .par i{ font-style:normal; color:var(--lamp); }
+/* the sounds */
+.bank{ display:grid; grid-template-columns:repeat(5,1fr); gap:0 5.5mm; font-size:7.9pt; line-height:1.26; }
+.bank h3{ font-size:11pt; margin-bottom:0; } .bank h3 + p{ color:var(--soft); margin:0 0 1mm; } .bank div p{ margin:0; padding:1mm 0; border-top:1px solid var(--rule); } .bank b{ display:block; font-weight:600; }
+.dims{ display:grid; grid-template-columns:1fr 1fr; gap:2.6mm 8mm; } .dims div{ display:grid; grid-template-columns:88mm 1fr; gap:4mm; align-items:center; font-size:9.2pt; line-height:1.32; } .dims h3{ margin:0; font-size:11pt; }
+.folio{ position:absolute; left:16mm; right:16mm; bottom:7mm; display:flex; justify-content:space-between; font-size:8pt; line-height:1; color:var(--soft); border-top:1px solid var(--rule); padding-top:2.4mm; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div style="position:absolute;left:18mm;right:18mm;top:20mm">
+    <h1>POCKET DIMENSION</h1>
+    <div class="stitch"></div>
+    <p style="font-size:14pt;margin:0;color:var(--white)">A synthesiser for abstract effects and textures</p>
+    <p style="margin:3mm 0 0;color:var(--soft)">Manual. Windows VST3 instrument and standalone program, build <span data-build>261231.3</span></p>
+  </div>
+  <div style="position:absolute;left:18mm;right:18mm;bottom:16mm"><img src="../../../img/wide.jpg" alt="" style="width:100%" /></div>
+</section>
+
+<section class="page"><div class="pad">
+  <h2>WHAT IT IS</h2><div class="stitch"></div>
+  <div class="cols">
+    <div class="c55">
+      <p>Pocket Dimension makes short events and long textures. Everything is synthesised; there are no samples.</p>
+      <p>An ordinary synthesiser plays a tone for as long as a key is down. Here a key starts an <b>event</b>: a sound with a
+        beginning, a way and an end. During the way four curves move the <b>pitch</b>, the <b>colour</b>, the <b>filter</b> and the
+        <b>place</b> between left and right. The way takes from 50 milliseconds to 8 bars.</p>
+      <p>The keys do not play a scale unless you ask for it. As a rule each key plays a <b>relative</b> of the same sound: related,
+        but with its own length, colour and curves.</p>
+      <p>Each event sends its own amount into an echo and a room. An event can also be timed to <b>land</b>: to end exactly on a line
+        of the song.</p>
+      <p>The pocket in the upper part of the panel shows what sounds. Across is the place, height is the pitch, brightness the colour
+        and size the level. What is far away lies deeper. The <b>zip</b> that opens the pocket is also the main control.</p>
+      <div class="box"><p>The words used here: an <b>event</b> is what one key press starts. The <b>way</b> is the event from start to
+        end. <b>COLOUR</b> is one movement through several properties of the sound at once, chosen for each sound. A <b>line</b> is a
+        beat or a bar line of the song.</p></div>
+    </div>
+    <div class="toc">
+      <!--toc-->
+    </div>
+  </div>
+  <div class="cols" style="margin-top:5mm;font-size:9pt;line-height:1.35">
+    <table class="kv" style="font-size:9pt"><tr><td>Format</td><td>VST3 instrument and standalone program, Windows 64-bit</td></tr><tr><td>Sounds</td><td>100 in ten groups, and your own</td></tr><tr><td>At once</td><td>Up to 16 events</td></tr></table>
+    <table class="kv" style="font-size:9pt"><tr><td>Length</td><td>50 ms to 8 s, or 1/32 to 8 bars, and up to 64 times that</td></tr><tr><td>Parameters</td><td>124; the host is offered 51, five macros and Bypass</td></tr><tr><td>Delay</td><td>15 samples at 44.1 and 48 kHz, none at 88.2 kHz and above</td></tr></table>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Install, and a first sound"><div class="pad">
+  <h2>INSTALL, AND A FIRST SOUND</h2><div class="stitch"></div>
+  <div class="cols">
+    <div>
+      <h3>Install</h3>
+      <ol>
+        <li>Unpack the zip file.</li>
+        <li>Copy the whole folder <b>Pocket Dimension.vst3</b> into <b>C:\Program Files\Common Files\VST3</b>. Windows asks for
+          administrator permission.</li>
+        <li>Let your host scan for plug-ins again. Pocket Dimension is an instrument by Brokild.</li>
+      </ol>
+      <p><b>Pocket Dimension.exe</b> is the same instrument as a program of its own. It needs no installation; choose the sound output
+        and the keyboard in its Options menu.</p>
+      <h3>What it needs</h3>
+      <p>64-bit Windows and, for the plug-in, a host that loads VST3 instruments. The panel needs the Microsoft WebView2 runtime,
+        which most Windows PCs already have. Without it the window says so.</p>
+      <div class="box"><h3>Unsigned files</h3><p>The files are not signed. Windows may therefore warn when you start the program, or
+        refuse to load the plug-in; the host then does not list it.</p></div>
+    </div>
+    <div>
+      <h3>A first sound in a minute</h3>
+      <ol>
+        <li>Play <b>C3</b>. That is the sound itself. It is marked with a dot on the keyboard of the panel.</li>
+        <li>Play the keys around it. Each is a relative of the same sound.</li>
+        <li>Pull the <b>zip</b> to the right and play again: longer, further away, more room. Pull it to the left: short, dry and
+          close. Double-click it to go back to the middle.</li>
+        <li>Turn <b>KINSHIP</b> down to 0: all keys are now the same sound. Turn it up: they differ more.</li>
+        <li>Press <b>NEW</b> for another sound of the same group, and the arrows beside it to go back to one you have heard.</li>
+        <li>Click the name of the sound to see all hundred. The arrow keys step through the list, and <b>SPACE</b> plays the last key
+          again.</li>
+        <li>With the song playing, set <b>LAND</b> to BAR and press a key anywhere in the bar. The sound ends on the next bar line.</li>
+      </ol>
+      <h3>Keys of the computer</h3>
+      <p>A S D F G H J K L are white keys, W E T Y U O black ones. Z and X change octave. In a host this works while the panel has the
+        focus, unless the host keeps the keys for itself.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="The panel"><div class="pad">
+  <h2>THE PANEL</h2><div class="stitch"></div>
+  <div class="cols">
+    <div style="flex:0 0 172mm"><img src="../../../img/panel.jpg" alt="" /><p style="margin:3mm 0 0;font-size:9.4pt">A control that has no effect at
+      the moment is dimmed, and its hint says why. For example LENGTH rests while LENGTH SYNC sets the length.</p></div>
+    <div style="font-size:9.6pt;line-height:1.4">
+      <h3>Top row</h3>
+      <p><b>Arrows</b>: back and forward through the sounds you have heard, as you left them. <b>NEW</b>: another sound of the group.
+        <b>Name</b>: opens the list. <b>SAVE</b>. <b>Settings</b>. <b>BWFX</b>: the effects rack. <b>ALL OFF</b> stops everything.
+        <b>VOLUME</b> is yours; no sound changes it.</p>
+      <h3>The pocket</h3><p>What sounds, and the zip. Always in sight.</p>
+      <h3>Below it</h3>
+      <p><b>PLAY</b>: the curves and the front controls. <b>ENGINE</b>, <b>ECHO &amp; SPACE</b> and <b>KEYS</b>: all other controls.
+        <b>UNDO</b> and <b>REDO</b> (Ctrl+Z, Ctrl+Y). On the right the number of the build.</p>
+      <h3>Moving a control</h3>
+      <p>Drag up and down. <b>Shift</b> makes it finer. The mouse wheel turns what it is over. Double-click a knob for its default,
+        its value to type one. Right-click for MIDI learn, the sound&rsquo;s own value and the default.</p>
+      <h3>Hints</h3><p style="margin:0">Rest the pointer on a control to read what it does. They can be switched off in the settings.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="The keys: a family"><div class="pad">
+  <h2>THE KEYS: A FAMILY</h2><div class="stitch"></div>
+  <img src="../../../img/keyboard.jpg" alt="" style="margin-bottom:5mm" />
+  <div class="cols">
+    <div>
+      <h3>FAMILY</h3>
+      <p>This is how most sounds are set. <b>C3 is the sound itself.</b> Every other key is a relative with its own length, spectrum,
+        body, curves and place. Its pitch moves by whole semitones, not in the order of the keyboard.</p>
+      <p>The same key gives the same relative every time, also when the project is opened again. Relatives are evened out in loudness,
+        though at high KINSHIP a few are softer than the rest.</p>
+      <p><b>KINSHIP</b> says how far apart they are: at 0 all keys are equal, low they are twins, high they are cousins.</p>
+    </div>
+    <div>
+      <h3>KEEP and NEW BLOOD</h3>
+      <p>Click the <b>pin</b> over a key to keep its relative as it sounds now, with the KINSHIP it has. Then <b>NEW BLOOD</b> draws new
+        relatives on all other keys. In this way you can collect a keyboard of sounds that you want to use together. Kept keys are
+        saved with the sound and with the project.</p>
+      <h3>VARY</h3>
+      <p>Two strikes of the same key are equal unless the sound uses VARY (in the KEYS drawer).</p>
+    </div>
+    <div>
+      <h3>PITCH and PITCH IN SCALE</h3>
+      <p>In the KEYS drawer, KEYS can be set to <b>PITCH</b>: every key plays the same sound at its own pitch, as on an ordinary
+        synthesiser. <b>PITCH IN SCALE</b> does the same, held to ROOT and SCALE. Five of the hundred sounds use PITCH.</p>
+      <p>SCALE also holds the pitches of FAMILY, so that the relatives fit the key of the track. FREE leaves them alone.</p>
+      <h3>Wheels and pedal</h3>
+      <p>The pitch wheel bends by 2, 7, 12 or 24 semitones (settings). The modulation wheel pushes the COLOUR. The sustain pedal holds
+        the keys.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="The zip"><div class="pad">
+  <h2>THE ZIP</h2><div class="stitch"></div>
+  <div class="cols">
+    <figure><img src="../../../img/shut.jpg" alt="" /><figcaption>&minus;100 %: short, dry and close. A small opening stays, so that you can see what
+      sounds.</figcaption></figure>
+    <figure><img src="../../../img/half.jpg" alt="" /><figcaption>0 %: the sound as it was made.</figcaption></figure>
+    <figure><img src="../../../img/wide.jpg" alt="" /><figcaption>100 %: long, far, strange and with much room.</figcaption></figure>
+  </div>
+  <div class="cols" style="margin-top:7mm">
+    <div>
+      <p>ZIP is the main macro. It moves many properties at once: the length, the distance, how far the sound is from a harmonic tone,
+        and what goes into the echo and the room. In the middle it changes nothing.</p>
+      <p>It can be automated in the host. Opening the pocket slowly through a part of the song takes a whole pattern from close and
+        dry to far and wide.</p>
+    </div>
+    <div>
+      <h3>The other controls in front</h3>
+      <p>Four more controls each move many others, and change nothing when they stand at their default:</p>
+      <ul><li><b>TRAVEL</b> scales all four curves.</li><li><b>STRANGE</b> moves the sound away from the harmonic, or towards it.</li>
+        <li><b>DENSITY</b> gives more or less of what fills the spectrum.</li><li><b>THROW</b> scales what goes into the echo and the
+        room.</li></ul>
+      <p>With these, LENGTH, LAND and KINSHIP a sound can be fitted to a track without opening a drawer.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Shapes over time"><div class="pad">
+  <h2>SHAPES OVER TIME</h2><div class="stitch"></div>
+  <img src="../../../img/drawn.jpg" alt="" style="width:205mm;margin-bottom:4mm" />
+  <div class="cols">
+    <div>
+      <p>The graph shows the way from the start of an event on the left to its arrival on the right. Choose <b>PITCH</b>, <b>COLOUR</b>,
+        <b>FILTER</b> or <b>PLACE</b> above it; the other three stay visible behind. While events sound, points travel along the
+        curve.</p>
+      <p>Every curve arrives at the set value: the pitch at the pitch of the key, the filter at FREQUENCY, the place at PLACE.
+        <b>AMOUNT</b> says how far away it starts or strays, and a negative amount turns the curve over.</p>
+    </div>
+    <div>
+      <h3>The shapes</h3>
+      <p>FALL, RISE, OUT AND BACK, BOUNCE, STEPS, WANDER, SCATTER and DRAWN. SCATTER jumps between levels.</p>
+      <h3>Drawing</h3>
+      <p>Draw on the graph with the mouse, drag a point, click to add one, double-click a point to take it away. The shape is then
+        DRAWN.</p>
+    </div>
+    <div>
+      <p><b>BEND</b> moves the action of the curve towards the start or the end. For PLACE its position is taken by <b>AWAY</b>: how much
+        the curve also moves the event away from or towards you.</p>
+      <p><b>LOOSE</b> lets groups of partials travel ahead of or behind each other. They start and arrive together, so a single glide
+        becomes a movement of the whole spectrum.</p>
+      <p><b>RIPPLE</b> (ENGINE drawer) is a faster movement on top of the curves.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Landing on the line"><div class="pad">
+  <h2>LANDING ON THE LINE</h2><div class="stitch"></div>
+  <div class="cols">
+    <div>
+      <h3>LAND</h3>
+      <p>LAND fits an event so that it ends on the next beat, bar, or line of 2, 4 or 8 bars, whenever the key was pressed. The curves
+        are fitted to the time that is left. If less than a quarter of the event&rsquo;s length is left, it takes the line after that.
+        Changes of tempo on the way are followed.</p>
+      <p>LAND works while the song is playing. With the song stopped the event has its own length.</p>
+      <p>In the pocket the line is a ring that comes out of the depth and reaches the edge when the line is reached. In the graph it
+        stands at the right, with the number of beats left.</p>
+      <h3>RIFT</h3>
+      <p>RIFT (ECHO &amp; SPACE) takes the first moment of the event and brings it back as a swell that peaks on the line and is then gone.
+        Without LAND it aims at the next bar. A line nearer than a quarter of a second is left out for the one after.</p>
+      <img src="../../../img/play.jpg" alt="" style="margin-top:1mm" />
+    </div>
+    <div>
+      <h3>HOLD</h3>
+      <p><b>ONE SHOT</b>: the event plays to its end, however short the key press.<br><b>STAY</b>: while the key is held the event moves back
+        and forth between two markers on the way, STAY FROM and STAY TO. It turns at a different place and pace each time. When the key
+        lets go, it travels on to the end; with LAND on, it then aims for the line.<br><b>GATE</b>: the event ends with the key.</p>
+      <h3>LENGTH and LENGTH SYNC</h3>
+      <p>LENGTH is a time, from 50 milliseconds to 8 seconds. LENGTH SYNC ties it to the song instead, from 1/32 to 8 bars.</p>
+      <h3>STRETCH</h3>
+      <p>STRETCH (KEYS drawer) makes the same way up to 64 times slower, without lowering the pitch, and adds a slow wander. A short
+        event becomes a texture. For sounds that last as long as a key is held, use it together with STAY.</p>
+      <div class="box"><h3>Beside a kick and a bass</h3><p>LOW CUT removes the lows of the dry sound and the tails, from 150 Hz as a default.
+        DUCK DRY and DUCK TAILS make them step back on every beat while the song plays. They need no sidechain.</p></div>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="The ten dimensions"><div class="pad">
+  <h2>THE TEN DIMENSIONS</h2><div class="stitch" style="margin-bottom:3.5mm"></div>
+  <div class="dims">
+    <!--dims-->
+  </div>
+  <p style="margin:3.5mm 0 0;font-size:9.4pt;color:var(--soft)">The names are a tribute to ten writers. None of them or their estates is connected with this program.
+    The picture belongs to the group and moves with the notes; a sound you save keeps the picture of the group it was made from.</p>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Controls: PLAY and KEYS"><div class="pad">
+  <h2 style="font-size:18pt">CONTROLS: PLAY AND KEYS</h2><div class="stitch" style="margin:2.5mm 0 1mm"></div>
+  <!--par:play-->
+</div><!--folio--></section>
+
+<section class="page" data-toc="Controls: ENGINE"><div class="pad">
+  <h2 style="font-size:18pt">CONTROLS: ENGINE</h2><div class="stitch" style="margin:2.5mm 0 3mm"></div>
+  <div class="cols" style="align-items:center;gap:8mm"><img src="../../../img/engine.jpg" alt="" style="flex:0 0 165mm" />
+    <p style="margin:0;font-size:9.6pt">Two sources of up to 80 partials each act on each other (BETWEEN), together with a noise that goes from single specks to
+      a dense hiss (GRAIN). All of it can pass a set of tuned resonances (BODY), then a filter and a drive (HEAT).</p></div>
+  <!--par:engine1-->
+</div><!--folio--></section>
+
+<section class="page"><div class="pad">
+  <h2 style="font-size:18pt">CONTROLS: ENGINE, CONTINUED</h2><div class="stitch" style="margin:2.5mm 0 1mm"></div>
+  <!--par:engine2-->
+</div><!--folio--></section>
+
+<section class="page" data-toc="Controls: ECHO &amp; SPACE"><div class="pad">
+  <h2 style="font-size:18pt">CONTROLS: ECHO &amp; SPACE</h2><div class="stitch" style="margin:2.5mm 0 3mm"></div>
+  <div class="cols" style="align-items:center;gap:8mm"><img src="../../../img/space.jpg" alt="" style="flex:0 0 165mm" />
+    <p style="margin:0;font-size:9.6pt">THROW belongs to the event: how much of it goes into the echo and the room, and which part of it. The echo and the room are
+      shared by all events. A dry event after a wet one stays dry, while the tail of the first goes on.</p></div>
+  <!--par:space-->
+</div><!--folio--></section>
+
+<section class="page" data-toc="Rack, MIDI, saving, settings"><div class="pad">
+  <h2>RACK, MIDI, SAVING, SETTINGS</h2><div class="stitch"></div>
+  <div class="cols" style="font-size:9.7pt;line-height:1.41">
+    <div>
+      <h3>The BWFX rack</h3>
+      <p>BWFX opens the Brokild World FX rack: twelve effects in an order you choose, and SPECTRA, a set of characters. It comes after the
+        instrument. An empty rack changes nothing, and the hundred sounds start with an empty one. Your own sounds are saved with
+        theirs.</p>
+      <p>The rack has five <b>macros</b>. Click a macro, then a control in the rack, and the macro moves it. The macros are offered to the
+        host.</p>
+      <img src="../../../img/rack.jpg" alt="" />
+    </div>
+    <div>
+      <h3>In the host</h3>
+      <p>57 parameters are offered: 51 of the instrument, the five macros and Bypass. They are marked with a dot
+        <span style="color:var(--lamp)">&bull;</span> in the lists of controls. The number is kept low because some hosts show no parameters at
+        all when there are many.</p>
+      <h3>MIDI learn</h3>
+      <p>Every control can follow a MIDI controller. Right-click it, choose <b>MIDI learn</b> and turn the knob on your keyboard. The same
+        menu forgets it again. The assignments are saved with the project.</p>
+      <h3>Saving sounds</h3>
+      <p>SAVE opens the list with a field for the name. A name that exists is replaced; the button then says REPLACE. A sound holds all
+        controls, the curves, the family with its kept keys, and the rack, but not VOLUME. Your sounds are in the column YOURS and on the
+        disk in <b>Documents\Brokild patches\Pocket Dimension</b>, one file each. DELETE moves the file into a folder named Deleted
+        there.</p>
+      <p style="margin:0">A project saves the whole instrument, with or without SAVE.</p>
+    </div>
+    <div>
+      <h3>Settings</h3>
+      <img src="../../../img/settings.jpg" alt="" style="margin-bottom:3mm" />
+      <p><b>SIZE</b>: of the window, in per cent. You can also drag its corner.</p>
+      <p><b>PITCH WHEEL</b>: the range in semitones, saved with the project.</p>
+      <p><b>PICTURE</b>: LIVE is worked out by the graphics card while it sounds, and follows the sound closely. BOOK is drawn beforehand and
+        leafed through; it asks less of the card. If LIVE is too slow, BOOK is shown.</p>
+      <p style="margin:0"><b>SUPER 8</b>: shows the picture like an old small film, soft and grainy, with eighteen pictures a second.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="The hundred sounds"><div class="pad">
+  <h2 style="font-size:18pt">THE HUNDRED SOUNDS</h2><div class="stitch" style="margin:2.5mm 0 3mm"></div>
+  <!--bank:0-->
+</div><!--folio--></section>
+
+<section class="page"><div class="pad">
+  <h2 style="font-size:18pt">THE HUNDRED SOUNDS, CONTINUED</h2><div class="stitch" style="margin:2.5mm 0 3mm"></div>
+  <!--bank:1-->
+</div><!--folio--></section>
+
+</body>
+</html>

@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket Dimension</title>
+<style>
+/*  POCKET DIMENSION - the panel.  Everything is placed from ONE table (GEO, below); every picture is a named part that is
+    drawn here unless Source/ui/decals/<name>.png exists (docs/PANEL-PARTS.md).  All colours: skins.js.
+    Nothing moves unless the sound or a hand moves it.                                                             */
+:root{--s:1}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;overflow:hidden;background:rgb(var(--k-page));color:rgb(var(--k-text));
+  font-family:Bahnschrift,"Segoe UI",sans-serif;font-stretch:87%;user-select:none;-webkit-user-select:none;cursor:default}
+#deck{position:absolute;left:0;top:0;width:1400px;height:960px;transform-origin:0 0;transform:scale(var(--s));overflow:hidden}
+.part,.pane{position:absolute}
+.pane{left:0;top:0}
+#zip .vl{white-space:nowrap;line-height:1}
+.pic{background-size:100% 100%;background-repeat:no-repeat}
+canvas{display:block;position:absolute;left:0;top:0;pointer-events:none}
+
+.ctl{position:absolute;outline:none}
+.dial{cursor:ns-resize;touch-action:none}
+.dial .body,.dial .ptr{position:absolute}
+.dial .nm,.dial .vl{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;line-height:1}
+.nm{letter-spacing:.07em;color:rgb(var(--k-text));font-size:12.5px;white-space:nowrap;line-height:1;text-shadow:0 1px 1px rgb(var(--k-shade) / .8)}
+.vl{letter-spacing:.02em;color:rgb(var(--k-value));cursor:text;font-size:13px;text-shadow:0 1px 1px rgb(var(--k-shade) / .8)}
+.aside .nm,.aside .vl{left:52px!important;transform:none!important}
+.big .nm{font-size:14.5px;letter-spacing:.14em;text-indent:.14em}
+.big .vl{font-size:14.5px}
+.mid .nm{font-size:13px;letter-spacing:.08em}
+.small .nm{font-size:13.6px;letter-spacing:.03em}
+.small .vl{font-size:14px}
+.small .big .nm{font-size:16px;letter-spacing:.1em}
+.small .big .vl{font-size:16px}
+.dim{opacity:.42}
+.dial:hover .nm,.dial.on .nm{color:rgb(var(--k-near))}
+.ctl:focus-visible,button:focus-visible,#snd:focus-visible{outline:1.5px solid rgb(var(--k-lamp));outline-offset:3px;border-radius:4px}
+.learn{animation:none}
+.learn::after,.ctl[data-cc]::after{position:absolute;left:50%;top:-13px;transform:translateX(-50%);font-size:12px;line-height:1;color:rgb(var(--k-lamp));white-space:nowrap}
+.ctl[data-cc]::after{content:attr(data-cc)}
+.ctl.learn::after{content:"LEARN"}
+
+/* small sewn-on parts */
+.keyc{position:absolute;border:0;font:inherit;font-stretch:inherit;font-size:13px;letter-spacing:.08em;color:rgb(var(--k-text));background-color:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1;outline:none}
+.keyc:hover{color:rgb(var(--k-near))}
+.keyc:active{transform:translateY(1px)}
+.keyc:disabled{color:rgb(var(--k-text3) / .5);cursor:default;transform:none}
+.keyc.on{color:rgb(var(--k-onText))}
+.small .keyc{font-size:14px;letter-spacing:.03em}
+.choice .nm,.pick .nm{position:absolute;left:0;top:0}
+.pick .box{position:absolute;left:0;right:0;cursor:pointer;font-size:13px;letter-spacing:.04em;color:rgb(var(--k-value));display:flex;align-items:center;justify-content:space-between;padding:0 9px 0 10px;white-space:nowrap}
+.pick .box i{width:0;height:0;border:4px solid transparent;border-top:5px solid rgb(var(--k-thread));margin-top:5px;margin-left:6px}
+.small .pick .box{font-size:14px;letter-spacing:0}
+.grp{position:absolute;font-size:12.5px;letter-spacing:.2em;color:rgb(var(--k-thread));white-space:nowrap;line-height:1}
+.small .grp{font-size:13.6px;letter-spacing:.14em}
+.tab{position:absolute;border:0;background:none;font:inherit;font-stretch:inherit;font-size:14px;letter-spacing:.16em;color:rgb(var(--k-text2));cursor:pointer;outline:none;white-space:nowrap;line-height:1;padding:0 0 9px}
+.tab:hover{color:rgb(var(--k-near))}
+.tab.on{color:rgb(var(--k-text))}
+.tab i{position:absolute;left:0;right:2px;bottom:0;height:3px;border-radius:2px;background:repeating-linear-gradient(90deg,rgb(var(--k-lamp)) 0 7px,transparent 7px 10px);opacity:0}
+.tab.on i{opacity:1}
+.small .tab{font-size:15px;letter-spacing:.1em}
+
+#snd{position:absolute;cursor:pointer;outline:none}
+#snd div{position:absolute;left:14px;white-space:nowrap;line-height:1}
+#snd .g{font-size:12.5px;letter-spacing:.18em;color:rgb(var(--k-thread));margin-right:10px}
+#snd .w{font-size:12.5px;letter-spacing:.03em;color:rgb(var(--k-text3));margin-right:10px}
+#snd .n{font-size:18px;letter-spacing:.06em;color:rgb(var(--k-text))}
+#snd .e{font-size:12.5px;color:rgb(var(--k-text2));letter-spacing:.03em}
+#snd .a{left:204px;right:12px;top:0;height:48px;font-size:13px;line-height:1.24;color:rgb(var(--k-text2));white-space:normal;letter-spacing:.015em;display:flex;align-items:center;text-wrap:balance}
+.small #snd .g,.small #snd .w,.small #snd .e{font-size:13.6px;letter-spacing:.04em}.small #snd .g,.small #snd .w{margin-right:7px}.small #snd .w,.small #snd .e{letter-spacing:0}.small #snd .a{font-size:13.6px;letter-spacing:0}
+#note{position:absolute;font-size:13px;color:rgb(var(--k-value));opacity:0;transition:opacity .25s;white-space:nowrap;text-align:center;line-height:1.2;pointer-events:none}
+#build{position:absolute;font-size:12px;color:rgb(var(--k-text3));text-align:right;line-height:1;letter-spacing:.04em}
+.lbl{position:absolute;font-size:12.5px;letter-spacing:.07em;color:rgb(var(--k-text2));white-space:nowrap;line-height:1}
+.small .lbl{font-size:13.6px;letter-spacing:.02em}
+
+/* the ways */
+.wayk{position:absolute;border:0;background:none;font:inherit;font-stretch:inherit;font-size:14px;letter-spacing:.13em;color:rgb(var(--k-text2));cursor:pointer;outline:none;line-height:1;height:24px;white-space:nowrap;text-align:left}
+.wayk b{display:inline-block;width:16px;height:3px;border-radius:2px;margin:0 8px 4px 0;background:rgb(var(--k-other));font-weight:400}
+.wayk.on{color:rgb(var(--k-text))}.wayk.on b{background:rgb(var(--k-lamp))}
+.wayk:hover{color:rgb(var(--k-near))}
+.small .wayk{font-size:15px;letter-spacing:.08em}
+.depth{transition:opacity 1.1s ease-in-out}
+#graph{position:absolute;cursor:crosshair;touch-action:none}
+.tile{position:absolute;cursor:pointer}
+.tile span{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:12px;letter-spacing:.01em;color:rgb(var(--k-text2));line-height:1;white-space:nowrap}
+.tile.on span{color:rgb(var(--k-value))}
+.tile:hover span{color:rgb(var(--k-near))}
+.small .tile span{font-size:13px;letter-spacing:-.02em;font-stretch:76%}
+
+#zip{cursor:ew-resize;touch-action:none}
+#zip .nm,#zip .vl{position:absolute;left:50%;transform:translateX(-50%)}
+#keys{position:absolute;touch-action:none;cursor:pointer}
+#pins{position:absolute;cursor:pointer}
+.wheel{position:absolute;touch-action:none;cursor:ns-resize}
+.wheel .nm{position:absolute;left:50%;transform:translateX(-50%)}
+
+/* what lies on top */
+.over{position:absolute;background:rgb(var(--k-overlay));border:1px solid rgb(var(--k-thread) / .34);border-radius:5px;box-shadow:0 14px 40px rgb(var(--k-shade) / .75);z-index:30}
+#menu{padding:5px 0;min-width:150px;font-size:14px;max-height:900px;z-index:60}
+#menu div{padding:6px 18px 6px 14px;line-height:1.1;cursor:pointer;color:rgb(var(--k-text));white-space:nowrap}
+#menu div:hover{background:rgb(var(--k-lamp) / .16)}
+#menu .on{color:rgb(var(--k-value))}
+#menu .cap{color:rgb(var(--k-text2));font-size:12.5px;letter-spacing:.1em;pointer-events:none;padding-bottom:7px}
+#hint{padding:10px 13px 11px;width:262px;font-size:14px;line-height:1.36;pointer-events:none;opacity:0;transition:opacity .12s;z-index:70}
+#hint b{font-weight:400;letter-spacing:.12em;font-size:13px;color:rgb(var(--k-value))}
+#hint p{margin-top:4px;color:rgb(var(--k-text))}
+#hint small{display:block;margin-top:5px;font-size:13px;color:rgb(var(--k-text2))}
+.txt{background:rgb(var(--k-well));border:1px solid rgb(var(--k-thread) / .5);border-radius:3px;color:rgb(var(--k-text));font:inherit;font-stretch:inherit;font-size:14px;padding:5px 9px;outline:none;user-select:text;-webkit-user-select:text}
+.txt:focus{border-color:rgb(var(--k-lamp))}
+#typein{position:absolute;width:108px;height:30px;text-align:center;z-index:65}
+#chart .col{position:absolute;top:10px}
+#chart h4{font-weight:400;font-size:12.5px;letter-spacing:.12em;color:rgb(var(--k-thread));padding:0 0 4px 8px;line-height:1.16;white-space:nowrap}
+#chart h4 i{font-style:normal;letter-spacing:.02em;color:rgb(var(--k-text3))}
+#chart .s{font-size:13.5px;line-height:24px;height:24px;padding:0 0 0 8px;font-stretch:75%;color:rgb(var(--k-text));cursor:pointer;white-space:nowrap;border-radius:3px;outline:none;overflow:hidden;letter-spacing:.01em}
+#chart .s:hover{background:rgb(var(--k-lamp) / .14)}
+#chart .now{background:rgb(var(--k-patchOn));color:rgb(var(--k-onText))!important}
+#chart .yours{overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgb(var(--k-threadOff)) transparent}
+#chart p{position:absolute;left:31px;bottom:54px;right:30px;font-size:14px;color:rgb(var(--k-text2));white-space:nowrap;line-height:1.2}
+#chart .foot{position:absolute;left:31px;bottom:17px;right:30px;height:30px}
+#chart .foot>*{position:absolute;top:0;height:30px}
+.small #chart .s{font-size:14.5px;letter-spacing:-.02em;font-stretch:78%}
+.small #chart h4{font-size:13.6px;letter-spacing:.05em}
+#settings .lbl{font-size:13.5px}
+.bwfx-win input[type=range]{accent-color:rgb(var(--k-rack))}
+#settings p{position:absolute;font-size:13.5px;line-height:1.5;color:rgb(var(--k-text2))}
+#settings p b{font-weight:400;color:rgb(var(--k-value))}
+</style>
+<script src="skins.js"></script>
+<script src="fractal.js"></script><script src="dance.js"></script><script src="light.js"></script>
+</head>
+<body>
+<div id="deck"></div>
+<script>
+"use strict";
+/* ================================================================== the wire to the plug-in */
+const NB = (() => {
+  const H = {}, B = window.__JUCE__ && window.__JUCE__.backend;
+  return { on (n, f) { H[n] = f; if (B) B.addEventListener(n, f); }, send (m) { if (B) B.emitEvent("pd", m); } };
+})();
+const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const el = (cls, parent, html) => { const d = document.createElement("div"); if (cls) d.className = cls; if (html !== undefined) d.innerHTML = html; if (parent) parent.appendChild(d); return d; };
+const deck = $("deck"), W = 1400, H = 960;
+
+/* ================================================================== colours */
+const SKIN = SKINS.violet;
+const ink = (n, a) => `rgb(${SKIN[n][0]} ${SKIN[n][1]} ${SKIN[n][2]}${a === undefined ? "" : " / " + a})`;
+const mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
+const rgba = (c, a) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${a})`;
+for (const n in SKIN) document.documentElement.style.setProperty("--k-" + n, SKIN[n].join(" "));
+
+/* ================================================================== the geometry table
+   part name -> [x, y, w, h] on a 1400 x 960 panel.  Everything is placed from here and nowhere else.
+   The drawer's controls are laid out in rows by row() below, which writes them into the same table.   */
+const GEO = {
+  "ground":         [0, 0, 1400, 960],
+  "wordmark":       [34, 17, 272, 32],
+  "back":           [304, 18, 30, 30],
+  "forward":        [338, 18, 30, 30],
+  "new":            [372, 18, 62, 30],
+  "sound":          [444, 9, 528, 48],
+  "save":           [982, 18, 58, 30],
+  "gear":           [1046, 18, 30, 30],
+  "bwfx":           [1082, 18, 70, 30],
+  "all-off":        [1158, 18, 72, 30],
+  "volume":         [1238, 9, 46, 46],
+  "meter":          [1290, 43, 74, 9],
+
+  "pocket":         [34, 78, 1332, 352],
+  "tabs":           [44, 440, 700, 26],
+  "note":           [560, 441, 400, 16],
+  "undo":           [1040, 436, 62, 26],
+  "redo":           [1108, 436, 62, 26],
+  "build":          [1256, 444, 100, 12],
+
+  "ways":           [44, 474, 520, 24],
+  "graph":          [44, 500, 646, 228],
+  "shapes":         [44, 736, 646, 64],
+  "way-amt":        [712, 480, 70, 70],
+  "way-bend":       [712, 592, 70, 70],
+  "loose":          [712, 704, 70, 70],
+
+  "len":            [838, 480, 100, 100],
+  "travel":         [974, 480, 100, 100],
+  "strange":        [1110, 480, 100, 100],
+  "density":        [1246, 480, 100, 100],
+  "throwall":       [838, 650, 100, 100],
+  "kinship":        [974, 650, 100, 100],
+  "land":           [1110, 648, 246, 72],
+  "hold":           [1110, 732, 246, 44],
+  "lensync":        [1110, 786, 246, 26],
+
+  "pitch-wheel":    [44, 836, 26, 96],
+  "mod-wheel":      [82, 836, 26, 96],
+  "pins":           [124, 830, 1104, 18],
+  "keyboard":       [124, 850, 1104, 98],
+  "new-blood":      [1244, 850, 112, 30],
+  "oct-down":       [1244, 890, 53, 26],
+  "oct-up":         [1303, 890, 53, 26],
+  "chart":          [34, 464, 1332, 362],
+  "settings":       [886, 60, 420, 412]
+};
+const WAYS = [
+  { name: "PITCH",  shp: "pshp", amt: "pamt", bend: "pbend" }, { name: "COLOUR", shp: "cshp", amt: "camt", bend: "cbend" },
+  { name: "FILTER", shp: "fshp", amt: "famt", bend: "fbend" }, { name: "PLACE",  shp: "lshp", amt: "lamt", bend: "faramt" }];                                    // AWAY AMOUNT stands where the others have BEND
+const FRONT = ["zip", "volume", "len", "travel", "strange", "density", "throwall", "kinship", "land", "hold", "lensync", "loose"].concat(WAYS.flatMap(w => [w.shp, w.amt, w.bend]));
+/*  The drawer lays itself out when the plug-in has told its table, because the table may change: a control whose
+    parameter is gone leaves no hole, and a parameter no tab knows gets a place under MORE instead of vanishing.   */
+const TABS = {}, GROUPS = [], SIZE = {};
+//  "id" takes one column, ["id", w] takes w; given no column width a row fills the panel
+function row (tab, y, size, max, gap, groups) {
+  groups = groups.map(([t, items]) => [t, items.filter(i => S.P[Array.isArray(i) ? i[0] : i])]).filter(g => g[1].length);
+  const all = groups.flatMap(g => g[1]), fixed = all.filter(Array.isArray).reduce((q, i) => q + i[1], 0), n = all.filter(i => ! Array.isArray(i)).length;
+  const col = Math.min(max, (1312 - fixed - gap * (groups.length - 1)) / Math.max(1, n)), box = size === "mid" ? 64 : 46; let x = 44;
+  for (const [title, items] of groups) {
+    const x0 = x;
+    for (const it of items) {
+      const wide = Array.isArray(it), id = wide ? it[0] : it, w = wide ? it[1] : col;
+      GEO[id] = wide ? [x + 6, y + (size === "mid" ? 34 : 22), w - 20, 46] : [x + (col - box) / 2, y + (size === "mid" ? 17 : 14), box, box];
+      SIZE[id] = size; TABS[tab].push(id); x += w;
+    }
+    GROUPS.push([tab, title, x0, y, x - x0]); x += gap;
+  }
+}
+function layDrawer () {
+  Object.assign(TABS, { engine: [], space: [], keys: [] });
+  row("engine", 478, "sml", 92, 26, [["SOURCE 1", ["shape1", "spread1", "copies1", "det1", "lev1"]], ["SOURCE 2", ["shape2", "spread2", "copies2", "det2", "lev2", "ratio2", "follow2"]], ["INNER LIFE", ["life", "lrate"]]]);
+  row("engine", 565, "sml", 92, 26, [["BETWEEN", ["pm12", "pm21", "selfm", "ring", "sync", "fold"]], ["GRAIN", ["gdens", "gcol", "gfocus", "gwand", "glev", "gbody", "gosc"]]]);
+  row("engine", 652, "sml", 92, 26, [["BODY", ["bmix", "bsize", "bkey", "bmat", "bloss", "bmodes", "bcomb"]], ["FILTER AND HEAT", [["fmode", 124], "fcut", "fres", "fkey", "fsep", "heat", ["hpos", 140]]]]);
+  row("engine", 739, "sml", 92, 26, [["RIPPLE", ["rrate", ["rsync", 88], ["rshape", 104], "rrush", "rirr", "rgrow", "rpit", "rcol", "rfil", "rlev"]], ["WHAT COLOUR MOVES", ["cshape", "cspread", "cbetw", "cfold", "cgrain", "cbody"]]]);
+  row("space", 480, "mid", 170, 40, [["PLACE", ["pan", "faraway", "width", "cling"]], ["THROW", ["techo", "tspace", ["twhen", 130], "rift"]]]);
+  row("space", 597, "mid", 180, 40, [["ECHO", [["etime", 110], "efb", ["estep", 160], "elow", "ehigh", "ecross", "elev", "espace"]]]);
+  row("space", 714, "mid", 118, 34, [["SPACE", ["ssize", "sdecay", "stone", "spre", "sshim", "slev"]], ["MAKE ROOM", ["lowcut", "ddry", "dtail", "dlen"]], ["OUT", ["trim"]]]);
+  row("keys", 496, "mid", 170, 40, [["WHAT A KEY MEANS", [["keys", 180], ["root", 90], ["scale", 210]]], ["PITCH", ["tune"]], ["EVENTS", ["voices", "vary"]], ["VELOCITY", ["vlev", "vcol"]]]);
+  row("keys", 658, "mid", 170, 40, [["THE WAY", ["stretch", "staya", "stayb"]], ["LEVEL ALONG THE WAY", ["front", "contour", "end"]], ["FIRST MOMENT", ["edge", "edgelen"]]]);
+  const rest = S.list.filter(i => ! GEO[i] && ! FRONT.includes(i));                  // whatever nobody claimed
+  if (rest.length) { TABS.more = []; for (let k = 0; k * 14 < rest.length; ++k) row("more", 480 + k * 87, "sml", 92, 0, [["MORE", rest.slice(k * 14, k * 14 + 14).map(i => S.P[i].kind === 3 ? [i, 120] : i)]]); }
+}
+
+/* ================================================================== the pictures
+   Named parts, drawn unless a picture with that name was supplied.  size = [w, h] in panel units.
+   LIVE_PICS says which of them turn or move; all others are the plate and stand still.                             */
+const LIVE_PICS = new Set("snap-large-pointer snap-mid-pointer snap-small-pointer zip-slider wheel-cap patch-on".split(" "));
+const PIC = {
+  "ground":            [1400, 960, drawGround],
+  "snap-large-body":   [64, 64, (c, w) => snapBody(c, w)],
+  "snap-large-pointer":[64, 64, (c, w) => snapPointer(c, w, 3)],
+  "snap-mid-body":     [46, 46, (c, w) => snapBody(c, w)],
+  "snap-mid-pointer":  [46, 46, (c, w) => snapPointer(c, w, 2.6)],
+  "snap-small-body":   [32, 32, (c, w) => snapBody(c, w)],
+  "snap-small-pointer":[32, 32, (c, w) => snapPointer(c, w, 2.2)],
+  "patch":             [72, 30, (c, w, h) => patch(c, w, h, 0)],
+  "patch-on":          [72, 30, (c, w, h) => patch(c, w, h, 1)],
+  "zip-slider":        [54, 104, zipSlider],
+  "zip-stop":          [16, 26, zipStop],
+  "wheel-well":        [26, 96, wheelWell],
+  "wheel-cap":         [20, 30, wheelCap]
+};
+let decals = new Set();
+
+function rr (c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function grad (c, x0, y0, x1, y1, ...st) { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, k]) => g.addColorStop(o, k)); return g; }
+function rgrad (c, x, y, r0, x1, y1, r1, ...st) { const g = c.createRadialGradient(x, y, r0, x1, y1, r1); st.forEach(([o, k]) => g.addColorStop(o, k)); return g; }
+//  the same roughness every time
+const rnd = n => { let x = Math.imul(n ^ 0x9E3779B9, 0x85EBCA6B); x ^= x >>> 13; x = Math.imul(x, 0xC2B2AE35); x ^= x >>> 16; return (x >>> 0) / 4294967296; };
+
+/*  The cloth: threads over and under each other, two over two, one step further in each row.  Drawn in real pixels, so
+    a thread is a whole number of them and never shimmers.                                                          */
+function weave (c, w, h) {
+  const k = SC, pw = Math.ceil(w * k), ph = Math.ceil(h * k), p = Math.max(2, Math.round(MATERIAL.weave * k)), im = c.createImageData(pw, ph), d = im.data;
+  const up = SKIN.clothUp, mid = SKIN.cloth, lo = SKIN.clothLow, nx = Math.ceil(pw / p) + 1, ny = Math.ceil(ph / p) + 1;
+  const A = Float32Array.from({ length: nx }, (_, i) => rnd(i * 7 + 1) - .5 + .7 * (rnd((i >> 3) + 900) - .5)), B = Float32Array.from({ length: ny }, (_, i) => rnd(i * 13 + 5) - .5 + .7 * (rnd((i >> 3) + 1700) - .5));
+  const prof = Float32Array.from({ length: p }, (_, i) => Math.sin(Math.PI * (i + .5) / p));
+  for (let y = 0; y < ph; ++y) { const j = (y / p) | 0, fy = prof[y % p];
+    for (let x = 0; x < pw; ++x) { const i = (x / p) | 0, fx = prof[x % p], s = (i + j) & 3, over = s < 2;
+      //  a thread bows up in the middle of its float and dives at its ends
+      const along = over ? ((s ? y % p : p - 1 - y % p) + .5) / p : ((s === 2 ? p - 1 - x % p : x % p) + .5) / p, across = over ? fx : fy, un = (over ? A[i] : B[j]) * MATERIAL.uneven, fuzz = (rnd(x * 7919 + y * 104729) - .5) * .13;
+      let v = (across * .72 + .28) * (1 - .42 * along) * (over ? 1 : .76) + un * .5 + fuzz; v = clamp(v, 0, 1.1);
+      const q = 4 * (y * pw + x), t = v < .5 ? v * 2 : (v - .5) * 2 * MATERIAL.relief;
+      for (let z = 0; z < 3; ++z) d[q + z] = v < .5 ? lo[z] + (mid[z] - lo[z]) * t : mid[z] + (up[z] - mid[z]) * t; d[q + 3] = 255; } }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.putImageData(im, 0, 0); c.restore();
+}
+/*  A row of stitches along a line of points: each one a short round thread that dives into its hole, lying in the small
+    valley it pulls into the cloth.                                                                                  */
+function stitches (c, pts, o = {}) {
+  const L = o.len || MATERIAL.stitch, G = o.gap || MATERIAL.gap, t = o.t || 2.1, D = [0]; for (let i = 1; i < pts.length; ++i) D.push(D[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const total = D[D.length - 1], n = Math.max(1, Math.round(total / (L + G))), stepL = total / n; let k = 0; const at = s => { while (k < D.length - 2 && D[k + 1] < s) ++k; while (k > 0 && D[k] > s) --k; const f = (s - D[k]) / Math.max(1e-6, D[k + 1] - D[k]); return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f]; };
+  c.save(); c.lineCap = "round"; c.lineJoin = "round";
+  if (! o.flat) for (const [lw, a] of [[t * 5.2, .13], [t * 3, .20]]) { c.strokeStyle = ink("shade", a); c.lineWidth = lw; c.beginPath(); pts.forEach(p => c.lineTo(p[0], p[1])); c.stroke(); }
+  for (let i = 0; i < n; ++i) {
+    const j = (rnd(i * 31 + (o.seed || 7)) - .5), a = at(i * stepL + G / 2), b = at(i * stepL + stepL - G / 2), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, sk = .32 + j * .22;
+    const x0 = a[0] - nx * sk, y0 = a[1] - ny * sk, x1 = b[0] + nx * sk, y1 = b[1] + ny * sk;
+    c.fillStyle = ink("shade", .75); for (const [x, y] of [[x0, y0], [x1, y1]]) { c.beginPath(); c.arc(x, y, t * .62, 0, 7); c.fill(); }
+    c.strokeStyle = ink("shade", .55); c.lineWidth = t; c.beginPath(); c.moveTo(x0 + .5, y0 + 1.2); c.lineTo(x1 + .5, y1 + 1.2); c.stroke();
+    c.strokeStyle = o.off ? ink("threadOff") : ink("threadLow"); c.lineWidth = t; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    const e = .16, g = c.createLinearGradient(x0, y0, x1, y1), T = o.off ? "text3" : "thread", U = o.off ? "text2" : "threadUp", f = o.off ? .28 : .92 + j * .16;
+    g.addColorStop(0, ink(T, 0)); g.addColorStop(e, ink(T, clamp(f, 0, 1))); g.addColorStop(.45, ink(U, clamp(f, 0, 1))); g.addColorStop(1 - e, ink(T, clamp(f * .9, 0, 1))); g.addColorStop(1, ink(T, 0));
+    c.strokeStyle = g; c.lineWidth = t * .62; c.beginPath(); c.moveTo(x0 - nx * t * .1, y0 - ny * t * .1 - .25); c.lineTo(x1 - nx * t * .1, y1 - ny * t * .1 - .25); c.stroke();
+  }
+  c.restore();
+}
+const roundPath = (x, y, w, h, r) => { const P = [], a = (cx, cy, f, t) => { for (let i = 0; i <= 10; ++i) { const q = f + (t - f) * i / 10; P.push([cx + Math.cos(q) * r, cy + Math.sin(q) * r]); } }, q = Math.PI / 2; a(x + r, y + r, -2 * q, -q); a(x + w - r, y + r, -q, 0); a(x + w - r, y + h - r, 0, q); a(x + r, y + h - r, q, 2 * q); P.push([x, y + r]); return P; };
+//  a seam where one piece of cloth is laid over the next: a ridge of light, the dark under it
+function lap (c, x0, x1, y) {
+  c.fillStyle = grad(c, 0, y - 10, 0, y, [0, ink("light", 0)], [.8, ink("light", .045)], [1, ink("light", .10)]); c.fillRect(x0, y - 10, x1 - x0, 10);
+  c.fillStyle = ink("shade", .8); c.fillRect(x0, y, x1 - x0, 1.4);
+  c.fillStyle = grad(c, 0, y, 0, y + 13, [0, ink("shade", .62)], [.35, ink("shade", .26)], [1, ink("shade", 0)]); c.fillRect(x0, y, x1 - x0, 13);
+}
+function drawGround (c, w, h) {
+  weave(c, w, h);
+  //  light from above, falling off to the edges
+  c.fillStyle = rgrad(c, w * .5, -60, 60, w * .5, 260, 1050, [0, ink("light", .055)], [.5, ink("light", .012)], [1, ink("shade", .34)]); c.fillRect(0, 0, w, h);
+  //  the collar with the name and the sounds lies over the piece with the pocket
+  lap(c, 0, w, 66); stitches(c, [[-4, 60.5], [w + 4, 60.5]], { seed: 3 });
+  //  the pocket is a piece of its own, sewn on with two rows; a little fuller than what it is sewn on
+  const [x, y, pw, ph] = GEO.pocket;
+  c.save(); c.shadowColor = ink("shade", .8); c.shadowBlur = 11 * SC; c.shadowOffsetY = 4 * SC; rr(c, x, y, pw, ph, 20); c.fillStyle = ink("cloth"); c.globalCompositeOperation = "destination-over"; c.restore();
+  c.save(); rr(c, x - 9, y - 9, pw + 18, ph + 20, 27); rrAdd(c, x, y, pw, ph, 20); c.clip("evenodd"); c.shadowColor = ink("shade", 1); c.shadowBlur = 9 * SC; c.shadowOffsetY = 3 * SC; c.fillStyle = ink("fold"); rr(c, x, y, pw, ph, 20); c.fill(); c.restore();
+  c.save(); rr(c, x, y, pw, ph, 20); c.clip();
+  c.fillStyle = grad(c, 0, y, 0, y + ph, [0, ink("light", .05)], [.3, ink("light", .012)], [.72, ink("shade", .02)], [1, ink("shade", .26)]); c.fillRect(x, y, pw, ph);
+  c.restore();
+  c.strokeStyle = ink("light", .13); c.lineWidth = 1; rr(c, x + .5, y + .5, pw - 1, ph - 1, 19.5); c.stroke(); c.strokeStyle = ink("shade", .7); rr(c, x - .7, y - .7, pw + 1.4, ph + 1.4, 20.7); c.stroke();
+  stitches(c, roundPath(x + 7, y + 7, pw - 14, ph - 14, 14), { seed: 11 }); stitches(c, roundPath(x + 14.5, y + 14.5, pw - 29, ph - 29, 8), { seed: 17 });
+  c.fillStyle = grad(c, 0, h - 46, 0, h, [0, ink("shade", 0)], [1, ink("shade", .45)]); c.fillRect(0, h - 46, w, 46);
+}
+const rrAdd = (c, x, y, w, h, r) => c.roundRect(x, y, w, h, r);
+
+/*  A knob is a snap fastener in dark nickel: a flat rim, a turned dish, one groove for the pointer.                   */
+function snapBody (c, w) {
+  const m = w / 2, r = m - w * .10;
+  c.save(); c.shadowColor = ink("shade", .95); c.shadowBlur = w * .075 * SC; c.shadowOffsetY = w * .035 * SC; c.beginPath(); c.arc(m, m, r, 0, 7); c.fillStyle = ink("metalLow"); c.fill(); c.restore();
+  c.beginPath(); c.arc(m, m, r, 0, 7); c.fillStyle = grad(c, 0, m - r, 0, m + r, [0, ink("metalUp")], [.5, ink("metalMid")], [1, ink("metalLow")]); c.fill();
+  c.strokeStyle = grad(c, 0, m - r, 0, m + r, [0, ink("metalEdge", .85)], [.35, ink("metalEdge", .12)], [1, ink("shade", .5)]); c.lineWidth = Math.max(.8, w * .016); c.beginPath(); c.arc(m, m, r - .5, 0, 7); c.stroke();
+  const q = r * .80; c.beginPath(); c.arc(m, m, q, 0, 7); c.fillStyle = grad(c, 0, m - q, 0, m + q, [0, ink("metalLow")], [.6, ink("metalMid")], [1, ink("metalUp")]); c.fill();
+  //  turned metal: the light runs round it in two soft fans
+  const f = q - Math.max(.9, w * .02), e = c.createConicGradient(-Math.PI / 2, m, m); for (const [o, v] of [[0, .30], [.12, .10], [.25, .02], [.38, .08], [.5, .20], [.62, .08], [.75, .02], [.88, .10], [1, .30]]) e.addColorStop(o, ink("metalTop", v));
+  c.beginPath(); c.arc(m, m, f, 0, 7); c.fillStyle = grad(c, 0, m - f, 0, m + f, [0, ink("metalLow")], [1, ink("metalMid")]); c.fill(); c.fillStyle = e; c.fill();
+  c.lineWidth = .5; for (let i = 1; i < f / 1.7; ++i) { c.strokeStyle = i & 1 ? ink("shade", .16) : ink("light", .035); c.beginPath(); c.arc(m, m, f - i * 1.7, 0, 7); c.stroke(); }
+}
+function snapPointer (c, w, t) {
+  const m = w / 2, r = m - w * .10; c.lineCap = "round";
+  c.strokeStyle = ink("shade", .8); c.lineWidth = t + 1.6; c.beginPath(); c.moveTo(m, m - r * .70); c.lineTo(m, m - r * .26); c.stroke();
+  c.strokeStyle = ink("near"); c.lineWidth = t * .8; c.beginPath(); c.moveTo(m, m - r * .70); c.lineTo(m, m - r * .26); c.stroke();
+}
+//  a small patch: a folded strip of closer cloth, held by one fine row of stitches along its foot
+function patch (c, w, h, on) {
+  rr(c, .5, 1.5, w - 1, h - 2, 4); c.fillStyle = ink("shade", .7); c.fill();
+  rr(c, 1, 1, w - 2, h - 3.4, 3.5); c.fillStyle = on ? grad(c, 0, 0, 0, h, [0, ink("patchOn")], [1, ink("patchOnLow")]) : grad(c, 0, 0, 0, h, [0, ink("patchTop")], [1, ink("patchLow")]); c.fill();
+  c.strokeStyle = ink("light", on ? .4 : .13); c.lineWidth = .8; c.beginPath(); c.moveTo(5, 1.5); c.lineTo(w - 5, 1.5); c.stroke();
+}
+function zipStop (c, w, h) { rr(c, 2, 2, w - 4, h - 4, 3); c.fillStyle = ink("shade", .7); c.fill(); rr(c, 2, 1, w - 4, h - 5, 3); c.fillStyle = grad(c, 0, 0, 0, h, [0, ink("metalTop")], [.3, ink("metalUp")], [1, ink("metalLow")]); c.fill(); c.strokeStyle = ink("metalEdge", .5); c.lineWidth = .7; c.stroke(); }
+/*  The slider: the wedge that parts the teeth, its bridge, and the pull hanging from it.                              */
+function zipSlider (c, w, h) {
+  const m = w / 2, body = () => { c.beginPath(); c.moveTo(m - 23, 9); c.bezierCurveTo(m - 24, 3, m - 14, 1.5, m - 4, 4); c.lineTo(m + 17, 7); c.quadraticCurveTo(m + 23, 8, m + 23, 14); c.lineTo(m + 23, 28); c.quadraticCurveTo(m + 23, 34, m + 17, 35); c.lineTo(m - 4, 38); c.bezierCurveTo(m - 14, 40.5, m - 24, 39, m - 23, 33); c.bezierCurveTo(m - 19, 27, m - 19, 15, m - 23, 9); c.closePath(); };
+  c.save(); c.shadowColor = ink("shade", .95); c.shadowBlur = 8 * SC; c.shadowOffsetY = 4 * SC; body(); c.fillStyle = ink("metalLow"); c.fill(); c.restore();
+  body(); c.fillStyle = grad(c, 0, 1, 0, 40, [0, ink("metalTop")], [.14, ink("metalUp")], [.52, ink("metalMid")], [.9, ink("metalLow")], [1, ink("metalUp")]); c.fill();
+  c.save(); body(); c.clip(); c.strokeStyle = ink("metalEdge", .75); c.lineWidth = 1.6; body(); c.stroke(); c.restore(); c.strokeStyle = ink("shade", .8); c.lineWidth = .7; body(); c.stroke();
+  //  the pull: a flat tongue with a slot, hung on the bridge
+  const pull = () => { c.beginPath(); c.moveTo(m - 6, 24); c.lineTo(m + 6, 24); c.lineTo(m + 9.5, 82); c.quadraticCurveTo(m + 10, 95, m, 95); c.quadraticCurveTo(m - 10, 95, m - 9.5, 82); c.closePath(); };
+  c.save(); c.shadowColor = ink("shade", .9); c.shadowBlur = 7 * SC; c.shadowOffsetY = 4 * SC; c.shadowOffsetX = 1.5 * SC; pull(); c.fillStyle = ink("metalLow"); c.fill(); c.restore();
+  pull(); c.fillStyle = grad(c, m - 10, 0, m + 10, 0, [0, ink("metalUp")], [.22, ink("metalTop")], [.5, ink("metalUp")], [1, ink("metalMid")]); c.fill();
+  c.fillStyle = grad(c, 0, 24, 0, 95, [0, ink("shade", .4)], [.25, ink("shade", 0)], [.75, ink("shade", 0)], [1, ink("shade", .3)]); c.fill(); c.strokeStyle = ink("metalEdge", .7); c.lineWidth = .8; c.stroke();
+  rr(c, m - 3.4, 64, 6.8, 20, 3.4); c.fillStyle = ink("fold"); c.fill(); c.strokeStyle = ink("metalEdge", .45); c.lineWidth = .7; c.stroke();
+  rr(c, m - 9, 14, 18, 14, 5); c.fillStyle = grad(c, 0, 14, 0, 28, [0, ink("metalTop")], [.4, ink("metalUp")], [1, ink("metalLow")]); c.fill(); c.strokeStyle = ink("shade", .7); c.lineWidth = .7; c.stroke(); c.strokeStyle = ink("metalEdge", .7); c.beginPath(); c.moveTo(m - 5, 15.4); c.lineTo(m + 5, 15.4); c.stroke();
+}
+function wheelWell (c, w, h) { rr(c, .5, .5, w - 1, h - 1, 5); c.fillStyle = grad(c, 0, 0, 0, h, [0, ink("shade")], [.5, ink("well")], [1, ink("wellUp")]); c.fill(); c.strokeStyle = ink("light", .12); c.lineWidth = 1; c.beginPath(); c.moveTo(5, h - .5); c.lineTo(w - 5, h - .5); c.stroke(); }
+function wheelCap (c, w, h) { rr(c, 0, 0, w, h, 3); c.fillStyle = grad(c, 0, 0, 0, h, [0, ink("metalLow")], [.3, ink("metalMid")], [.5, ink("metalUp")], [.7, ink("metalMid")], [1, ink("metalLow")]); c.fill(); for (let y = 3; y < h - 1; y += 3.6) { c.fillStyle = ink("shade", .45); c.fillRect(1, y, w - 2, 1.2); } c.fillStyle = ink("near"); c.fillRect(2, h / 2 - 1, w - 4, 2); }
+
+let SC = 1;                                             // device pixels per panel unit
+const pic = (name, parent, x, y, w, h) => { const d = el("part pic", parent); d.dataset.pic = name; d.dataset.layer = LIVE_PICS.has(name) ? "live" : "plate"; d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;background-image:var(--g-${name})`; return d; };
+const put = (d, g) => { d.style.left = g[0] + "px"; d.style.top = g[1] + "px"; d.style.width = g[2] + "px"; d.style.height = g[3] + "px"; return d; };
+//  the patch behind words of any width: its ends keep their shape
+const bitmap = {};
+function render () {                                    // every drawn part, at the pixels it will be shown with
+  for (const n in PIC) {
+    const [w, h, f] = PIC[n]; if (decals.has(n)) { document.documentElement.style.setProperty("--g-" + n, `url(decals/${n}.png)`); continue; }
+    const cv = document.createElement("canvas"); cv.width = Math.ceil(w * SC); cv.height = Math.ceil(h * SC); const c = cv.getContext("2d", { willReadFrequently: n === "ground" }); c.setTransform(SC, 0, 0, SC, 0, 0); f(c, w, h); bitmap[n] = cv;
+    if (n === "ground") { const g = $("ground"); g.innerHTML = ""; cv.style.cssText = `width:${w}px;height:${h}px`; g.appendChild(cv); continue; }
+    cv.toBlob(b => { const u = URL.createObjectURL(b), old = urls[n]; urls[n] = u; const i = new Image(); i.src = u; i.decode().catch(() => {}).then(() => { document.documentElement.style.setProperty("--g-" + n, `url(${u})`); if (old) URL.revokeObjectURL(old); }); });
+  }
+  tooth = null; CANV.forEach(c => { c.at = 0; c.go(); });
+}
+const urls = {};
+//  a canvas that keeps its sharpness at any window size
+const CANV = [];
+function canvas (parent, x, y, w, h, draw) {
+  const cv = document.createElement("canvas"); cv.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; parent.appendChild(cv);
+  const o = { cv, w, h, draw, go () { const pw = Math.ceil(w * SC), ph = Math.ceil(h * SC); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv.style.width = pw / SC + "px"; cv.style.height = ph / SC + "px"; o.at = 0; }
+    if (! o.at && cv.offsetParent) { const r = parent.getBoundingClientRect(), d = devicePixelRatio || 1, snap = (p, q) => (Math.round((p + q * scl) * d) / d - p) / scl; cv.style.left = snap(r.left, x) + "px"; cv.style.top = snap(r.top, y) + "px"; o.at = 1; }
+    const c = cv.getContext("2d"); c.setTransform(SC, 0, 0, SC, 0, 0); c.clearRect(0, 0, w, h); draw(c, w, h); } };
+  CANV.push(o); return o;
+}
+
+/* ================================================================== values: the engine's own laws */
+const K = { LIN: 0, LOG: 1, INT: 2, CHOICE: 3 };
+const S = { P: {}, list: [], v: {}, loaded: null, own: {}, late: {}, text: {}, factory: [], user: [], sound: {}, heard: {}, ways: null, kept: new Set(), way: 0, ctl: {}, cc: {}, learn: "", hints: true, bend: 12, tab: "play", built: false };
+const isStep = p => p.kind === K.INT || p.kind === K.CHOICE;
+const toNorm = (p, v) => { v = clamp(v, p.lo, p.hi); return p.kind === K.LOG ? Math.log(v / p.lo) / Math.log(p.hi / p.lo) : (v - p.lo) / (p.hi - p.lo); };
+const fromNorm = (p, n) => { n = clamp(n, 0, 1); const v = p.kind === K.LOG ? p.lo * Math.pow(p.hi / p.lo, n) : p.lo + n * (p.hi - p.lo); return isStep(p) ? Math.floor(v + .5) : v; };
+const choices = p => (p.choices || "").split("|");
+//  as the engine's printf rounds: a value exactly between two goes to the even one
+const fix = (v, d) => { v = Math.fround(v); const m = v * Math.pow(10, d), f = Math.floor(m); return m - f === .5 ? ((f % 2 ? f + 1 : f) / Math.pow(10, d)).toFixed(d) : v.toFixed(d); };
+function fmt (p, v) {
+  if (p.kind === K.CHOICE) return choices(p)[Math.round(v)] || "";
+  if (p.kind === K.INT) return "" + Math.round(v);
+  switch (p.unit) {
+    case "s": { const f = Math.fround(v); return f < 1 ? (f < Math.fround(.01) ? fix(Math.fround(f * 1000), 1) : fix(Math.fround(f * 1000), 0)) + " ms" : fix(f, 2) + " s"; }
+    case "Hz": return v >= 1000 ? fix(Math.fround(Math.fround(v) * Math.fround(.001)), 2) + " kHz" : fix(v, v < 100 ? 1 : 0) + " Hz";
+    case "x": return "x" + fix(v, v < 9.95 ? 1 : 0);
+    case "%": case "ms": return fix(v, 0) + " " + p.unit;
+  }
+  return fix(v, 1) + " " + p.unit;
+}
+function parse (p, s) {
+  s = s.trim().toLowerCase().replace(",", ".");
+  if (p.kind === K.CHOICE) { const i = choices(p).findIndex(c => c.toLowerCase().startsWith(s)); return s && i >= 0 ? i : null; }
+  const m = /^x?\s*([+-]?\d*\.?\d+)\s*([a-z%]*)/.exec(s); if (! m) return null;
+  let v = parseFloat(m[1]); const u = m[2];
+  if (p.unit === "Hz" && u[0] === "k") v *= 1000;
+  if (p.unit === "s" && u !== "s" && ! (u === "" && v < p.hi && /\./.test(m[1]))) v /= 1000;     // a bare number is milliseconds, "1.5" is seconds
+  return clamp(v, p.lo, p.hi);
+}
+//  what a hint adds when the control rests just now
+function nowNote (id) {
+  if (id === "len" && S.v.lensync) return "No effect now: LENGTH SYNC sets the length. Choose FREE to use this.";
+  if (id === "rrate" && S.v.rsync) return "No effect now: RIPPLE SYNC sets the speed. Choose FREE to use this.";
+  if ((id === "staya" || id === "stayb") && S.v.hold !== 1) return "Used when HOLD is on STAY.";
+  if (id === "kinship" && S.v.keys !== 0) return "Used when KEYS is on FAMILY.";
+  if (id === "scale" && S.v.keys === 1) return "Used by FAMILY and PITCH IN SCALE.";
+  if (id === "fsep" && S.v.fmode !== 2) return "Used when FILTER is on NOTCH PAIR.";
+  if (id === "land" && S.v.hold === 1) return "With STAY the event aims for the line when the key lets go.";
+  return "";
+}
+const RESTS = { len: () => S.v.lensync, rrate: () => S.v.rsync, staya: () => S.v.hold !== 1, stayb: () => S.v.hold !== 1, kinship: () => S.v.keys !== 0, fsep: () => S.v.fmode !== 2 };
+const shown = id => S.text[id] !== undefined ? S.text[id] : fmt(S.P[id], S.v[id]);
+
+/* ================================================================== one value, from anyone */
+const AFTER = {}, after = (ids, f) => ids.forEach(i => (AFTER[i] = AFTER[i] || []).push(f));      // id -> what else shows it
+function paint (id) { const c = S.ctl[id]; if (c) c.show(); (AFTER[id] || []).forEach(f => f()); }
+function store (id, v) { S.v[id] = v; delete S.text[id]; paint(id); }
+//  the hand moves it: tell the plug-in, and for half a second do not listen to older news about it
+function move (id, v) {
+  const p = S.P[id]; if (! p) return;
+  v = isStep(p) ? Math.floor(clamp(v, p.lo, p.hi) + .5) : clamp(v, p.lo, p.hi);
+  if (v === S.v[id]) return;
+  S.own[id] = performance.now(); delete S.late[id];
+  store(id, v); NB.send({ k: "p", id, v });
+}
+function heard (id, v) {
+  if (! (id in S.P)) return;
+  const age = performance.now() - (S.own[id] || -1e9);
+  if (age < 500) { if (! (id in S.late)) setTimeout(() => { if (id in S.late) { const x = S.late[id]; delete S.late[id]; if (Math.abs(x - S.v[id]) > 1e-6) store(id, x); } }, 510 - age); S.late[id] = v; return; }
+  store(id, v);
+}
+
+/* ---- undo ---- */
+const UNDO = { back: [], fwd: [] };
+let touch = null;
+function grab (id) { if (touch) letGo(); touch = { id, was: S.v[id] }; NB.send({ k: "g", id, on: true }); }
+function letGo () { if (! touch) return; const t = touch; touch = null; NB.send({ k: "g", id: t.id, on: false }); if (S.v[t.id] !== t.was) push({ id: t.id, a: t.was, b: S.v[t.id] }); }
+function once (id, v) { grab(id); move(id, v); letGo(); }
+function push (e) { UNDO.back.push(e); if (UNDO.back.length > 80) UNDO.back.shift(); UNDO.fwd.length = 0; undoKeys(); }
+function undoKeys () { $("undo").disabled = ! UNDO.back.length; $("redo").disabled = ! UNDO.fwd.length; }
+function step (from, to, key) {
+  const e = from.pop(); if (! e) return; const word = key === "a" ? "Undone: " : "Redone: ";
+  if (e.way !== undefined) { if (e.way < 3) once_(WAYS[e.way].bend, e[key].bend); giveWay(e.way, e[key].pts); once_(WAYS[e.way].shp, e[key].shp); pickWay(e.way); say(word + WAYS[e.way].name + " drawn"); }
+  else if (e.sound) { NB.send({ k: "goTo", i: e[key] }); say(key === "a" ? "Back to the sound before" : "Forward to the sound after"); }
+  else { once_(e.id, e[key]); say(word + S.P[e.id].name); }
+  to.push(e); undoKeys();
+}
+const once_ = (id, v) => { NB.send({ k: "g", id, on: true }); move(id, v); NB.send({ k: "g", id, on: false }); };
+const undo = () => { letGo(); step(UNDO.back, UNDO.fwd, "a"); }, redo = () => { letGo(); step(UNDO.fwd, UNDO.back, "b"); };
+
+/* ================================================================== controls */
+const A0 = -135, A1 = 135;
+const DIAL = { big: ["snap-large", 68, 40], mid: ["snap-mid", 47, 30], sml: ["snap-small", 33, 22] };
+//  the scale is an eyelet: stitches all round the snap, the ones that count in light thread
+function eyelet (c, w, r0, r1, n, v, p) {
+  const m = w / 2, zero = p.kind !== K.LOG && p.lo < 0 ? -p.lo / (p.hi - p.lo) : 0; c.lineCap = "round";
+  for (let i = 0; i <= n; ++i) {
+    const t = i / n, a = (A0 + t * (A1 - A0) - 90) * Math.PI / 180, on = zero ? t >= Math.min(v, zero) - 1e-6 && t <= Math.max(v, zero) + 1e-6 : t <= v + 1e-6, tw = .035, x0 = m + Math.cos(a - tw) * r0, y0 = m + Math.sin(a - tw) * r0, x1 = m + Math.cos(a + tw) * r1, y1 = m + Math.sin(a + tw) * r1, lw = w > 80 ? 2.5 : w > 60 ? 2.1 : 1.8;
+    const l = (dx, dy, col, q) => { c.strokeStyle = col; c.lineWidth = q; c.beginPath(); c.moveTo(x0 + dx, y0 + dy); c.lineTo(x1 + dx, y1 + dy); c.stroke(); };
+    l(.4, 1.1, ink("shade", .6), lw); if (on) { l(0, 0, ink("threadLow"), lw); l(-.1, -.25, ink("threadUp"), lw * .58); } else { l(0, 0, ink("threadOff"), lw * .92); l(-.1, -.25, ink("text3", .22), lw * .4); }
+  }
+}
+function dial (id, size, parent, g) {
+  g = g || GEO[id]; const p = S.P[id], [pc, bw, n] = DIAL[size], w = g[2], k = w / { big: 100, mid: 67, sml: 48 }[size], b = bw * k, o = (w - b) / 2;
+  const d = put(el("ctl dial " + size, parent || deck), g); d.dataset.id = id; d.tabIndex = 0;
+  const cv = canvas(d, -4, -4, w + 8, w + 8, c => { c.translate(4, 4); eyelet(c, w, b * .455 + 2.6 * k, w / 2 - 1.5, n, toNorm(p, S.v[id]), p); });
+  pic(pc + "-body", d, o, o, b, b); const ptr = pic(pc + "-pointer", d, o, o, b, b); ptr.classList.add("ptr");
+  const ty = w - (size === "big" ? 1 : size === "mid" ? 1 : 5), nm = el("nm", d, p.short || p.name); nm.style.top = ty + "px"; const vl = el("vl", d); vl.style.top = ty + (size === "big" ? 20 : size === "mid" ? 16.5 : 14) + "px";
+  S.ctl[id] = { el: d, show () { ptr.style.transform = `rotate(${A0 + toNorm(p, S.v[id]) * (A1 - A0)}deg)`; vl.textContent = shown(id); cv.go(); } };
+  wire(d, id, vl); return d;
+}
+const patchOf = (b, on) => { b.style.backgroundImage = `var(--g-patch${on ? "-on" : ""})`; };
+function keysOf (id, cols, parent, labels) {            // the choices as patches, all in sight
+  const g = GEO[id], p = S.P[id], ch = choices(p), rows = Math.ceil(ch.length / cols), gap = 4, top = 18, d = put(el("ctl choice", parent), g); d.dataset.id = id; d.tabIndex = 0; el("nm", d, p.name);
+  const w = (g[2] - gap * (cols - 1)) / cols, h = (g[3] - top - gap * (rows - 1)) / rows;
+  const ks = ch.map((t, i) => { const b = el("keyc pic", d, t); put(b, [(i % cols) * (w + gap), top + Math.floor(i / cols) * (h + gap), w, h]); b.onclick = () => once(id, i); return b; });
+  S.ctl[id] = { el: d, show () { ks.forEach((b, i) => { const on = i === S.v[id]; b.classList.toggle("on", on); patchOf(b, on); }); } }; wire(d, id); return d;
+}
+function pickOf (id, parent, beside) {                  // a list behind one window
+  const g = GEO[id], p = S.P[id], d = put(el("ctl pick", parent), g); d.dataset.id = id; d.tabIndex = 0; const nm = el("nm", d, p.short || p.name), b = el("box pic", d, "<span></span><i></i>");
+  if (beside) { nm.style.top = "7px"; b.style.cssText += `top:0;height:26px;left:${beside}px;background-image:var(--g-patch)`; } else b.style.cssText += "top:17px;height:28px;background-image:var(--g-patch)";
+  S.ctl[id] = { el: d, show () { b.firstChild.textContent = choices(p)[S.v[id]] || ""; } };
+  d.open = b.onclick = () => { const r = at(b); menu(r.x, r.y + r.h + 2, choices(p).map((t, i) => [t, () => once(id, i), i === S.v[id]]), r); }; wire(d, id); return d;
+}
+//  the table's own name without the group's, which stands above it: "ECHO TIME" under ECHO prints TIME
+function shortName (p) {
+  const own = { len: "LENGTH", stayb: "STAY TO", techo: "TO ECHO", tspace: "TO SPACE", twhen: "WHEN", bmix: "BODY", rcol: "COLOUR", pan: "PLACE", espace: "TO SPACE", gbody: "TO BODY", gosc: "BENDS", hpos: "HEAT PLACE", fkey: "FOLLOWS", bkey: "FOLLOWS", fsep: "NOTCHES", lensync: "LENGTH SYNC", faramt: "AWAY", front: "RISE", vlev: "LEVEL", vcol: "COLOUR", edge: "EDGE", life: "INNER LIFE", lrate: "RATE", cbetw: "BETWEEN", bmodes: "RESONANCES", trim: "SOUND LEVEL" };
+  if (own[p.id]) return own[p.id]; if (/ > /.test(p.name)) return p.name.split(" > ")[1]; if (/^(PITCH|COLOUR|FILTER|PLACE) (AMOUNT|BEND)$/.test(p.name)) return p.name.split(" ")[1];
+  if (p.name.startsWith(p.group + " ")) return p.name.slice(p.group.length + 1); return p.name.replace(/ [12]$/, p.group === "SOURCE" ? "" : "$&");
+}
+
+/* ---- hands ---- */
+function wire (d, id, vl) {
+  const p = S.P[id];
+  d.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); ctlMenu(id, e); });
+  if (d.classList.contains("dial") || d.id === "zip") {
+    const side = d.id === "zip"; let q0 = 0, n0 = 0, fine = false, moved = false; const pos = e => side ? e.clientX : -e.clientY;
+    d.addEventListener("pointerdown", e => { if (e.button !== 0) return; e.preventDefault(); hideHint(); closeMenu(); try { d.setPointerCapture(e.pointerId); } catch (x) {} grab(id); q0 = pos(e); n0 = toNorm(p, S.v[id]); fine = e.shiftKey; moved = false; d.classList.add("on"); });
+    d.addEventListener("pointermove", e => { if (! touch || touch.id !== id || ! d.classList.contains("on")) return; if (e.shiftKey !== fine) { fine = e.shiftKey; q0 = pos(e); n0 = toNorm(p, S.v[id]); }
+      const dq = (pos(e) - q0) / scl; if (Math.abs(dq) > 2) moved = true; if (moved) { let n = n0 + dq / (side ? (fine ? 7 * ZIP.span : ZIP.span) : fine ? 2200 : 220); if (side && ! fine && Math.abs(n - .5) < .012) n = .5; move(id, fromNorm(p, n)); } });
+    const up = () => { if (d.classList.contains("on")) { d.classList.remove("on"); letGo(); } }; for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) d.addEventListener(n, up);
+  }
+  d.addEventListener("keydown", e => { const k = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+    if (k) { e.preventDefault(); e.stopPropagation(); spin(id, d.matches(".choice,.pick,.shapes") && /Up|Down/.test(e.key) ? -k : k, e.shiftKey); } else if (e.key === "Enter") { e.preventDefault(); if (d.open) d.open(); else if (vl) typeIn(id); } });
+  d.addEventListener("dblclick", e => { if (vl && e.target === vl) typeIn(id); else if (! d.matches(".choice,.pick,.shapes")) reset(id); });
+  d.addEventListener("wheel", e => { e.preventDefault(); spin(id, -Math.sign(e.deltaY || e.deltaX), e.shiftKey); }, { passive: false });
+}
+const reset = id => { once(id, S.P[id].def); say(S.P[id].name + " back to its default"); };
+let spinT = 0;
+function spin (id, dir, fine) {
+  if (! dir) return; const p = S.P[id]; if (! touch || touch.id !== id) grab(id);
+  move(id, isStep(p) ? S.v[id] + dir : fromNorm(p, toNorm(p, S.v[id]) + dir * (fine ? .002 : .02))); clearTimeout(spinT); spinT = setTimeout(letGo, 450);
+}
+
+/* ---- menus, typing ---- */
+const at = e => { const r = e.getBoundingClientRect(), d = deck.getBoundingClientRect(); return { x: (r.left - d.left) / scl, y: (r.top - d.top) / scl, w: r.width / scl, h: r.height / scl }; };
+function closeMenu () { const m = $("menu"); if (m) m.remove(); }
+function menu (x, y, items, box) {
+  closeMenu(); hideHint(); const m = el("over", deck); m.id = "menu";
+  for (const [t, f, on] of items) { const i = el(on ? "on" : "", m, t); if (! f) i.className = "cap"; else i.onclick = () => { closeMenu(); f(); }; }
+  const w = m.offsetWidth, h = m.offsetHeight; if (box && y + h > H - 6) y = Math.max(6, box.y - h - 2); m.style.left = clamp(x, 6, W - w - 6) + "px"; m.style.top = clamp(y, 6, H - h - 6) + "px";
+}
+addEventListener("pointerdown", e => { const m = $("menu"); if (m && ! m.contains(e.target)) closeMenu(); }, true);
+function ctlMenu (id, e) {
+  const p = S.P[id], cc = S.cc[id], L = [[p.name]]; L.push([S.learn === id ? "Stop MIDI learn" : "MIDI learn", () => NB.send({ k: "learn", id, on: S.learn !== id })]);
+  if (cc !== undefined) L.push(["Forget MIDI controller " + cc, () => NB.send({ k: "unlearn", id })]);
+  if (p.kind !== K.CHOICE) L.push(["Type a value", () => typeIn(id)]);
+  if (S.loaded && id !== "volume") { const x = S.loaded[S.list.indexOf(id)]; if (Math.abs(toNorm(p, x) - toNorm(p, S.v[id])) > 1e-4) L.push(["Back to this sound's " + fmt(p, x), () => once(id, x)]); }
+  L.push(["Default: " + fmt(p, p.def), () => reset(id)]); const r = deck.getBoundingClientRect(); menu((e.clientX - r.left) / scl + 4, (e.clientY - r.top) / scl + 4, L);
+}
+function typeIn (id) {
+  const old = $("typein"); if (old) old.remove(); closeMenu(); hideHint();
+  const r = at(S.ctl[id].el), i = document.createElement("input"); i.id = "typein"; i.className = "txt"; i.value = shown(id); i.style.left = clamp(r.x + r.w / 2 - 54, 6, W - 114) + "px"; i.style.top = clamp(r.y + r.h + 2, 6, H - 36) + "px"; deck.appendChild(i); i.focus(); i.select();
+  let done = false; const end = ok => { if (done) return; done = true; if (ok) { const v = parse(S.P[id], i.value); if (v === null) say("That is not a value for " + S.P[id].name); else once(id, v); } i.remove(); };
+  i.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); }; i.onblur = () => end(true);
+}
+
+/* ---- hints: beside the control, never over it ---- */
+const HINTS = {
+  "back": ["BACK", "The sound heard before this one, as you left it. Nothing found by chance is lost."], "forward": ["FORWARD", "The sound heard after this one."],
+  "new": ["NEW", "Another sound of the same group, each once before any comes again."], "sound": ["SOUNDS", "Opens all sounds by group. The arrow keys then step through them, SPACE plays the last key again."],
+  "save": ["SAVE", "Saves what you hear, with its ways, its family and its effects, as a sound of your own."], "gear": ["SETTINGS", "Hints, size of the window, range of the pitch wheel, and the keys of the computer."],
+  "bwfx": ["BROKILD WORLD FX", "The effects rack after the instrument; it is saved with the sound."], "all-off": ["ALL OFF", "Stops every event and lets go of the pedal and the wheels."],
+  "meter": ["OUTPUT", "The loudest moment of the output, in dB below full scale."], "undo": ["UNDO", "Takes back the last move, drawing or change of sound. Ctrl+Z."], "redo": ["REDO", "Does it again. Ctrl+Y."],
+  "opening": ["THE POCKET", "Every event you hear: across is its place, height its pitch, brightness its colour, size its level; far away it goes deeper. Each group of sounds has a light and a form of its own. A ring that comes out of the depth is the line of the song it lands on."],
+  "graph": ["THE WAY", "From the start of an event on the left to where it arrives on the right. Draw on it, drag a point, click to add one, double-click a point to take it away. The points move along it while events sound."],
+  "way-0": ["PITCH", "Shows and changes the way of the pitch."], "way-1": ["COLOUR", "Shows and changes the way of the colour."], "way-2": ["FILTER", "Shows and changes the way of the filter."], "way-3": ["PLACE", "Shows and changes the way across the stereo picture."],
+  "tab-play": ["PLAY", "The ways and the front controls."], "tab-engine": ["ENGINE", "Sources, what they do to each other, grain, body, filter, ripple."], "tab-space": ["ECHO AND SPACE", "Place, throw, echo, space, and making room for the rest of the track."], "tab-keys": ["KEYS", "What a key means, velocity, and the level along the way."], "tab-more": ["MORE", "Controls that have no place of their own yet."],
+  "keys-drawn": ["KEYBOARD", "Click lower on a key to play harder. On the computer: A to L, with W E T Y U O as black keys; Z and X change octave; SPACE plays the last key again."],
+  "pins": ["KEEP", "Click the pin over a key to keep its relative just as it sounds; NEW BLOOD then changes only the others. C3 is the sound itself."], "new-blood": ["NEW BLOOD", "New relatives on every key that is not kept."],
+  "pitch-wheel": ["PITCH WHEEL", "Bends the pitch; it springs back when you let go. Its range is in the settings."], "mod-wheel": ["MODULATION WHEEL", "Pushes the COLOUR."], "oct-down": ["OCTAVE DOWN", "Moves the keys one octave down. Z does the same."], "oct-up": ["OCTAVE UP", "Moves the keys one octave up. X does the same."],
+  "set-hints": ["HINTS", "Turns these notes on or off."], "set-size": ["SIZE", "Sets the size of the window."], "set-bend": ["PITCH WHEEL", "How far the wheel bends, in semitones; kept with the project."], "set-picture": ["PICTURE", "How the dimension in the pocket is drawn. LIVE: worked out while it sounds, and it follows the sound closely. BOOK: drawn beforehand and leafed through; it asks less of the graphics card."], "set-film": ["SUPER 8", "Shows the pocket as an old small film would: soft, grainy and a little unsteady, eighteen pictures a second."], "set-close": ["CLOSE", "Closes the settings. Escape does the same."]
+};
+let hintT = 0, hintFor = null;
+function hideHint () { clearTimeout(hintT); hintFor = null; const h = $("hint"); if (h) h.style.opacity = 0; }
+function hintOf (d) { const id = d.dataset.id; if (id) { const p = S.P[id]; return [p.name, p.hint, [nowNote(id), S.cc[id] !== undefined ? "MIDI controller " + S.cc[id] : ""].filter(Boolean).join("  ")]; } return HINTS[d.dataset.h]; }
+function showHint (d) {
+  const t = hintOf(d); if (! t || ! S.hints || $("menu") || $("typein")) return;
+  const h = $("hint"); h.innerHTML = ""; const b = document.createElement("b"), q = document.createElement("p"); b.textContent = t[0]; q.textContent = t[1]; h.append(b, q); if (t[2]) { const s = document.createElement("small"); s.textContent = t[2]; h.appendChild(s); }
+  let r = at(d); for (const c of d.querySelectorAll(".nm,.vl")) { const q = at(c), x2 = Math.max(r.x + r.w, q.x + q.w), y2 = Math.max(r.y + r.h, q.y + q.h); r = { x: Math.min(r.x, q.x), y: Math.min(r.y, q.y) }; r.w = x2 - r.x; r.h = y2 - r.y; }
+  const w = h.offsetWidth, hh = h.offsetHeight, g = 10, cx = r.x + r.w / 2, cy = r.y + r.h / 2, yy = clamp(cy - hh / 2, 6, H - hh - 6), xx = clamp(cx - w / 2, 6, W - w - 6);
+  const right = [r.x + r.w + g, yy], left = [r.x - w - g, yy], above = [xx, r.y - hh - g], below = [xx, r.y + r.h + g], ok = ([x, y]) => x >= 4 && y >= 4 && x + w <= W - 4 && y + hh <= H - 4;
+  const s = (cx < W / 2 ? [right, left, above, below] : [left, right, above, below]).find(ok) || above; h.style.left = s[0] + "px"; h.style.top = s[1] + "px"; h.style.opacity = 1; hintFor = d;
+}
+deck.addEventListener("pointerover", e => { const d = e.target.closest && e.target.closest("[data-id],[data-h]"); if (d === hintFor && d) return; hideHint(); if (d && S.hints && ! touch && ! e.buttons) hintT = setTimeout(() => showHint(d), 700); });
+deck.addEventListener("pointerleave", hideHint);
+let sayT = 0;
+function say (t) { const n = $("note"); n.textContent = t; n.style.opacity = 1; clearTimeout(sayT); sayT = setTimeout(() => n.style.opacity = 0, 3200); }
+
+/* ================================================================== the pocket
+   The mouth lies between two lips.  The upper one is the line of the zip; the lower one hangs, and hangs lower the
+   further the zip is pulled.  The slider stands where the lips meet.                                              */
+const ZIP = { x0: 70, a: 640, b: 1318, span: 678 };
+const upper = x => 125 - 8 * Math.sin(Math.PI * clamp((x - 70) / 1260, 0, 1));
+let mouth = null;
+function mouthOf () {
+  const z = toNorm(S.P.zip, S.v.zip), xs = ZIP.a + z * ZIP.span, x0 = ZIP.x0, hang = 190 + 84 * Math.pow(z, .8);
+  const s = u => u <= 0 || u >= 1 ? 0 : Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * Math.pow(u, .80) - 1), 3.1)), .66), lower = x => upper(x) + hang * s((x - x0) / (xs - x0));
+  const T = [], B = []; for (let i = 0; i <= 90; ++i) { const u = i / 90, q = u * u * (3 - 2 * u), x = x0 + (xs - x0) * (.5 * u + .5 * q); T.push([x, upper(x)]); B.push([x, lower(x)]); }
+  const vx = x0 + (xs - x0) * .47, vy = upper(vx) + hang * .50;
+  return { z, xs, x0, hang, lower, T, B, vx, vy, path (c) { c.beginPath(); T.forEach(p => c.lineTo(p[0], p[1])); for (let i = 90; i >= 0; --i) c.lineTo(B[i][0], B[i][1]); c.closePath(); } };
+}
+//  the mouth's own outline, k = 1 at the lips and smaller towards the point where everything vanishes
+function ringPath (c, k) { const m = mouth, f = p => [m.vx + (p[0] - m.vx) * k, m.vy + (p[1] - m.vy) * k]; c.beginPath(); m.T.forEach(p => c.lineTo(...f(p))); for (let i = 90; i >= 0; --i) c.lineTo(...f(m.B[i])); c.closePath(); }
+//  where an event is: across = place, up = pitch, inwards = away
+function placeOf (place, pitch, away) {
+  const m = mouth, w = m.xs - m.x0, cx = m.x0 + w * .47, q = clamp(place, -1, 1), x = cx + q * (1.5 - .5 * Math.abs(q)) * w * .41, y = m.vy - Math.tanh((pitch - 57) / 20) * m.hang * .41, k = 1 - .55 * clamp(away, 0, 1);
+  const X = m.vx + (x - m.vx) * k; return [X, clamp(m.vy + (y - m.vy) * k, upper(X) + 16, Math.max(upper(X) + 17, m.lower(X) - 13)), k];       // never behind the lips
+}
+//  a light without an edge
+const soft = (c, n, a, k) => rgrad(c, 0, 0, 0, 0, 0, 1, ...Array.from({ length: 13 }, (_, i) => { const t = i / 12; return [t, rgba(Array.isArray(n) ? n : SKIN[n], +(a * Math.max(0, Math.exp(-k * t * t) - Math.exp(-k) * t * t)).toFixed(4))]; }));
+let tooth = null, misty = null;
+function paintInterior (c, L) {                             // what stands still in there: the depth, and the lining that leads into it
+  const [px, py, pw, ph] = GEO.pocket, m = mouth, w = m.xs - m.x0; c.translate(-px, -py);
+  c.save(); m.path(c); c.clip(); c.fillStyle = ink("deepest"); c.fillRect(px, py, pw, ph);
+  c.save(); c.translate(m.vx, m.vy); c.scale(w * .56, m.hang * .68); c.fillStyle = soft(c, L.deep || "deep", .86, 2.5); c.fillRect(-1, -1, 2, 2); c.scale(.86, .86); c.fillStyle = soft(c, L.haze, .20, 3.8); c.fillRect(-1, -1, 2, 2); c.restore();
+  //  one warm light far down
+  c.save(); c.translate(m.vx, m.vy + m.hang * .02); c.scale(w * .36, m.hang * .34); c.fillStyle = soft(c, L.lamp, .13, 4.2); c.fillRect(-1, -1, 2, 2); c.restore();
+  //  the lining: its folds run into the depth, darker between them, and its seams go round
+  c.save(); c.filter = `blur(${3.2 * SC}px)`; const N = 22; for (let i = 0; i < N; ++i) { const u = (i + .5 + .7 * (rnd(i + 40) - .5)) / N, k = Math.min(89.9, u * 2 % 1 * 90), side = u < .5 ? m.T : m.B, a = side[k | 0], b = side[(k | 0) + 1], x = a[0] + (b[0] - a[0]) * (k % 1), y = a[1] + (b[1] - a[1]) * (k % 1), wd = 12 + 26 * rnd(i + 90);
+    const ex = m.vx + (x - m.vx) * .30, ey = m.vy + (y - m.vy) * .30, bend = (rnd(i + 130) - .5) * 26; for (const [o, n, q] of [[0, "shade", .34], [wd * 1.1, "lining", .10]]) { const t = n === "lining" ? L.haze.map(v => Math.min(255, v * 1.5)) : SKIN[n]; c.fillStyle = grad(c, x, y, ex, ey, [0, rgba(t, q)], [.55, rgba(t, q * .35)], [1, rgba(t, 0)]); c.beginPath(); c.moveTo(x - wd + o, y); c.quadraticCurveTo((x + ex) / 2 + bend, (y + ey) / 2, ex, ey); c.quadraticCurveTo((x + ex) / 2 + bend + wd * .7, (y + ey) / 2, x + wd * .5 + o, y); c.closePath(); c.fill(); } } c.restore();
+  for (const [k, a] of [[.80, .15], [.58, .12], [.38, .10], [.22, .09]]) { c.strokeStyle = ink("lining", a); c.lineWidth = .4 + k; c.setLineDash([5 * k + 1, 3 * k + .8]); ringPath(c, k); c.stroke(); } c.setLineDash([]);
+  //  the lips keep the light out (and once more over the sounding light, lipShade)
+  c.save(); c.shadowColor = ink("shade"); c.shadowBlur = 34 * SC; c.shadowOffsetY = 16 * SC; c.lineWidth = 26; c.strokeStyle = ink("shade"); c.globalAlpha = .9; c.beginPath(); m.T.forEach(p => c.lineTo(p[0], p[1] - 15)); c.stroke(); c.shadowOffsetY = 0; c.shadowBlur = 20 * SC; c.lineWidth = 8; c.beginPath(); m.B.forEach(p => c.lineTo(p[0], p[1] + 5)); c.stroke(); c.restore();
+  c.restore();
+}
+function lipShade (c) {                                  // the light goes out before it reaches the teeth
+  const [px, py] = GEO.pocket, m = mouth; if (! m) return; c.save(); c.translate(-px, -py); m.path(c); c.clip(); c.filter = `blur(${7 * SC}px)`; c.strokeStyle = ink("deepest", .80); c.lineWidth = 17; for (const [P, d] of [[m.T, -1], [m.B, 2]]) { c.beginPath(); P.forEach(p => c.lineTo(p[0], p[1] + d)); c.stroke(); } c.restore();
+}
+function toothOf () {                                   // one tooth, pointing down from the upper lip
+  const s = SC * 1.5, cv = document.createElement("canvas"); cv.width = Math.ceil(9 * s); cv.height = Math.ceil(15 * s); const c = cv.getContext("2d"); c.scale(s, s); const p = () => { c.beginPath(); c.moveTo(1.3, 0); c.lineTo(7.7, 0); c.lineTo(7.7, 7); c.quadraticCurveTo(7.4, 9.4, 6.4, 10); c.lineTo(6.2, 12.4); c.quadraticCurveTo(4.5, 14, 2.8, 12.4); c.lineTo(2.6, 10); c.quadraticCurveTo(1.6, 9.4, 1.3, 7); c.closePath(); };
+  p(); c.fillStyle = grad(c, 1.3, 0, 7.7, 0, [0, ink("metalUp")], [.3, ink("metalTop")], [.62, ink("metalUp")], [1, ink("metalLow")]); c.fill(); c.fillStyle = grad(c, 0, 0, 0, 14, [0, ink("shade", .5)], [.35, ink("shade", 0)], [1, ink("shade", .34)]); c.fill(); c.strokeStyle = ink("shade", .75); c.lineWidth = .7; c.stroke(); c.strokeStyle = ink("metalEdge", .75); c.lineWidth = .7; c.beginPath(); c.moveTo(3.4, 2); c.lineTo(3.4, 9); c.stroke(); return cv;
+}
+function drawLips (c) {                                 // cloth, tape and teeth, over the depth
+  const [px, py] = GEO.pocket, m = mouth; c.translate(-px, -py); if (! tooth) tooth = toothOf();
+  //  the lower lip: the cloth bends over at its edge and falls in soft folds from there
+  c.save(); c.beginPath(); m.B.forEach(p => c.lineTo(p[0], p[1])); c.lineTo(m.xs, 424); c.lineTo(m.x0, 424); c.closePath(); c.clip();
+  for (const [o, lw, n, a] of [[5, 26, "shade", .30], [22, 34, "light", .030], [40, 30, "shade", .10]]) { c.save(); c.filter = `blur(${7 * SC}px)`; c.strokeStyle = ink(n, a); c.lineWidth = lw; c.beginPath(); m.B.forEach((p, i) => c.lineTo(p[0], p[1] + o)); c.stroke(); c.restore(); }
+  c.save(); c.filter = `blur(${6 * SC}px)`; for (let i = 0; i < 9; ++i) { const u = .08 + i * .105 + .04 * (rnd(i + 3) - .5), x = m.x0 + (m.xs - m.x0) * u, y = m.lower(x) + 12, to = x + (u - .45) * -70, l = 60 + 70 * rnd(i + 70); c.strokeStyle = i & 1 ? ink("light", .035) : ink("shade", .20); c.lineWidth = 9; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x, y + l * .5, to, y + l); c.stroke(); } c.restore(); c.restore();
+  //  the tape the teeth sit on, sewn to the cloth with a fine row
+  const off = (P, d) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [p[0] - dy / l * d, p[1] + dx / l * d]; });
+  const shutP = []; for (let x = m.xs - 6; x <= 1330; x += 14) shutP.push([Math.min(x, 1330), upper(Math.min(x, 1330))]); const line = (P, d) => { c.beginPath(); off(P, d).forEach(p => c.lineTo(p[0], p[1])); };
+  const upT = m.T.concat(shutP), tape = (P, d) => { c.lineCap = "round"; c.lineJoin = "round"; line(P, d + Math.sign(d) * 1.5); c.strokeStyle = ink("shade", .55); c.lineWidth = 17; c.stroke(); line(P, d); c.strokeStyle = ink("fold"); c.lineWidth = 15; c.stroke(); line(P, d); c.strokeStyle = ink("patchLow", .62); c.lineWidth = 13; c.stroke(); c.setLineDash([1.1, 1.7]); c.strokeStyle = ink("shade", .45); c.lineWidth = 12; c.stroke(); c.setLineDash([]); };
+  tape(upT, -8); tape(m.B, 8); if (shutP.length > 1) tape(shutP, 8);
+  stitches(c, off(upT, -12.5), { t: 1.5, len: 5.2, gap: 2.8, seed: 23, flat: 1 }); stitches(c, off(m.B, 12.5), { t: 1.5, len: 5.2, gap: 2.8, seed: 29, flat: 1 }); if (shutP.length > 1) stitches(c, off(shutP, 12.5), { t: 1.5, len: 5.2, gap: 2.8, seed: 31, flat: 1 });
+  //  teeth: apart along both lips, one between two where it is shut
+  const teeth = (P, dir, pitch, inn, phase) => { let d = phase * pitch; for (let i = 1; i < P.length; ++i) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-6) continue; const an = Math.atan2(b[1] - a[1], b[0] - a[0]) + (dir > 0 ? 0 : Math.PI); while (d < l) { const x = a[0] + (b[0] - a[0]) * d / l, y = a[1] + (b[1] - a[1]) * d / l; c.save(); c.translate(x, y); c.rotate(an); c.drawImage(tooth, -4.5, -inn, 9, 15); c.restore(); d += pitch; } d -= l; } };
+  const q = MATERIAL.tooth; c.fillStyle = ink("shade", .8); if (shutP.length > 1) { line(shutP, 0); c.strokeStyle = ink("shade", .85); c.lineWidth = 12; c.stroke(); }
+  teeth(m.T, 1, q, 5.5, .5); teeth(m.B, -1, q, 5.5, .5); if (shutP.length > 1) { teeth(shutP, 1, q, 7, .5); teeth(shutP, -1, q, 7, 0); }
+}
+
+/* ---- the events ---- */
+const M = { t: null, last: 0, no: 0, ev: new Map(), pk: 0, space: 0, echo: 0, wheel: 0, bend: 0 };
+let running = false, prevT = 0, mouthNo = 0;
+function wake () { if (! running) { running = true; prevT = performance.now(); requestAnimationFrame(frame); } }
+function onMeter (m) {
+  const now = performance.now(); M.t = m; M.last = now; Dance.hear(m, now); const live = new Set();
+  for (const [id, note, held, t, pitch, colour, place, away, level, thrown, left] of m.ev) {
+    live.add(id); let e = M.ev.get(id); const a = { t, pitch, colour, place, away, level, thrown, left, held, note };
+    if (e && e.gone) { M.ev.delete(id); M.ev.set("past " + ++M.no, e); e = null; }              // after a change of sound the numbers begin again
+    if (! e) { const look = S.sound.look in FORMS ? S.sound.look : ""; e = { id, now: a, was: a, hist: [], born: now, look, glow: 0, seed: .5 + (rnd(note * 17 + 3) - .5) * clamp((S.v.kinship || 0) / 60, 0, 1) }; e.step = Math.max(...FORMS[look].map(f => f[1].life), MIST.life) / (Light.N - 3); M.ev.set(id, e); } else e.was = Object.assign({}, e.at || e.now); e.now = a; e.when = now; e.gone = 0;
+  }
+  for (const [id, e] of M.ev) if (! live.has(id) && ! e.gone) e.gone = now;
+  if (! drag.mod) M.wheel = m.wheel; if (! drag.pitch) M.bend = m.bend; if (m.pk > 1) M.over = now; wake();
+}
+const fall = (a, b, dt, sec) => b > a ? a + (b - a) * (1 - Math.exp(-dt / .04)) : a + (b - a) * (1 - Math.exp(-dt / sec));
+const WAKE = 1.9;                                       // seconds a wake can still be seen
+function frame (now) {
+  //  30 pictures a second: the meter gives no more; with SUPER 8 eighteen, as that film ran
+  if (now >= prevT && (S.film ? Math.floor(now * .018) === Math.floor(prevT * .018) : now - prevT < 29)) { requestAnimationFrame(frame); return; }
+  const dt = Math.min(.1, (now - prevT) / 1000), fresh = now - M.last < 250, m = M.t || {}; prevT = now;
+  M.pk = fall(M.pk, fresh ? m.pk || 0 : 0, dt, .25); M.space = fall(M.space, fresh ? m.space || 0 : 0, dt, .3); M.echo = fall(M.echo, fresh ? m.echo || 0 : 0, dt, .3);
+  for (const k of ["pk", "space", "echo"]) if (M[k] < 4e-4) M[k] = 0;
+  for (const [id, e] of M.ev) {
+    const f = clamp((now - e.when) / 34, 0, 1), L = k => e.was[k] + (e.now[k] - e.was[k]) * f; if (! e.gone && ! fresh) e.gone = now;
+    e.at = { t: L("t"), pitch: L("pitch"), colour: L("colour"), place: L("place"), away: L("away"), level: e.gone ? e.at ? e.at.level * Math.exp(-dt / .04) : 0 : L("level"), thrown: L("thrown"), left: e.now.left, held: e.now.held, note: e.now.note };
+    //  the way the light takes is the event's own, a twentieth of a second softer
+    const q = e.at, k = 1 - Math.exp(-dt / .045), g = e.soft || (e.soft = { place: q.place, pitch: q.pitch, away: q.away }); if (! e.gone) for (const n in g) g[n] += k * (q[n] - g[n]);
+    e.glow += ((e.gone ? 0 : Math.sqrt(clamp(q.level, 0, 1.2))) - e.glow) * (1 - Math.exp(-dt / (e.gone || q.level < e.glow * e.glow ? .55 : .10)));
+    if (! e.gone) { const h = e.hist; if (! h.length) e.mark = now - e.step * 1000 - .01; let guard = 0; while (now - e.mark >= e.step * 1000 && ++guard < 40) { e.mark += e.step * 1000; h.unshift({ when: e.mark, place: g.place, pitch: g.pitch, away: g.away, level: q.level, thrown: q.thrown, colour: q.colour, t: q.t, no: -1 }); } if (h.length > Light.N - 1) h.length = Light.N - 1; }
+    if (e.gone && (now - e.gone > Math.max(e.step * (Light.N - 3) * 1000, 1900) || ! e.hist.length)) M.ev.delete(id);
+  }
+  draws.forEach(f => f(now));
+  if (M.ev.size || M.pk || M.space || M.echo || (M.over && now - M.over < 1600)) requestAnimationFrame(frame); else { running = false; M.over = 0; draws.forEach(f => f(now)); }
+}
+const draws = []; let FONT = ""; const fonts = () => { FONT = `400 ${scl < .78 ? 14 : 12.5}px Bahnschrift, "Segoe UI"`; };
+const words = (c, a) => { c.font = FONT; c.fontStretch = "semi-condensed"; c.letterSpacing = "1px"; c.textBaseline = "alphabetic"; c.textAlign = a || "left"; };
+const NOTE = n => ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][n % 12] + (Math.floor(n / 12) - 2);
+const tintOf = q => { const t = clamp((q + .9) / 2.1, 0, 1); return t < .55 ? mix(SKIN.far, SKIN.lamp, t / .55) : mix(SKIN.lamp, SKIN.near, (t - .55) / .45); };
+function drawOpening (c, w, h) {
+  const [px, py] = GEO.pocket, m = mouth, now = performance.now(); if (! m) return;
+  if (! M.ev.size && ! M.space && ! M.echo) return;
+  c.translate(-px, -py); c.save(); m.path(c); c.clip(); 
+  //  the room and the echo as light in the haze
+  const air = clamp(.42 * M.space + .30 * M.echo, 0, .5); if (air > .004 && ! Light.ok) { c.save(); c.translate(m.vx, m.vy); c.scale((m.xs - m.x0) * .54, m.hang * .6); c.fillStyle = soft(c, "haze", air, 3); c.fillRect(-1, -1, 2, 2); c.restore(); }
+  //  the line of the song: a ring that comes out of the depth and is at the lips when the line is reached
+  const land = []; for (const e of M.ev.values()) if (! e.gone && e.at && e.at.left >= 0 && e.at.t < .999 && ! land.some(q => Math.abs(q - e.at.left) < .1)) land.push(e.at.left);
+  for (const left of land) { const k = Math.pow(.5, left / 1.35), a = clamp(.25 + .75 * k, 0, 1) * clamp(4 - left * .22, 0, 1); c.setLineDash([9 * k + 1, 5 * k + 1]); for (const [lw, q] of [[7 * k + 1, .10], [.6 + 1.6 * k, .85]]) { c.strokeStyle = ink("lamp", a * q); c.lineWidth = lw; ringPath(c, .06 + .92 * k); c.stroke(); } c.setLineDash([]); }
+  if (Light.ok) { c.restore(); return; }                  // the rest is drawn by the card (light.js); without it, plainly
+  const tail = clamp(3 * (M.echo + M.space), 0, 1), E = [...M.ev.values()]; c.lineCap = "round"; c.lineJoin = "round";
+  //  a band along the points P = [x, y, width, opacity, colour, age], in as many soft layers as asked
+  const band = (P, soft) => { const N = P.length; if (N < 2) return; for (let q = 1; q <= soft; ++q) { const up = [], dn = []; for (let i = 0; i < N; ++i) { const a = P[Math.max(0, i - 1)], b = P[Math.min(N - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = P[i][2] * .5 * q / soft; up.push([P[i][0] - dy / l * w, P[i][1] + dx / l * w]); dn.push([P[i][0] + dy / l * w, P[i][1] - dx / l * w]); }
+    for (let i = 1; i < N; ++i) { const a = P[i][3] / soft; if (a < .003) continue; const l = .3 / (Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) || 1), x = (P[i][0] - P[i - 1][0]) * l, y = (P[i][1] - P[i - 1][1]) * l; c.fillStyle = rgba(P[i][4], a); c.beginPath(); c.moveTo(up[i - 1][0] - x, up[i - 1][1] - y); c.lineTo(...up[i]); c.lineTo(...dn[i]); c.lineTo(dn[i - 1][0] - x, dn[i - 1][1] - y); c.closePath(); c.fill(); } } };
+  const track = (e, secs, min, f) => { const P = [], H = (e.at && ! e.gone ? [Object.assign({ when: now }, e.at)] : []).concat(e.hist); for (const p of H) { const age = (now - p.when) / 1000 / secs; if (age > 1) break; const A = placeOf(p.place, p.pitch, p.away), q = P[P.length - 1]; if (q && Math.hypot(A[0] - q[0], A[1] - q[1]) < min) continue; P.push([A[0], A[1], ...f(p, age, A[2])]); } return P; };
+  //  what was thrown widens behind the event and stays as long as echo and space are heard; the way it came is one thin ribbon
+  if (tail > .01) {                                       // as mist: drawn small and blown up soft
+    const f = 5, L = misty || (misty = document.createElement("canvas")), lw = Math.ceil(w / f), lh = Math.ceil(h / f); if (L.width !== lw) { L.width = lw; L.height = lh; } const q = L.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, lw, lh); q.scale(1 / f, 1 / f); q.translate(-px, -py); q.lineCap = "round"; q.filter = "blur(2.4px)"; let any = 0;
+    for (const e of E) { const P = track(e, WAKE, 9, (p, age, k) => [(14 + 62 * Math.pow(age, .7) * (.4 + p.thrown)) * k, clamp(p.thrown * 1.2, 0, 1) * clamp(p.level * 1.6, 0, 1) * .22 * Math.pow(1 - age, 1.4) * tail, mix(tintOf(p.colour), SKIN.far, .25 + .6 * age)]); for (let i = 1; i < P.length; ++i) { if (P[i][3] < .004) continue; any = 1; q.strokeStyle = rgba(P[i][4], P[i][3]); q.lineWidth = P[i][2]; q.beginPath(); q.moveTo(P[i - 1][0], P[i - 1][1]); q.lineTo(P[i][0], P[i][1]); q.stroke(); } }
+    q.filter = "none"; if (any) { c.imageSmoothingQuality = "high"; c.drawImage(L, px, py, lw * f, lh * f); } }
+  for (const e of E) band(track(e, .75, 1.2, (p, age, k) => [(.7 + 4.4 * Math.sqrt(clamp(p.level, 0, 1.2)) * (1 - age)) * k, clamp(.3 + Math.sqrt(p.level) * .65, 0, .95) * Math.pow(1 - age, 1.5), tintOf(p.colour)]), 1);
+  for (const e of E) { const a = e.at; if (! a || a.level < .003) continue; const [x, y, k] = placeOf(a.place, a.pitch, a.away), T = tintOf(a.colour), lv = clamp(Math.sqrt(a.level), 0, 1.15), r = (3 + 7.5 * lv) * k, b = clamp(.4 + .6 * lv, 0, 1);
+    c.fillStyle = rgrad(c, x, y, 0, x, y, r * 4.2, [0, rgba(T, .36 * b)], [.35, rgba(T, .10 * b)], [1, rgba(T, 0)]); c.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
+    c.fillStyle = rgrad(c, x - r * .2, y - r * .3, 0, x, y, r, [0, rgba(mix(T, SKIN.near, .7), b)], [.6, rgba(T, b)], [.88, rgba(mix(T, SKIN.far, .4), .8 * b)], [1, rgba(T, 0)]); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  c.restore();
+}
+
+/* ---- the light: what each event is made of goes to the card, see light.js ---- */
+function lightUp (w, h) {
+  if (! Light.ok || ! mouth) return; const E = [...M.ev.values()], [px, py, pw, ph] = GEO.pocket, now = performance.now(), D = Light.data, NN = Light.N; if (! E.length && ! M.space && ! M.echo) { if (! M.dark) Light.clear(); M.dark = 1; return; } M.dark = 0;
+  const fx = fractalNow(now), show = E.slice(-Light.MAXE), tail = clamp(3 * (M.echo + M.space), 0, 1), at_ = p => { if (p.no !== mouthNo) { const q = placeOf(p.place, p.pitch, p.away); p.x = q[0] - px; p.y = q[1] - py; p.k = q[2]; p.no = mouthNo; } return p; };
+  const L = show.map((e, i) => { const h = e.hist, head = at_(e.gone && h.length ? h[0] : Object.assign({}, e.soft, { level: e.at.level, thrown: e.at.thrown, colour: e.at.colour, t: e.at.t })), n = Math.min(NN, h.length + 1); let o = i * 2 * NN * 4;
+    for (let k = 0; k < n; ++k, o += 4) { const p = k ? at_(h[k - 1]) : head; D[o] = p.x; D[o + 1] = p.y; D[o + 2] = p.k; D[o + 3] = Math.max(0, p.level); const q = o + NN * 4; D[q] = p.colour; D[q + 1] = p.thrown; D[q + 2] = p.t; D[q + 3] = 0; }
+    const light = LIGHTS[e.look], fr = fx && fx.look === e.look, b = (.55 + .45 * clamp((e.at.colour + .8) / 1.8, 0, 1.3)) / (1 + .10 * (show.length - 1)), first = h.length ? (now - h[0].when) / 1000 : 0, since = e.gone ? (now - e.gone) / 1000 : 0;
+    return { T: [e.step, e.gone ? 1e-3 : Math.max(1e-3, first), since, n], seed: e.seed, glow: e.glow, time: (now - e.born) / 1000, light, layers: [["mist", MIST, fr ? tail * .08 : tail]].concat(fr ? [] : FORMS[e.look].map(f => [f[0], f[1], b]), [["head", HEAD, fr ? .22 : FAINT[e.look] === undefined ? 1 : FAINT[e.look]]]) }; });
+  const m = mouth, all = E.reduce((a, e) => Math.max(a, e.glow), 0); Light.draw(L, { w, h, size: [pw, ph], V: [m.vx - px, m.vy - py], air: clamp(.42 * M.space + .30 * M.echo, 0, .5) * (fx ? .05 : .22), haze: LIGHTS[depth.look].haze, wide: [(m.xs - m.x0) * .54, m.hang * .6], bloom: .9, fractal: fx, film: S.film ? clamp(1.6 * Math.max(FX.light, all, M.space, M.echo), 0, 1) : 0, picture: Math.floor(now * .018) % 65536, box: [m.x0 - px, 0, m.xs - m.x0, m.hang * 1.15] });
+}
+/*  The dimension of a group (fractal.js) and its dance (dance.js): the sound moves both the live picture and the book, whose
+    pages are the places on the same way.  Every sound of a group begins from a place of its own.                        */
+const FX = { look: "", next: "", base: .5, q: .5, light: 0, seen: 0, on: 0 };
+const wayNow = () => S.picture === "live" && Light.slow ? "book" : S.picture;                           // "lines", the light without a dimension, is for the tests
+//  a book is held only while books are shown; live, the program of the shape is got ready
+function pictureWay () { const w = wayNow(); Light.open(w === "book" ? FX.next : ""); if (w === "live" && FX.next) Light.live(FX.next); }
+Light.onback = () => { pictureWay(); wake(); };                                                          // the card was away (sleep, a new driver) and is back
+Light.onslow = () => { pictureWay(); if ($("settings") && ! $("settings").hidden) $("settings").show(); };
+function fractalOf (s) { const look = Fractal.WAYS[s.look] ? s.look : "", mates = (S.factory || []).filter(f => f.group === s.group), i = mates.findIndex(f => f.name === s.name); let h = 0; for (const c of String(s.name)) h = (h * 31 + c.charCodeAt(0)) >>> 0; FX.next = look; FX.base = .12 + .76 * (i >= 0 ? (i + .5) / mates.length : h % 1000 / 1000); if (! M.ev.size) { FX.look = look; FX.on = 1; Dance.start(look, FX.base, true); } else if (look === FX.look) Dance.start(look, FX.base); pictureWay(); }
+function fractalNow (now) {
+  const dt = clamp((now - FX.seen) / 1000, 0, .1), way = wayNow(), there = way === "live" ? Light.live(FX.look) : Light.book() === FX.look; FX.seen = now;
+  FX.on = clamp(FX.on + (FX.next === FX.look && there ? 1 : -1) * dt / .45, 0, 1); if (FX.next !== FX.look && FX.on === 0) { FX.look = FX.next; Dance.start(FX.look, FX.base, true); }
+  const d = Dance.step(now, dt); if (! d) { FX.light = 0; return null; } FX.q = d.q; FX.light = d.light; if (way === "lines" || ! FX.look || ! there) return null;
+  const m = mouth, w = m.xs - m.x0, [px, py] = GEO.pocket; return { mode: way, look: FX.look, q: d.q, play: d.play, light: d.light * FX.on * FX.on, tone: 1, colour: LIGHTS[FX.look], mid: [m.vx - px + w * .02, m.vy - py + m.hang * .015], half: [w * .515, m.hang * .555] };
+}
+//  the depth: two pictures of it, one over the other; a new sound's light comes up in the upper one
+const depth = { look: "", up: 0, C: [] };
+function depthClip () { const m = mouth, [px, py] = GEO.pocket, P = m.T.concat([...m.B].reverse()).map(p => `${(p[0] - px).toFixed(1)}px ${(p[1] - py).toFixed(1)}px`).join(","); if (depth.gl) depth.gl.style.clipPath = `polygon(${P})`; depth.C.forEach(o => o.go()); }
+function depthLight (look) { look = look in LIGHTS ? look : ""; if (look === depth.look || ! depth.C.length) return; depth.look = look; const o = depth.C[depth.up ^= 1]; o.look = look; o.go(); o.cv.style.opacity = 1; depth.C[depth.up ^ 1].cv.style.opacity = 0; }
+
+/* ================================================================== the ways */
+const G = { l: 14, r: 14, t: 22, b: 22 };
+const ofShape = (c, k) => S.ways && S.ways[c] ? S.ways[c].tab[k] : 0;
+//  the engine's own curve through drawn points: smooth, and never beyond them
+function through (P) {
+  const n = P.length, m = new Array(n).fill(0); for (let i = 1; i + 1 < n; ++i) { const d0 = (P[i][1] - P[i - 1][1]) / Math.max(1e-4, P[i][0] - P[i - 1][0]), d1 = (P[i + 1][1] - P[i][1]) / Math.max(1e-4, P[i + 1][0] - P[i][0]); m[i] = d0 * d1 <= 0 ? 0 : 2 * d0 * d1 / (d0 + d1); }
+  return Array.from({ length: 129 }, (_, j) => { const t = j / 128; let k = 0; while (k + 1 < n && P[k + 1][0] < t) ++k; if (t <= P[0][0]) return P[0][1]; if (k + 1 >= n) return P[n - 1][1]; const h = Math.max(1e-4, P[k + 1][0] - P[k][0]), x = clamp((t - P[k][0]) / h, 0, 1), x2 = x * x, x3 = x2 * x; return (2 * x3 - 3 * x2 + 1) * P[k][1] + (x3 - 2 * x2 + x) * h * m[k] + (3 * x2 - 2 * x3) * P[k + 1][1] + (x3 - x2) * h * m[k + 1]; });
+}
+//  few points that say the same as many
+function fewer (P, max) {
+  const keep = new Set([0, P.length - 1]); while (keep.size < max) { const K = [...keep].sort((a, b) => a - b); let worst = .018, w = -1; for (let q = 1; q < K.length; ++q) for (let i = K[q - 1] + 1; i < K[q]; ++i) { const a = P[K[q - 1]], b = P[K[q]], v = a[1] + (b[1] - a[1]) * (P[i][0] - a[0]) / Math.max(1e-6, b[0] - a[0]), d = Math.abs(P[i][1] - v); if (d > worst) { worst = d; w = i; } } if (w < 0) break; keep.add(w); } return [...keep].sort((a, b) => a - b).map(i => P[i].slice());
+}
+//  BEND runs through the way faster or slower: what is shown at t is the way at t to this power (the engine's own law)
+const power = c => c === 3 ? 1 : Math.pow(2, S.v[WAYS[c].bend] * .022), out = (c, t) => t <= 0 || t >= 1 ? t : Math.pow(t, 1 / power(c)), into = (c, t) => t <= 0 || t >= 1 ? t : Math.pow(t, power(c));
+const drawn = c => S.v[WAYS[c].shp] === 7, turned = c => S.v[WAYS[c].amt] < 0 ? -1 : 1;
+function giveWay (c, pts) { const T = through(pts); S.ways[c] = { pts: pts.map(p => p.slice()), tab: T.map((_, j) => { const x = into(c, j / 128) * 128, i = Math.min(127, x | 0); return T[i] + (T[i + 1] - T[i]) * (x - i); }) }; NB.send({ k: "curve", c, pts: pts.map(p => [+p[0].toFixed(5), +p[1].toFixed(5)]) }); showWays(); }
+let graphC = null; const showWays = () => { if (graphC) graphC.go(); };
+function pickWay (c) { S.way = c; document.querySelectorAll(".wayk").forEach(b => b.classList.toggle("on", +b.dataset.way === c)); document.querySelectorAll(".wayp").forEach(p => p.hidden = +p.dataset.way !== c); showWays(); }
+const gx = (t, w) => G.l + t * (w - G.l - G.r), gy = (v, h) => h / 2 - v * (h / 2 - G.t);
+function drawGraph (c, w, h) {
+  if (! S.ways) return; const k = S.way, way = WAYS[k], amt = S.v[way.amt], none = Math.abs(amt) < 1e-6;
+  rr(c, .5, .5, w - 1, h - 1, 6); c.fillStyle = ink("well"); c.fill(); c.save(); c.clip(); c.fillStyle = rgrad(c, w * .5, h * .5, 10, w * .5, h * .5, w * .62, [0, ink("deep", .62)], [1, ink("deep", .10)]); c.fillRect(0, 0, w, h); c.fillStyle = grad(c, 0, 0, 0, 12, [0, ink("shade", .8)], [1, ink("shade", 0)]); c.fillRect(0, 0, w, 12); c.restore();
+  c.strokeStyle = ink("light", .10); c.lineWidth = 1; c.beginPath(); c.moveTo(6, h - .5); c.lineTo(w - 6, h - .5); c.stroke();
+  for (let i = 0; i <= 8; ++i) { const x = gx(i / 8, w); c.fillStyle = ink("grid", i % 4 ? .07 : .15); c.fillRect(x - .5, G.t - 6, 1, h - G.t - G.b + 12); }
+  c.fillStyle = ink("grid", .30); c.fillRect(G.l, h / 2 - .5, w - G.l - G.r, 1);
+  //  the part STAY moves in
+  if (S.v.hold === 1) { const a = gx(Math.min(S.v.staya, S.v.stayb) / 100, w), b = gx(Math.max(S.v.staya, S.v.stayb) / 100, w); c.fillStyle = ink("lamp", .07); c.fillRect(a, G.t - 6, b - a, h - G.t - G.b + 12); c.fillStyle = ink("lamp", .5); c.fillRect(a, G.t - 6, 1, h - G.t - G.b + 12); c.fillRect(b, G.t - 6, 1, h - G.t - G.b + 12); }
+  const line = (q, col, lw, dash) => { const s = turned(q); c.strokeStyle = col; c.lineWidth = lw; c.lineJoin = "round"; c.setLineDash(dash || []); c.beginPath(); for (let i = 0; i <= 128; ++i) c.lineTo(gx(i / 128, w), gy(ofShape(q, i) * s, h)); c.stroke(); c.setLineDash([]); };
+  for (let q = 0; q < 4; ++q) if (q !== k && Math.abs(S.v[WAYS[q].amt]) > 1e-6) line(q, ink("other", .42), 1.3);
+  if (! none) { const s = turned(k); c.beginPath(); c.moveTo(gx(0, w), h / 2); for (let i = 0; i <= 128; ++i) c.lineTo(gx(i / 128, w), gy(ofShape(k, i) * s, h)); c.lineTo(gx(1, w), h / 2); c.closePath(); c.fillStyle = ink("lamp", .07); c.fill(); }
+  line(k, ink("shade", .6), 5); line(k, ink("lamp", none ? .5 : 1), 2.3, none ? [5, 5] : null);
+  if (drawn(k)) S.ways[k].pts.forEach((p, i) => { const x = gx(out(k, p[0]), w), y = gy(p[1] * turned(k), h); c.beginPath(); c.arc(x, y, 5, 0, 7); c.fillStyle = ink("well"); c.fill(); c.strokeStyle = ink("near"); c.lineWidth = 1.7; c.stroke(); });
+  //  words: what the top means, and where it goes to
+  words(c); c.fillStyle = ink("text2"); const u = S.P[way.amt], big = v => (v > 0 ? "+" : "") + fmt(u, v), side = k === 3 ? (amt < 0 ? ["LEFT ", "RIGHT "] : ["RIGHT ", "LEFT "]) : ["", ""];
+  if (none) c.fillText("AMOUNT IS 0", G.l + 4, 17); else { c.fillText(k === 3 ? side[0] + fmt(u, Math.abs(amt)) : big(Math.abs(amt)), G.l + 4, 17); c.fillText(k === 3 ? side[1] + fmt(u, Math.abs(amt)) : big(-Math.abs(amt)), G.l + 4, h - 8); }
+  const lands = [...M.ev.values()].filter(e => ! e.gone && e.at && e.at.left >= 0 && e.at.t < .999), LN = ["", "BEAT", "BAR", "2 BARS", "4 BARS", "8 BARS"][S.v.land], x1 = gx(1, w);
+  words(c, "right"); if (S.v.land) { c.fillStyle = ink("lamp", lands.length ? 1 : .55); c.fillRect(x1 - 1, G.t - 6, 2, h - G.t - G.b + 12); c.fillStyle = ink(lands.length ? "value" : "text2"); c.fillText(lands.length ? "LANDS IN " + Math.min(...lands.map(e => e.at.left)).toFixed(1) + " BEATS" : "LANDS ON THE " + (LN === "BEAT" || LN === "BAR" ? LN : "LINE OF " + LN), w - G.r - 8, 17); }
+  else { c.fillStyle = ink("text2"); c.fillText("ARRIVES", w - G.r - 4, 17); }
+  for (const e of M.ev.values()) if (! e.gone && e.at) { const i = clamp(e.at.t, 0, 1) * 128, v = ofShape(k, i | 0) + (ofShape(k, Math.min(128, (i | 0) + 1)) - ofShape(k, i | 0)) * (i % 1), x = gx(e.at.t, w), y = gy(v * turned(k), h), a = clamp(.3 + Math.sqrt(e.at.level), 0, 1); c.fillStyle = rgrad(c, x, y, 0, x, y, 15, [0, ink("near", .5 * a)], [1, ink("near", 0)]); c.fillRect(x - 15, y - 15, 30, 30); c.fillStyle = ink("near", a); c.beginPath(); c.arc(x, y, 3.6, 0, 7); c.fill(); }
+}
+function graph (parent) {
+  const g = GEO.graph, d = put(el("", parent), g); d.id = "graph"; d.dataset.h = "graph"; graphC = canvas(d, 0, 0, g[2], g[3], drawGraph); draws.push(() => { if (S.tab === "play") graphC.go(); });
+  let job = null; const pos = e => { const r = d.getBoundingClientRect(), t = clamp(((e.clientX - r.left) / scl - G.l) / (g[2] - G.l - G.r), 0, 1); let v = clamp((g[3] / 2 - (e.clientY - r.top) / scl) / (g[3] / 2 - G.t), -1, 1); if (Math.abs(v) < .035) v = 0; return [t, v * turned(S.way), (e.clientX - r.left) / scl, (e.clientY - r.top) / scl]; };
+  const near = q => { if (! drawn(S.way)) return -1; let b = -1, m = 13; S.ways[S.way].pts.forEach((p, i) => { const l = Math.hypot(gx(out(S.way, p[0]), g[2]) - q[2], gy(p[1] * turned(S.way), g[3]) - q[3]); if (l < m) { m = l; b = i; } }); return b; };
+  const state = () => ({ pts: S.ways[S.way].pts.map(p => p.slice()), shp: S.v[WAYS[S.way].shp], bend: S.v[WAYS[S.way].bend] });
+  const toDrawn = () => { if (! drawn(S.way)) { const seen = S.ways[S.way].tab; if (S.way < 3) once_(WAYS[S.way].bend, 0); giveWay(S.way, fewer(seen.map((v, i) => [i / 128, v]), 12)); once_(WAYS[S.way].shp, 7); } if (Math.abs(S.v[WAYS[S.way].amt]) < 1e-6) say("AMOUNT is 0: turn it up to hear this way"); };
+  d.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); hideHint(); closeMenu(); letGo(); const q = pos(e), was = state(), i = near(q); try { d.setPointerCapture(e.pointerId); } catch (x) {} job = { i, was, from: q, stroke: null }; });
+  d.addEventListener("pointermove", e => { if (! job) { d.style.cursor = near(pos(e)) >= 0 ? "grab" : ""; return; } const q = pos(e);
+    if (job.i >= 0) { const P = S.ways[S.way].pts.map(p => p.slice()), i = job.i, lo = i ? P[i - 1][0] + .004 : 0, hi = i < P.length - 1 ? P[i + 1][0] - .004 : 1; P[i] = [i === 0 ? 0 : i === P.length - 1 ? 1 : clamp(into(S.way, q[0]), lo, hi), q[1]]; job.done = 1; giveWay(S.way, P); return; }
+    if (! job.stroke) { if (Math.hypot(q[2] - job.from[2], q[3] - job.from[3]) < 5) return; toDrawn(); job.base = through(S.ways[S.way].pts).map((v, i) => [i / 128, v]); job.stroke = [[into(S.way, job.from[0]), job.from[1]]]; }
+    job.stroke.push([into(S.way, q[0]), q[1]]); job.done = 1;                                  // drawn by hand: it replaces what it passes over
+    const T = job.base.map(p => p.slice()); for (let k = 1; k < job.stroke.length; ++k) { let a = job.stroke[k - 1], b = job.stroke[k]; if (a[0] > b[0]) [a, b] = [b, a]; for (const p of T) if (p[0] >= a[0] - .004 && p[0] <= b[0] + .004) p[1] = b[0] - a[0] < 1e-6 ? b[1] : clamp(a[1] + (b[1] - a[1]) * clamp((p[0] - a[0]) / (b[0] - a[0]), 0, 1), -1, 1); } giveWay(S.way, fewer(T, 24)); });
+  const up = () => { if (! job) return; const j = job; job = null; if (j.i < 0 && ! j.stroke) { toDrawn(); const P = S.ways[S.way].pts.map(p => p.slice()); if (P.length < 24 && ! P.some(p => Math.abs(p[0] - into(S.way, j.from[0])) < .008)) { P.push([into(S.way, j.from[0]), j.from[1]]); P.sort((a, b) => a[0] - b[0]); giveWay(S.way, P); j.done = 1; } } if (j.done) push({ way: S.way, a: j.was, b: state() }); };
+  d.addEventListener("pointerup", up); d.addEventListener("pointercancel", up); d.addEventListener("lostpointercapture", up);
+  const away = e => { const i = near(pos(e)), P = S.ways[S.way].pts; if (i <= 0 || i >= P.length - 1) return false; const was = state(); giveWay(S.way, P.filter((_, k) => k !== i)); push({ way: S.way, a: was, b: state() }); return true; };
+  let tapped = 0; d.addEventListener("dblclick", e => { e.preventDefault(); away(e); }); d.addEventListener("contextmenu", e => { e.preventDefault(); if (! away(e)) menu(at(d).x + pos(e)[2], at(d).y + pos(e)[3], [[WAYS[S.way].name], ["Turn it upside down", () => redraw(P => P.map(p => [p[0], -p[1]]))], ["Play it backwards", () => redraw(P => P.map(p => [1 - p[0], p[1]]).reverse())], ["A straight line", () => redraw(() => [[0, 1], [1, 0]])]]); });
+  const redraw = f => { const was = state(); toDrawn(); giveWay(S.way, f(S.ways[S.way].pts)); push({ way: S.way, a: was, b: state() }); };
+}
+let SHAPES = null;                                      // what each shape looks like, for its tile
+function shapesOf (c, parent) {
+  const way = WAYS[c], id = way.shp, g = GEO.shapes, ch = choices(S.P[id]), d = put(el("ctl shapes", parent), g); d.dataset.id = id; d.tabIndex = 0; const w = (g[2] - 6 * (ch.length - 1)) / ch.length;
+  const ts = ch.map((t, i) => { const b = put(el("tile", d), [i * (w + 6), 0, w, g[3]]), cv = canvas(b, 0, 0, w, g[3], (c, w, h) => { const on = S.v[id] === i; rr(c, .5, .5, w - 1, h - 1, 4); c.fillStyle = ink(on ? "wellUp" : "well", on ? 1 : .72); c.fill(); c.strokeStyle = on ? ink("lamp", .85) : ink("light", .08); c.lineWidth = on ? 1.4 : 1; c.stroke(); c.strokeStyle = on ? ink("lamp") : ink("text3"); c.lineWidth = 1.6; c.lineJoin = "round"; c.beginPath(); const f = tileOf(i); for (let k = 0; k <= 64; ++k) c.lineTo(9 + k / 64 * (w - 18), 24 - f(k / 64) * 14); c.stroke(); }); el("", b).outerHTML = "<span>" + t + "</span>"; b.onclick = () => once(id, i); return [b, cv]; });
+  S.ctl[id] = { el: d, show () { ts.forEach(([b, cv], i) => { b.classList.toggle("on", i === S.v[id]); cv.go(); }); showWays(); } }; wire(d, id);
+}
+//  the same laws as the engine's, near enough for a picture of 60 units; the graph above shows the engine's own
+function tileOf (s) {
+  const u = t => 1 - t; switch (s) { case 0: return t => Math.pow(u(t), 1.35) * 2 - 1; case 1: return t => 1 - Math.pow(u(t), 1.35) * 2; case 2: return t => Math.sin(Math.PI * Math.pow(t, .8)) * 2 - 1;
+    case 3: return t => { let a = 0, w = .34, h = 1; while (a + w < t && w > .004) { a += w; w *= .7; h *= .66; } const x = clamp((t - a) / w, 0, 1); return (t > .985 ? 0 : h * (a === 0 ? 1 - x * x : 4 * x * (1 - x))) * 2 - 1; };
+    case 4: return t => [1, .71, .83, .46, .55, .22, .09][[.19, .31, .52, .61, .79, .91].filter(q => t >= q).length] * 2 - 1; case 5: return t => 1.3 * Math.pow(u(t), .6) * (.62 * Math.sin(6.283 * (1.13 * t + .09)) + .38 * Math.sin(6.283 * (2.89 * t * (.7 + .3 * t) + .31)));
+    case 6: return t => t > .97 ? 0 : (rnd(Math.floor(t * 9) + 21) * 2 - 1) * .95; default: return t => .75 * Math.sin(5.2 * Math.pow(t, .7) + .6) * (1 - .3 * t); }
+}
+
+/* ================================================================== keys, pins and wheels */
+const KB = { base: 36, down: new Map(), cnt: 36, last: [60, .85] };
+const WHITE = [0, 2, 4, 5, 7, 9, 11], BLACK = { 0: 1, 1: 3, 3: 6, 4: 8, 5: 10 }; let keysC = null, pinsC = null; const BKH = 58;
+const drawKeys = () => { if (keysC) keysC.go(); }, drawPins = () => { if (pinsC) pinsC.go(); };
+const whole = i => KB.base + Math.floor(i / 7) * 12 + WHITE[i % 7], family = () => S.v.keys === 0;
+let lit = new Set();
+function paintKeys (c, w, h) {
+  const kw = w / KB.cnt, on = n => lit.has(n) || [...KB.down.values()].includes(n); rr(c, 0, 0, w, h, 4); c.fillStyle = ink("shade"); c.fill();
+  for (let i = 0; i < KB.cnt; ++i) { const n = whole(i), d = on(n), x = i * kw; rr(c, x + .7, -4, kw - 1.4, h + 3 - (d ? 0 : 1.5), 3.5); c.fillStyle = d ? grad(c, 0, 0, 0, h, [0, ink("keyOn1")], [.5, ink("keyOn0")], [1, ink("keyOn1")]) : grad(c, 0, 0, 0, h, [0, ink("key2")], [.16, ink("key1")], [.9, ink("key0")], [.96, ink("key1")], [1, ink("key2")]); c.fill();
+    if (i % 7 === 0) { words(c, "center"); c.letterSpacing = "0px"; c.fillStyle = ink("keyInk"); c.fillText(NOTE(n), x + kw / 2, h - 9); } if (n === 60 && family()) { c.fillStyle = ink("keyInk"); c.beginPath(); c.arc(x + kw / 2, h - 27, 2.6, 0, 7); c.fill(); } }
+  for (let i = 0; i < KB.cnt - 1; ++i) { const b = BLACK[i % 7]; if (b === undefined) continue; const d = on(KB.base + Math.floor(i / 7) * 12 + b), x = (i + 1) * kw - 9.5; rr(c, x - 1.2, -4, 21.4, BKH + 6, 3); c.fillStyle = ink("shade", .55); c.fill(); rr(c, x, -4, 19, BKH + 4 - (d ? 0 : 1), 2.6); c.fillStyle = ink("shade"); c.fill(); rr(c, x + 1.6, -4, 15.8, BKH + (d ? 3 : 0), 2); c.fillStyle = d ? grad(c, 0, 0, 0, BKH, [0, ink("blkOn1")], [1, ink("blkOn0")]) : grad(c, 0, 0, 0, BKH, [0, ink("blk1")], [.86, ink("blk0")], [1, ink("blk1")]); c.fill(); }
+  c.fillStyle = grad(c, 0, 0, 0, 8, [0, ink("shade", .8)], [1, ink("shade", 0)]); c.fillRect(0, 0, w, 8);
+}
+const pinX = n => { const kw = GEO.keyboard[2] / KB.cnt, o = Math.floor((n - KB.base) / 12), s = n - KB.base - 12 * o, i = WHITE.indexOf(s); return i >= 0 ? (o * 7 + i + .5) * kw : (o * 7 + +Object.keys(BLACK).find(k => BLACK[k] === s) + 1) * kw; };
+const topKey = () => KB.base + Math.floor(KB.cnt / 7) * 12 + (KB.cnt % 7 ? WHITE[KB.cnt % 7 - 1] + 1 : 0);
+function paintPins (c, w, h) {
+  if (! family()) { words(c); c.fillStyle = ink("text2"); c.fillText(S.v.keys === 1 ? "EVERY KEY IS ITS PITCH" : "EVERY KEY IS ITS PITCH, HELD TO THE SCALE", 4, 12); return; }
+  for (let n = KB.base; n < topKey(); ++n) { const x = pinX(n), k = S.kept.has(n), r = k ? 5.6 : 3.2; c.fillStyle = ink("shade", .8); c.beginPath(); c.arc(x, h / 2 + 1, r + 1, 0, 7); c.fill();
+    if (k) { c.fillStyle = grad(c, 0, h / 2 - r, 0, h / 2 + r, [0, ink("near")], [.5, ink("lamp")], [1, ink("patchOnLow")]); c.beginPath(); c.arc(x, h / 2, r, 0, 7); c.fill(); } else { c.fillStyle = ink(S.pinOver === n ? "lamp" : "threadOff"); c.beginPath(); c.arc(x, h / 2, r, 0, 7); c.fill(); } }
+}
+function noteOn (who, n, vel) { if (n < 0 || n > 127) return; const o = KB.down.get(who); if (o === n) return; if (o !== undefined) noteOff(who); KB.down.set(who, n); KB.last = [n, vel]; NB.send({ k: "n", n, on: true, vel }); drawKeys(); }
+function noteOff (who) { const n = KB.down.get(who); if (n === undefined) return; KB.down.delete(who); if (! [...KB.down.values()].includes(n)) NB.send({ k: "n", n, on: false }); drawKeys(); }
+function octave (d) { [...KB.down.keys()].forEach(noteOff); KB.base = clamp(KB.base + d * 12, 0, 60); drawKeys(); drawPins(); say("Keys from " + NOTE(KB.base)); }
+const CODES = ["KeyA", "KeyW", "KeyS", "KeyE", "KeyD", "KeyF", "KeyT", "KeyG", "KeyY", "KeyH", "KeyU", "KeyJ", "KeyK", "KeyO", "KeyL", "KeyP", "Semicolon", "Quote"];
+const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "") && e.target.type !== "range";
+addEventListener("keydown", e => {
+  if (typing(e)) return;
+  if (e.ctrlKey || e.metaKey) { if (e.code === "KeyZ") { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.code === "KeyY") { e.preventDefault(); redo(); } return; }
+  if (e.altKey) return; const open = ! $("chart").hidden;
+  if (e.code === "Escape") { if ($("menu")) closeMenu(); else { hideHint(); if (open) chart(false); settings(false); } return; }
+  if (e.code === "Space") { e.preventDefault(); if (! e.repeat) noteOn("space", KB.last[0], KB.last[1]); return; }
+  if (open && /^Arrow/.test(e.code)) { e.preventDefault(); stepChart(e.code); return; }
+  const i = CODES.indexOf(e.code); if (i >= 0) { e.preventDefault(); if (! e.repeat) noteOn(e.code, KB.base + 24 + i, .85); } else if (e.code === "KeyZ" && ! e.repeat) octave(-1); else if (e.code === "KeyX" && ! e.repeat) octave(1);
+});
+addEventListener("keyup", e => { if (e.code === "Space" && ! typing(e)) e.preventDefault(); noteOff(e.code === "Space" ? "space" : e.code); });
+function releaseAll () { [...KB.down.keys()].forEach(noteOff); if (drag.pitch) { drag.pitch = false; M.bend = 0; NB.send({ k: "bend", v: 0 }); drawWheels(); } drag.mod = false; letGo(); }
+addEventListener("blur", releaseAll); document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+const drag = { pitch: false, mod: false }; let capP = null, capM = null;
+function drawWheels () { if (capP) { capP.style.top = 33 - M.bend * 30 + "px"; capM.style.top = 63 - M.wheel * 60 + "px"; } }
+function wheels () {
+  for (const [name, key, label] of [["pitch-wheel", "pitch", "BEND"], ["mod-wheel", "mod", "MOD"]]) {
+    const d = put(el("wheel", deck), GEO[name]); d.dataset.h = name; pic("wheel-well", d, 0, 0, 26, 96); const cap = pic("wheel-cap", d, 3, 33, 20, 30); const nm = el("nm", d, label); nm.style.top = "101px"; if (key === "pitch") capP = cap; else capM = cap;
+    const from = e => { const r = d.getBoundingClientRect(), t = clamp(((e.clientY - r.top) / scl - 18) / 60, 0, 1); if (key === "pitch") { M.bend = 1 - 2 * t; NB.send({ k: "bend", v: M.bend }); } else { M.wheel = 1 - t; NB.send({ k: "wheel", v: M.wheel }); } drawWheels(); };
+    d.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); hideHint(); try { d.setPointerCapture(e.pointerId); } catch (x) {} drag[key] = true; from(e); }); d.addEventListener("pointermove", e => { if (drag[key]) from(e); });
+    const up = () => { if (! drag[key]) return; drag[key] = false; if (key === "pitch") { M.bend = 0; NB.send({ k: "bend", v: 0 }); drawWheels(); } }; for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) d.addEventListener(n, up);
+  }
+}
+function keyboard () {
+  const g = GEO.keyboard, d = put(el("", deck), g); d.id = "keys"; d.dataset.h = "keys-drawn"; keysC = canvas(d, 0, 0, g[2], g[3], paintKeys);
+  const hit = e => { const r = d.getBoundingClientRect(), x = (e.clientX - r.left) / scl, y = (e.clientY - r.top) / scl, kw = g[2] / KB.cnt; if (x < 0 || y < 0 || x >= g[2] || y >= g[3]) return null; if (y < BKH) { const j = Math.round(x / kw); if (j > 0 && j < KB.cnt && Math.abs(x - j * kw) < 9.5 && BLACK[(j - 1) % 7] !== undefined) return [KB.base + Math.floor((j - 1) / 7) * 12 + BLACK[(j - 1) % 7], .35 + .65 * y / BKH]; } return [whole(Math.floor(x / kw)), clamp(.35 + .65 * y / g[3], 0, 1)]; };
+  let on = false; d.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); hideHint(); try { d.setPointerCapture(e.pointerId); } catch (x) {} on = true; const q = hit(e); if (q) noteOn("mouse", q[0], q[1]); }); d.addEventListener("pointermove", e => { if (! on) return; const q = hit(e); if (q) noteOn("mouse", q[0], q[1]); else noteOff("mouse"); });
+  const up = () => { on = false; noteOff("mouse"); }; for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) d.addEventListener(n, up);
+  const q = GEO.pins, p = put(el("", deck), q); p.id = "pins"; p.dataset.h = "pins"; pinsC = canvas(p, 0, 0, q[2], q[3], paintPins);
+  const over = e => { const x = (e.clientX - p.getBoundingClientRect().left) / scl; let b = -1, m = 9; if (family()) for (let n = KB.base; n < topKey(); ++n) { const l = Math.abs(pinX(n) - x); if (l < m) { m = l; b = n; } } return b; };
+  p.addEventListener("pointermove", e => { const n = over(e); if (n !== S.pinOver) { S.pinOver = n; drawPins(); } }); p.addEventListener("pointerleave", () => { S.pinOver = -1; drawPins(); });
+  p.addEventListener("click", e => { const n = over(e); if (n < 0) return; const on = ! S.kept.has(n); if (on) S.kept.add(n); else S.kept.delete(n); NB.send({ k: "keep", n, on }); drawPins(); say(on ? NOTE(n) + " is kept as it sounds now" : NOTE(n) + " follows the family again"); });
+}
+
+/* ================================================================== sounds */
+const same = s => s.kind === S.sound.kind && (s.kind === "factory" ? s.i === S.sound.index : s.file === S.sound.file);
+const allSounds = () => S.factory.map((f, i) => ({ kind: "factory", i, ...f })).concat(S.user.map(u => ({ kind: "user", group: "YOURS", about: "Your own sound.", ...u })));
+function choose (s) { letGo(); S.asked = S.heard.at; NB.send(s.kind === "factory" ? { k: "factory", i: s.i } : { k: "userLoad", file: s.file }); }
+const go = d => { const i = S.heard.at + d; if (i < S.heard.from || i >= S.heard.from + S.heard.n) return; letGo(); S.asked = S.heard.at; NB.send({ k: "goTo", i }); };
+const BAG = {};                                         // the sounds of each group in a shuffled order, each once
+function another () {
+  const g = S.sound.group, a = allSounds().filter(s => s.group === g); if (a.length < 2) { say("There is no other sound in this group"); return; } const key = s => s.kind + (s.file || s.i);
+  let b = (BAG[g] || []).filter(k => a.some(s => key(s) === k) && ! same(a.find(s => key(s) === k))); if (! b.length) { b = a.filter(s => ! same(s)).map(key); for (let i = b.length - 1; i > 0; --i) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } }
+  const k = b.pop(); BAG[g] = b; choose(a.find(s => key(s) === k));
+}
+const dimension = g => DIMENSIONS[g] || [g, ""];
+function showSound () { const s = S.sound, n = $("snd"); if (! n) return; const [dim, word] = dimension(s.group || ""); n.querySelector(".g").textContent = dim; n.querySelector(".w").textContent = word; n.querySelector(".n").textContent = s.name || ""; n.querySelector(".a").textContent = s.about || ""; n.querySelector(".e").textContent = s.edited ? "changed" : ""; if (! $("chart").hidden) fillChart(); }
+//  how much room a name in the list needs
+const wide = t => { const c = wide.c || (wide.c = document.createElement("canvas").getContext("2d")); c.font = `400 ${scl < .78 ? 14.5 : 13.5}px Bahnschrift`; c.fontStretch = "condensed"; return c.measureText(t).width; };
+function fillChart () {
+  const c = $("chart"), a = allSounds(), groups = [...new Set(S.factory.map(f => f.group))].concat("YOURS"), size = groups.map(g => Math.max(74, ...a.filter(s => s.group === g).map(s => g === "YOURS" ? 90 : wide(s.name)))), free = (1288 - size.reduce((x, y) => x + y, 0)) / groups.length, was = c.contains(document.activeElement) && document.activeElement.classList.contains("s"); c.querySelectorAll(".col").forEach(x => x.remove());
+  let cx = 22; groups.forEach((g, gi) => { const cw = size[gi] + free, col = el("col" + (g === "YOURS" ? " yours" : ""), c); col.style.cssText = `left:${cx}px;width:${cw - 4}px;` ; cx += cw; col.style.cssText += + (g === "YOURS" ? "height:264px" : ""); const h = document.createElement("h4"), [dim, word] = dimension(g); h.innerHTML = dim + "<br><i>" + (word || "&nbsp;") + "</i>"; col.appendChild(h);
+    a.filter(s => s.group === g).forEach(s => { const d = el("s" + (same(s) ? " now" : ""), col); d.textContent = s.name; d.onclick = () => choose(s); d.onpointerenter = () => about(s); });
+    if (g === "YOURS" && ! S.user.length) { const d = el("s", col); d.textContent = "none yet"; d.style.cssText = "color:rgb(var(--k-text3));pointer-events:none"; } });
+  $("delSound").disabled = S.sound.kind !== "user"; about(S.sound);
+}
+const about = s => { $("chart").querySelector("p").textContent = s.about || ""; };
+function stepChart (code) {
+  const a = allSounds(), groups = [...new Set(a.map(s => s.group))], i = Math.max(0, a.findIndex(same)), s = a[i], col = a.filter(q => q.group === s.group), r = col.indexOf(s); let t;
+  if (code === "ArrowDown") t = a[(i + 1) % a.length]; else if (code === "ArrowUp") t = a[(i - 1 + a.length) % a.length]; else { const g = groups[(groups.indexOf(s.group) + (code === "ArrowRight" ? 1 : groups.length - 1)) % groups.length], o = a.filter(q => q.group === g); t = o[Math.min(r, o.length - 1)]; } choose(t);
+}
+function chart (on, save) {
+  $("chart").hidden = ! on; hideHint(); if (! on) { document.activeElement && document.activeElement.blur && document.activeElement.blur(); return; } settings(false);
+  NB.send({ k: "userScan" }); fillChart(); const i = $("saveName"); i.value = S.sound.kind === "user" ? S.sound.name : save ? S.sound.name + " 2" : ""; saveKey(); if (save) { i.focus(); i.select(); }
+}
+function saveKey () { const n = $("saveName").value.trim().toLowerCase(), b = $("saveSound"); b.disabled = ! n; b.textContent = S.user.some(u => u.name.toLowerCase() === n) ? "REPLACE" : "SAVE"; }
+function save () { const n = $("saveName").value.trim(); if (! n) return; NB.send({ k: "userSave", name: n }); $("saveName").blur(); }
+const keepPrefs = () => NB.send({ k: "prefs", v: JSON.stringify({ hints: S.hints, picture: S.picture, film: S.film }) });
+function settings (on) { const s = $("settings"); if (! s) return; s.hidden = ! on; hideHint(); if (on) { chart(false); s.show(); } }
+function buildSettings () {
+  const s = put(el("over", deck), GEO.settings); s.id = "settings"; s.hidden = true; const say_ = (t, y) => { const l = el("lbl", s, t); l.style.cssText = `left:22px;top:${y}px`; }, K_ = [];
+  const keys_ = (h, y, list, get, set) => list.forEach(([t, v], i) => { const w = (268 - 5 * (list.length - 1)) / list.length, b = document.createElement("button"); b.className = "keyc pic"; b.textContent = t; b.dataset.h = h; put(b, [130 + i * (w + 5), y, w, 28]); b.onclick = () => { set(v); s.show(); }; s.appendChild(b); K_.push(() => { const on = get() === v; b.classList.toggle("on", on); patchOf(b, on); }); });
+  say_("HINTS", 30); keys_("set-hints", 22, [["ON", true], ["OFF", false]], () => S.hints, v => { S.hints = v; keepPrefs(); if (! v) hideHint(); });
+  say_("SIZE", 68); keys_("set-size", 60, [["75", .75], ["100", 1], ["125", 1.25], ["150", 1.5], ["200", 2]], () => [.75, 1, 1.25, 1.5, 2].find(k => Math.abs(k - scl) < .02), v => NB.send({ k: "size", w: Math.round(W * v) }));
+  say_("PITCH WHEEL", 106); keys_("set-bend", 98, [["2", 2], ["7", 7], ["12", 12], ["24", 24]], () => S.bend, v => { S.bend = v; NB.send({ k: "bendRange", v }); });
+  say_("PICTURE", 144); keys_("set-picture", 136, [["LIVE", "live"], ["BOOK", "book"]], () => S.picture, v => { S.picture = v; keepPrefs(); pictureWay(); });
+  say_("SUPER 8", 182); keys_("set-film", 174, [["ON", true], ["OFF", false]], () => S.film, v => { S.film = v; keepPrefs(); });
+  const p = document.createElement("p"); p.style.cssText = "left:22px;top:226px;width:376px"; p.innerHTML = "<b>SPACE</b> plays the last key again. <b>A</b> to <b>L</b> are white keys, <b>W E T Y U O</b> black ones; <b>Z</b> and <b>X</b> change octave.<br>Hold <b>Shift</b> for fine moves. The mouse wheel turns what it is over. Double-click sets the default; on a value it lets you type.<br><b>Right-click</b> any control for MIDI learn."; s.appendChild(p);
+  const b = document.createElement("button"); b.className = "keyc pic"; b.textContent = "CLOSE"; b.dataset.h = "set-close"; b.style.backgroundImage = "var(--g-patch)"; put(b, [326, 366, 72, 28]); b.onclick = () => settings(false); s.appendChild(b); const slow = el("lbl", s, ""); slow.style.cssText = "left:22px;top:374px;color:rgb(var(--k-text2))"; slow.id = "slow"; s.show = () => { K_.forEach(f => f()); slow.textContent = Light.slow && S.picture === "live" ? "LIVE is too slow on this graphics card: BOOK is shown" : ""; };
+}
+
+/* ================================================================== the name: satin stitch, one row of thread beside the other */
+function wordmark (c, w, h, text, size, o = {}) {
+  const t = document.createElement("canvas"), k = o.k || SC; t.width = Math.ceil(w * k); t.height = Math.ceil(h * k); const q = t.getContext("2d"); q.scale(k, k); q.font = `600 ${size}px Bahnschrift, "Segoe UI"`; q.fontStretch = "normal"; q.letterSpacing = size * .115 + "px"; q.textBaseline = "alphabetic"; q.lineJoin = "round"; const y = h / 2 + size * .36, x = o.center ? (w - q.measureText(text).width + size * .115) / 2 : 2;
+  const put_ = col => { q.fillStyle = q.strokeStyle = col; q.lineWidth = size * .028; q.fillText(text, x, y); q.strokeText(text, x, y); };
+  if (! o.bare) { c.save(); c.globalAlpha = 1; q.clearRect(0, 0, w, h); put_(ink("shade")); c.filter = `blur(${1.6 * k}px)`; c.drawImage(t, .4, 1.8, w, h); c.filter = "none"; c.globalAlpha = .8; c.drawImage(t, .3, 1, w, h); c.restore(); q.clearRect(0, 0, w, h); }
+  put_(ink("thread")); q.globalCompositeOperation = "source-atop"; const d = Math.max(1.15, size * .058); q.lineCap = "butt"; for (let i = -h; i < w + h; i += d) { const n = Math.round(i / d); q.strokeStyle = ink("threadUp", .55 + .4 * rnd(n + 60)); q.lineWidth = d * .52; q.beginPath(); q.moveTo(i, h + 2); q.lineTo(i + h * .42, -2); q.stroke(); q.strokeStyle = ink("threadLow", .55); q.lineWidth = d * .22; q.beginPath(); q.moveTo(i + d * .5, h + 2); q.lineTo(i + d * .5 + h * .42, -2); q.stroke(); }
+  q.fillStyle = grad(q, 0, y - size * .75, 0, y, [0, ink("light", .22)], [.5, ink("light", 0)], [1, ink("shade", .22)]); q.fillRect(0, 0, w, h); c.drawImage(t, 0, 0, w, h);
+}
+
+/* ================================================================== putting it together */
+let scl = 1, fitT = 0;
+function fit () { scl = Math.min(innerWidth / W, innerHeight / H) || 1; document.documentElement.style.setProperty("--s", scl); document.documentElement.classList.toggle("small", scl < .78); deck.style.left = (innerWidth - W * scl) / 2 + "px"; deck.style.top = (innerHeight - H * scl) / 2 + "px"; }
+function sharpen () { const s = scl * (devicePixelRatio || 1); if (Math.abs(s - SC) < .001 && bitmap.ground) return; SC = s; fonts(); render(); }
+addEventListener("resize", () => { fit(); clearTimeout(fitT); fitT = setTimeout(sharpen, 120); });
+const key = (name, text, f) => { const b = document.createElement("button"); b.className = "keyc pic"; b.innerHTML = text; b.id = name; b.dataset.h = name; b.style.backgroundImage = "var(--g-patch)"; b.onclick = f; put(b, GEO[name]); deck.appendChild(b); return b; };
+const arrow = d => `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d < 0 ? "M7.800 1.800L3.500 6l4.300 4.200" : "M4.200 1.800L8.500 6l-4.300 4.200"}"/></svg>`;
+function build () {
+  layDrawer(); const gr = put(el("part", deck), GEO.ground); gr.id = "ground"; gr.dataset.pic = "ground"; gr.dataset.layer = "plate";
+  //  the collar
+  const wm = put(el("part", deck), GEO.wordmark); wm.id = "wordmark"; canvas(wm, 0, 0, GEO.wordmark[2], 32, (c, w, h) => wordmark(c, w, h, "POCKET DIMENSION", 22.5));
+  key("back", arrow(-1), () => go(-1)); key("forward", arrow(1), () => go(1)); key("new", "NEW", another); key("save", "SAVE", () => chart(true, true));
+  const sn = put(el("", deck), GEO.sound); sn.id = "snd"; sn.dataset.h = "sound"; sn.tabIndex = 0; canvas(sn, 0, 0, GEO.sound[2], 48, (c, w, h) => { rr(c, .5, .5, w - 1, h - 1, 5); c.fillStyle = grad(c, 0, 0, 0, h, [0, ink("shade")], [.2, ink("well")], [1, ink("wellUp")]); c.fill(); c.strokeStyle = ink("light", .10); c.lineWidth = 1; c.beginPath(); c.moveTo(6, h - .5); c.lineTo(w - 6, h - .5); c.stroke(); });
+  const s1 = el("", sn, '<span class="g"></span><span class="w"></span><span class="e"></span>'), s2 = el("", sn, '<span class="n"></span>'); el("a", sn); s1.style.top = "8px"; s2.style.top = "24px"; sn.onclick = () => chart($("chart").hidden); sn.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); chart($("chart").hidden); } }; sn.addEventListener("wheel", e => { e.preventDefault(); const now = performance.now(); if (now - (S.wheeled || 0) < 160) return; S.wheeled = now; stepChart(e.deltaY > 0 ? "ArrowDown" : "ArrowUp"); }, { passive: false });
+  key("gear", '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.500h6.500M12.500 4.500H14M2 11.500h1.500M7.500 11.500H14"/><circle cx="10.500" cy="4.500" r="1.900"/><circle cx="5.500" cy="11.500" r="1.900"/></svg>', () => settings($("settings").hidden));
+  key("bwfx", '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" style="margin-right:6px"><circle cx="7" cy="7" r="6"/><ellipse cx="7" cy="7" rx="2.600" ry="6"/><path d="M1 7h12M2 3.800h10M2 10.200h10"/></svg>BWFX', () => { if (window.BWFX) BWFX.toggle(); });
+  key("all-off", "ALL OFF", () => { [...KB.down.keys()].forEach(noteOff); M.wheel = M.bend = 0; drawWheels(); NB.send({ k: "allOff" }); say("Everything stopped"); });
+  const vo = dial("volume", "sml"); vo.classList.add("aside"); vo.querySelector(".nm").style.top = "2px"; vo.querySelector(".vl").style.top = "17px"; const mt = put(el("part", deck), GEO.meter); mt.dataset.h = "meter"; mt.id = "meter";
+  const mc = canvas(mt, 0, 0, 74, 9, (c, w) => { const db = 20 * Math.log10(Math.max(M.pk, 1e-5)), over = M.over && performance.now() - M.over < 1500, n = 14, v = clamp((db + 42) / 42, 0, 1) * n; for (let i = 0; i < n; ++i) { const x = 1 + i * (w - 2) / n; rr(c, x, 1, (w - 2) / n - 1.6, 7, 1.4); c.fillStyle = i < v - .02 ? over ? ink("over") : ink(i > n - 3 ? "near" : "lamp", clamp(v - i, .25, 1)) : ink("well"); c.fill(); } }); draws.push(() => mc.go());
+  //  the pocket
+  const po = put(el("part", deck), GEO.pocket); po.id = "opening"; po.dataset.h = "opening"; [0, 1].forEach(i => { const o = canvas(po, 0, 0, GEO.pocket[2], GEO.pocket[3], c => mouth && paintInterior(c, LIGHTS[o.look])); o.look = ""; o.cv.className = "depth"; o.cv.style.opacity = i ? 0 : 1; depth.C.push(o); });
+  const oc = canvas(po, 0, 0, GEO.pocket[2], GEO.pocket[3], drawOpening), gc = document.createElement("canvas"); gc.id = "light"; gc.style.cssText = `width:${GEO.pocket[2]}px;height:${GEO.pocket[3]}px`; po.appendChild(gc); depth.gl = gc; Light.init(gc); draws.push(() => { const k = Math.min(2, Math.max(1, SC)); lightUp(Math.round(GEO.pocket[2] * k), Math.round(GEO.pocket[3] * k)); }); const sc = canvas(po, 0, 0, GEO.pocket[2], GEO.pocket[3], lipShade), lc = canvas(po, 0, 0, GEO.pocket[2], GEO.pocket[3], drawLips); sc.cv.id = "lipshade"; lc.cv.id = "lips"; draws.push(() => oc.go());
+  pic("zip-stop", po, ZIP.x0 - 34 - 9, upper(70) - 78 - 13, 16, 26); pic("zip-stop", po, 1330 - 34 - 6, upper(1330) - 78 - 13, 16, 26);
+  const z = el("ctl", deck); z.id = "zip"; z.dataset.id = "zip"; z.tabIndex = 0; z.style.width = "54px"; z.style.height = "104px"; pic("zip-slider", z, 0, 0, 54, 104); const zn = el("nm", z, "ZIP"), zv = el("vl", z); zn.style.top = "106px"; zn.style.fontSize = "14.5px"; zn.style.letterSpacing = ".2em"; zn.style.textIndent = ".2em"; zv.style.top = "125px"; zv.style.fontSize = "14.5px";
+  S.ctl.zip = { el: z, show () { mouth = mouthOf(); mouthNo++; depthClip(); z.style.left = mouth.xs - 27 + "px"; z.style.top = upper(mouth.xs) - 21 + "px"; zv.textContent = shown("zip"); sc.go(); lc.go(); oc.go(); } }; wire(z, "zip", zv);
+  //  tabs
+  let tx = GEO.tabs[0]; for (const [t, name] of [["play", "PLAY"], ["engine", "ENGINE"], ["space", "ECHO &amp; SPACE"], ["keys", "KEYS"], ["more", "MORE"]]) { if (t !== "play" && ! TABS[t]) continue; const b = document.createElement("button"); b.className = "tab"; b.innerHTML = name + "<i></i>"; b.dataset.h = "tab-" + t; b.dataset.tab = t; b.style.cssText = `left:${tx}px;top:${GEO.tabs[1]}px`; deck.appendChild(b); tx += b.offsetWidth + 34; b.onclick = () => tab(S.tab === t ? "play" : t); }
+  key("undo", "UNDO", undo); key("redo", "REDO", redo); const nt = put(el("", deck), GEO.note); nt.id = "note"; const bd = put(el("", deck, S.build), GEO.build); bd.id = "build";
+  const pane = {}; for (const t of ["play", ...Object.keys(TABS)]) { pane[t] = el("pane", deck); pane[t].dataset.pane = t; }
+  //  PLAY: the ways, the front
+  let wx = GEO.ways[0]; WAYS.forEach((w, i) => { const b = document.createElement("button"); b.className = "wayk"; b.innerHTML = "<b></b>" + w.name; b.dataset.way = i; b.dataset.h = "way-" + i; b.style.cssText = `left:${wx}px;top:${GEO.ways[1]}px`; pane.play.appendChild(b); wx += b.offsetWidth + 30; b.onclick = () => pickWay(i); });
+  graph(pane.play); WAYS.forEach((w, i) => { const p = el("pane wayp", pane.play); p.dataset.way = i; shapesOf(i, p); dial(w.amt, "mid", p, GEO["way-amt"]); dial(w.bend, "mid", p, GEO["way-bend"]); after([w.amt], showWays); });
+  dial("loose", "mid", pane.play); ["len", "travel", "strange", "density", "throwall", "kinship"].forEach(i => dial(i, "big", pane.play)); keysOf("land", 3, pane.play); keysOf("hold", 3, pane.play); pickOf("lensync", pane.play, 112);
+  //  the drawer
+  for (const [t, title, x, y, w] of GROUPS) { const g = el("grp", pane[t], title); g.style.cssText = `left:${x + 6}px;top:${y}px`; const l = canvas(pane[t], x + 6, y, w - 12, 12, (c, w) => { const q = g.offsetWidth + 10; if (w - q > 14) { c.setLineDash([5, 3]); c.strokeStyle = ink("threadLow", .8); c.lineWidth = 1.2; c.beginPath(); c.moveTo(q, 6); c.lineTo(w, 6); c.stroke(); } }); l.cv.classList.add("seam"); }
+  for (const t in TABS) for (const id of TABS[t]) { if (S.P[id].kind === K.CHOICE) pickOf(id, pane[t]); else dial(id, SIZE[id], pane[t]); }
+  for (const id in RESTS) after(["lensync", "rsync", "hold", "keys", "fmode"], () => S.ctl[id] && S.ctl[id].el.classList.toggle("dim", !! RESTS[id]()));
+  after(["hold", "staya", "stayb", "land"], showWays); after(["keys"], () => { drawPins(); drawKeys(); });
+  wheels(); keyboard(); key("new-blood", "NEW BLOOD", () => { NB.send({ k: "newBlood" }); }); after(["keys"], () => $("new-blood").disabled = ! family()); key("oct-down", "OCT " + "\u2013", () => octave(-1)); key("oct-up", "OCT +", () => octave(1));
+  //  what lies on top
+  const ch = put(el("over", deck, '<p></p><div class="foot"><label class="lbl" for="saveName" style="top:9px;height:auto">SAVE AS</label><input class="txt" id="saveName" maxlength="40" placeholder="Name of your sound" spellcheck="false" style="left:72px;width:230px"><button class="keyc pic" id="saveSound" style="left:310px;width:92px">SAVE</button><button class="keyc pic" id="delSound" style="left:410px;width:82px">DELETE</button><button class="keyc pic" id="closeChart" style="right:0;width:76px">CLOSE</button></div>'), GEO.chart); ch.id = "chart"; ch.hidden = true; ch.querySelectorAll("button").forEach(b => patchOf(b, 0));
+  $("saveName").oninput = saveKey; $("saveName").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") save(); if (e.key === "Escape") chart(false); }; $("saveSound").onclick = save; $("closeChart").onclick = () => chart(false);
+  $("delSound").onclick = () => { const b = $("delSound"); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = "DELETE"; NB.send({ k: "userDelete", file: S.sound.file }); } else { b.dataset.sure = 1; b.textContent = "SURE?"; setTimeout(() => { delete b.dataset.sure; b.textContent = "DELETE"; }, 2500); } };
+  buildSettings(); const hh = el("over", deck); hh.id = "hint"; undoKeys(); tab("play"); pickWay(0); draws.push(drawWheels); drawWheels();
+  let was = ""; draws.push(() => { const n = new Set(); for (const e of M.ev.values()) if (! e.gone && e.at && e.at.held) n.add(e.at.note); const s = [...n].join(); if (s !== was) { was = s; lit = n; drawKeys(); } });
+}
+function tab (t) { S.tab = t; hideHint(); closeMenu(); if ($("chart")) chart(false); document.querySelectorAll("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== t); document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t)); if (S.built) CANV.forEach(c => { if (c.cv.closest(".pane")) c.go(); }); }
+
+/* ================================================================== what the plug-in says */
+NB.on("initialState", st => {
+  decals = new Set(st.decals || []); S.build = st.build; S.factory = st.factory; S.bend = st.bend || 12; let prefs = {}; try { prefs = JSON.parse(st.prefs || "{}") || {}; } catch (e) {} S.hints = prefs.hints !== false; S.picture = prefs.picture === "book" ? "book" : "live"; S.film = prefs.film !== false;
+  for (const p of st.params) { S.P[p.id] = p; S.v[p.id] = p.v; p.short = shortName(p); if (p.text !== undefined) S.text[p.id] = p.text; }
+  S.list = st.params.map(p => p.id); S.own = {}; S.late = {}; if (! S.built) { fit(); mouth = mouthOf(); build(); S.built = true; }
+  sharpen(); S.list.forEach(paint); NB.send({ k: "ready" });
+});
+NB.on("hostParam", o => { for (const id in o) heard(id, o[id]); });
+NB.on("texts", o => { for (const id in o) if (S.P[id]) { S.text[id] = o[id]; if (S.ctl[id]) S.ctl[id].text ? S.ctl[id].text() : textOf(id); } });
+const textOf = id => { const v = S.ctl[id].el.querySelector(".vl"); if (v) v.textContent = S.text[id]; };
+NB.on("ways", o => { S.ways = o.ways; S.kept = new Set(o.kept); if (S.built) { showWays(); drawPins(); } });
+NB.on("sound", s => { S.sound = s; S.loaded = s.loaded; showSound(); depthLight(s.look); fractalOf(s); });
+NB.on("heard", h => { S.heard = h; if (! S.built) return; $("back").disabled = h.at <= h.from; $("forward").disabled = h.at >= h.from + h.n - 1; if (S.asked !== undefined && S.asked !== h.at) push({ sound: 1, a: S.asked, b: h.at }); delete S.asked; });
+NB.on("edited", e => { S.sound.edited = !! e; showSound(); });
+NB.on("userSounds", a => { S.user = a || []; if (S.built && ! $("chart").hidden) { fillChart(); saveKey(); } });
+NB.on("notice", t => { if (S.built) say(String(t)); });
+NB.on("meter", m => { if (S.built) onMeter(m); });
+NB.on("ccmap", o => {
+  S.cc = (o && o.map) || {}; S.learn = (o && o.learn) || "";
+  for (const id in S.ctl) { const e = S.ctl[id].el; if (S.cc[id] !== undefined) e.dataset.cc = "CC " + S.cc[id]; else delete e.dataset.cc; e.classList.toggle("learn", S.learn === id); }
+  if (S.learn) say("Move a knob on your controller for " + S.P[S.learn].name);
+});
+NB.on("bwfx", st => { S.rack = st; try { BWFX.onState(st); } catch (e) {} });
+{ const s = document.createElement("script"); s.src = "bwfx-rack.js"; s.onload = () => { try { BWFX.attach({ send: m => NB.send(Object.assign({ k: "bwfx" }, m)) }); if (S.rack) BWFX.onState(S.rack); } catch (e) {} }; document.head.appendChild(s); }
+//  a click never takes the keyboard's ring, and leaves a field that was being typed in
+document.addEventListener("pointerdown", e => { if (typing(e)) return; const a = document.activeElement; if (a && a !== document.body) a.blur(); }, true);
+document.addEventListener("mousedown", e => { if (! typing(e)) e.preventDefault(); });
+document.addEventListener("contextmenu", e => { if (! typing(e)) e.preventDefault(); });
+window.__PD = { FX, Dance, frame, lightUp, Light, LIGHTS, FORMS, SKINS, S, M, UNDO, KB, GEO, PIC, TABS, WAYS, giveWay, fmt, parse, toNorm, fromNorm, move, once, tab, chart, settings, pickWay, showHint, hideHint, hintOf, undo, redo, through, placeOf, mouth: () => mouth, wordmark, ink, stitches, toothOf, drawGround, rr, grad, rgrad, soft, at_ : k => { const was = SC; SC = k; return () => { SC = was; }; }, zipSlider, stitchLine: roundPath, running: () => running, deck };
+NB.send({ k: "hello" });
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+/*  What the panel costs, measured on the real standalone (tools/live.ps1 -Load [-Width n]): processor time of the
+    browser's processes and of the plug-in itself, as a share of ONE core, and the graphics card's 3D engine.  At rest
+    and with a note held.                                                                 */
+const pp = require(process.env.PUPPETEER || 'C:/Users/peter/AppData/Local/ink2latex-deps/node_modules/puppeteer-core'), { spawnSync, spawn } = require('child_process');
+const [, , port, pid] = process.argv, wait = ms => new Promise(r => setTimeout(r, ms));
+const ps = s => spawnSync('powershell', ['-NoProfile', '-Command', s], { encoding: 'utf8' }).stdout.trim();
+(async () => {
+  let br, pg; for (let i = 0; i < 40 && ! br; ++i) try { br = await pp.connect({ browserURL: 'http://127.0.0.1:' + port, defaultViewport: null }); } catch (e) { await wait(400); }
+  for (let i = 0; i < 40 && ! pg; ++i) { pg = (await br.pages()).find(p => ! /about:blank/.test(p.url())); if (! pg) await wait(300); }
+  for (let i = 0; i < 50 && ! await pg.evaluate(() => !! (window.__PD && __PD.S.built && __PD.S.sound.name)).catch(() => false); ++i) await wait(200);
+  const cdp = await br.target().createCDPSession(), info = async () => (await cdp.send('SystemInfo.getProcessInfo')).processInfo;
+  const ids = (await info()).map(p => p.id), own = () => +ps(`(Get-Process -Id ${pid}).TotalProcessorTime.TotalSeconds.ToString([Globalization.CultureInfo]::InvariantCulture)`);
+  const gpu = secs => new Promise(done => { const c = spawn('powershell', ['-NoProfile', '-Command', `$s=(Get-Counter '\\GPU Engine(*engtype_3D)\\Utilization Percentage' -SampleInterval 1 -MaxSamples ${secs} -ErrorAction SilentlyContinue).CounterSamples | Where-Object { $_.InstanceName -match '^pid_(${ids.concat(pid).join('|')})_' }; ((($s | Measure-Object CookedValue -Sum).Sum) / ${secs}).ToString([Globalization.CultureInfo]::InvariantCulture)`]); let t = ''; c.stdout.on('data', d => t += d); c.on('close', () => done(parseFloat(t) || 0)); });
+  console.log('window ' + await pg.evaluate(() => innerWidth + ' x ' + innerHeight + ' x ' + devicePixelRatio)); await wait(5000);
+  const row = async (name, secs) => { const a = await info(), h = own(), t = Date.now(), g = gpu(Math.floor(secs - 3)), f0 = await pg.evaluate(() => window.__raf || 0); await wait(secs * 1000); const b = await info(), h2 = own(), s = (Date.now() - t) / 1000, by = {}; for (const p of b) { const q = a.find(x => x.id === p.id); by[p.type] = (by[p.type] || 0) + (p.cpuTime - (q ? q.cpuTime : 0)); }
+    const pc = x => (100 * x / s).toFixed(2).padStart(6), all = Object.values(by).reduce((x, y) => x + y, 0); console.log(name.padEnd(26) + ' page ' + pc(by.renderer || 0) + '  graphics process ' + pc(by.GPU || by.gpu || 0) + '  other ' + pc(all - (by.renderer || 0) - (by.GPU || by.gpu || 0)) + '  browser together ' + pc(all) + '  plug-in ' + pc(h2 - h) + '  | card ' + (await g).toFixed(2) + ' %  | frames/s ' + ((await pg.evaluate(() => window.__raf || 0) - f0) / s).toFixed(1)); };
+  await pg.evaluate(() => { const r = requestAnimationFrame; window.__raf = 0; window.requestAnimationFrame = f => { ++__raf; return r(f); }; });
+  await row('at rest', 20); await row('at rest, again', 20);
+  //  LOAD_LOOK=TURNING: a phrase on that group's first sound, once for each way of drawing it
+  if (process.env.LOAD_LOOK) { await pg.evaluate(g => NB.send({ k: 'factory', i: __PD.S.factory.findIndex(f => f.group === g) }), process.env.LOAD_LOOK); await wait(3000);
+    for (const mode of (process.env.LOAD_WAYS || 'lines,book,live,book+film,live+film,lines,book,live,book+film,live+film').split(',')) { await pg.evaluate(m => { __PD.S.picture = m.replace('+film', ''); __PD.S.film = m.endsWith('+film'); pictureWay(); let i = 0; clearInterval(window.__ph); const P = [57, 60, 64, 62, 55, 67]; window.__ph = setInterval(() => { const n = P[i++ % P.length]; NB.send({ k: 'n', n, v: .8, on: true }); setTimeout(() => NB.send({ k: 'n', n, on: false }), 900); }, 1000); }, mode); await wait(2500); await row('a phrase, ' + mode, 12); console.log('   drawn: ' + await pg.evaluate(() => JSON.stringify([__PD.S.sound.name, __PD.S.sound.look, __PD.FX && __PD.FX.look, __PD.FX && +__PD.FX.light.toFixed(2), __PD.Light && __PD.Light.book(), __PD.Light && __PD.Light.trouble || '', [__PD.S.picture, __PD.S.film, __PD.Light.slow, __PD.Light.times]]))); } await pg.evaluate(() => clearInterval(window.__ph)); await wait(6000); await row('at rest, afterwards', 12); br.disconnect(); process.exit(0); }
+  await pg.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA' }))); await wait(500); await row('a note held', 12); await pg.evaluate(() => dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyA' })));
+  await wait(4000); await row('at rest, afterwards', 15); br.disconnect(); process.exit(0);
+})().catch(e => { console.error(e); process.exit(2); });

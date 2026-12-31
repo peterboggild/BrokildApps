@@ -40,9 +40,11 @@ const SKIP_DIRS = new Set([".git", "node_modules", "build", "webview2", "_deps",
  *  supplies at build time. Any Source folder is plug-in source, never a page.
  *  "reference/" is a preserved copy of an app a plug-in was ported FROM.
  *  plugin/src/ is the same thing spelled the way the drum family spells it:
- *  Beetmachine's src/web/bwfx-host.html is served by the plug-in, from memory. */
+ *  Beetmachine's src/web/bwfx-host.html is served by the plug-in, from memory.
+ *  plugin/test/ holds what the tests serve themselves (Pocket Dimension keeps a
+ *  frozen copy of its panel there to compare with). */
 const NOT_SERVED_BY_PAGES =
-  /^(dsw\/(web|plugins)\/|.*\/Source\/|.*\/plugin\/src\/|.*\/mockup\/|.*\/reference\/|.*\/plugin\/docs\/landing\.html$)/;
+  /^(dsw\/(web|plugins)\/|.*\/Source\/|.*\/plugin\/(src|test)\/|.*\/mockup\/|.*\/reference\/|.*\/plugin\/docs\/landing\.html$)/;
 /*  plugin/docs/landing.html is the SOURCE a landing page was built from, and
  *  its images resolve at the published location rather than beside it. The
  *  published page is the one that has to be whole, and it is checked. Thirty

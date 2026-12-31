@@ -36,6 +36,7 @@ const DIRS = ["ArtefactB2311_1", "ArtefactB2311", "ArtefactB2311_67", "ArtefactB
               { name: "HatsOff",            root: SITE + "/vst3-apps/hats-off/plugin" },
               { name: "ATom",               root: SITE + "/vst3-apps/atom/plugin" },
     { name: "GravityWell",        root: SITE + "/vst3-apps/gravity-well/plugin" },
+    { name: "PocketDimension",    root: SITE + "/vst3-apps/pocket-dimension/plugin" },
     { name: "OrganDonor",         root: SITE + "/vst3-apps/organ-donor/plugin" },
     { name: "MixalotTracks",      root: SITE + "/vst3-apps/drumeq/plugin" },
     { name: "MixalotBus",         root: SITE + "/vst3-apps/bus-strip/plugin" },
