@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Angst: Manual</title>
+<style>
+/*  Landscape A4, one fixed sheet per .page with overflow hidden: what is too tall is cut off, so tools/shoot-manual.js
+    measures every page. The tables of controls and sounds are written by tools/build-manual.js from the engine's own
+    table; do not edit them here.                                                                                       */
+@page { size: 297mm 210mm; margin: 0; }
+:root{ --bg:#0d1111; --card:#161c1b; --title:#dcd6c6; --lamp:#9cc4b8; --text:#cfd2cb; --soft:#8d9994; --white:#f4f0e4; --rule:rgba(156,196,184,.25); --head:Bahnschrift,"Segoe UI",sans-serif; --hw:600; }
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; background:var(--bg); }
+body{ font-family:"Segoe UI",Helvetica,Arial,sans-serif; color:var(--text); font-size:10.6pt; line-height:1.47; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.page{ position:relative; width:297mm; height:210mm; overflow:hidden; page-break-after:always; background:var(--bg); }
+.page:last-child{ page-break-after:auto; }
+.pad{ position:absolute; inset:13mm 16mm 18mm 16mm; }
+h1,h2{ font-family:var(--head); font-weight:var(--hw); letter-spacing:.08em; color:var(--title); margin:0; line-height:1.05; }
+h1{ font-size:44pt; } h2{ font-size:22pt; } h2.s{ font-size:18pt; }
+h3{ font-family:Bahnschrift,"Segoe UI",sans-serif; font-weight:600; font-size:11.5pt; letter-spacing:.05em; color:var(--lamp); margin:0 0 1.2mm; }
+p{ margin:0 0 2.6mm; } b{ color:var(--white); }
+.line{ height:1px; border:0; margin:3.5mm 0 5mm; background:var(--rule); }
+.line.t{ margin:2.5mm 0 3mm; }
+img{ display:block; width:100%; border-radius:2px; }
+figure{ margin:0; } figcaption{ font-size:8.6pt; color:var(--soft); margin-top:1.4mm; line-height:1.35; }
+.cols{ display:flex; gap:9mm; } .cols > *{ flex:1 1 0; min-width:0; }
+.c55{ flex:0 0 55% !important; }
+.box{ background:var(--card); border-top:1px solid var(--title); padding:3.5mm 4.5mm; } .box p:last-child{ margin:0; }
+ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
+.toc p{ margin:0; padding:1.25mm 0; border-bottom:1px solid var(--rule); } .toc b{ display:inline-block; width:9mm; color:var(--lamp); }
+.kv{ width:100%; border-collapse:collapse; font-size:9.8pt; } .kv td{ padding:1.3mm 3mm 1.3mm 0; border-bottom:1px solid var(--rule); vertical-align:top; } .kv td:first-child{ color:var(--lamp); width:36mm; }
+.small{ font-size:9pt; line-height:1.35; } .small .kv{ font-size:9pt; }
+/* the tables of controls */
+.par{ column-count:2; column-gap:8mm; font-size:8.1pt; line-height:1.27; }
+.par h4{ font:600 8.6pt/1 Bahnschrift,"Segoe UI",sans-serif; letter-spacing:.1em; color:var(--title); margin:0 0 .9mm; padding-top:1.8mm; break-after:avoid; }
+.par div{ display:grid; grid-template-columns:29mm 25mm 1fr; gap:0 2mm; padding:.65mm 0; border-top:1px solid var(--rule); break-inside:avoid; }
+.par b{ font-weight:600; } .par b.h::after{ content:" \2022"; color:var(--lamp); } .par i{ font-style:normal; color:var(--lamp); }
+/* the sounds */
+.bank{ display:grid; gap:0 7mm; font-size:8.6pt; line-height:1.3; }
+.bank h3{ font-size:11pt; margin-bottom:1mm; } .bank div p{ margin:0; padding:1mm 0; border-top:1px solid var(--rule); } .bank b{ display:block; font-weight:600; }
+.folio{ position:absolute; left:16mm; right:16mm; bottom:7mm; display:flex; justify-content:space-between; font-size:8pt; line-height:1; color:var(--soft); border-top:1px solid var(--rule); padding-top:2.4mm; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div style="position:absolute;left:18mm;right:18mm;top:15mm">
+    <h1>ANGST</h1>
+    <div class="line" style="margin:3mm 0 3.5mm"></div>
+    <p style="font-size:14pt;margin:0;color:var(--white)">A bass synthesiser for hard and dark sounds</p>
+    <p style="margin:2mm 0 0;color:var(--soft)">Manual. Windows VST3 instrument and standalone program, build <span data-build>261231.4</span></p>
+  </div>
+  <div style="position:absolute;left:18mm;bottom:12mm"><img src="../../../img/panel.jpg" alt="" style="height:141mm;width:auto" /></div>
+</section>
+
+<section class="page"><div class="pad">
+  <h2>WHAT IT IS</h2><div class="line"></div>
+  <div class="cols">
+    <div class="c55">
+      <p>Angst plays one note at a time. Everything is synthesised; there are no samples.</p>
+      <p>The sound is made of two parts. The <b>core</b> is a clean, mono wave that carries the fundamental of the note. The
+        <b>upper</b> part holds the oscillators, the drive and the filter. The two are kept apart, so the upper part can be
+        distorted, filtered or cut to pieces while the fundamental stays where it is.</p>
+      <p>Eight large knobs shape the sound: HIT, WEIGHT, BITE and DIRT on the left, CUTOFF, RESONANCE, LENGTH and MENACE on the
+        right. The section <b>PANIC ATTACK</b> has nine more that disturb it, and a button, <b>ATTACK</b>, that brings them in for as
+        long as it is held.</p>
+      <p>All other controls are behind the five words in the lower part of the panel: KEYBOARD, OSCILLATORS, SHAPE, MOTION and END.</p>
+      <div class="box"><p>There are 63 sounds in eight groups, from plain subs to sounds that stutter and fall apart. They are listed at the end
+        of this manual.</p></div>
+    </div>
+    <div class="toc">
+      <!--toc-->
+    </div>
+  </div>
+  <div class="cols small" style="margin-top:7mm">
+    <table class="kv"><tr><td>Format</td><td>VST3 instrument and standalone program, Windows 64-bit</td></tr><tr><td>Sounds</td><td>63 in eight groups, and your own</td></tr><tr><td>Voices</td><td>One; A and B with up to 7 detuned copies</td></tr></table>
+    <table class="kv"><tr><td>Parameters</td><td>97; the host is offered 41, five macros and Bypass</td></tr><tr><td>Delay</td><td>45 samples at 44.1 and 48 kHz, 28 at 88.2 and 96 kHz</td></tr><tr><td>Window</td><td>840 &times; 588 to 2800 &times; 1960</td></tr></table>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Install, and a first sound"><div class="pad">
+  <h2>INSTALL, AND A FIRST SOUND</h2><div class="line"></div>
+  <div class="cols">
+    <div>
+      <h3>Install</h3>
+      <ol>
+        <li>Unpack the zip file.</li>
+        <li>Copy the whole folder <b>Angst.vst3</b> into <b>C:\Program Files\Common Files\VST3</b>. Windows asks for administrator
+          permission.</li>
+        <li>Let your host scan for plug-ins again. Angst is an instrument by Brokild.</li>
+      </ol>
+      <p><b>Angst.exe</b> is the same instrument as a program of its own. It needs no installation; choose the sound output and the
+        keyboard in its Options menu.</p>
+      <h3>What it needs</h3>
+      <p>64-bit Windows and, for the plug-in, a host that loads VST3 instruments. The panel needs the Microsoft WebView2 runtime,
+        which most Windows PCs already have. Without it the window says so.</p>
+      <div class="box"><h3>Unsigned files</h3><p>The files are not signed. Windows may therefore warn when you start the program, or
+        refuse to load the plug-in; the host then does not list it.</p></div>
+    </div>
+    <div>
+      <h3>A first sound</h3>
+      <ol>
+        <li>Play a low note, around <b>A1</b>. The sound is KNUCKLE, the one Angst opens with.</li>
+        <li>Turn <b>DIRT</b>. The upper part gets rougher and the loudness stays about the same.</li>
+        <li>Turn <b>WEIGHT</b>: more or less of the clean bass under it.</li>
+        <li>Turn <b>HIT</b>: a harder or softer start of the note.</li>
+        <li>Hold a note and hold the <b>ATTACK</b> button. The knobs with a red mark move towards it. Let go, and they come back.</li>
+        <li>The arrows beside the name step through the sounds. Click the name for the whole list.</li>
+        <li>Try another <b>filter</b> and another <b>drive</b> with the buttons under the knobs.</li>
+      </ol>
+      <h3>Keys of the computer</h3>
+      <p>A S D F G H J K L are white keys, W E T Y U O black ones. Z and X change octave. In a host this works while the panel has the focus, unless the host keeps the keys for itself.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="The panel"><div class="pad">
+  <h2>THE PANEL</h2><div class="line"></div>
+  <div class="cols">
+    <div style="flex:0 0 172mm"><img src="../../../img/panel.jpg" alt="" /></div>
+    <div style="font-size:9.6pt;line-height:1.4">
+      <h3>Top row</h3>
+      <p><b>Arrows</b> and <b>name</b>: the sounds. <b>SAVE</b>. The wheel: <b>settings</b>. <b>BWFX</b>: the effects rack. <b>ALL OFF</b>
+        stops every note. <b>VOLUME</b> is yours; no sound changes it. OUT shows the loudest moment of the output.</p>
+      <h3>The display</h3><p>What you hear, drawn from the output. See page 5.</p>
+      <h3>Below it</h3>
+      <p>PANIC ATTACK, and the five drawers. On the right UNDO and REDO (Ctrl+Z, Ctrl+Y) and the number of the build.</p>
+      <h3>Moving a control</h3>
+      <p>Drag up and down. <b>Shift</b> makes it finer. The mouse wheel turns what it is over. Double-click a knob for its default,
+        click its number to type a value. Right-click for MIDI learn, the value of the sound, and the default.</p>
+      <h3>Hints</h3><p style="margin:0">Rest the pointer on a control to read what it does. They can be switched off in the settings.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Core and upper"><div class="pad">
+  <h2>CORE AND UPPER</h2><div class="line"></div>
+  <div class="cols">
+    <div style="flex:0 0 122mm"><figure><img src="../../../img/display.jpg" alt="" /><figcaption>The display. The smooth line is the fundamental, taken out of the sound. The threads
+      around it are everything else, one for each of the last moments. Together: a steady sound. Apart: a sound that changes. The outer lines are the ceiling.
+      In silence the display shows, faintly, what the present settings would give for the last note.</figcaption></figure></div>
+    <div>
+      <h3>The core</h3>
+      <p><b>WEIGHT</b> is its level. Past the middle it also adds harmonics, so that small loudspeakers show the bass too. CORE SHAPE (OSCILLATORS)
+        goes from a sine to a rounded square, and CORE OCTAVE can put it an octave below the note. The core never passes the drive or the filter, is never
+        doubled, and stays in the middle.</p>
+      <h3>The upper part</h3>
+      <p>Oscillators A and B and three auxiliaries go through the drive and the filter. Which of the two comes first is set by DRIVE PLACE (SHAPE).</p>
+      <p><b>DIRT</b> is how hard the drive is pushed, <b>BITE</b> lifts the range around 3 kHz, <b>MENACE</b> adds slow beating, then a dark
+        formant, then a minor second and a tritone under the note.</p>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:6mm;font-size:9.8pt;line-height:1.42">
+    <div><h3>Six drives</h3><p><b>TUBE</b> warm and uneven. <b>CLIP</b> square and buzzy. <b>FOLD</b> metallic. <b>RECTIFY</b> adds the octave. <b>CRUSH</b> digital;
+      what it adds stays in tune. <b>AMP</b> a high-gain stack. FEEDBACK leads the drive back into itself, tuned by FB TONE: first a ring, then a howl.</p></div>
+    <div><h3>Four filters</h3><p><b>LADDER</b> thick. <b>SCREAM</b> howls into its own distortion. <b>COMB</b> rings like metal; CUTOFF is then its pitch.
+      <b>THROAT</b> speaks vowels; CUTOFF is then the vowel. At the top of RESONANCE the filter sings by itself.</p></div>
+    <div><h3>The front of the note</h3><p><b>HIT</b> is one knob for three things: the pitch starts high and falls onto the note (SNAP, SNAP TIME), the level is pushed
+      for a moment, and there is a short crack of noise (CRACK). At 0 a note starts without any of them.</p></div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Panic attack"><div class="pad">
+  <h2>PANIC ATTACK</h2><div class="line"></div>
+<img src="../../../img/attack.jpg" alt="" style="margin-bottom:5mm" />
+  <div class="cols">
+    <div class="c55">
+      <table class="kv" style="font-size:9.2pt;line-height:1.36"><!--panic--></table>
+    </div>
+    <div>
+      <h3>Knob and mark</h3>
+      <p>Each knob sets how much of its disturbance is there all the time. At 0 it is absent. The <b>red mark</b> on its scale is where the knob goes
+        while ATTACK is held. Pull the mark round the scale, or drag the red number.</p>
+      <h3>ATTACK</h3>
+      <p>Hold the button and every knob moves towards its mark; let go and they come back. <b>RISE</b> is how long that takes to come on, <b>CALM</b> how
+        long it takes to pass (both under END). A mark below its knob makes ATTACK calm that one down.</p>
+      <p>ATTACK can be automated in the host, learnt by a MIDI controller, or put on the modulation wheel: choose ATTACK under WHEEL beside the keyboard. The wheel then
+        works like holding the button part of the way.</p>
+      <h3>CORE TOO</h3>
+      <p style="margin:0">Normally the core is left alone, so the bass stays solid. With CORE TOO on (under END), the nine reach the core as well.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Oscillators"><div class="pad">
+  <h2>OSCILLATORS</h2><div class="line"></div>
+<img src="../../../img/oscillators.jpg" alt="" style="width:235mm;margin-bottom:5mm" />
+  <div class="cols" style="font-size:9.9pt;line-height:1.43">
+    <div>
+      <h3>A and B</h3>
+      <p>Each plays a saw, a pulse, a folded sine or a vowel-like tone, reshaped by SHAPE. B FINE detunes B against A. UNISON makes up to seven copies of both, spread in pitch by
+        UNISON DETUNE and in stereo by WIDTH (under END). The mono sum stays whole.</p>
+      <h3>Three auxiliaries</h3>
+      <p>Each has a wave, a distance from the note in semitones, a level and a <b>ROLE</b>: MIX is heard as it is, FM bends the phase of A and B, RING multiplies them,
+        SYNC restarts A at its pitch.</p>
+    </div>
+    <div>
+      <h3>BEAT: clicks on the grid</h3>
+      <p>With BEAT on KEY, B plays the note. With a note value, one cycle of B lasts that long instead and is locked to the bars of the song. What is left of the wave
+        is its edge: a click that strikes the drive and the filter on the beat.</p>
+      <p>B PITCH then multiplies the speed (+1 to +7 is x2 to x8) or divides it, B FINE moves the click off the grid, and B SHAPE goes from sharp to round. PULSE and VOX click twice a cycle.
+        Bend the pitch wheel up, and the clicks run faster until they become a tone.</p>
+      <p style="margin:0">The sounds METRONOME, GEIGER and FLATLINE use it.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Shape, motion, end"><div class="pad">
+  <h2>SHAPE, MOTION, END</h2><div class="line"></div>
+  <div class="cols" style="gap:6mm;align-items:center"><div style="flex:0 0 198mm"><img src="../../../img/shape.jpg" alt="" /></div><p style="margin:0;font-size:9.4pt;color:var(--soft)">SHAPE: the envelopes, the front of the note, and what the drive does besides DIRT.</p></div>
+  <div class="cols" style="gap:6mm;align-items:center;margin-top:3mm"><div style="flex:0 0 198mm"><img src="../../../img/motion.jpg" alt="" /></div><p style="margin:0;font-size:9.4pt;color:var(--soft)">MOTION: the two LFOs. Here LFO 1 sweeps the filter, and LFO 2 moves the level of the upper part some hundred times a second.</p></div>
+  <div class="cols" style="margin-top:5mm;font-size:9.8pt;line-height:1.42">
+    <div>
+      <h3>Two envelopes</h3>
+      <p>The first shapes the loudness: ATTACK TIME, <b>LENGTH</b> (the large knob: how long the note takes to fall), SUSTAIN and RELEASE. LENGTH also stretches the release and the filter
+        envelope.</p>
+      <p>The second opens or closes the filter by FILTER ENV, and can move one more thing, chosen under SECOND TARGET.</p>
+    </div>
+    <div>
+      <h3>Two LFOs</h3>
+      <p>Each moves one target. With SYNC on FREE, RATE sets the speed and RANGE its stage: SLOW (up to 40 Hz), 20 to 200 Hz, 200 Hz to 2 kHz, or 2 to 10 kHz. The three
+        fast ones tear the target rather than sweep it.</p>
+      <p>SYNC can also follow the bars of the song, or run at a multiple of the played note, so that what it adds stays in tune.</p>
+    </div>
+    <div>
+      <h3>End</h3>
+      <p>GLUE is a compressor over core and upper together. LEVEL belongs to the sound: how hard it goes into the compressor and the clipper. After them comes VOLUME, which is yours.</p>
+      <h3>Playing</h3>
+      <p style="margin:0">RETRIGGER strikes every note afresh. LEGATO glides between overlapping notes without a new front. GLIDE sets the time.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="MIDI learn, host, rack"><div class="pad">
+  <h2>MIDI LEARN, HOST, RACK</h2><div class="line"></div>
+  <div class="cols" style="font-size:9.9pt;line-height:1.43">
+    <div>
+      <h3>MIDI learn</h3>
+      <img src="../../../img/learn.jpg" alt="" style="margin-bottom:3mm" />
+      <ol><li>Right-click a control and choose <b>MIDI learn</b>. The control is framed while it waits.</li>
+        <li>Move a knob or fader on your controller. The control now follows it and shows its number.</li></ol>
+      <p>To stop waiting, choose Stop MIDI learn or press Escape. To undo an assignment, right-click again and choose <b>Forget MIDI controller</b>.</p>
+      <p style="margin:0">Every control can be learnt, and the five macros of the rack. A controller moves one control at a time: learnt a second time, it leaves the first.
+        The assignments are saved with the project and stay when you change sound.</p>
+    </div>
+    <div>
+      <h3>What cannot be learnt</h3>
+      <p>These have work of their own: the modulation wheel (CC 1), the sustain pedal (CC 64), bank select (CC 0 and 32), data entry and parameter numbers (CC 6, 38 and 98 to 101), and CC 120 and
+        above. The pitch wheel and pressure are no controllers. If one of them arrives, the panel says so and goes on waiting.</p>
+      <h3>The wheels and the pedal</h3>
+      <p>The pitch wheel bends by BEND RANGE. The modulation wheel does what is chosen under WHEEL: vibrato, cutoff, dirt, menace or attack; the choice is part of the sound. The pedal
+        holds the note.</p>
+      <h3>In the host</h3>
+      <p style="margin:0">47 parameters are offered: 41 of the instrument, the five macros and Bypass. They are marked with a dot <span style="color:var(--lamp)">&bull;</span> in the lists of
+        controls. The number is kept low because some hosts show no parameters at all when there are many. The others can be moved with MIDI learn.</p>
+    </div>
+    <div>
+      <h3>The BWFX rack</h3>
+      <img src="../../../img/rack.jpg" alt="" style="margin-bottom:3mm" />
+      <p>BWFX opens the Brokild World FX rack: twelve effects in an order you choose, and SPECTRA, a set of characters. It comes after the instrument. An empty rack changes nothing. Your own sounds
+        are saved with theirs.</p>
+      <p style="margin:0">Click a macro, then a control in the rack, and the macro moves it.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Saving, settings and skins"><div class="pad">
+  <h2>SAVING, SETTINGS AND SKINS</h2><div class="line"></div>
+  <div class="cols">
+    <div style="flex:0 0 150mm"><img src="../../../img/settings.jpg" alt="" />
+      <div class="cols" style="gap:3mm;margin-top:4mm"><img src="../../../img/skin-red.jpg" alt="" /><img src="../../../img/skin-green.jpg" alt="" /><img src="../../../img/skin-bone.jpg" alt="" /><img src="../../../img/skin-steel.jpg" alt="" /></div>
+      <p style="font-size:8.6pt;color:var(--soft);margin:1.5mm 0 0">RED, GREEN, BONE and STEEL. The fifth is BLACK.</p></div>
+    <div style="font-size:9.8pt;line-height:1.42">
+      <h3>Saving sounds</h3>
+      <p>SAVE opens the list with a field for the name. A sound holds all controls and the rack, but not VOLUME and BEND RANGE. Your sounds are in the column YOURS and on the disk in
+        <b>Documents\Brokild patches\Angst</b>, one file each. DELETE moves the file into a folder named Deleted there. A project saves the whole instrument, with or without SAVE.</p>
+      <h3>Skins</h3>
+      <p>The panel has five skins. Click one to change to it. They change nothing in the sound.</p>
+      <p><b>WANDER</b> changes the skin by itself now and then, while the window is open; TAKES PART says which ones it may choose. It is on when Angst is new. <b>SLOW CHANGE</b>: whether a skin
+        arrives slowly or at once. <b>CRACKS</b>: long loud playing makes fine cracks in the plate, and the next skin mends them.</p>
+      <p><b>CALM</b> switches all of this off: BLACK, and nothing changes by itself.</p>
+      <h3>Window</h3>
+      <p style="margin:0">Hints on or off, and the size, from 60 to 200 per cent. You can also drag the corner of the window.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Controls: main, oscillators"><div class="pad">
+  <h2 class="s">CONTROLS: MAIN, OSCILLATORS</h2><div class="line t"></div>
+  <!--par:0-->
+</div><!--folio--></section>
+
+<section class="page" data-toc="Controls: filter, drive, shape"><div class="pad">
+  <h2 class="s">CONTROLS: FILTER, DRIVE, SHAPE</h2><div class="line t"></div>
+  <!--par:1-->
+</div><!--folio--></section>
+
+<section class="page" data-toc="Controls: motion, playing, panic"><div class="pad">
+  <h2 class="s">CONTROLS: MOTION, PLAYING, PANIC</h2><div class="line t"></div>
+  <!--par:2-->
+</div><!--folio--></section>
+
+<section class="page" data-toc="The 63 sounds"><div class="pad">
+  <h2 class="s">THE 63 SOUNDS</h2><div class="line t"></div>
+  <!--bank:0-->
+</div><!--folio--></section>
+
+<section class="page"><div class="pad">
+  <h2 class="s">THE 63 SOUNDS, CONTINUED</h2><div class="line t"></div>
+  <!--bank:1-->
+</div><!--folio--></section>
+
+</body>
+</html>

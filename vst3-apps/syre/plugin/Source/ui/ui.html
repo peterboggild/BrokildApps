@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Syre</title>
+<style>
+/*  SYRE - the panel.  A dark copper plate with an etched crest; verdigris and bare metal where acid has been.
+    Everything is placed from ONE table (GEO), every colour is a named token in ONE table (SKINS), every picture is a
+    named part drawn here unless Source/ui/decals/<name>.png exists (docs/PANEL-PARTS.md).
+    The corrosion follows what is going on: the crest is eaten as far as lanes and extras are turned up (PLAIN: clean),
+    GRUDGE corrodes the keys you lean on, BATTERY DRAIN dims the light.  Nothing moves unless the sound or a hand does:
+    there is no animation loop at all; the page draws when a message or a pointer arrives.                            */
+:root{--s:1;--lamp:1}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;overflow:hidden;background:rgb(var(--k-page));color:rgb(var(--k-bone));
+  font-family:Bahnschrift,"Segoe UI",sans-serif;font-stretch:90%;user-select:none;-webkit-user-select:none;cursor:default}
+#deck{position:absolute;left:0;top:0;width:1400px;height:900px;transform-origin:0 0;transform:scale(var(--s));overflow:hidden}
+.abs{position:absolute}
+canvas{display:block;position:absolute;left:0;top:0;pointer-events:none}
+.ser{font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;font-stretch:normal}
+.title{position:absolute;font-size:12.5px;letter-spacing:.3em;color:rgb(var(--k-brass) / .92);white-space:nowrap;line-height:1;text-shadow:0 1px 0 rgb(var(--k-shade) / .8)}
+.lbl{position:absolute;font-size:12px;letter-spacing:.11em;color:rgb(var(--k-soft));white-space:nowrap;line-height:1}
+:focus{outline:none}
+.ctl:focus-visible,.btn:focus-visible,.mk:focus-visible,#snd:focus-visible{outline:1.5px solid rgb(var(--k-value) / .8);outline-offset:3px;border-radius:3px}
+
+/* ---- a dial: track, value arc, cap, pointer, name, value ---- */
+.ctl{position:absolute}
+.dial{cursor:ns-resize;touch-action:none}
+.dial svg{position:absolute;left:0;top:0;width:100%;aspect-ratio:1;overflow:visible}
+.dial .trk{fill:none;stroke:rgb(var(--k-well));stroke-linecap:round}
+.dial .val{fill:none;stroke:rgb(var(--k-brass));stroke-linecap:round;opacity:calc(.45 + .55*var(--lamp))}
+.dial .live{fill:none;stroke:rgb(var(--k-value));stroke-linecap:round;opacity:0}
+.dial .tick{stroke:rgb(var(--k-soft) / .55);stroke-width:1}
+.cap{position:absolute;border-radius:50%;background-size:100% 100%;
+  background-image:radial-gradient(circle at 36% 28%,rgb(var(--k-capHi)) 0,rgb(var(--k-cap)) 34%,rgb(var(--k-capLo)) 78%,rgb(var(--k-capEdge)) 100%);
+  box-shadow:0 0 0 1px rgb(var(--k-shade) / .9),0 3px 5px rgb(var(--k-dark) / .55),inset 0 1px 0 rgb(var(--k-capHi) / .7),inset 0 -2px 3px rgb(var(--k-dark) / .35)}
+.cap:not(.decal)::before{content:"";position:absolute;inset:13%;border-radius:50%;
+  background:repeating-radial-gradient(circle,rgb(var(--k-dark) / .07) 0 .6px,transparent .6px 2.2px),conic-gradient(from 315deg,rgb(var(--k-capHi) / .5),rgb(var(--k-capLo) / .18) 12%,rgb(var(--k-capHi) / .1) 25%,rgb(var(--k-dark) / .2) 38%,rgb(var(--k-capHi) / .42) 50%,rgb(var(--k-capLo) / .18) 62%,rgb(var(--k-capHi) / .1) 75%,rgb(var(--k-dark) / .2) 88%,rgb(var(--k-capHi) / .5));
+  box-shadow:inset 0 0 0 1px rgb(var(--k-dark) / .26),inset 0 1.5px 2px rgb(var(--k-dark) / .3),0 .5px 0 rgb(var(--k-capHi) / .35)}
+.ptr{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%}
+.ptr::after{content:"";position:absolute;left:calc(50% - 1.25px);top:7%;width:2.5px;height:30%;border-radius:1.5px;background:rgb(var(--k-bone));box-shadow:0 0 0 .6px rgb(var(--k-dark) / .55)}
+.nm,.vl{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;line-height:1}
+.nm{letter-spacing:.12em;color:rgb(var(--k-bone));text-shadow:0 1px 0 rgb(var(--k-shade) / .9);transition:color .12s}
+.vl{letter-spacing:.03em;color:rgb(var(--k-value));opacity:calc(.42 + .58*var(--lamp))}
+.vl.falter{opacity:.28}
+.L .nm{font-size:14px;letter-spacing:.17em} .L .vl{font-size:13.5px}
+.M .nm{font-size:12.5px;letter-spacing:.08em} .M .vl{font-size:12.5px}
+.S .nm{font-size:12px} .S .vl{font-size:12px}
+.T .vl{font-size:12px;left:auto;transform:none}
+.ctl:hover>.nm,.ctl.on>.nm{color:rgb(var(--k-hover))}
+.dial:hover .cap,.dial.on .cap{filter:brightness(1.12)}
+[data-cc]::after{content:attr(data-cc);position:absolute;right:-4px;top:-6px;font-size:12px;color:rgb(var(--k-value));pointer-events:none;white-space:nowrap}
+.learn>.nm,.learn>.vl,.learn>.o{animation:lrn 1.2s ease-in-out infinite}
+@keyframes lrn{50%{opacity:.3}}
+.lampdot{position:absolute;width:7px;height:7px;border-radius:50%;background:rgb(var(--k-well));box-shadow:inset 0 1px 1px rgb(var(--k-dark) / .7),0 1px 0 rgb(var(--k-plateHi) / .5)}
+.lampdot i{position:absolute;inset:0;border-radius:50%;background:rgb(var(--k-lit));box-shadow:0 0 6px rgb(var(--k-lit) / .9);opacity:0}
+
+/* ---- buttons, switches, pickers ---- */
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:12.5px;letter-spacing:.12em;color:rgb(var(--k-bone));cursor:pointer;border:0;border-radius:3px;white-space:nowrap;
+  background:linear-gradient(rgb(var(--k-plateHi) / .95),rgb(var(--k-plate)) 55%,rgb(var(--k-plateLo)));box-shadow:0 0 0 1px rgb(var(--k-shade) / .95),inset 0 1px 0 rgb(var(--k-capLo) / .55),0 2px 3px rgb(var(--k-dark) / .45);text-shadow:0 1px 0 rgb(var(--k-shade));transition:filter .12s,color .12s}
+.btn:hover{filter:brightness(1.18);color:rgb(var(--k-hover))}
+.btn:active{filter:brightness(.85);transform:translateY(.5px)}
+.btn.lit{color:rgb(var(--k-lit));box-shadow:0 0 0 1px rgb(var(--k-shade)),inset 0 0 0 1px rgb(var(--k-brass) / .55),inset 0 0 12px rgb(var(--k-lit) / .16),0 2px 3px rgb(var(--k-dark) / .45)}
+.btn[disabled]{color:rgb(var(--k-soft) / .5);cursor:default;filter:none}
+.btn.flow{position:relative;height:28px;padding:0 13px;flex:none}
+.btn.red{color:rgb(var(--k-warn))}
+.sw{cursor:pointer}
+.sw .slot{position:absolute;border-radius:11px;background:rgb(var(--k-well));box-shadow:inset 0 2px 3px rgb(var(--k-dark) / .8),0 1px 0 rgb(var(--k-plateHi) / .6)}
+.sw .lev{position:absolute;border-radius:50%;background:radial-gradient(circle at 36% 28%,rgb(var(--k-capHi)),rgb(var(--k-cap)) 40%,rgb(var(--k-capLo)) 85%);box-shadow:0 0 0 1px rgb(var(--k-shade)),0 2px 3px rgb(var(--k-dark) / .6);transition:left .1s}
+.sw .o{position:absolute;font-size:12px;letter-spacing:.1em;color:rgb(var(--k-value));white-space:nowrap;line-height:1}
+.sw .nm{font-size:12px;left:0;transform:none;top:0}
+.pick{cursor:pointer}
+.pick .win{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;border-radius:3px;background:rgb(var(--k-well));box-shadow:inset 0 2px 3px rgb(var(--k-dark) / .8),0 1px 0 rgb(var(--k-plateHi) / .55);
+  font-size:12.5px;letter-spacing:.08em;color:rgb(var(--k-value));white-space:nowrap}
+.pick .win::after{content:"";position:absolute;right:7px;top:50%;margin-top:-2px;border:4px solid transparent;border-top-color:rgb(var(--k-soft))}
+.pick:hover .win{filter:brightness(1.25)}
+.pick .nm{font-size:12px;left:0;transform:none}
+
+/* ---- header ---- */
+#word{position:absolute;font-size:38px;letter-spacing:.34em;color:rgb(var(--k-bone));line-height:1;text-shadow:0 1px 0 rgb(var(--k-shade)),0 -1px 0 rgb(var(--k-plateHi) / .5)}
+#snd{position:absolute;border-radius:4px;background:linear-gradient(rgb(var(--k-plateLo) / .9),rgb(var(--k-well)) 45%);box-shadow:inset 0 2px 4px rgb(var(--k-dark) / .85),inset 0 0 0 1px rgb(var(--k-shade)),0 1px 0 rgb(var(--k-plateHi) / .7),0 0 0 1px rgb(var(--k-capLo) / .35);cursor:pointer}
+#snd .g{position:absolute;left:44px;top:8px;font-size:12px;letter-spacing:.2em;color:rgb(var(--k-soft))}
+#snd .n{position:absolute;left:44px;top:24px;font-size:17px;letter-spacing:.14em;color:rgb(var(--k-value));opacity:calc(.6 + .4*var(--lamp));white-space:nowrap}
+#snd .e{position:absolute;right:46px;top:8px;font-size:12px;letter-spacing:.08em;color:rgb(var(--k-brass))}
+#snd .ls{position:absolute;right:46px;top:28px;font-size:12px;letter-spacing:.06em;color:rgb(var(--k-soft));white-space:nowrap}
+#snd .ar{position:absolute;top:0;width:36px;height:100%;display:flex;align-items:center;justify-content:center;color:rgb(var(--k-soft));font-size:15px;cursor:pointer}
+#snd .ar:hover{color:rgb(var(--k-hover))}
+#notice{position:absolute;z-index:50;left:50%;transform:translateX(-50%);padding:7px 16px;border-radius:3px;font-size:12.5px;letter-spacing:.08em;color:rgb(var(--k-brass));background:rgb(var(--k-well));box-shadow:0 0 0 1px rgb(var(--k-brass) / .45),0 6px 16px rgb(var(--k-dark) / .6);pointer-events:none;white-space:nowrap}
+#notice:empty{display:none}
+
+/* ---- lanes ---- */
+.strip{position:absolute}
+.strip .name{position:absolute;left:0;top:0;width:104px;height:100%;display:flex;align-items:center;padding-left:20px;font-size:12.5px;letter-spacing:.07em;color:rgb(var(--k-bone));cursor:pointer;border-radius:3px;transition:color .12s,background .12s}
+.strip .name::before{content:"";position:absolute;left:7px;top:50%;margin-top:-4px;border:4px solid transparent;border-left:6px solid rgb(var(--k-brass) / .85)}
+.strip .name:hover{color:rgb(var(--k-hover));background:rgb(var(--k-plateHi) / .5)}
+.strip.off .name{color:rgb(var(--k-soft))}
+.strip .wellx{position:absolute;left:108px;top:3px;height:calc(100% - 6px);border-radius:3px;background:rgb(var(--k-well));box-shadow:inset 0 2px 3px rgb(var(--k-dark) / .85),0 1px 0 rgb(var(--k-plateHi) / .5);cursor:pointer}
+.strip .cells{position:absolute;left:2px;top:2px;bottom:2px;display:flex}
+.st{position:relative;width:24px;height:100%;flex:none;border-right:1px solid rgb(var(--k-plate) / .9);overflow:hidden}
+.st:nth-child(4n+1){background:rgb(var(--k-plateHi) / .22)}
+.st b{position:absolute;left:3px;right:3px;border-radius:1.5px;background:rgb(var(--k-step))}
+.st u{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgb(var(--k-step));text-decoration:none}
+.st s{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:12px;letter-spacing:0;color:rgb(var(--k-bone));text-decoration:none;line-height:1;text-shadow:0 1px 1px rgb(var(--k-dark) / .8)}
+.st.g{opacity:.26;border-right-color:transparent;background:none!important}
+.st.w b,.st.w u{background:rgb(var(--k-verd))} .st.w s{color:rgb(var(--k-verdHi))}
+.strip.off .st b,.strip.off .st u{opacity:.38} .strip.off .st s{opacity:.5}
+.st.lit{background:rgb(var(--k-lit) / calc(.34*var(--lamp)));box-shadow:inset 0 0 0 1px rgb(var(--k-lit) / calc(.9*var(--lamp)))}
+.st.lit b,.st.lit u{background:rgb(var(--k-lit));opacity:1}
+.strip.off .st.lit{background:rgb(var(--k-lit) / calc(.14*var(--lamp)));box-shadow:inset 0 0 0 1px rgb(var(--k-lit) / calc(.4*var(--lamp)))}
+.strip.off .st.lit b,.strip.off .st.lit u{background:rgb(var(--k-step));opacity:.5}
+.strip .end{position:absolute;top:0;bottom:0;width:9px;cursor:ew-resize;touch-action:none}
+.strip .end::after{content:"";position:absolute;left:3px;top:5px;bottom:5px;width:3px;border-radius:2px;background:rgb(var(--k-brass) / .85)}
+.strip .len{position:absolute;right:5px;top:50%;margin-top:-6px;font-size:12px;font-style:normal;color:rgb(var(--k-soft));letter-spacing:.02em;pointer-events:none}
+.tail{position:absolute;right:0;top:0;height:100%}
+.ico{position:absolute;width:24px;height:24px;border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:rgb(var(--k-soft));transition:color .12s,background .12s}
+.ico:hover{color:rgb(var(--k-hover));background:rgb(var(--k-plateHi) / .6)}
+.ico.lit{color:rgb(var(--k-lit))}
+.ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+body.plain #lanes,body.plain #extras,body.plain .aside,body.plain #laneHead{opacity:.42}
+
+/* ---- keyboard ---- */
+.mk{position:absolute;border-radius:3px;cursor:pointer;font:inherit;border:0;color:rgb(var(--k-bone));text-align:left;background-size:100% 100%;
+  background-image:linear-gradient(rgb(var(--k-plateHi)),rgb(var(--k-plate)) 60%,rgb(var(--k-plateLo)));box-shadow:0 0 0 1px rgb(var(--k-shade)),inset 0 1px 0 rgb(var(--k-capLo) / .5),0 2px 3px rgb(var(--k-dark) / .5)}
+.mk .a{position:absolute;left:7px;top:6px;font-size:12px;letter-spacing:.02em;font-stretch:84%;white-space:nowrap}
+.mk .k{position:absolute;right:7px;bottom:5px;font-size:12px;color:rgb(var(--k-soft));letter-spacing:.02em}
+.mk:hover{filter:brightness(1.15)}
+.mk.held{box-shadow:0 0 0 1px rgb(var(--k-shade)),inset 0 0 0 1px rgb(var(--k-lit) / .7),inset 0 0 14px rgb(var(--k-lit) / .22)}
+.mk.held .a{color:rgb(var(--k-lit))}
+.key{position:absolute;cursor:pointer;touch-action:none;overflow:hidden;background-size:100% 100%}
+.key.wh{border-radius:0 0 3px 3px;background-image:linear-gradient(rgb(var(--k-keyLo)) 0,rgb(var(--k-key)) 9%,rgb(var(--k-keyHi)) 55%,rgb(var(--k-key)) 86%,rgb(var(--k-keyLo)));box-shadow:inset 0 0 0 1px rgb(var(--k-shade)),inset 0 -6px 5px rgb(var(--k-dark) / .3),inset 2px 0 2px rgb(var(--k-keyHi) / .5)}
+.key.bl{border-radius:0 0 2px 2px;background-image:linear-gradient(rgb(var(--k-plateHi)),rgb(var(--k-well)) 80%);box-shadow:0 0 0 1px rgb(var(--k-shade)),0 3px 4px rgb(var(--k-dark) / .6),inset 0 -4px 3px rgb(var(--k-plateHi) / .7);z-index:2}
+.key.down{filter:brightness(1.35)}
+.key.snd::after{content:"";position:absolute;left:50%;bottom:6px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:rgb(var(--k-lit));box-shadow:0 0 6px rgb(var(--k-lit))}
+.key i{position:absolute;inset:0;opacity:0;pointer-events:none;background-size:100% 100%}
+.key .c{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:12px;color:rgb(var(--k-keyText));pointer-events:none}
+
+/* ---- overlays ---- */
+.over{position:absolute;z-index:30;border-radius:5px;background:linear-gradient(rgb(var(--k-plateHi)),rgb(var(--k-plate)) 30%,rgb(var(--k-plateLo)));box-shadow:0 0 0 1px rgb(var(--k-shade)),0 0 0 2px rgb(var(--k-brass) / .35),0 14px 40px rgb(var(--k-dark) / .75),inset 0 1px 0 rgb(var(--k-capLo) / .5)}
+.over h3{position:absolute;left:20px;top:16px;font-weight:normal;font-size:14px;letter-spacing:.3em;color:rgb(var(--k-brass));white-space:nowrap}
+.over .txt{font-size:13px;letter-spacing:.03em;line-height:1.45;color:rgb(var(--k-bone) / .92)}
+.over .txt b{color:rgb(var(--k-value));font-weight:normal}
+#menu,#hint,#list{position:absolute;z-index:60;border-radius:4px;background:rgb(var(--k-well));box-shadow:0 0 0 1px rgb(var(--k-brass) / .5),0 8px 22px rgb(var(--k-dark) / .7)}
+#hint{padding:9px 12px;max-width:300px;font-size:12.5px;line-height:1.4;letter-spacing:.02em;color:rgb(var(--k-bone));pointer-events:none}
+#hint b{display:block;font-weight:normal;letter-spacing:.14em;color:rgb(var(--k-brass));margin-bottom:3px;font-size:12px}
+#menu div,#list div{padding:7px 14px;font-size:12.5px;letter-spacing:.1em;white-space:nowrap;cursor:pointer;color:rgb(var(--k-bone))}
+#menu div:hover,#list div:hover{background:rgb(var(--k-plateHi))}
+#list div.sel{color:rgb(var(--k-value))}
+#typed{position:absolute;z-index:70;width:92px;height:24px;font:inherit;font-size:13px;text-align:center;color:rgb(var(--k-bone));background:rgb(var(--k-well));border:1px solid rgb(var(--k-brass));border-radius:3px;outline:none}
+.col{position:absolute;overflow-y:auto;overflow-x:hidden}
+.col::-webkit-scrollbar{width:8px} .col::-webkit-scrollbar-thumb{background:rgb(var(--k-plateHi));border-radius:4px}
+.col.two{column-count:2;column-gap:16px;column-fill:auto}
+.gbox{break-inside:avoid;margin-bottom:12px}
+.grp{font-size:12px;letter-spacing:.24em;color:rgb(var(--k-brass) / .9);margin:10px 0 3px 2px}
+.grp:first-child{margin-top:0}
+.it{position:relative;padding:5px 10px;border-radius:3px;cursor:pointer;font-size:13.5px;letter-spacing:.09em;color:rgb(var(--k-bone))}
+.it small{display:block;font-size:12px;letter-spacing:.01em;line-height:1.3;color:rgb(var(--k-soft));margin-top:2px;white-space:normal}
+.it:hover{background:rgb(var(--k-plateHi) / .8)}
+.it.cur{background:rgb(var(--k-well));color:rgb(var(--k-value));box-shadow:inset 2px 0 0 rgb(var(--k-brass))}
+.it .del{position:absolute;right:6px;top:5px;font-size:12px;color:rgb(var(--k-soft));padding:2px 6px;border-radius:2px}
+.it .del:hover{color:rgb(var(--k-warn));background:rgb(var(--k-well))}
+.gcol{position:absolute;overflow:hidden}
+.it.c{padding:3px 8px;font-size:13px;line-height:17px;letter-spacing:.07em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;break-inside:avoid}
+.it.c .del{top:2px}
+.desc{position:absolute;box-sizing:border-box;padding:7px 14px;border-radius:3px;background:rgb(var(--k-well));font-size:13px;line-height:15px;color:rgb(var(--k-soft));overflow:hidden}
+.desc b{color:rgb(var(--k-value));font-weight:normal;letter-spacing:.09em;margin-right:12px}
+.desc i{font-style:normal;font-size:12px;letter-spacing:.2em;color:rgb(var(--k-brass) / .9);margin-right:14px}
+.desc span{display:block;margin-top:2px;color:rgb(var(--k-bone))}
+.field{position:absolute;height:30px;font:inherit;font-size:13.5px;letter-spacing:.08em;color:rgb(var(--k-bone));background:rgb(var(--k-well));border:0;border-radius:3px;padding:0 10px;box-shadow:inset 0 2px 3px rgb(var(--k-dark) / .8),0 1px 0 rgb(var(--k-plateHi) / .5);outline:none}
+.field:focus{box-shadow:inset 0 2px 3px rgb(var(--k-dark) / .8),0 0 0 1px rgb(var(--k-brass))}
+.pats{position:absolute;display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start}
+#ed canvas{pointer-events:auto;touch-action:none;cursor:crosshair}
+.small .L .vl,.small .M .vl{opacity:0}
+.small .ctl:hover .vl,.small .ctl.on .vl{opacity:1}
+</style>
+</head>
+<body>
+<div id="deck"></div>
+<script>
+"use strict";
+/* ======================================================================== the bridge */
+const NB = {
+  send (m) { try { window.__JUCE__.backend.emitEvent("sy", m); } catch (e) {} },
+  on (n, f) { try { window.__JUCE__.backend.addEventListener(n, f); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => x < a ? a : (x > b ? b : x);
+const deck = $("deck");
+function el (cls, parent, tag) { const e = document.createElement(tag || "div"); if (cls) e.className = cls; (parent || deck).appendChild(e); return e; }
+function put (e, r) { e.style.left = r[0] + "px"; e.style.top = r[1] + "px"; if (r[2] != null) e.style.width = r[2] + "px"; if (r[3] != null) e.style.height = r[3] + "px"; return e; }
+
+/* ======================================================================== the skin: every colour, one table */
+const SKINS = { copper: {
+  page: "18 11 8", dark: "0 0 0", plate: "44 27 19", plateHi: "66 41 28", plateLo: "29 17 12", shade: "13 8 6", well: "16 10 8",
+  etch: "214 138 92", etchLo: "8 5 4", brass: "214 190 138", bone: "236 227 208", soft: "178 162 138", hover: "255 246 226",
+  value: "158 216 194", verd: "79 165 140", verdHi: "150 212 188", verdLo: "38 92 80", bare: "232 160 112",
+  cap: "190 116 72", capHi: "248 190 146", capLo: "118 66 40", capEdge: "70 38 24",
+  lit: "255 208 138", step: "214 190 138", warn: "236 130 104",
+  key: "206 190 160", keyHi: "232 220 196", keyLo: "160 144 118", keyText: "70 48 34"
+} };
+let SKIN = SKINS.copper;
+const ink = (name, a) => "rgba(" + SKIN[name].split(" ").join(",") + "," + (a == null ? 1 : a) + ")";
+function dress () { for (const k in SKIN) document.documentElement.style.setProperty("--k-" + k, SKIN[k]); }
+
+/* ======================================================================== the geometry: every part, one table */
+const W = 1400, H = 900, LANE_H = 41, CELL = 24, TAIL_W = 198;
+const GEO = {
+  "plate":        [0, 0, 1400, 900],
+  "mark":         [26, 9, 46, 56],         "word": [84, 20],
+  "snd":          [420, 12, 470, 50],
+  "demo":         [912, 21, 118, 32],      "undo": [1046, 21, 62, 32], "redo": [1114, 21, 62, 32],
+  "hints":        [1192, 21, 68, 32],      "gear": [1266, 21, 104, 32],
+  "frame-plain":  [20, 78, 1360, 174],     "frame-lanes": [20, 262, 1112, 318], "frame-crest": [1142, 262, 238, 318],
+  "frame-extras": [20, 590, 548, 174],     "frame-more":  [578, 590, 802, 174], "frame-keys": [20, 774, 1360, 114],
+  "dials-plain":  [116, 152, 150],         // first centre x, centre y, pitch
+  "tune":         [1010, 158],             "plain": [1112, 104, 250, 130],
+  "lanes":        [28, 289, 1096],         // x and y of the first strip, the width
+  "crest":        [1146, 266, 230, 310],
+  "dials-extras": [76, 664, 106],          "reply-more": [318, 634, 24, 24],
+  "sub":          [628, 664],              "beyond": [716, 664], "drive": [804, 664],
+  "engine":       [864, 632, 170, 46],     "filter": [864, 696, 170, 46],
+  "notelen":      [1050, 632, 132, 46],    "more": [1050, 710, 132, 32],
+  "volume":       [1232, 664],             "meter": [1280, 626, 10, 98],
+  "alloff":       [1306, 626, 64, 30],     "bwfx": [1306, 664, 64, 30], "keyhelp": [1306, 702, 64, 30],
+  "markers":      [30, 794, 102, 38],       // the first of eight; four in a row
+  "keys":         [466, 786, 40.5, 90],      // the first white key
+  "editor":       [20, 258, 1360, 510],    "plan": [22, 58, 430, 430],
+  "chart":        [80, 70, 1240, 700],    "drawer": [578, 258, 802, 510],
+  "rpop":         [150, 424, 420, 160],    "setpop": [1020, 62, 356, 236], "help": [330, 290, 740, 460]
+};
+/*  The pictures: what this page draws and what a file of the same name can replace (docs/PANEL-PARTS.md).  The LIVE
+    ones turn, move or light up and stay drawn; everything else is the fixed plate.                                 */
+const PIC = {
+  "plate": [1400, 900, "the whole plate: copper, its grain, the engraved frames, the screws"],
+  "crest": [230, 310, "the etched crest on its plaque, clean (the corrosion is laid over it, live)"],
+  "mark": [46, 56, "the small crest beside the name"],
+  "cap-L": [62, 62, "the cap of a large knob, without its pointer"], "cap-M": [40, 40, "a medium knob's cap"],
+  "cap-S": [25, 25, "a small knob's cap"], "cap-T": [19, 19, "the cap of a lane's small knob"],
+  "key-white": [40, 90, "a white key"], "key-black": [26, 56, "a black key"], "marker-key": [100, 38, "a marker key, without its lettering"]
+};
+const LIVE_PICS = ["acid: the corrosion on the crest (as far as lanes and extras are up)", "patina: the corrosion on the keys (GRUDGE)", "the lit step of each lane", "value arcs, pointers, levers, lamps, the level", "the lane editor and the floor plan"];
+
+/* ======================================================================== state */
+const S = { P: {}, order: [], v: {}, built: false, sound: { name: "" }, factory: [], laneSets: [], user: [], userSets: [], hints: true, scale: 1, locks: 0, build: "", decals: [], ccmap: {}, learn: "", demo: false, open: null, edited: false };
+const M = { t: null, count: -1, lit: [], note: -1 };
+const LANES = ["ACCENT", "SLIDE", "OCTAVE", "PLACE", "DIRT", "FILTER", "DISTANCE"], LID = ["la", "ls", "lo", "lp", "ld", "lf", "lx"];
+const SHOWN = [0, 1, 2, 3, 6, 4, 5];       // the order of the strips: PLACE and DISTANCE belong together
+const DRIVES = ["NONE", "IDLE BURN", "ION DRIVE", "PLASMA COIL", "AFTERBURNER", "RAZOR WING", "WARP FOLD", "HYPERDRIVE", "SUPERNOVA"], DCODE = ["", "IB", "ID", "PC", "AB", "RW", "WF", "HD", "SN"];
+const FILTERS = ["SYRE", "GROWL", "SCREAM", "LADDER"], FCODE = ["", "SY", "GR", "SC", "LA"];
+let LN = [];                                 // the lanes: { len, seed, a[32], b[32], c[32] }
+const UNDO = { back: [], fwd: [], tag: 0 };
+
+/* ---- the engine's own laws; the probe holds them to the engine ---- */
+const K = { PCT: 0, HZ: 1, MS: 2, ST: 3, DB: 4, CHOICE: 5, INT: 6 };
+function fromNorm (id, n) { const p = S.P[id]; n = clamp(n, 0, 1); if (p.kind === K.MS || p.kind === K.HZ) return p.lo * Math.pow(p.hi / p.lo, n); const x = p.lo + (p.hi - p.lo) * n; return p.kind === K.CHOICE || p.kind === K.INT ? Math.floor(x + .5) : x; }
+function toNorm (id, v) { const p = S.P[id]; return clamp(p.kind === K.MS || p.kind === K.HZ ? Math.log(Math.max(v, 1e-9) / p.lo) / Math.log(p.hi / p.lo) : (v - p.lo) / (p.hi - p.lo), 0, 1); }
+//  printf's rounding: a tie goes to the even digit (the engine prints floats)
+function fx (x, d) { const k = Math.pow(10, d), y = x * k, fl = Math.floor(y), r = y - fl === .5 ? (fl % 2 === 0 ? fl : fl + 1) : Math.round(y); return (r / k).toFixed(d); }
+function fmt (id, v) { const p = S.P[id]; v = Math.fround(v);
+  switch (p.kind) {
+    case K.PCT: return fx(Math.fround(v * 100), 0).replace(/^-0$/, "0") + " %";
+    case K.HZ: return v >= 1000 ? fx(Math.fround(v / 1000), 2) + " kHz" : fx(v, 0) + " Hz";
+    case K.MS: return fx(v, 0) + " ms";
+    case K.ST: { const t = fx(Math.abs(v), 0); return (v < 0 && t !== "0" ? "-" : "+") + t + " st"; }
+    case K.DB: { const t = fx(Math.abs(v), 1); return (v < 0 && t !== "0.0" ? "-" : "+") + t + " dB"; }
+    case K.INT: return id === "accvel" && v > 127.5 ? "OFF" : fx(v, 0);
+    default: return p.ch[Math.round(v)] || "?"; } }
+function parse (id, text) { const p = S.P[id], t = String(text).trim().toUpperCase(); if (! t) return null;
+  if (p.kind === K.CHOICE) { let i = p.ch.findIndex(c => c === t); if (i < 0) i = p.ch.findIndex(c => c.startsWith(t)); return i < 0 ? null : i; }
+  if (id === "accvel" && t === "OFF") return 128;
+  let x = parseFloat(t.replace(",", ".")); if (! isFinite(x)) return null;
+  if (p.kind === K.PCT) x /= 100; if (p.kind === K.HZ && /K/.test(t)) x *= 1000;
+  return clamp(p.kind === K.INT ? Math.round(x) : x, p.lo, p.hi); }
+function rnd (seed, i, salt) { let h = (Math.imul(seed, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA77) ^ Math.imul(salt + 1, 0xC2B2AE3D)) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D) >>> 0; h ^= h >>> 12; h = Math.imul(h, 0x297A2D39) >>> 0; h ^= h >>> 15; return (h >>> 8) / 16777216; }
+const f32 = Math.fround;
+/*  What step i of a lane gives, WILD included: the same answer as the engine's evalNote.  */
+function stepNow (l, i) { const d = LN[l], wild = rnd(d.seed, i, 1) < f32(S.v[LID[l] + "_wild"] || 0), r2 = rnd(d.seed, i, 2), r4 = rnd(d.seed, i, 4);
+  switch (l) {
+    case 0: return { w: wild, a: wild ? (r2 < f32(.4) ? 1 : 0) : (d.a[i] > .5 ? 1 : 0) };
+    case 1: return { w: wild, a: wild ? (r2 < .25 ? 1 : 0) : (d.a[i] > .5 ? 1 : 0) };
+    case 2: return { w: wild, a: wild ? Math.floor(f32(r2 * 3)) - 1 : Math.round(d.a[i]) };
+    case 3: return { w: wild, a: wild ? r2 * 2 - 1 : d.a[i], b: wild ? r4 * 2 - 1 : d.b[i] };
+    case 4: return { w: wild, a: wild ? 1 + Math.floor(f32(r2 * f32(7.99))) : clamp(Math.round(d.a[i]), 0, 8), b: wild ? f32(.3) + f32(.7) * r4 : d.b[i] };
+    case 5: return { w: wild, a: wild ? 1 + Math.floor(f32(r2 * f32(3.99))) : clamp(Math.round(d.a[i]), 0, 4), b: wild ? r4 * 2 - 1 : d.b[i], c: wild ? 0 : d.c[i] };
+    default: return { w: wild, a: wild ? r2 : clamp(d.a[i], 0, 1) }; } }
+/*  Where a note is placed: the PLACE lane gives the direction, the DISTANCE lane the radius (the engine's own sum).
+    full: as if PLACE were fully up when it is at zero, so that the plan has something to show.                     */
+function placeOf (pi, di, full) { const pa = S.v.lp_amt > 0 ? S.v.lp_amt : (full ? 1 : 0), xa = S.v.lx_amt > 0 ? S.v.lx_amt : 0; let x = 0, y = .35;
+  if (pa > 0) { const p = stepNow(3, pi); x = p.a * pa; y = .35 + (p.b - .35) * pa; }
+  if (xa > 0) { const far = stepNow(6, di).a, r0 = Math.hypot(x, y), ux = r0 > 1e-3 ? x / r0 : 0, uy = r0 > 1e-3 ? y / r0 : 1, r = r0 + (.18 + 1.12 * far - r0) * xa; x = ux * r; y = uy * r; }
+  return [x, y]; }
+
+/* ---- the lanes as text: the engine's own form ---- */
+function parseLanes (text) { const out = LANES.map(() => ({ len: 16, seed: 1, a: new Array(32).fill(0), b: new Array(32).fill(0), c: new Array(32).fill(0) }));
+  String(text).split("\n").slice(1).forEach(line => { const m = /^(\S+)\s+(\d+)\s+(\d+)(.*)$/.exec(line); if (! m) return; const l = LANES.indexOf(m[1]); if (l < 0) return;
+    const d = out[l]; d.len = clamp(+m[2], 1, 32); d.seed = +m[3] >>> 0; m[4].split("|").slice(1).forEach((part, k) => { if (k > 2) return; part.trim().split(/\s+/).forEach((x, i) => { const f = parseFloat(x); if (i < 32 && isFinite(f)) d["abc"[k]][i] = f; }); }); });
+  return out; }
+const g4 = x => { const r = Number((+x).toPrecision(4)); return Math.abs(r) < 1e-4 ? "0" : String(r); };
+function lanesText () { return "syre-lanes 1\n" + LN.map((d, l) => LANES[l] + " " + d.len + " " + d.seed + ["a", "b", "c"].map(k => " |" + d[k].slice(0, d.len).map(x => " " + g4(x)).join("")).join("") + "\n").join(""); }
+
+/* ======================================================================== values: one way in, one way out */
+let grabbed = null;
+function grab (id) { if (grabbed && grabbed.id === id) return; letGo(); grabbed = { id, from: S.v[id] }; NB.send({ k: "g", id, on: true }); const e = ctlOf(id); if (e) e.classList.add("on"); }
+function move (id, v) { const p = S.P[id]; if (! p || ! isFinite(v)) return; v = clamp(p.kind === K.CHOICE || p.kind === K.INT ? Math.round(v) : v, p.lo, p.hi); if (v === S.v[id]) return; S.v[id] = v; NB.send({ k: "p", id, v }); paint(id); }
+function letGo () { if (! grabbed) return; const g = grabbed; grabbed = null; NB.send({ k: "g", id: g.id, on: false }); const e = ctlOf(g.id); if (e) e.classList.remove("on");
+  if (g.from !== S.v[g.id]) push({ t: "p", id: g.id, a: g.from, b: S.v[g.id] }); }
+function once (id, v) { grab(id); move(id, v); letGo(); }
+function push (e) { UNDO.back.push(e); if (UNDO.back.length > 80) UNDO.back.shift(); UNDO.fwd.length = 0; undoKeys(); }
+function undoKeys () { if ($("undo")) { $("undo").disabled = ! UNDO.back.length; $("redo").disabled = ! UNDO.fwd.length; } }
+function step (from, to, was, now) { const e = from.pop(); if (! e) return;
+  if (e.t === "p") { NB.send({ k: "g", id: e.id, on: true }); move(e.id, e[was]); NB.send({ k: "g", id: e.id, on: false }); }
+  else if (e.t === "l") { LN = parseLanes(e[was]); sendLanes(); lanesChanged(); }
+  else if (e.t === "s") NB.send({ k: "restore", from: e[was], to: e[now] });
+  to.push(e); undoKeys(); }
+const undo = () => { letGo(); laneDone(); step(UNDO.back, UNDO.fwd, "a", "b"); }, redo = () => { letGo(); laneDone(); step(UNDO.fwd, UNDO.back, "b", "a"); };
+//  a change of sound or lane set: the plug-in keeps what was there under a tag
+function swap (msg) { letGo(); laneDone(); const a = "s" + (++UNDO.tag) + "a", b = "s" + UNDO.tag + "b"; NB.send({ k: "keep", to: a }); NB.send(msg); push({ t: "s", a, b }); }
+function sendLanes () { NB.send({ k: "lanes", text: lanesText() }); }
+let laneBefore = null;
+function laneGrab () { if (laneBefore == null) laneBefore = lanesText(); }
+function laneDone () { if (laneBefore == null) return; const now = lanesText(); if (now !== laneBefore) push({ t: "l", a: laneBefore, b: now }); laneBefore = null; }
+function laneEdit (f) { laneGrab(); f(); sendLanes(); lanesChanged(); }
+
+/* ======================================================================== controls */
+const CTL = {};
+const ctlOf = id => CTL[id] && CTL[id].e;
+const ARC = (r, a0, a1) => { const p = a => [50 + r * Math.sin(a * Math.PI / 180), 50 - r * Math.cos(a * Math.PI / 180)]; const s = p(a0), e = p(a1); return "M" + s[0].toFixed(2) + " " + s[1].toFixed(2) + "A" + r + " " + r + " 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + e[0].toFixed(2) + " " + e[1].toFixed(2); };
+const SIZES = { L: { d: 84, cap: 62, sw: 5 }, M: { d: 56, cap: 40, sw: 5.5 }, S: { d: 36, cap: 25, sw: 7 }, T: { d: 28, cap: 19, sw: 8 } };
+function decal (name) { return S.decals.includes(name) ? "decals/" + name + ".png" : null; }
+function dial (id, cx, cy, size, parent, opt) { const p = S.P[id], z = SIZES[size], o = opt || {};
+  const e = el("ctl dial " + size, parent); e.dataset.id = id; e.tabIndex = 0; put(e, [cx - z.d / 2, cy - z.d / 2, z.d, z.d]);
+  const bi = p.lo < 0 && p.kind !== K.DB, dc = decal("cap-" + size);
+  e.innerHTML = '<svg viewBox="0 0 100 100"><path class="trk" stroke-width="' + z.sw + '" d="' + ARC(45, -135, 135) + '"/><path class="val" pathLength="100" stroke-width="' + z.sw + '" d="' + ARC(45, -135, 135) + '"/>'
+    + (o.live ? '<path class="live" pathLength="100" stroke-width="2.4" d="' + ARC(52.5, -135, 135) + '"/>' : "") + (bi ? '<line class="tick" x1="50" y1="-1" x2="50" y2="3"/>' : "") + '</svg>'
+    + '<div class="cap' + (dc ? " decal" : "") + '" style="left:' + (z.d - z.cap) / 2 + 'px;top:' + (z.d - z.cap) / 2 + 'px;width:' + z.cap + 'px;height:' + z.cap + 'px' + (dc ? ";background-image:url(" + dc + ")" : "") + '"><div class="ptr"></div></div>'
+    + (o.noName ? "" : '<div class="nm" style="top:' + (z.d + (size === "L" ? 6 : 5)) + 'px">' + (o.name || p.name) + '</div>') + '<div class="vl"></div>';
+  const vl = e.querySelector(".vl");
+  if (size === "T") { vl.style.left = (z.d + 5) + "px"; vl.style.top = (z.d / 2 - 6) + "px"; } else if (o.noName) { vl.style.left = (z.d + 6) + "px"; vl.style.top = (z.d / 2 - 6) + "px"; vl.style.transform = "none"; } else vl.style.top = (z.d + (size === "L" ? 25 : 22)) + "px";
+  CTL[id] = { e, kind: "dial", bi, val: e.querySelector(".val"), ptr: e.querySelector(".ptr"), vl, live: e.querySelector(".live") };
+  let y0 = 0, n0 = 0;
+  e.addEventListener("pointerdown", ev => { if (ev.button !== 0) return; hideHint(); e.setPointerCapture(ev.pointerId); y0 = ev.clientY; n0 = toNorm(id, S.v[id]); grab(id); });
+  e.addEventListener("pointermove", ev => { if (! grabbed || grabbed.id !== id || ! e.hasPointerCapture(ev.pointerId)) return; const dy = (y0 - ev.clientY) / S.scale;
+    const k = ev.shiftKey ? .1 : 1, steps = p.kind === K.INT || p.kind === K.CHOICE; if (steps && Math.abs(dy) < 120 / (p.hi - p.lo)) return; move(id, fromNorm(id, n0 + dy / (steps ? 120 : 190) * k)); if (ev.shiftKey || steps) { y0 = ev.clientY; n0 = toNorm(id, S.v[id]); } });
+  const up = ev => { if (e.hasPointerCapture(ev.pointerId)) e.releasePointerCapture(ev.pointerId); letGo(); };
+  e.addEventListener("pointerup", up); e.addEventListener("pointercancel", up);
+  e.addEventListener("dblclick", () => once(id, p.def));
+  e.addEventListener("wheel", ev => { ev.preventDefault(); const st = p.kind === K.INT || p.kind === K.CHOICE ? 1 / (p.hi - p.lo) : (ev.shiftKey ? .002 : .02); once(id, fromNorm(id, toNorm(id, S.v[id]) + (ev.deltaY < 0 ? st : -st))); }, { passive: false });
+  common(e, id); return e; }
+function common (e, id) {
+  e.addEventListener("contextmenu", ev => { ev.preventDefault(); ev.stopPropagation(); menu(id, ev); });
+  e.addEventListener("pointerenter", () => hintSoon(e, id)); e.addEventListener("pointerleave", hideHint);
+  e.addEventListener("keydown", ev => { const p = S.P[id], st = p.kind === K.INT || p.kind === K.CHOICE ? 1 / (p.hi - p.lo) : (ev.shiftKey ? .002 : .02);
+    if (ev.code === "ArrowUp" || ev.code === "ArrowRight") { once(id, fromNorm(id, toNorm(id, S.v[id]) + st)); ev.preventDefault(); }
+    else if (ev.code === "ArrowDown" || ev.code === "ArrowLeft") { once(id, fromNorm(id, toNorm(id, S.v[id]) - st)); ev.preventDefault(); }
+    else if (ev.code === "Enter") { typed(id); ev.preventDefault(); } else if (ev.code === "Delete") once(id, p.def); }); }
+//  two positions: a lever.  The words beside it say what it is set to.
+function lever (id, r, parent, opt) { const p = S.P[id], o = opt || {}, e = el("ctl sw", parent); e.dataset.id = id; e.tabIndex = 0; put(e, r);
+  const y0 = o.y0 != null ? o.y0 : 20, sw = o.big ? 66 : 46, sh = o.big ? 32 : 22, lv = sh - 4;
+  e.innerHTML = (o.name === false ? "" : '<div class="nm">' + (o.name || p.name) + '</div>') + '<div class="slot" style="left:0;top:' + y0 + 'px;width:' + sw + 'px;height:' + sh + 'px;border-radius:' + sh / 2 + 'px"></div><div class="lev" style="top:' + (y0 + 2) + 'px;width:' + lv + 'px;height:' + lv + 'px"></div>'
+    + '<div class="o" style="left:' + (o.under ? 0 : sw + 12) + 'px;top:' + (o.under ? y0 + 30 : y0 + sh / 2 - 6) + 'px"></div>';
+  CTL[id] = { e, kind: "lever", lev: e.querySelector(".lev"), o: e.querySelector(".o"), texts: o.texts, on: sw - lv - 2 };
+  e.addEventListener("click", () => once(id, S.v[id] > .5 ? 0 : 1));
+  common(e, id); return e; }
+//  several: a window that opens a list
+function picker (id, r, parent, opt) { const p = S.P[id], o = opt || {}, e = el("ctl pick", parent); e.dataset.id = id; e.tabIndex = 0; put(e, r);
+  e.innerHTML = '<div class="nm" style="top:0">' + (o.name || p.name) + '</div><div class="win" style="top:17px;height:' + (r[3] - 17) + 'px"></div>';
+  CTL[id] = { e, kind: "pick", win: e.querySelector(".win") };
+  e.addEventListener("click", ev => { ev.stopPropagation(); hideHint(); list(CTL[id].win, p.ch, Math.round(S.v[id]), i => once(id, i)); });
+  e.addEventListener("wheel", ev => { ev.preventDefault(); once(id, S.v[id] + (ev.deltaY < 0 ? -1 : 1)); }, { passive: false });
+  common(e, id); return e; }
+function paint (id) { const c = CTL[id], v = S.v[id]; if (! c) { after(id); return; } const n = toNorm(id, v);
+  if (c.kind === "dial") { if (c.bi) { const a = Math.min(n, .5), b = Math.abs(n - .5); c.val.setAttribute("stroke-dasharray", "0 " + (a * 100) + " " + (b * 100) + " 200"); } else c.val.setAttribute("stroke-dasharray", (n * 100) + " 200");
+    c.ptr.style.transform = "rotate(" + (-135 + 270 * n) + "deg)"; c.vl.textContent = fmt(id, v); }
+  else if (c.kind === "lever") { const on = v > .5; c.lev.style.left = (on ? c.on : 2) + "px"; c.o.textContent = c.texts ? c.texts[on ? 1 : 0] : fmt(id, v); c.e.classList.toggle("ison", on); }
+  else c.win.textContent = fmt(id, v);
+  after(id); }
+//  what else follows a value
+const ACID_IDS = ["carry", "grudge", "reply", "drain", "after", "drive", "engine", "beyond", "room"];
+function after (id) {
+  if (id === "plain") { document.body.classList.toggle("plain", S.v.plain > .5); const pl = $("plainlamp"); if (pl) pl.style.opacity = S.v.plain > .5 ? 1 : 0; acidSoon(); }
+  if (id === "drain") document.documentElement.style.setProperty("--lamp", (1 - .7 * S.v.drain).toFixed(3));
+  if (/^l._(amt|wild)$/.test(id)) { const l = LID.indexOf(id.slice(0, 2)); if (LN.length) { drawStrip(l); if (S.open != null) { drawEd(); drawPlan(); } } acidSoon(); }
+  if (ACID_IDS.includes(id)) acidSoon();
+  if (id === "phones" && S.open != null) drawPlan(); }
+
+/* ---- the menu of a control: MIDI learn, type, reset ---- */
+function closePops () { for (const i of ["menu", "list", "typed"]) { const m = $(i); if (m) { m.id = ""; m.remove(); } } }
+function pop (id, e) { closePops(); const m = el("", document.body); m.id = id; m.style.left = e.clientX + "px"; m.style.top = e.clientY + "px"; m.style.transform = "scale(" + S.scale + ")"; m.style.transformOrigin = "0 0";
+  const r = m.getBoundingClientRect; setTimeout(() => { if (! m.isConnected) return; const q = m.getBoundingClientRect(); if (q.right > innerWidth) m.style.left = Math.max(0, innerWidth - q.width - 4) + "px"; if (q.bottom > innerHeight) m.style.top = Math.max(0, innerHeight - q.height - 4) + "px"; }, 0); return m; }
+function menu (id, e) { hideHint(); const m = pop("menu", e), cc = S.ccmap[id], it = (t, f) => { const b = el("", m); b.textContent = t; b.onclick = () => { m.remove(); f(); }; };
+  it(S.learn === id ? "CANCEL MIDI LEARN" : "MIDI LEARN" + (cc != null ? "  (now CC " + cc + ")" : ""), () => NB.send({ k: "learn", id, on: S.learn !== id }));
+  if (cc != null) it("FORGET CC " + cc, () => NB.send({ k: "unlearn", id }));
+  it("TYPE A VALUE", () => typed(id)); it("RESET TO " + fmt(id, S.P[id].def), () => once(id, S.P[id].def)); }
+function list (anchor, names, cur, pick) { const r = anchor.getBoundingClientRect(), m = pop("list", { clientX: r.left, clientY: r.bottom + 2 }); m.style.minWidth = r.width / S.scale + "px";
+  names.forEach((t, i) => { const b = el(i === cur ? "sel" : "", m); b.textContent = t; b.dataset.i = i; b.onclick = ev => { ev.stopPropagation(); m.remove(); pick(i); }; }); }
+function typed (id) { closePops(); const c = CTL[id]; if (! c) return; const r = (c.vl || c.win || c.o).getBoundingClientRect(), i = el("", document.body, "input"); i.id = "typed"; i.value = fmt(id, S.v[id]);
+  i.style.left = clamp(r.left + r.width / 2 - 46, 2, innerWidth - 96) + "px"; i.style.top = (r.top + r.height / 2 - 12) + "px"; i.focus(); i.select();
+  i.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.code === "Enter" || ev.code === "NumpadEnter") { const v = parse(id, i.value); closePops(); if (v != null) once(id, v); } else if (ev.code === "Escape") closePops(); });
+  i.addEventListener("blur", () => { if (i.id) closePops(); }); }
+addEventListener("pointerdown", e => { for (const i of ["menu", "list"]) { const m = $(i); if (m && ! m.contains(e.target)) m.remove(); } }, true);
+
+/* ---- hints: beside the control, switchable ---- */
+let hintT = 0;
+const EXTRA_HINTS = {};
+function hintSoon (e, id) { clearTimeout(hintT); if (! S.hints || grabbed) return; hintT = setTimeout(() => showHint(e, id), 450); }
+function hintOf (id) { const p = S.P[id]; return p ? [p.name, p.hint + (S.ccmap[id] != null ? " (MIDI CC " + S.ccmap[id] + ")" : "")] : EXTRA_HINTS[id]; }
+function showHint (e, id) { hideHint(); const t = hintOf(id); if (! t || ! e.isConnected) return; const h = el("", document.body); h.id = "hint"; h.innerHTML = "<b></b><span></span>"; h.firstChild.textContent = t[0]; h.lastChild.textContent = t[1];
+  h.style.transform = "scale(" + S.scale + ")"; h.style.transformOrigin = "0 0"; const r = e.getBoundingClientRect(), w = h.offsetWidth * S.scale, hh = h.offsetHeight * S.scale;
+  //  beside the control, on the side where it covers least of the other controls
+  const g = 10 * S.scale, cx = r.left + r.width / 2, cy = r.top + r.height / 2, near = [...document.querySelectorAll("#deck .ctl, #deck .btn, #deck .mk, #snd, #deck .name")].filter(c => c !== e && ! e.contains(c) && ! c.closest("[hidden]")).map(whole).filter(q => q.width && Math.abs(q.left - cx) < 700 * S.scale && Math.abs(q.top - cy) < 500 * S.scale);
+  const me = whole(e); let best = null; for (const [x0, y0] of [[me.right + g, cy - hh / 2], [me.left - w - g, cy - hh / 2], [cx - w / 2, me.bottom + g], [cx - w / 2, me.top - hh - g], [me.right + g, me.bottom + g], [me.left - w - g, me.bottom + g], [me.right + g, me.top - hh - g], [me.left - w - g, me.top - hh - g]]) { const x = clamp(x0, 4, innerWidth - w - 4), y = clamp(y0, 4, innerHeight - hh - 4);
+    let cost = (x !== x0 || y !== y0 ? 1e5 : 0) + (x < me.right && x + w > me.left && y < me.bottom && y + hh > me.top ? 1e7 : 0); for (const q of near) cost += Math.max(0, Math.min(q.right, x + w) - Math.max(q.left, x)) * Math.max(0, Math.min(q.bottom, y + hh) - Math.max(q.top, y)); if (! best || cost < best[0]) best = [cost, x, y]; }
+  h.style.left = best[1] + "px"; h.style.top = best[2] + "px"; }
+//  a control with its name and value
+function whole (c) { let q = c.getBoundingClientRect(), l = q.left, t = q.top, r = q.right, b = q.bottom; for (const k of c.querySelectorAll(":scope > .nm, :scope > .vl, :scope > .o")) { const z = k.getBoundingClientRect(); if (! z.width) continue; l = Math.min(l, z.left); t = Math.min(t, z.top); r = Math.max(r, z.right); b = Math.max(b, z.bottom); } return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }; }
+function hideHint () { clearTimeout(hintT); const h = $("hint"); if (h) h.remove(); }
+function hinted (e, id, title, text) { EXTRA_HINTS[id] = [title, text]; e.dataset.h = id; e.addEventListener("pointerenter", () => hintSoon(e, id)); e.addEventListener("pointerleave", hideHint); return e; }
+function button (id, r, text, f, title, hint, parent) { const b = el("btn", parent, "button"); if (id) b.id = id; if (r) put(b, r); b.innerHTML = text; b.onclick = e => { e.stopPropagation(); hideHint(); f(e); }; if (title) hinted(b, id, title, hint); return b; }
+
+/* ======================================================================== the plate (fixed) */
+let seedN = 1; const prn = () => { seedN = Math.imul(seedN ^ (seedN >>> 15), 0x2C1B3C6D) + 0x9E3779B9 | 0; return ((seedN >>> 8) & 0xffff) / 65536; };
+function canvas (id, r, parent) { const c = el("", parent, "canvas"); c.id = id; c._r = r; put(c, r); return c; }
+function ctxOf (c) { const k = S.scale * (window.devicePixelRatio || 1), w = Math.max(1, Math.round(c._r[2] * k)), h = Math.max(1, Math.round(c._r[3] * k)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext("2d"); g.setTransform(w / c._r[2], 0, 0, h / c._r[3], 0, 0); g.clearRect(0, 0, c._r[2], c._r[3]); return g; }
+//  an engraved line: a dark groove and its lit lower edge
+function etch (g, path, w, a) { g.save(); g.lineJoin = g.lineCap = "round"; g.translate(.5, .9); g.strokeStyle = ink("etchLo", .7 * (a || 1)); g.lineWidth = (w || 1) + .6; g.stroke(path); g.restore();
+  g.save(); g.lineJoin = g.lineCap = "round"; g.strokeStyle = ink("etch", .72 * (a || 1)); g.lineWidth = w || 1; g.stroke(path); g.restore(); }
+const TITLES = [];
+function frame (g, r, title) { const [x, y, w, h] = r, p = new Path2D(), q = new Path2D(), c = 7;
+  g.save(); g.fillStyle = ink("plateLo", .34); g.beginPath(); g.roundRect(x, y, w, h, 5); g.fill(); g.restore();
+  p.roundRect(x + .5, y + .5, w - 1, h - 1, 5);
+  g.save(); g.translate(0, 1); g.strokeStyle = ink("plateHi", .75); g.lineWidth = 1; g.stroke(p); g.restore(); g.strokeStyle = ink("shade", .95); g.lineWidth = 1; g.stroke(p);
+  for (const [cx, cy, sx, sy] of [[x + 5, y + 5, 1, 1], [x + w - 5, y + 5, -1, 1], [x + 5, y + h - 5, 1, -1], [x + w - 5, y + h - 5, -1, -1]]) { q.moveTo(cx, cy + sy * c); q.lineTo(cx, cy); q.lineTo(cx + sx * c, cy); }
+  etch(g, q, 1, .5);
+  if (title) TITLES.push([title, x + 18, y + 10]); }
+function drawPlate () { const c = $("plate"), d = decal("plate"); if (d) { c.style.display = "none"; deck.style.background = "url(" + d + ") 0 0/100% 100%"; TITLES.length = 0; for (const [n, t] of FRAMES) if (t) TITLES.push([t, GEO[n][0] + 18, GEO[n][1] + 10]); return; }
+  const g = ctxOf(c); seedN = 7;
+  let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, ink("plateHi")); gr.addColorStop(.18, ink("plate")); gr.addColorStop(1, ink("plateLo")); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  gr = g.createRadialGradient(520, 90, 60, 620, 300, 980); gr.addColorStop(0, ink("capLo", .26)); gr.addColorStop(.5, ink("capLo", .08)); gr.addColorStop(1, ink("dark", .22)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  //  old copper: clouds of darker and redder metal, a broad soft sheen, the fine grain of rolling, a few specks
+  for (let i = 0; i < 70; ++i) { const x = prn() * W, y = prn() * H, r = 70 + prn() * 230, c = g.createRadialGradient(x, y, 0, x, y, r), warm = prn() > .45; c.addColorStop(0, warm ? ink("cap", .035 + .03 * prn()) : ink("dark", .05 + .07 * prn())); c.addColorStop(1, warm ? ink("cap", 0) : ink("dark", 0)); g.fillStyle = c; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  gr = g.createLinearGradient(0, 0, W, H * .9); gr.addColorStop(0, ink("capHi", 0)); gr.addColorStop(.28, ink("capHi", .05)); gr.addColorStop(.42, ink("capHi", 0)); gr.addColorStop(.7, ink("capHi", .028)); gr.addColorStop(.85, ink("capHi", 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 900; ++i) { const y = prn() * H, x = prn() * W - 100, l = 60 + prn() * 420, a = prn(); g.strokeStyle = a > .5 ? ink("capHi", .01 + .016 * prn()) : ink("dark", .02 + .035 * prn()); g.lineWidth = .4 + prn() * .5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (prn() - .5)); g.stroke(); }
+  for (let i = 0; i < 3200; ++i) { g.fillStyle = prn() > .5 ? ink("capHi", .05) : ink("dark", .13); g.fillRect(prn() * W, prn() * H, 1, 1); }
+  g.strokeStyle = ink("shade"); g.lineWidth = 2; g.strokeRect(1, 1, W - 2, H - 2); g.strokeStyle = ink("capLo", .5); g.lineWidth = 1; g.strokeRect(3.5, 3.5, W - 7, H - 7);
+  TITLES.length = 0; for (const [n, t] of FRAMES) frame(g, GEO[n], t);
+  for (const [sx, sy] of [[11, 71], [W - 11, 71], [11, H - 6], [W - 11, H - 6]]) screw(g, sx, sy, 3.2);
+  const p = new Path2D(); p.moveTo(24, 70.5); p.lineTo(W - 24, 70.5); for (const x of DIVIDERS) { p.moveTo(x + .5, 626); p.lineTo(x + .5, 742); } etch(g, p, 1, .5); }
+const DIVIDERS = [760, 1194];
+const FRAMES = [["frame-plain", "THE PLAIN INSTRUMENT"], ["frame-lanes", "NOTE LANES"], ["frame-crest", ""], ["frame-extras", "THE FIVE EXTRAS"], ["frame-more", "TONE AND PLAY"], ["frame-keys", ""]];
+function screw (g, x, y, r) { const gr = g.createRadialGradient(x - r * .3, y - r * .4, .2, x, y, r); gr.addColorStop(0, ink("capHi")); gr.addColorStop(.6, ink("cap")); gr.addColorStop(1, ink("capEdge")); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = ink("shade"); g.lineWidth = .8; g.stroke();
+  g.beginPath(); g.moveTo(x - r * .7, y + r * .45); g.lineTo(x + r * .7, y - r * .45); g.strokeStyle = ink("etchLo", .8); g.lineWidth = 1; g.stroke(); }
+
+/* ---- the crest: a crown, a shield with a chevron and three drops, laurel, and the name on a ribbon ---- */
+function crestPaths (k, ox, oy) { const P = () => new Path2D(), T = (x, y) => [ox + x * k, oy + y * k], out = { line: P(), fine: P(), drops: P(), fill: P() };
+  const M = (p, x, y) => p.moveTo(...T(x, y)), L = (p, x, y) => p.lineTo(...T(x, y)), Q = (p, a, b, x, y) => p.quadraticCurveTo(...T(a, b), ...T(x, y)), C = (p, a, b, c, d, x, y) => p.bezierCurveTo(...T(a, b), ...T(c, d), ...T(x, y));
+  const o = out.line, f = out.fine;
+  //  the shield, twice
+  for (const [s, p] of [[1, o], [.9, f]]) { const X = x => 115 + (x - 115) * s, Y = y => 152 + (y - 152) * s; M(p, X(65), Y(88)); L(p, X(165), Y(88)); L(p, X(165), Y(150)); Q(p, X(165), Y(198), X(115), Y(222)); Q(p, X(65), Y(198), X(65), Y(150)); p.closePath(); }
+  //  the chevron, hatched
+  M(o, 71, 160); L(o, 115, 120); L(o, 159, 160); M(o, 71, 176); L(o, 115, 136); L(o, 159, 176);
+  for (let i = 1; i < 11; ++i) { const t = i / 11, x = 71 + t * 44, y = 160 - t * 40; M(f, x, y + 2.5); L(f, x, y + 13.5); M(f, 230 - x, y + 2.5); L(f, 230 - x, y + 13.5); }
+  //  three drops: two above, one below
+  for (const [x, y, s] of [[93, 110, 1], [137, 110, 1], [115, 191, 1.15]]) { const d = out.drops; M(d, x, y - 10 * s); C(d, x + 8 * s, y + 1 * s, x + 6.5 * s, y + 8 * s, x, y + 8 * s); C(d, x - 6.5 * s, y + 8 * s, x - 8 * s, y + 1 * s, x, y - 10 * s); d.closePath(); M(f, x - 2.8 * s, y + 2.6 * s); Q(f, x - 2.4 * s, y + 5.4 * s, x + .4 * s, y + 5.6 * s); }
+  //  the crown: a band with stones, five points with pearls, a cross
+  M(o, 79, 78); L(o, 151, 78); L(o, 153, 67); L(o, 77, 67); o.closePath(); M(f, 81, 70); L(f, 149, 70); M(f, 81, 75); L(f, 149, 75);
+  for (let i = 0; i < 5; ++i) { const x = 87 + i * 14; out.fill.moveTo(...T(x + 1.7, 72.5)); out.fill.arc(...T(x, 72.5), 1.7 * k, 0, 7); }
+  const tips = [[81, 47], [98, 39], [115, 34], [132, 39], [149, 47]];
+  M(o, 77, 67); tips.forEach(([x, y], i) => { Q(o, x - 4, y + 16, x, y + 4); if (i < 4) Q(o, x + 4, y + 16, (x + tips[i + 1][0]) / 2, 61); }); Q(o, 152, 58, 153, 67);
+  tips.forEach(([x, y]) => { o.moveTo(...T(x + 3.2, y)); o.arc(...T(x, y), 3.2 * k, 0, 7); });
+  M(o, 115, 30); L(o, 115, 18); M(o, 110, 23); L(o, 120, 23);
+  //  laurel, both sides
+  for (const sgn of [-1, 1]) { const X = x => 115 + sgn * x; M(f, X(10), 248); Q(f, X(80), 236, X(86), 100);
+    for (let i = 0; i < 11; ++i) { const t = .08 + i * .084, u = 1 - t, bx = u * u * 10 + 2 * u * t * 80 + t * t * 86, by = u * u * 248 + 2 * u * t * 236 + t * t * 100, tx = 2 * u * (80 - 10) + 2 * t * (86 - 80), ty = 2 * u * (236 - 248) + 2 * t * (100 - 236), tl = Math.hypot(tx, ty), ux = tx / tl, uy = ty / tl;
+      for (const side of [-1, 1]) { const nx = -uy * side, ny = ux * side, ex = bx + ux * 14 + nx * 8, ey = by + uy * 14 + ny * 8; M(o, X(bx), by); Q(o, X(bx + ux * 3 + nx * 8), by + uy * 3 + ny * 8, X(ex), ey); Q(o, X(bx + ux * 10 + nx * 1.5), by + uy * 10 + ny * 1.5, X(bx), by); } } }
+  //  the ribbon
+  M(o, 64, 262); Q(o, 115, 252, 166, 262); L(o, 166, 282); Q(o, 115, 272, 64, 282); o.closePath();
+  for (const sgn of [-1, 1]) { const X = x => 115 + sgn * x; M(o, X(51), 268); L(o, X(64), 272); M(o, X(51), 282); L(o, X(64), 291.5); L(o, X(64), 272); M(o, X(64), 291.5); L(o, X(48), 290); L(o, X(55), 280); L(o, X(47), 270); L(o, X(51), 268); }
+  return out; }
+function drawCrestInto (g, k, ox, oy, a, name) { const c = crestPaths(k, ox, oy), lw = Math.max(.8, k);
+  g.save(); g.fillStyle = ink("etchLo", .3 * a); g.fill(c.drops); g.restore();
+  if (name) etch(g, c.fine, .75 * lw, .8 * a); etch(g, c.line, 1.2 * lw, 1.25 * a); etch(g, c.drops, 1.2 * lw, 1.25 * a);
+  g.save(); g.fillStyle = ink("etch", .7 * a); g.fill(c.fill); g.restore();
+  if (name) { g.save(); g.font = (13.5 * k) + 'px "Palatino Linotype","Book Antiqua",Georgia,serif'; g.textAlign = "center"; g.letterSpacing = (5.5 * k) + "px"; g.fillStyle = ink("etchLo", .7 * a); g.fillText("SYRE", ox + 118.2 * k, oy + 276.4 * k); g.fillStyle = ink("etch", .9 * a); g.fillText("SYRE", ox + 117.7 * k, oy + 275.6 * k); g.restore(); } }
+function drawCrest () { const c = $("crest"), d = decal("crest"), g = ctxOf(c); if (d) { c.style.background = "url(" + d + ") 0 0/100% 100%"; return; }
+  const [, , w, h] = GEO.crest; const gr = g.createRadialGradient(w / 2, h * .45, 20, w / 2, h / 2, 210); gr.addColorStop(0, ink("capLo", .34)); gr.addColorStop(1, ink("plateLo", 0)); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  drawCrestInto(g, 1, 0, 0, 1, true); for (const [x, y] of [[9, 9], [w - 9, 9], [9, h - 9], [w - 9, h - 9]]) screw(g, x, y, 2.6); }
+function drawMark () { const c = $("mark"), d = decal("mark"), g = ctxOf(c); if (d) { c.style.background = "url(" + d + ") 0 0/100% 100%"; return; }
+  g.save(); g.beginPath(); g.rect(0, 0, 46, 56); g.clip(); drawCrestInto(g, .235, -4, -3, 1, false); g.restore(); }
+
+/* ---- the corrosion on the crest (live): as far as lanes and extras are turned up; PLAIN shows the clean plate ---- */
+function acidLevel () { if (! S.built || S.v.plain > .5) return 0; let a = 0; for (const l of LID) a += S.v[l + "_amt"] * (1 + .6 * S.v[l + "_wild"]); let b = 0; for (const id of ["carry", "grudge", "reply", "drain", "after"]) b += S.v[id];
+  return clamp(a / 7 * .62 + b / 5 * .5 + (S.v.engine > 0 ? S.v.drive * .12 : 0) + S.v.beyond * .1 + S.v.room * .05, 0, 1); }
+let NOISE = null, acidT = 0, acidWas = -1;
+function noiseField () { if (NOISE) return NOISE; const w = 231, h = 311, g = new Float32Array(w * h), lat = (n, s) => { const a = new Float32Array((n + 2) * (n + 2)); for (let i = 0; i < a.length; ++i) a[i] = rnd(s, i, 3); return a; };
+  const oct = [[5, 11, .5], [11, 12, .28], [23, 13, .15], [47, 14, .07]].map(([n, s, amp]) => ({ n, amp, a: lat(n, s) }));
+  for (let y = 0; y < h; ++y) for (let x = 0; x < w; ++x) { let v = 0; for (const o of oct) { const fx = x / w * o.n, fy = y / h * o.n, ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), r = o.n + 2, a = o.a;
+      v += o.amp * ((a[iy * r + ix] * (1 - sx) + a[iy * r + ix + 1] * sx) * (1 - sy) + (a[(iy + 1) * r + ix] * (1 - sx) + a[(iy + 1) * r + ix + 1] * sx) * sy); }
+    //  it creeps in from the lower left corner and from the edges
+    const ex = Math.min(x, w - 1 - x) / (w / 2), ey = Math.min(y, h - 1 - y) / (h / 2), edge = 1 - Math.min(ex, ey), corner = 1 - Math.hypot(x / w, 1 - y / h) / 1.2;
+    g[y * w + x] = v * .7 + edge * edge * edge * .16 + corner * .3; }
+  let lo = 1e9, hi = -1e9; for (const v of g) { lo = Math.min(lo, v); hi = Math.max(hi, v); } for (let i = 0; i < g.length; ++i) g[i] = (g[i] - lo) / (hi - lo);
+  return NOISE = { w, h, g }; }
+function acidSoon () { clearTimeout(acidT); acidT = setTimeout(drawAcid, 30); }
+function drawAcid () { const c = $("acid"); if (! c) return; const lvl = acidLevel(); if (Math.abs(lvl - acidWas) < .004 && c._k === S.scale) return; acidWas = lvl; c._k = S.scale; const g = ctxOf(c); c.dataset.level = lvl.toFixed(3); if (lvl <= .001) return;
+  const N = noiseField(), im = new ImageData(N.w - 1, N.h - 1), th = 1 - .6 * Math.pow(lvl, .6), V = SKIN.verd.split(" ").map(Number), VH = SKIN.verdHi.split(" ").map(Number), VL = SKIN.verdLo.split(" ").map(Number), B = SKIN.bare.split(" ").map(Number);
+  for (let y = 0; y < im.height; ++y) for (let x = 0; x < im.width; ++x) { const ix = x, iy = y, a = N.g, w = N.w, v = a[iy * w + ix], d = v - th, i = (y * im.width + x) * 4, m = rnd(77, y * im.width + x, 5);
+    //  verdigris: dark and pitted where it starts, paler and powdery further in; round it a rim of metal the acid has laid bare
+    if (d > 0) { const t = Math.min(1, d / .13), big = a[((iy * 7 + 40) % N.h) * w + (ix * 5 + 90) % w], k = clamp((big - .3) * 2.2, 0, 1), pit = m < .07 ? .5 : 1; for (let q = 0; q < 3; ++q) im.data[i + q] = ((VL[q] + (V[q] - VL[q]) * Math.min(1, t * 1.3) * (.55 + .45 * k)) * (1 - .3 * k * t) + VH[q] * .3 * k * t + (m - .5) * 22) * pit; im.data[i + 3] = 255 * Math.min(.88, .5 + t * .6); }
+    else if (d > -.03) { const t = 1 + d / .03; for (let q = 0; q < 3; ++q) im.data[i + q] = B[q] + (m - .5) * 24; im.data[i + 3] = 255 * t * t * (.5 + .35 * m); } }
+  const o = document.createElement("canvas"); o.width = im.width; o.height = im.height; o.getContext("2d").putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(o, 0, 0, c._r[2], c._r[3]);
+  //  the engraved lines hold the dark of it: the crest is still to be read where it has been eaten
+  const cp = crestPaths(1, 0, 0); g.globalCompositeOperation = "source-atop"; g.lineJoin = g.lineCap = "round"; g.strokeStyle = ink("verdLo", .85); g.lineWidth = 1.3; g.stroke(cp.line); g.stroke(cp.drops); g.strokeStyle = ink("verdLo", .5); g.lineWidth = .8; g.stroke(cp.fine);
+  g.strokeStyle = ink("verdHi", .28); g.lineWidth = .7; g.translate(.6, .9); g.stroke(cp.line); g.stroke(cp.drops); g.globalCompositeOperation = "source-over"; }
+//  the same stuff for the keys you lean on (GRUDGE): one patch, made once
+let PATINA = null;
+function patina () { if (PATINA) return PATINA; const PW = 84, PH = 180, o = document.createElement("canvas"); o.width = PW; o.height = PH; const g = o.getContext("2d"), im = g.createImageData(PW, PH), V = SKIN.verd.split(" ").map(Number), VL = SKIN.verdLo.split(" ").map(Number);
+  for (let y = 0; y < PH; ++y) for (let x = 0; x < PW; ++x) { const sm = (s, c) => { const fx = x / c, fy = y / c, ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), q = (a, b) => rnd(s, b * 64 + a, 1); return (q(ix, iy) * (1 - sx) + q(ix + 1, iy) * sx) * (1 - sy) + (q(ix, iy + 1) * (1 - sx) + q(ix + 1, iy + 1) * sx) * sy; };
+    const n = sm(31, 28) * .6 + sm(32, 11) * .3 + rnd(33, y * PW + x, 1) * .1, i = (y * PW + x) * 4, t = clamp((n - .5) * 5 + (y - 60) / 130, 0, 1), k = sm(34, 7) * .8 + rnd(35, y * PW + x, 1) * .2;
+    for (let q = 0; q < 3; ++q) im.data[i + q] = VL[q] + (V[q] - VL[q]) * k; im.data[i + 3] = 235 * t; }
+  g.putImageData(im, 0, 0); return PATINA = "url(" + o.toDataURL() + ")"; }
+
+/* ======================================================================== the lanes: strips */
+const STRIP = [];
+const LANE_HINT = ["Marked steps accent their note.", "Marked steps slide into the next note.", "Steps move their note up or down by octaves.", "Each step is a direction round the head: left, right, in front, behind. With DISTANCE off it is the distance too.",
+  "Each step may give its note another drive than the DIRT ENGINE, and how much.", "Each step may give its note another filter, with its own cutoff and resonance.", "Each step is how far away its note is: close, dry and clear, to far, muffled and in the room. The direction stays the PLACE lane's."];
+function buildLanes () { const [x0, y0, w] = GEO.lanes, box = el("abs"); box.id = "lanes"; put(box, [x0, y0, w, LANE_H * 7]);
+  SHOWN.forEach((l, row) => { const s = el("strip", box); s.dataset.lane = LANES[l]; put(s, [0, row * LANE_H, w, LANE_H - 3]);
+    const nm = el("name", s); nm.textContent = LANES[l]; nm.onclick = () => openLane(l); const len = el("len", nm, "i");
+    hinted(nm, "lane" + l, LANES[l] + " LANE", LANE_HINT[l] + " The number is its length; the faint steps show it coming round again. Click to open it large: draw the steps, pick a pattern, set the length.");
+    const well = el("wellx", s), cells = el("cells", well), end = el("end", well); well.style.width = (CELL * 32 + 14) + "px"; well.onclick = () => openLane(l);
+    const tail = el("tail", s); tail.style.width = TAIL_W + "px"; tail.dataset.tail = LANES[l];
+    dial(LID[l] + "_amt", 16, 19, "T", tail, { noName: true }); dial(LID[l] + "_wild", 88, 19, "T", tail, { noName: true });
+    for (const id of [LID[l] + "_amt", LID[l] + "_wild"]) { const v = CTL[id].vl; v.style.left = "33px"; v.style.top = "8px"; }
+    const die = el("ico", tail); put(die, [148, 7]); die.innerHTML = '<svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><circle cx="5.6" cy="5.6" r=".7"/><circle cx="10.4" cy="10.4" r=".7"/><circle cx="8" cy="8" r=".7"/><circle cx="10.4" cy="5.6" r=".7"/><circle cx="5.6" cy="10.4" r=".7"/></svg>';
+    die.dataset.die = LANES[l]; die.onclick = () => roll(l); hinted(die, "die" + l, "NEW SEED", "Draws a new seed for the " + LANES[l] + " lane's chaos: what WILD does changes, and then repeats the same way. A locked seed is kept.");
+    const lock = el("ico", tail); put(lock, [173, 7]); lock.innerHTML = '<svg viewBox="0 0 16 16"><rect x="3.5" y="7.2" width="9" height="6.3" rx="1.2"/><path class="sh" d=""/></svg>';
+    lock.dataset.lock = LANES[l]; lock.onclick = () => { S.locks ^= 1 << l; NB.send({ k: "locks", v: S.locks }); paintLocks(); }; hinted(lock, "lock" + l, "LOCK THE SEED", "Keeps this lane's seed: the die leaves it alone, and so does a lane set that is loaded.");
+    let drag = null; end.addEventListener("pointerdown", e => { e.stopPropagation(); end.setPointerCapture(e.pointerId); drag = { x: e.clientX, len: LN[l].len }; laneGrab(); });
+    end.addEventListener("pointermove", e => { if (! drag) return; const n = clamp(Math.round(drag.len + (e.clientX - drag.x) / S.scale / CELL), 1, 32); if (n !== LN[l].len) laneEdit(() => { LN[l].len = n; }); });
+    const up = () => { if (drag) { drag = null; laneDone(); } }; end.addEventListener("pointerup", up); end.addEventListener("pointercancel", up); end.onclick = e => e.stopPropagation();
+    hinted(end, "end" + l, "LENGTH", "Drag to set how many steps the " + LANES[l] + " lane has, 1 to 32. Lanes of different lengths drift against the riff and against each other.");
+    STRIP[l] = { s, cells, end, len, tail, die, lock }; }); }
+function drawStrip (l) { const st = STRIP[l], d = LN[l]; if (! st || ! d) return; const amt = S.v[LID[l] + "_amt"]; st.s.classList.toggle("off", ! (amt > 0)); let h = "";
+  for (let j = 0; j < 32; ++j) { const i = j % d.len, v = stepNow(l, i); let c = "";
+    if (l < 2) c = v.a ? '<b style="top:5px;bottom:5px' + (l === 1 ? ";clip-path:polygon(0 100%,100% 0,100% 100%)" : "") + '"></b>' : "";
+    else if (l === 2) c = v.a ? '<b style="' + (v.a > 0 ? "bottom:50%;top:" + (50 - v.a * 21) + "%" : "top:50%;bottom:" + (50 + v.a * 21) + "%") + '"></b>' : '<b style="top:calc(50% - .5px);height:1px;opacity:.45"></b>';
+    else if (l === 3) c = '<u style="left:' + (50 + clamp(v.a, -1, 1) * 34) + "%;top:" + (50 - clamp(v.b, -1, 1) * 34) + '%"></u>';
+    else if (l === 6) c = '<b style="bottom:3px;top:' + (88 - v.a * 76) + '%"></b>';
+    else if (l === 4) c = v.a > 0 ? '<b style="bottom:2px;top:' + (92 - clamp(v.b, 0, 1) * 80) + '%;opacity:.42"></b><s>' + DCODE[v.a] + "</s>" : "";
+    else c = (v.a > 0 ? "<s>" + FCODE[v.a] + "</s>" : "") + '<b style="left:5px;right:5px;height:2px;top:' + (38 - clamp(v.b, -1, 1) * 30) + '%;opacity:' + (v.a > 0 || v.b ? .9 : .3) + '"></b>';
+    h += '<div class="st' + (v.w ? " w" : "") + (j >= d.len ? " g" : M.lit[l] === i ? " lit" : "") + '">' + c + "</div>"; }
+  st.cells.innerHTML = h; st.end.style.left = (2 + d.len * CELL) + "px"; st.len.textContent = d.len; }
+function paintLocks () { STRIP.forEach((st, l) => { const on = !! (S.locks & (1 << l)); st.lock.classList.toggle("lit", on); st.lock.querySelector(".sh").setAttribute("d", on ? "M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" : "M5.5 7V5.2a2.5 2.5 0 0 1 4.6-1.2"); st.die.style.opacity = on ? .35 : 1; }); }
+function roll (l) { if (S.locks & (1 << l)) { say("That seed is locked"); return; } laneEdit(() => { LN[l].seed = 1 + Math.floor(Math.random() * 99998); }); laneDone(); }
+function lanesChanged () { for (let l = 0; l < 7; ++l) drawStrip(l); if (S.open != null) { drawEd(); drawPlan(); } }
+
+/* ---- patterns ---- */
+const fill = (n, f) => { const a = new Array(32).fill(0); for (let i = 0; i < n; ++i) a[i] = f(i); return a; };
+const PATTERNS = {
+  0: [["EVERY 2ND", d => ({ len: 2, a: [0, 1] })], ["EVERY 3RD", d => ({ len: 3, a: [1, 0, 0] })], ["EVERY 4TH", d => ({ len: 4, a: [1, 0, 0, 0] })], ["3 + 3 + 2", d => ({ len: 8, a: [1, 0, 0, 1, 0, 0, 1, 0] })], ["OFF BEATS", d => ({ len: 4, a: [0, 0, 1, 0] })], ["AS IT CAME", d => ({ len: 16, a: [0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1] })], ["NONE", d => ({ a: [] })]],
+  1: [["EVERY 4TH", d => ({ len: 4, a: [0, 0, 0, 1] })], ["EVERY 3RD", d => ({ len: 3, a: [0, 0, 1] })], ["PAIRS", d => ({ len: 6, a: [0, 1, 1, 0, 0, 0] })], ["3 AND 7", d => ({ len: 7, a: [0, 0, 1, 0, 0, 0, 1] })], ["NONE", d => ({ a: [] })]],
+  2: [["DOWN EVERY 4TH", d => ({ len: 4, a: [0, 0, 0, -1] })], ["UP EVERY 3RD", d => ({ len: 3, a: [0, 0, 1] })], ["DOWN, UP", d => ({ len: 5, a: [0, -1, 0, 0, 1] })], ["STAIRS DOWN", d => ({ len: 6, a: [0, 0, -1, -1, -2, -2] })], ["NONE", d => ({ a: [] })]],
+  3: [["CIRCLE", d => { const n = d.len >= 3 ? d.len : 8; return { len: n, a: fill(n, i => Math.sin(2 * Math.PI * i / n)), b: fill(n, i => Math.cos(2 * Math.PI * i / n)) }; }],
+      ["HALF CIRCLE IN FRONT", d => { const n = d.len >= 3 ? d.len : 7; return { len: n, a: fill(n, i => Math.sin(Math.PI * (i / (n - 1) - .5))), b: fill(n, i => Math.cos(Math.PI * (i / (n - 1) - .5))) }; }],
+      ["PING-PONG", d => ({ len: 2, a: [-1, 1], b: [.3, .3] })], ["FRONT, BACK", d => ({ len: 2, a: [0, 0], b: [1, -1] })], ["EVERY 3RD BEHIND", d => ({ len: 3, a: [-.6, .6, 0], b: [.8, .8, -1] })],
+      ["SPREAD", d => { const n = d.len >= 3 ? d.len : 5; return { len: n, a: fill(n, i => Math.sin(i * 2.39996)), b: fill(n, i => Math.cos(i * 2.39996)) }; }]],
+  4: [["EVERY OTHER", d => ({ len: 2, a: [0, 2], b: [0, .6] })], ["ONE HARD HIT", d => ({ len: 4, a: [0, 0, 0, 5], b: [0, 0, 0, .8] })], ["ALL EIGHT IN TURN", d => ({ len: 8, a: [1, 2, 3, 4, 5, 6, 7, 8], b: fill(8, () => .6) })], ["SOFT, HARD", d => ({ len: 3, a: [1, 0, 4], b: [.5, 0, .7] })], ["NONE", d => ({ a: [], b: [] })]],
+  5: [["FOUR IN TURN", d => ({ len: 4, a: [1, 2, 3, 4], b: [0, .2, -.2, .1], c: [] })], ["OPEN, CLOSED", d => ({ len: 2, a: [0, 0], b: [.4, -.4], c: [] })], ["EVERY 3RD LADDER", d => ({ len: 3, a: [0, 0, 4], b: [0, 0, -.25], c: [] })], ["CLIMB", d => { const n = Math.max(3, d.len); return { len: n, a: fill(n, () => 0), b: fill(n, i => -.5 + i / (n - 1)), c: [] }; }], ["NONE", d => ({ a: [], b: [], c: [] })]],
+  6: [["WALKING AWAY", d => { const n = Math.max(2, d.len); return { len: n, a: fill(n, i => i / (n - 1)) }; }], ["COMING CLOSER", d => { const n = Math.max(2, d.len); return { len: n, a: fill(n, i => 1 - i / (n - 1)) }; }],
+      ["CLOSE ON THE BEAT", d => ({ len: 4, a: [0, .8, .65, .8] })], ["NEAR, FAR", d => ({ len: 2, a: [.1, .9] })],
+      ["RANDOM WALK", d => { const n = Math.max(4, d.len); let x = .3; return { len: n, a: fill(n, i => { x = clamp(x + (rnd(d.seed, i, 9) - .5) * .7, 0, 1); return x; }) }; }]]
+};
+function applyPattern (l, f) { laneEdit(() => { const d = LN[l], r = f(d); if (r.len) d.len = r.len; for (const k of ["a", "b", "c"]) if (r[k]) { const a = new Array(32).fill(0); r[k].forEach((x, i) => { if (i < 32) a[i] = +(+x).toFixed(3); }); d[k] = a; } }); laneDone(); }
+
+/* ======================================================================== a lane opened large */
+const ED = { blocks: [], lanes: [], sel: 0 };
+function rowsOf (l) { switch (l) {
+  case 0: case 1: return [{ kind: "tog", arr: "a", h: 96, label: l ? "SLIDE INTO THE NEXT" : "ACCENT" }];
+  case 2: return [{ kind: "rows", arr: "a", vals: [2, 1, 0, -1, -2], labels: ["2 OCTAVES UP", "1 UP", "AS PLAYED", "1 DOWN", "2 DOWN"], rh: 25 }];
+  case 4: return [{ kind: "rows", arr: "a", vals: [0, 1, 2, 3, 4, 5, 6, 7, 8], labels: ["AS DIRT ENGINE"].concat(DRIVES.slice(1)), rh: 25 }, { kind: "bar", arr: "b", lo: 0, hi: 1, h: 70, label: "HOW MUCH" }];
+  case 5: return [{ kind: "rows", arr: "a", vals: [0, 1, 2, 3, 4], labels: ["AS FILTER"].concat(FILTERS), rh: 25 }, { kind: "bar", arr: "b", lo: -1, hi: 1, h: 74, label: "CUTOFF ± 2 OCT" }, { kind: "bar", arr: "c", lo: -1, hi: 1, h: 60, label: "RESONANCE ±" }];
+  case 3: return [{ kind: "dir", arr: "a", h: 44, label: "DIRECTION" }];
+  default: return [{ kind: "bar", arr: "a", lo: 0, hi: 1, h: 86, label: "CLOSE → FAR" }]; } }
+function openLane (l) { closeOver(); hideHint(); const place = l === 3 || l === 6, lanes = place ? [3, 6] : [l], r = GEO.editor, o = el("over"); o.id = "ed"; put(o, r); S.open = l; ED.lanes = lanes; ED.blocks = []; ED.sel = Math.min(ED.sel, LN[3].len - 1);
+  o.innerHTML = '<h3 class="ser">' + (place ? "PLACE AND DISTANCE" : LANES[l] + " LANE") + "</h3>";
+  put(button("edx", null, "CLOSE", closeOver, "CLOSE", "Back to the panel. Esc does the same.", o), [r[2] - 92, 12, 76, 28]);
+  const gx = place ? 590 : 18;
+  lanes.forEach((L, k) => { const rows = rowsOf(L), hgt = rows.reduce((s, q) => s + (q.kind === "rows" ? q.vals.length * q.rh : q.h) + 10, 0) + 16;
+    const y = place ? (k ? 300 : 96) : 78, b = { l: L, rows, x0: place ? 104 : 150, cw: place ? 20 : 34 }; ED.blocks.push(b);
+    if (place) { const lab = el("lbl", o); put(lab, [gx, y - 24]); lab.style.cssText += ";font-size:12.5px;color:rgb(var(--k-bone));letter-spacing:.16em"; lab.textContent = LANES[L] + (L === 3 ? "  ·  the direction of each step" : "  ·  how far each step is"); }
+    //  the lane's own knobs, die and lock come along while it is open
+    const tx = place ? gx + 548 : 640, ty = place ? y - 40 : 22, t = STRIP[L].tail; t._home = t.parentNode; o.appendChild(t); t.style.cssText = "left:" + tx + "px;top:" + ty + "px;right:auto;width:" + TAIL_W + "px;height:38px";
+    for (const [tt, dx] of [["AMOUNT", 2], ["WILD", 74], ["SEED", 150]]) { const q = el("lbl", o); put(q, [tx + dx, ty - 13]); q.textContent = tt; }
+    b.cv = canvas("edc" + L, [gx, y, place ? 750 : 1324, hgt], o); edPointer(b.cv, b);
+    const pt = el("pats", o); put(pt, [place ? gx : 22, y + hgt + (place ? 4 : 30), place ? 750 : 1300, 64]);
+    if (! place) { const t2 = el("lbl", o); put(t2, [22, y + hgt + 10]); t2.textContent = "PATTERNS"; }
+    PATTERNS[L].forEach(([name, f]) => { const bt = el("btn flow", pt, "button"); bt.textContent = name; bt.dataset.pat = LANES[L] + ":" + name; bt.onclick = () => applyPattern(L, f); }); });
+  if (place) { const pl = canvas("plan", GEO.plan, o); planPointer(pl);
+    const side = el("abs", o); side.id = "planside"; put(side, [464, 62, 116, 430]);
+    const nt = el("lbl", side); put(nt, [0, 0, 116]); nt.id = "plannote"; nt.style.cssText += ";white-space:normal;line-height:1.4;letter-spacing:.03em;font-size:12px";
+    side.appendChild(CTL.room.e); put(CTL.room.e, [30, 220]); side.appendChild(CTL.phones.e); put(CTL.phones.e, [0, 340, 116, 70]); }
+  else { const b = ED.blocks[0], h = 78 + b.cv._r[3] + 30 + 34 + 30 <= 326 ? 326 : r[3]; o.style.height = h + "px";   /* over the lanes only, or over the lanes and what is below them */ const fo = el("lbl", o); fo.id = "edfoot"; put(fo, [22, h - 24]); fo.style.letterSpacing = ".03em"; }
+  drawEd(); drawPlan(); }
+function closeOver () { laneDone(); const o = $("ed"); if (o) { for (const L of ED.lanes) { const t = STRIP[L].tail; if (t._home) { t._home.appendChild(t); t.style.cssText = "width:" + TAIL_W + "px"; } } for (const id of ["room", "phones"]) $("park").appendChild(CTL[id].e); o.remove(); }
+  for (const i of ["chart", "drawer", "setpop", "help", "rpop"]) { const e = $(i); if (e) e.hidden = true; } S.open = null; closePops(); }
+function edGeom (b) { const rows = []; let y = 16; for (const q of b.rows) { const h = q.kind === "rows" ? q.vals.length * q.rh : q.h; rows.push({ q, y, h }); y += h + 10; } return { x0: b.x0, cw: b.cw, rows }; }
+function drawEd () { if (S.open == null || ! $("ed")) return;
+  for (const b of ED.blocks) { const g = ctxOf(b.cv), d = LN[b.l], G = edGeom(b), cw = G.cw, x0 = G.x0, lit = M.lit[b.l], amtOn = S.v[LID[b.l] + "_amt"] > 0;
+    g.font = "12px Bahnschrift,sans-serif"; g.textBaseline = "middle";
+    for (let i = 0; i < 32; ++i) { g.fillStyle = i < d.len ? ink(i % 4 === 0 ? "bone" : "soft", .95) : ink("soft", .32); g.textAlign = "center"; if (cw >= 30 || i % 4 === 0) g.fillText(String(i + 1), x0 + i * cw + cw / 2, 7); }
+    for (const R of G.rows) { const q = R.q;
+      g.fillStyle = ink("well"); g.beginPath(); g.roundRect(x0 - 2, R.y - 2, 32 * cw + 4, R.h + 4, 3); g.fill();
+      g.textAlign = "right";
+      if (q.kind === "rows") q.labels.forEach((t, k) => { g.fillStyle = ink(k === 0 && b.l > 3 ? "soft" : "bone", .95); g.fillText(t, x0 - 12, R.y + k * q.rh + q.rh / 2 + 1); }); else { g.fillStyle = ink("soft"); g.fillText(q.label, x0 - 12, R.y + R.h / 2 + 1); }
+      for (let i = 0; i < 32; ++i) { const x = x0 + i * cw, on = i < d.len, v = on ? stepNow(b.l, i) : null, col = v && v.w ? "verd" : (i === lit ? "lit" : "step"), a = on ? (amtOn ? 1 : .5) : 0;
+        if (on && i % 4 === 0) { g.fillStyle = ink("plateHi", .28); g.fillRect(x, R.y, cw, R.h); }
+        if (i === lit && on) { g.fillStyle = ink("lit", .16); g.fillRect(x, R.y, cw, R.h); }
+        g.strokeStyle = ink("plate", on ? 1 : .5); g.lineWidth = 1; g.beginPath(); g.moveTo(x + cw - .5, R.y); g.lineTo(x + cw - .5, R.y + R.h); g.stroke();
+        if (! on) continue; const val = v[q.arr];
+        if (q.kind === "tog") { if (val) { g.fillStyle = ink(col, a); g.beginPath(); if (b.l === 1) { g.moveTo(x + 4, R.y + R.h - 6); g.lineTo(x + cw - 4, R.y + 6); g.lineTo(x + cw - 4, R.y + R.h - 6); } else g.roundRect(x + 4, R.y + 6, cw - 8, R.h - 12, 2); g.fill(); } }
+        else if (q.kind === "rows") { q.vals.forEach((_, k) => { if (! k) return; g.strokeStyle = ink("plate", .9); g.beginPath(); g.moveTo(x, R.y + k * q.rh + .5); g.lineTo(x + cw, R.y + k * q.rh + .5); g.stroke(); });
+          const k = q.vals.indexOf(val); if (k >= 0) { g.fillStyle = ink(col, (k === 0 && b.l > 3) || (b.l === 2 && val === 0) ? a * .28 : a); g.beginPath(); g.roundRect(x + 3, R.y + k * q.rh + 3, cw - 6, q.rh - 6, 2); g.fill(); } }
+        else if (q.kind === "bar") { const z = q.lo < 0 ? R.y + R.h / 2 : R.y + R.h - 3, top = q.lo < 0 ? z - val * (R.h / 2 - 3) : z - val * (R.h - 6); g.fillStyle = ink(col, a); g.beginPath(); g.roundRect(x + 4, Math.min(z, top), cw - 8, Math.max(2, Math.abs(z - top)), 1.5); g.fill();
+          if (q.lo < 0) { g.fillStyle = ink("soft", .35); g.fillRect(x, z - .5, cw, 1); } }
+        else { const ang = Math.atan2(v.a, v.b), cx = x + cw / 2, cy = R.y + R.h / 2, rr = Math.min(cw, R.h) / 2 - 2.5; g.strokeStyle = ink("soft", .5); g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.stroke();
+          g.strokeStyle = g.fillStyle = ink(i === ED.sel ? "lit" : col, a); g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(ang) * rr, cy - Math.cos(ang) * rr); g.stroke(); g.beginPath(); g.arc(cx + Math.sin(ang) * rr, cy - Math.cos(ang) * rr, 2.4, 0, 7); g.fill(); } }
+      //  where the lane ends
+      const ex = x0 + d.len * cw; g.fillStyle = ink("plate", .6); g.fillRect(ex, R.y, (32 - d.len) * cw, R.h); g.fillStyle = ink("brass", .9); g.beginPath(); g.roundRect(ex - 1.5, R.y - 2, 3, R.h + 4, 1.5); g.fill(); } }
+  const f = $("edfoot"); if (f) f.textContent = ED.lanes.map(L => LN[L].len + (LN[L].len === 1 ? " step" : " steps") + ", seed " + LN[L].seed).join("") + "     ·     drag across the steps to draw     ·     drag the brass bar to set the length     ·     green steps are WILD's"; }
+function edPointer (cv, b) { let how = null;
+  const at = e => { const r = cv.getBoundingClientRect(), k = r.width / cv._r[2], x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, G = edGeom(b); return { x, y, i: Math.floor((x - G.x0) / G.cw), row: G.rows.find(R => y >= R.y - 2 && y <= R.y + R.h + 2) || null, G }; };
+  const set = (p, first) => { const d = LN[b.l]; if (how.len) { const n = clamp(Math.round((p.x - p.G.x0) / p.G.cw), 1, 32); if (n !== d.len) laneEdit(() => { d.len = n; }); return; }
+    const R = how.row, q = R.q, i = p.i; if (i < 0 || i >= d.len) return; let v;
+    if (q.kind === "tog") { if (first) how.to = d.a[i] > .5 ? 0 : 1; v = how.to; }
+    else if (q.kind === "rows") v = q.vals[clamp(Math.floor((p.y - R.y) / q.rh), 0, q.vals.length - 1)];
+    else if (q.kind === "bar") { v = q.lo < 0 ? clamp(-(p.y - (R.y + R.h / 2)) / (R.h / 2 - 3), -1, 1) : clamp((R.y + R.h - 3 - p.y) / (R.h - 6), 0, 1); v = Math.round(v * 20) / 20; }
+    else { if (ED.sel !== i) { ED.sel = i; drawEd(); drawPlan(); } return; }
+    if (d[q.arr][i] !== v) laneEdit(() => { d[q.arr][i] = v; if (b.l === 4 && q.arr === "a" && v > 0 && ! d.b[i]) d.b[i] = .6; }); };
+  cv.addEventListener("pointerdown", e => { if (e.button !== 0) return; const p = at(e), d = LN[b.l], ex = p.G.x0 + d.len * p.G.cw; if (! p.row) return; cv.setPointerCapture(e.pointerId); laneGrab();
+    if (Math.abs(p.x - ex) < 7) how = { len: true }; else if (p.i >= 0 && p.i < d.len) { how = { row: p.row }; set(p, true); } else how = null; });
+  cv.addEventListener("pointermove", e => { if (how && cv.hasPointerCapture(e.pointerId)) set(at(e), false); });
+  const up = () => { how = null; laneDone(); }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); }
+
+/* ---- the floor plan: seen from above, the head in the middle, in front is up ---- */
+const PLAN = { R: 185, cx: 215, cy: 215, max: 1.38, handles: [], dots: [] };
+const toPlan = (x, y) => [PLAN.cx + x / PLAN.max * PLAN.R, PLAN.cy - y / PLAN.max * PLAN.R];
+function drawPlan () { const c = $("plan"); if (! c) return; const g = ctxOf(c), P = LN[3], D = LN[6], distOn = S.v.lx_amt > 0, placeOn = S.v.lp_amt > 0, phones = S.v.phones < .5;
+  g.fillStyle = ink("well"); g.beginPath(); g.roundRect(0, 0, 430, 430, 5); g.fill();
+  g.font = "12px Bahnschrift,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  for (const [r, a] of [[.18, .5], [.74, .3], [1.3, .5]]) { g.strokeStyle = ink("soft", a); g.lineWidth = 1; g.setLineDash(r === .74 ? [2, 5] : []); g.beginPath(); g.arc(PLAN.cx, PLAN.cy, r / PLAN.max * PLAN.R, 0, 7); g.stroke(); } g.setLineDash([]);
+  g.strokeStyle = ink("soft", .16); g.beginPath(); g.moveTo(PLAN.cx, 24); g.lineTo(PLAN.cx, 406); g.moveTo(24, PLAN.cy); g.lineTo(406, PLAN.cy); g.stroke();
+  if (! phones) { g.fillStyle = ink("plate", .5); g.beginPath(); g.moveTo(PLAN.cx - PLAN.R - 6, PLAN.cy); g.arc(PLAN.cx, PLAN.cy, PLAN.R + 6, Math.PI, 0, true); g.closePath(); g.fill(); }
+  g.fillStyle = ink("soft", .95); g.fillText("IN FRONT", PLAN.cx, 13); g.fillText(phones ? "BEHIND" : "BEHIND: ONLY DULLER AND LOWER", PLAN.cx, 419); g.save(); g.translate(12, PLAN.cy); g.rotate(-Math.PI / 2); g.fillText("LEFT", 0, 0); g.restore(); g.save(); g.translate(418, PLAN.cy); g.rotate(Math.PI / 2); g.fillText("RIGHT", 0, 0); g.restore();
+  g.fillStyle = ink("soft", .8); g.textAlign = "right"; for (const [r, t] of [[.18, "CLOSE"], [1.3, "FAR"]]) { const rr = r / PLAN.max * PLAN.R + (r < 1 ? 9 : -9); g.fillText(t, PLAN.cx - rr * .38 - (r < 1 ? 6 : 0), PLAN.cy + rr * .925 + (r < 1 ? 4 : 0)); }
+  //  the head: nose up
+  g.fillStyle = ink("plateHi"); g.strokeStyle = ink("bone", .85); g.lineWidth = 1.2; g.beginPath(); g.ellipse(PLAN.cx, PLAN.cy, 9.5, 11.5, 0, 0, 7); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(PLAN.cx - 3, PLAN.cy - 11); g.lineTo(PLAN.cx, PLAN.cy - 16); g.lineTo(PLAN.cx + 3, PLAN.cy - 11); g.stroke(); for (const sx of [-10.5, 10.5]) { g.beginPath(); g.ellipse(PLAN.cx + sx, PLAN.cy, 2, 4, 0, 0, 7); g.stroke(); }
+  //  every place that will occur: each PLACE step with each DISTANCE step that meets it
+  const gcd = (a, b) => b ? gcd(b, a % b) : a, n = distOn ? P.len * D.len / gcd(P.len, D.len) : P.len, dim = placeOn || distOn ? 1 : .45; PLAN.dots = [];
+  for (let k = 0; k < Math.min(n, 512); ++k) { const pi = k % P.len, di = k % D.len, [x, y] = placeOf(pi, di, true), [px, py] = toPlan(x, y), w = stepNow(3, pi).w || (distOn && stepNow(6, di).w);
+    if (distOn) { g.fillStyle = ink(w ? "verd" : "step", .62 * dim); g.beginPath(); g.arc(px, py, 3.4, 0, 7); g.fill(); } PLAN.dots.push([px, py, pi, di]); }
+  //  the PLACE steps, to drag.  With DISTANCE on they sit on the rim and give the direction only.
+  PLAN.handles = [];
+  for (let i = 0; i < P.len; ++i) { const s = stepNow(3, i); let hx, hy; if (distOn) { const [x, y] = placeOf(i, 0, true), r = Math.hypot(x, y) || 1; [hx, hy] = toPlan(x / r * 1.3, y / r * 1.3); g.strokeStyle = ink("soft", .22 * dim); g.lineWidth = 1; g.beginPath(); g.moveTo(PLAN.cx, PLAN.cy); g.lineTo(hx, hy); g.stroke(); } else [hx, hy] = toPlan(...placeOf(i, 0, true));
+    PLAN.handles.push([hx, hy]); }
+  PLAN.handles.forEach(([hx, hy], i) => { const s = stepNow(3, i), sel = i === ED.sel; g.fillStyle = ink(s.w ? "verd" : (sel ? "lit" : "step"), dim); g.strokeStyle = ink("shade"); g.lineWidth = 1; g.beginPath(); g.arc(hx, hy, sel ? 10 : 8.5, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = ink("shade"); g.textAlign = "center"; g.fillText(String(i + 1), hx, hy + 1); });
+  //  where the sounding note is, from the engine
+  if (M.t && ! M.t.idle && M.t.note >= 0 && (placeOn || distOn) && S.v.plain < .5) { const [mx, my] = toPlan(M.t.px, M.t.py); g.strokeStyle = ink("lit"); g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 7, 0, 7); g.stroke(); g.fillStyle = ink("lit", .35); g.fill(); }
+  const nt = $("plannote"); if (nt) nt.textContent = distOn ? "DISTANCE is on: PLACE gives the direction (drag a numbered dot round the rim), DISTANCE the radius. The small dots are every place that will occur." : "Drag a numbered dot: direction and distance in one. Turn DISTANCE up and PLACE keeps the direction only."; }
+function planPointer (cv) { let drag = -1;
+  const at = e => { const r = cv.getBoundingClientRect(), k = r.width / cv._r[2]; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
+  const set = (x, y) => { const d = LN[3], i = drag, distOn = S.v.lx_amt > 0, amt = S.v.lp_amt > 0 ? S.v.lp_amt : 1, wx = (x - PLAN.cx) / PLAN.R * PLAN.max, wy = -(y - PLAN.cy) / PLAN.R * PLAN.max; let a, b;
+    if (distOn) { const ang = Math.round(Math.atan2(wx, wy) / (Math.PI / 24)) * (Math.PI / 24); a = Math.sin(ang); b = Math.cos(ang); }
+    else { a = clamp(wx / amt, -1, 1); b = clamp(.35 + (wy - .35) / amt, -1, 1); }
+    a = +a.toFixed(3); b = +b.toFixed(3); if (a !== d.a[i] || b !== d.b[i]) laneEdit(() => { d.a[i] = a; d.b[i] = b; }); };
+  cv.addEventListener("pointerdown", e => { if (e.button !== 0) return; const [x, y] = at(e); let best = -1, bd = 18; PLAN.handles.forEach(([hx, hy], i) => { const q = Math.hypot(hx - x, hy - y); if (q < bd || (i === ED.sel && q < 18)) { bd = q; best = i; } }); if (best < 0) return;
+    drag = best; ED.sel = best; cv.setPointerCapture(e.pointerId); laneGrab(); drawEd(); drawPlan(); });
+  cv.addEventListener("pointermove", e => { if (drag >= 0 && cv.hasPointerCapture(e.pointerId)) set(...at(e)); });
+  const up = () => { drag = -1; laneDone(); }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); }
+
+/* ======================================================================== the keyboard */
+const KB = { held: new Map(), mk: [], keys: {}, oct: 0 };
+const MARKERS = [["ACCENT", "This note is accented."], ["SLIDE", "This note is held into the next one, which glides."], ["OCTAVE DOWN", "This note sounds an octave lower."], ["OCTAVE UP", "This note sounds an octave higher (never above C4)."],
+  ["RESTART LANES", "All lanes go back to their first step."], ["HOLD LANES", "While it is held the lanes stay on their step."], ["CLEAN", "This note is plain: no lane touches it."], ["REPLY NOW", "This note is answered, even with REPLY at zero."]];
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+function noteOn (n, vel) { NB.send({ k: "n", n, on: true, vel }); } function noteOff (n) { NB.send({ k: "n", n, on: false }); }
+function buildKeys () { const [mx, my, mw, mh] = GEO.markers, dm = decal("marker-key"), dw = decal("key-white"), db = decal("key-black");
+  MARKERS.forEach(([name, what], i) => { const b = el("mk", null, "button"); b.dataset.marker = i; put(b, [mx + (i % 4) * (mw + 5), my + Math.floor(i / 4) * (mh + 6), mw, mh]); if (dm) b.style.backgroundImage = "url(" + dm + ")"; b.innerHTML = '<span class="a"></span><span class="k"></span>'; b.firstChild.textContent = name; b.lastChild.textContent = NOTE_NAMES[i] + "-2";
+    b.onclick = () => { const on = ! b.classList.contains("held"); b.classList.toggle("held", on); on ? noteOn(i, 1) : noteOff(i); };
+    hinted(b, "mk" + i, name + "  ·  key " + NOTE_NAMES[i] + "-2, MIDI note " + i, what + " In a clip: a note on this key under the note it marks, starting with it or just before it. Here: click to hold it, click again to let go."); KB.mk[i] = b; });
+  const [kx, ky, kw, kh] = GEO.keys; let wx = kx;
+  for (let n = 24; n <= 60; ++n) { const pc = n % 12, black = [1, 3, 6, 8, 10].includes(pc), k = el("key " + (black ? "bl" : "wh")); k.dataset.n = n; const dk = black ? db : dw; if (dk) k.style.backgroundImage = "url(" + dk + ")";
+    if (black) put(k, [wx - 13, ky, 26, 56]); else { put(k, [wx, ky, kw - 1, kh]); wx += kw; if (pc === 0) { const c = el("c", k); c.textContent = "C" + (n / 12 - 2); } }
+    k.insertBefore(document.createElement("i"), k.firstChild); KB.keys[n] = k;
+    k.addEventListener("pointerdown", e => { if (e.button !== 0) return; k.setPointerCapture(e.pointerId); const r = k.getBoundingClientRect(), vel = (e.clientY - r.top) / r.height > .72 ? 1 : .6; KB.held.set(e.pointerId, n); k.classList.add("down"); noteOn(n, vel); });
+    k.addEventListener("pointermove", e => { const cur = KB.held.get(e.pointerId); if (cur == null) return; const t = document.elementFromPoint(e.clientX, e.clientY), kk = t && t.closest && t.closest(".key"); if (! kk) return; const m = +kk.dataset.n; if (m === cur) return;
+      noteOn(m, .6); noteOff(cur); KB.keys[cur].classList.remove("down"); kk.classList.add("down"); KB.held.set(e.pointerId, m); });
+    const up = e => { const cur = KB.held.get(e.pointerId); if (cur == null) return; KB.held.delete(e.pointerId); KB.keys[cur].classList.remove("down"); noteOff(cur); };
+    k.addEventListener("pointerup", up); k.addEventListener("pointercancel", up); } }
+const PCKEYS = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14 }, pcDown = {};
+addEventListener("keydown", e => { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.ctrlKey || e.metaKey) { if (e.code === "KeyZ") { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.code === "KeyY") { e.preventDefault(); redo(); } return; }
+  if (e.code === "Escape") { closeOver(); hideHint(); return; }
+  if (e.code === "KeyZ" || e.code === "KeyX") { KB.oct = clamp(KB.oct + (e.code === "KeyZ" ? -1 : 1), -1, 1); return; }
+  if (e.code in PCKEYS && ! e.repeat && pcDown[e.code] == null) { const n = 36 + 12 * KB.oct + PCKEYS[e.code]; pcDown[e.code] = n; noteOn(n, e.shiftKey ? 1 : .6); if (KB.keys[n]) KB.keys[n].classList.add("down"); } });
+addEventListener("keyup", e => { const n = pcDown[e.code]; if (n != null) { delete pcDown[e.code]; noteOff(n); if (KB.keys[n]) KB.keys[n].classList.remove("down"); } });
+function lettingGo () { for (const c in pcDown) { noteOff(pcDown[c]); if (KB.keys[pcDown[c]]) KB.keys[pcDown[c]].classList.remove("down"); delete pcDown[c]; } KB.held.forEach(n => { noteOff(n); KB.keys[n].classList.remove("down"); }); KB.held.clear(); letGo(); laneDone(); }
+addEventListener("blur", lettingGo);
+function allOff () { lettingGo(); KB.mk.forEach(b => b.classList.remove("held")); setDemo(false); NB.send({ k: "allOff" }); }
+
+/* ======================================================================== the meter: what the engine is doing */
+function onMeter (m) { M.t = m; const idle = !! m.idle;
+  //  the step now playing, in each lane
+  const lit = idle || m.count <= 0 ? [] : m.steps; let moved = false;
+  for (let l = 0; l < 7; ++l) if (M.lit[l] !== lit[l]) { const st = STRIP[l]; if (st) { const was = st.cells.children[M.lit[l]]; if (was) was.classList.remove("lit"); const now = lit[l] != null && st.cells.children[lit[l]]; if (now) now.classList.add("lit"); } M.lit[l] = lit[l]; moved = true; }
+  //  the level, the filter's sweep, the accent's charge
+  const lv = $("lvl"); if (lv) { const db = m.pk > 1e-5 ? 20 * Math.log10(m.pk) : -60; lv.style.height = (clamp((db + 42) / 42, 0, 1) * 100) + "%"; lv.style.background = m.pk > .98 ? "rgb(var(--k-warn))" : ""; }
+  const cu = CTL.cutoff; if (cu && cu.live) { const on = ! idle && m.amp > .003; cu.live.style.opacity = on ? .9 : 0; if (on) cu.live.setAttribute("stroke-dasharray", (clamp(Math.log(m.cut / 150) / Math.log(12000 / 150), 0, 1) * 100) + " 200"); }
+  const al = $("acclamp"); if (al) al.style.opacity = idle ? 0 : clamp(m.cap * 1.6, 0, 1);
+  //  the sounding key, and the keys GRUDGE has turned on
+  const n = idle ? -1 : m.note; if (n !== M.note) { if (KB.keys[M.note]) KB.keys[M.note].classList.remove("snd"); if (KB.keys[n]) KB.keys[n].classList.add("snd"); M.note = n; }
+  if ((S.v.grudge > 0 && ! idle) || (M.grudged && S.v.grudge <= 0)) { let any = false; for (let k = 24; k <= 60; ++k) { const a = S.v.grudge > 0 && S.v.plain < .5 ? clamp((1 - Math.exp(-.5 * m.grudge[k % 12])) * S.v.grudge * 1.25, 0, .92) : 0, i = KB.keys[k].firstElementChild; if (a > .02 && ! i.style.backgroundImage) { i.style.backgroundImage = patina(); if (k % 2) i.style.transform = "scaleX(-1)"; } i.style.opacity = a.toFixed(2); any = any || a > .02; } M.grudged = any; }
+  //  a battery running down: on a note, now and then, a readout falters
+  if (m.count !== M.count || idle) { M.count = m.count; document.querySelectorAll(".vl.falter").forEach(e => e.classList.remove("falter"));
+    if (! idle && S.v.drain > 0 && S.v.plain < .5) { const all = document.querySelectorAll("#deck .vl"); for (let k = 0; k < 3; ++k) if (rnd(0xB477, m.count, 20 + k) < S.v.drain * .8) all[Math.floor(rnd(0xB477, m.count, 30 + k) * all.length)].classList.add("falter"); } }
+  if (S.open != null) { if (moved) drawEd(); drawPlan(); } }
+function setDemo (on) { S.demo = !! on; const b = $("demo"); if (b) { b.classList.toggle("lit", S.demo); b.innerHTML = (S.demo ? "&#9632;" : "&#9654;") + "&nbsp; DEMO RIFF"; } }
+
+/* ======================================================================== sounds and lane sets */
+function say (t, stay) { const n = $("notice"); if (! n) return; n.textContent = t; clearTimeout(say.t); if (! stay) say.t = setTimeout(() => { n.textContent = S.learn ? say.wait || "" : ""; }, 2600); }
+function ccName (c) { return c === 64 ? "the pedal" : c === 1 ? "the wheel" : c === 0 || c === 32 ? "bank select" : c === 6 || c === 38 || (c >= 98 && c <= 101) ? "kept for parameter numbers" : c >= 120 ? "a channel message" : ""; }
+function paintSound () { const s = S.sound, e = $("snd"); if (! e) return; e.querySelector(".g").textContent = s.group || ""; e.querySelector(".n").textContent = s.name || ""; e.querySelector(".e").textContent = S.edited ? "changed" : ""; e.querySelector(".ls").textContent = s.laneSet ? "lanes: " + s.laneSet : ""; if ($("chart") && ! $("chart").hidden) chart(true); }
+function nextSound (d) { const s = S.sound; if (s.kind === "factory") swap({ k: "factory", i: (s.index + d + S.factory.length) % S.factory.length }); else swap({ k: "factory", i: d > 0 ? 0 : S.factory.length - 1 }); }
+function chart (on) { let c = $("chart"); if (! on) { if (c) c.hidden = true; return; } const old = c && ! c.hidden, keep = old ? [(c.querySelector(".col") || {}).scrollTop, ($("saveName") || {}).value, (c.querySelector(".col.sets") || {}).scrollTop] : null; if (! keep) closeOver();
+  if (! c) { c = el("over"); c.id = "chart"; put(c, GEO.chart); } c.hidden = false;
+  const r = GEO.chart; c.innerHTML = '<h3 class="ser">SOUNDS</h3>';
+  put(button("chartx", null, "CLOSE", closeOver, null, null, c), [r[2] - 92, 12, 76, 28]);
+  /* one column for each group, every factory sound seen at once; what a sound does is read in the strip below */
+  const strip = el("desc", c); put(strip, [20, 348, r[2] - 40, 48]);
+  const cur = S.sound.kind === "factory" ? S.factory[S.sound.index] : null, tell = (n, t, g) => { strip.innerHTML = "<b></b><i></i><span></span>"; strip.children[0].textContent = n || ""; strip.children[1].textContent = g || ""; strip.children[2].textContent = t || ""; },
+        rest = () => cur ? tell(cur.name, cur.about, cur.group) : tell(S.sound.name, S.sound.kind === "user" ? "A sound of your own." : "", S.sound.kind === "user" ? "YOURS" : "");
+  const groups = []; S.factory.forEach((f, i) => { let g = groups.find(x => x.name === f.group); if (! g) groups.push(g = { name: f.group, its: [] }); g.its.push([f, i]); });
+  const cw = (r[2] - 40) / Math.max(6, groups.length);
+  groups.forEach((g, n) => { const box = el("gcol", c); put(box, [20 + n * cw, 48, cw - 8, 296]); el("grp", box).textContent = g.name;
+    g.its.forEach(([f, i]) => { const it = el("it c" + (S.sound.kind === "factory" && S.sound.index === i ? " cur" : ""), box); it.dataset.sound = i; it.textContent = f.name; it.onclick = () => swap({ k: "factory", i }); it.onpointerenter = () => tell(f.name, f.about, f.group); it.onpointerleave = rest; }); });
+  rest();
+  const h2 = (t, x) => { const h = el("ser", c, "h3"); h.textContent = t; h.style.left = x + "px"; h.style.top = "404px"; };
+  h2("YOURS", 20); h2("LANE SETS", 420); h2("KEEP", 880);
+  const a = el("col two", c); put(a, [20, 438, 380, r[3] - 452]);
+  if (! S.user.length) { const n = el("it", a); n.style.cursor = "default"; n.innerHTML = "<small>None yet. A sound of your own holds every setting and the lanes. They are kept in Documents\\Brokild patches\\Syre.</small>"; a.classList.remove("two"); }
+  S.user.forEach(u => { const it = el("it c" + (S.sound.kind === "user" && S.sound.file === u.file ? " cur" : ""), a); it.dataset.user = u.file; it.textContent = u.name; it.onclick = () => swap({ k: "userLoad", file: u.file }); it.onpointerenter = () => tell(u.name, "A sound of your own.", "YOURS"); it.onpointerleave = rest; const d = el("del", it); d.textContent = "DELETE"; d.onclick = e => { e.stopPropagation(); NB.send({ k: "userDelete", file: u.file }); }; });
+  const b = el("col two sets", c); put(b, [420, 438, 440, r[3] - 452]);
+  S.laneSets.forEach((f, i) => { const it = el("it c" + (S.sound.laneSet === f.name ? " cur" : ""), b); it.dataset.set = i; it.textContent = f.name; it.onclick = () => swap({ k: "laneSet", i }); it.onpointerenter = () => tell(f.name, f.about, "LANE SET"); it.onpointerleave = rest; });
+  S.userSets.forEach(u => { const it = el("it c" + (S.sound.laneSet === u.name ? " cur" : ""), b); it.dataset.userset = u.file; it.textContent = u.name; it.onclick = () => swap({ k: "laneSetLoad", file: u.file }); it.onpointerenter = () => tell(u.name, "A lane set of your own.", "LANE SET"); it.onpointerleave = rest; const d = el("del", it); d.textContent = "DELETE"; d.onclick = e => { e.stopPropagation(); NB.send({ k: "laneSetDelete", file: u.file }); }; });
+  const k = el("abs", c); put(k, [880, 438, 340, r[3] - 452]); k.innerHTML = '<div class="txt">A <b>sound</b> holds every setting and the lanes. A <b>lane set</b> holds only the lanes: their steps, lengths, seeds, amounts and WILD, and RESTART. Loading one leaves the sound as it is.</div>';
+  const f = el("field", k, "input"); f.id = "saveName"; put(f, [0, 112, 340]); f.maxLength = 40; f.placeholder = "a name"; f.value = keep && keep[1] != null ? keep[1] : (S.sound.kind === "user" ? S.sound.name : ""); f.addEventListener("keydown", e => e.stopPropagation());
+  button("saveSound", [0, 154, 164, 32], "SAVE SOUND", () => { if (f.value.trim()) NB.send({ k: "userSave", name: f.value.trim() }); else say("Give it a name first"); }, null, null, k);
+  button("saveSet", [176, 154, 164, 32], "SAVE LANE SET", () => { if (f.value.trim()) NB.send({ k: "laneSetSave", name: f.value.trim() }); else say("Give it a name first"); }, null, null, k);
+  if (keep) { a.scrollTop = keep[0] || 0; b.scrollTop = keep[2] || 0; } }
+
+/* ======================================================================== small windows: reply, more, settings, help */
+function toggle (id, then) { const d = $(id), was = d.hidden; closeOver(); d.hidden = ! was; if (! d.hidden && then) then(); }
+const rpop = () => toggle("rpop"), drawer = () => toggle("drawer"), settings = () => toggle("setpop", paintSettings), help = () => toggle("help");
+function paintSettings () { document.querySelectorAll("#setpop [data-size]").forEach(b => b.classList.toggle("lit", Math.abs(+b.dataset.size - S.scale) < .03)); $("hintsOn").classList.toggle("lit", S.hints); $("hintsOn").textContent = S.hints ? "SHOWN" : "HIDDEN"; $("hints").classList.toggle("lit", S.hints); }
+function setHints (on) { S.hints = on; NB.send({ k: "prefs", v: JSON.stringify({ hints: S.hints }) }); paintSettings(); hideHint(); }
+
+/* ======================================================================== building the panel */
+function build () {
+  canvas("plate", GEO.plate); drawPlate();
+  for (const [t, x, y] of TITLES) { const e = el("title ser"); put(e, [x, y]); e.textContent = t; }
+  const park = el("abs"); park.id = "park"; park.hidden = true;
+  //  header
+  canvas("mark", GEO.mark); drawMark(); const wd = el("ser"); wd.id = "word"; put(wd, GEO.word); wd.textContent = "SYRE";
+  const snd = el(""); snd.id = "snd"; snd.tabIndex = 0; put(snd, GEO.snd); snd.innerHTML = '<div class="ar" style="left:0">&#9664;</div><div class="g"></div><div class="n"></div><div class="e"></div><div class="ls"></div><div class="ar" style="right:0">&#9654;</div>';
+  snd.onclick = e => { e.stopPropagation(); $("chart") && ! $("chart").hidden ? closeOver() : chart(true); }; snd.children[0].onclick = e => { e.stopPropagation(); nextSound(-1); }; snd.children[5].onclick = e => { e.stopPropagation(); nextSound(1); };
+  hinted(snd, "snd", "SOUNDS AND LANE SETS", "Click for the list: 62 sounds in six groups, eight lane sets, and your own. The arrows step through the sounds.");
+  button("demo", GEO.demo, "", () => { setDemo(! S.demo); NB.send({ k: "demo", on: S.demo }); }, "DEMO RIFF", "Plays a riff of sixteen notes so that a sound can be heard without a clip. It is never sent to the host.");
+  button("undo", GEO.undo, "UNDO", undo, "UNDO", "Takes back the last move, lane edit or change of sound. Ctrl+Z."); button("redo", GEO.redo, "REDO", redo, "REDO", "Does it again. Ctrl+Y.");
+  button("hints", GEO.hints, "HINTS", () => setHints(! S.hints), "HINTS", "These notes beside the controls, on or off.");
+  button("gear", GEO.gear, "SETTINGS", settings, "SETTINGS", "Hints, the size of the window, and which build this is. They are yours, not the sound's.");
+  const nt = el(""); nt.id = "notice"; nt.style.top = "72px";
+  //  the plain instrument
+  const [px, py, pp] = GEO["dials-plain"]; ["wave", "cutoff", "reso", "envmod", "decay", "accent"].forEach((id, i) => dial(id, px + i * pp, py, "L", null, { live: id === "cutoff" }));
+  dial("tune", GEO.tune[0], GEO.tune[1], "M");
+  const lamp = el("lampdot", ctlOf("accent")); lamp.style.right = "-3px"; lamp.style.top = "-1px"; el("", lamp, "i").id = "acclamp";
+  const pr = GEO.plain, pl = lever("plain", pr, null, { name: false, y0: 30, big: true, texts: ["OFF  ·  ALL OF IT", "ON  ·  PLAIN ONLY"] });
+  const pt = el("title ser", pl); put(pt, [0, 2]); pt.textContent = "PLAIN"; pt.style.fontSize = "15px"; const pd = el("lampdot", pl); put(pd, [76, 6]); el("", pd, "i").id = "plainlamp";
+  const pn = el("lbl", pl); put(pn, [0, 78, pr[2]]); pn.style.cssText += ";white-space:normal;line-height:1.4;letter-spacing:.03em"; pn.textContent = "On: the lanes, the drives, the other filters, the placing and the five extras stand aside. No setting is lost.";
+  //  lanes
+  const lh = GEO.lanes, tx = lh[0] + lh[2] - TAIL_W, hd = el("abs"); hd.id = "laneHead"; put(hd, [0, 0, 0, 0]);
+  for (const [t, x] of [["AMOUNT", tx + 2], ["WILD", tx + 74], ["SEED", tx + 150], ["EACH NOTE MOVES EVERY LANE ONE STEP ON", lh[0] + 160]]) { const e = el("lbl", hd); put(e, [x, lh[1] - 17]); e.textContent = t; }
+  buildLanes(); picker("restart", [lh[0] + 108 + CELL * 32 + 14 - 232, lh[1] - 23, 232, 20], hd); { const c = CTL.restart; c.e.querySelector(".nm").style.top = "6px"; c.win.style.cssText = "top:0;left:74px;height:20px;font-size:12px"; }
+  //  the crest
+  canvas("crest", GEO.crest); drawCrest(); canvas("acid", GEO.crest);
+  //  the five extras
+  const ex = el("abs"); ex.id = "extras"; put(ex, [0, 0, 0, 0]); const [ex0, ey0, ep] = GEO["dials-extras"]; ["carry", "grudge", "reply", "drain", "after"].forEach((id, i) => dial(id, ex0 + i * ep, ey0, "M", ex));
+  const rm = el("ico opener", ex); rm.id = "replyMore"; put(rm, GEO["reply-more"]); rm.innerHTML = '<svg viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="12.5" cy="8" r="1"/></svg>'; rm.onclick = e => { e.stopPropagation(); hideHint(); rpop(); };
+  hinted(rm, "replyMore", "REPLY: THE DETAILS", "How long after a note its reply comes, how many replies, and whether they wait for a gap.");
+  const rp = el("over"); rp.id = "rpop"; rp.hidden = true; put(rp, GEO.rpop); rp.innerHTML = '<h3 class="ser">REPLY  ·  THE DETAILS</h3>';
+  picker("replytime", [20, 56, 120, 46], rp); { const q = el("lbl", rp); put(q, [160, 56]); q.textContent = "REPLIES"; q.style.cssText += ";color:rgb(var(--k-bone));letter-spacing:.12em"; } dial("replies", 178, 95, "S", rp, { noName: true });
+  lever("replygap", [262, 56, 150, 70], rp, { under: true });
+  //  tone and play
+  const as = el("abs aside"); put(as, [0, 0, 0, 0]);
+  dial("sub", GEO.sub[0], GEO.sub[1], "M"); dial("beyond", GEO.beyond[0], GEO.beyond[1], "M"); dial("drive", GEO.drive[0], GEO.drive[1], "M", as);
+  picker("engine", GEO.engine, as); picker("filter", GEO.filter, as); picker("notelen", GEO.notelen);
+  button("more", GEO.more, "MORE &nbsp;&#9656;", drawer, "MORE", "What is needed less often: slide time, soft start, accent decay, how notes are marked by playing, the bend range.").classList.add("opener");
+  dial("volume", GEO.volume[0], GEO.volume[1], "M");
+  const mt = el("abs"); put(mt, GEO.meter); mt.id = "meter"; mt.style.cssText += ";border-radius:2px;background:rgb(var(--k-well));box-shadow:inset 0 1px 2px rgb(var(--k-dark) / .8),0 1px 0 rgb(var(--k-plateHi) / .5);overflow:hidden"; const lv = el("", mt); lv.id = "lvl"; lv.style.cssText = "position:absolute;left:1px;right:1px;bottom:1px;height:0;border-radius:1px;background:linear-gradient(rgb(var(--k-lit)),rgb(var(--k-brass)))";
+  button("alloff", GEO.alloff, "ALL OFF", allOff, "ALL OFF", "Stops every note, the demo riff and the replies, and lets go of the pedal and of the marker keys.").classList.add("red");
+  button("bwfx", GEO.bwfx, "BWFX", () => { try { window.BWFX.toggle(); } catch (e) {} }, "BWFX", "The shared effects rack, after the instrument.");
+  button("keyhelp", GEO.keyhelp, "KEYS ?", help, "THE MARKER KEYS", "How to mark notes from a clip.").classList.add("opener");
+  buildKeys();
+  //  these two live in the floor plan; until it is open they wait here
+  dial("room", 28, 28, "M", park); lever("phones", [0, 0, 116, 70], park, { name: "LISTENING ON", under: true });
+  //  the drawer: whatever no place has claimed, from the engine's table
+  const dr = el("over"); dr.id = "drawer"; dr.hidden = true; put(dr, GEO.drawer); dr.innerHTML = '<h3 class="ser">MORE</h3>'; put(button("drawerx", null, "CLOSE", closeOver, null, null, dr), [GEO.drawer[2] - 92, 12, 76, 28]);
+  const rest = S.order.filter(id => ! CTL[id]), groups = {}; rest.forEach(id => { const g = S.P[id].group === "MORE" || S.P[id].group === "PLAY" ? S.P[id].group : "REST"; (groups[g] = groups[g] || []).push(id); });
+  const GN = { MORE: "THE PLAIN INSTRUMENT, FURTHER", PLAY: "PLAYING", REST: "MORE" }; let dy = 62;
+  for (const gname of ["MORE", "PLAY", "REST"]) { if (! groups[gname]) continue; const t = el("lbl", dr); put(t, [24, dy]); t.textContent = GN[gname]; t.style.color = "rgb(var(--k-brass))"; t.style.letterSpacing = ".22em"; dy += 30; let dx = 24;
+    groups[gname].forEach(id => { const p = S.P[id]; if (dx > 600) { dx = 24; dy += 112; }
+      if (p.kind === K.CHOICE && p.ch.length === 2) { lever(id, [dx + 8, dy + 4, 180, 70], dr, { under: true }); dx += 200; } else if (p.kind === K.CHOICE) { picker(id, [dx + 8, dy + 8, 170, 46], dr); dx += 200; } else { dial(id, dx + 56, dy + 30, "M", dr); dx += 150; } });
+    dy += 122; }
+  //  settings
+  const sp = el("over"); sp.id = "setpop"; sp.hidden = true; put(sp, GEO.setpop); sp.innerHTML = '<h3 class="ser">SETTINGS</h3><div class="lbl" style="left:20px;top:54px">HINTS BESIDE THE CONTROLS</div><div class="lbl" style="left:20px;top:114px">SIZE OF THE WINDOW, PER CENT</div><div class="lbl" style="left:20px;top:170px;letter-spacing:.03em">or drag the corner of the window</div><div class="lbl" id="build" style="left:20px;top:206px;letter-spacing:.05em"></div>';
+  button("hintsOn", [20, 72, 86, 28], "SHOWN", () => setHints(! S.hints), null, null, sp);
+  [.6, .8, 1, 1.25, 1.5, 2].forEach((k, i) => { const b = button("", [20 + i * 53, 132, 48, 28], Math.round(k * 100) + "", () => NB.send({ k: "size", w: Math.round(W * k) }), null, null, sp); b.dataset.size = k; });
+  //  how to mark notes from a clip
+  const hp = el("over"); hp.id = "help"; hp.hidden = true; put(hp, GEO.help); put(button("helpx", null, "CLOSE", closeOver, null, null, hp), [GEO.help[2] - 92, 12, 76, 28]);
+  hp.insertAdjacentHTML("beforeend", '<h3 class="ser">MARKING NOTES FROM A CLIP</h3><div class="txt" style="position:absolute;left:20px;top:52px;right:20px">The eight lowest keys make no sound: they <b>mark</b> the note that starts while they are held. In a clip, draw a short note on one of them <b>under the note it is meant for</b>, starting together with it or just before it.'
+    + '<table style="margin:12px 0 10px 0;border-spacing:0 5px;font-size:13px">' + MARKERS.map(([n, w], i) => '<tr><td style="color:rgb(var(--k-value));width:52px">' + NOTE_NAMES[i] + '-2</td><td style="width:150px;letter-spacing:.1em">' + n + '</td><td style="color:rgb(var(--k-soft))">' + w + "</td></tr>").join("") + "</table>"
+    + 'Marker keys do not move the lanes. Notes can also be marked by playing: a note played at least as hard as <b>ACCENT FROM</b> is accented, and a note that starts while another is held slides to it (<b>SLIDE BY OVERLAP</b>); both are under MORE. '
+    + '<b>NOTE LENGTH</b> cuts every note to a part of a sixteenth, so that a quickly drawn clip still sounds right; <b>RESTART</b> says when the lanes begin again.<br><br>On this panel: click a marker key to hold it, click again to let go. Press low on a key of the keyboard for an accent; drag from key to key for a slide. The computer keys A W S E D F T G Y H U J K play (with Shift: accented), Z and X change the octave.</div>');
+  for (const o of document.querySelectorAll(".over")) o.addEventListener("pointerdown", e => e.stopPropagation());
+  $("gear").classList.add("opener"); snd.classList.add("opener"); undoKeys(); setDemo(S.demo); }
+function fit () { S.scale = Math.min(innerWidth / W, innerHeight / H) || 1; document.documentElement.style.setProperty("--s", S.scale); document.body.classList.toggle("small", S.scale < .78); }
+let rsT = 0;
+addEventListener("resize", () => { fit(); closePops(); hideHint(); clearTimeout(rsT); rsT = setTimeout(() => { if (! S.built) return; drawPlate(); drawCrest(); drawMark(); acidWas = -1; drawAcid(); if (S.open != null) { drawEd(); drawPlan(); } paintSettings(); }, 140); });
+addEventListener("pointerdown", e => { const t = e.target; if (t.closest && t.closest(".opener,#menu,#list,#typed,.bwfx-root")) return; for (const i of ["rpop", "setpop", "help", "drawer", "chart"]) { const o = $(i); if (o && ! o.hidden && ! o.contains(t)) o.hidden = true; } });
+addEventListener("contextmenu", e => e.preventDefault());
+
+/* ======================================================================== what the plug-in says */
+NB.on("initialState", st => {
+  S.build = st.build; S.decals = st.decals || []; S.order = []; S.P = {};
+  st.params.forEach(p => { p.ch = p.choices ? p.choices.split("|") : null; S.P[p.id] = p; S.order.push(p.id); S.v[p.id] = p.v; });
+  S.factory = st.factory || []; S.laneSets = st.laneSets || []; S.locks = st.locks | 0; LN = parseLanes(st.lanes);
+  try { const p = JSON.parse(st.prefs || "{}"); if (p.hints === false) S.hints = false; } catch (e) {}
+  if (! S.built) { dress(); fit(); build(); S.built = true; }
+  S.order.forEach(paint); lanesChanged(); paintLocks(); setDemo(!! st.demo); $("build").textContent = "Syre  ·  build " + S.build; paintSettings(); drawAcid();
+  NB.send({ k: "ready" }); });
+NB.on("hostParam", o => { for (const id in o) if (S.P[id] && ! (grabbed && grabbed.id === id)) { S.v[id] = o[id]; paint(id); } });
+NB.on("sound", s => { S.sound = s; S.edited = !! s.edited; paintSound(); });
+NB.on("edited", e => { S.edited = !! e; paintSound(); });
+NB.on("lanes", o => { LN = parseLanes(o.text); S.locks = o.locks | 0; laneBefore = null; lanesChanged(); paintLocks(); });
+NB.on("userSounds", a => { S.user = a || []; if ($("chart") && ! $("chart").hidden) chart(true); });
+NB.on("userLaneSets", a => { S.userSets = a || []; if ($("chart") && ! $("chart").hidden) chart(true); });
+NB.on("notice", t => say(t));
+NB.on("demo", on => setDemo(on));
+NB.on("meter", onMeter);
+NB.on("ccmap", d => { S.ccmap = (d && d.map) || {}; S.learn = (d && d.learn) || ""; for (const id in CTL) { const e = CTL[id].e; e.classList.toggle("learn", id === S.learn); if (S.ccmap[id] != null) e.dataset.cc = "CC " + S.ccmap[id]; else delete e.dataset.cc; } const was = say.armed; say.armed = S.learn; say.wait = S.learn ? "MIDI LEARN " + ((S.P[S.learn] || {}).name || "") + ": waiting - move a control on your controller" : "";
+  if (d && d.refused != null) say("CC " + d.refused + " (" + ccName(d.refused) + ") cannot be learnt: it is taken. Move another control.");
+  else if (S.learn) say(say.wait, true);
+  else if (was) say(S.ccmap[was] != null ? ((S.P[was] || {}).name || was) + " now follows CC " + S.ccmap[was] : "MIDI learn cancelled"); });
+NB.on("bwfx", st => { try { BWFX.onState(st); } catch (e) {} });
+{ const s = document.createElement("script"); s.src = "bwfx-rack.js"; s.onload = () => { try { BWFX.attach({ send: m => NB.send(Object.assign({ k: "bwfx" }, m)) }); } catch (e) {} }; document.head.appendChild(s); }
+dress(); fit();
+window.__SY = { S, M, CTL, GEO, PIC, LIVE_PICS, SKINS, UNDO, ED, PLAN, KB, STRIP, LANES, LID, PATTERNS, get LN () { return LN; }, fmt, parse, toNorm, fromNorm, rnd, stepNow, placeOf, lanesText, parseLanes, move, once, grab, letGo, undo, redo, openLane, closeOver, chart, drawer, settings, help, rpop, showHint, hideHint, hintOf, menu, typed, acidLevel, applyPattern, edGeom, allOff, roll, setHints, onMeter };
+NB.send({ k: "hello" });
+</script>
+</body>
+</html>

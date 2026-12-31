@@ -90,6 +90,12 @@ $plugins = @(
   # Pocket Dimension: abstract FX and textures (vst3-apps\pocket-dimension\plugin)
   @{ dir = "PocketDimension";  name = "Pocket Dimension";   group = "Brokild collection";
      build = "C:\Users\peter\b\_build\PocketDimension\plugin" }
+  # Angst: the aggressive bass synth (vst3-apps\angst\plugin)
+  @{ dir = "Angst";            name = "Angst";              group = "Brokild collection";
+     build = "C:\Users\peter\b\_build\Angst\plugin" }
+  # Syre: acid bass with note lanes (vst3-apps\syre\plugin)
+  @{ dir = "Syre";  name = "Syre";   group = "Brokild collection";
+     build = "C:\Users\peter\b\_build\Syre\plugin" }
   # Magneto Transport: the physically modelled tape echo (vst3-apps\magneto-transport\plugin).
   # In Experimental while it is being built; Peter picks its collection after testing.
   # Moving it means quarantining the old copy first (install-fleet never looks in another group).

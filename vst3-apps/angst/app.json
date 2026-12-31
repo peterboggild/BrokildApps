@@ -1,0 +1,15 @@
+{
+  "slug": "angst",
+  "name": "Angst (VST3)",
+  "description": "Bass synthesiser for hard and dark sounds. A clean core carries the fundamental while the rest is driven, filtered and disturbed. Nine knobs under PANIC ATTACK come in while a button is held. Six drives, four filters, 63 sounds, five skins.",
+  "status": "live",
+  "url": "vst3-apps/angst/index.html",
+  "icon": "atom",
+  "cta": "Get the plugin →",
+  "preview": "assets/app-previews/angst.jpg",
+  "note": "Windows VST3 + standalone · build 261231.4 · manual included.",
+  "tags": [
+    "vst3",
+    "synth"
+  ]
+}

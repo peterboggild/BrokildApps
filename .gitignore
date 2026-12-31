@@ -83,3 +83,7 @@ vst3-apps/*/plugin/docs/manual/pages/
 vst3-apps/*/plugin/docs/manual/*.pdf
 vst3-apps/thin-walls/plugin/docs/manual/img/plan-pics.jpg
 vst3-apps/thirty-thousand-years/plugin/docs/panel-first.png
+
+# Working pictures of the Angst and Syre panels: on the PC only (see their HANDOVER).
+vst3-apps/angst/plugin/docs/shots/
+vst3-apps/syre/plugin/docs/shots/

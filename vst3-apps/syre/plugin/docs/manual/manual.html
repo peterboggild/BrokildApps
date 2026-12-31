@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Syre: Manual</title>
+<style>
+/*  Landscape A4, one fixed sheet per .page with overflow hidden: what is too tall is cut off, so tools/shoot-manual.js
+    measures every page. The tables of controls and sounds are written by tools/build-manual.js from the engine's own
+    table; do not edit them here.                                                                                       */
+@page { size: 297mm 210mm; margin: 0; }
+:root{ --bg:#1c110c; --card:#2a1a12; --title:#d9bd85; --lamp:#86cdb0; --text:#e0d2c0; --soft:#a8937d; --white:#fbf1e0; --rule:rgba(217,189,133,.28); --head:"Palatino Linotype",Palatino,Georgia,serif; --hw:400; }
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; background:var(--bg); }
+body{ font-family:"Segoe UI",Helvetica,Arial,sans-serif; color:var(--text); font-size:10.6pt; line-height:1.47; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.page{ position:relative; width:297mm; height:210mm; overflow:hidden; page-break-after:always; background:var(--bg); }
+.page:last-child{ page-break-after:auto; }
+.pad{ position:absolute; inset:13mm 16mm 18mm 16mm; }
+h1,h2{ font-family:var(--head); font-weight:var(--hw); letter-spacing:.08em; color:var(--title); margin:0; line-height:1.05; }
+h1{ font-size:44pt; } h2{ font-size:22pt; } h2.s{ font-size:18pt; }
+h3{ font-family:Bahnschrift,"Segoe UI",sans-serif; font-weight:600; font-size:11.5pt; letter-spacing:.05em; color:var(--lamp); margin:0 0 1.2mm; }
+p{ margin:0 0 2.6mm; } b{ color:var(--white); }
+.line{ height:1px; border:0; margin:3.5mm 0 5mm; background:var(--rule); }
+.line.t{ margin:2.5mm 0 3mm; }
+img{ display:block; width:100%; border-radius:2px; }
+figure{ margin:0; } figcaption{ font-size:8.6pt; color:var(--soft); margin-top:1.4mm; line-height:1.35; }
+.cols{ display:flex; gap:9mm; } .cols > *{ flex:1 1 0; min-width:0; }
+.c55{ flex:0 0 55% !important; }
+.box{ background:var(--card); border-top:1px solid var(--title); padding:3.5mm 4.5mm; } .box p:last-child{ margin:0; }
+ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
+.toc p{ margin:0; padding:1.25mm 0; border-bottom:1px solid var(--rule); } .toc b{ display:inline-block; width:9mm; color:var(--lamp); }
+.kv{ width:100%; border-collapse:collapse; font-size:9.8pt; } .kv td{ padding:1.3mm 3mm 1.3mm 0; border-bottom:1px solid var(--rule); vertical-align:top; } .kv td:first-child{ color:var(--lamp); width:36mm; }
+.small{ font-size:9pt; line-height:1.35; } .small .kv{ font-size:9pt; }
+/* the tables of controls */
+.par{ column-count:2; column-gap:8mm; font-size:8.1pt; line-height:1.27; }
+.par h4{ font:600 8.6pt/1 Bahnschrift,"Segoe UI",sans-serif; letter-spacing:.1em; color:var(--title); margin:0 0 .9mm; padding-top:1.8mm; break-after:avoid; }
+.par div{ display:grid; grid-template-columns:29mm 25mm 1fr; gap:0 2mm; padding:.65mm 0; border-top:1px solid var(--rule); break-inside:avoid; }
+.par b{ font-weight:600; } .par b.h::after{ content:" \2022"; color:var(--lamp); } .par i{ font-style:normal; color:var(--lamp); }
+/* the sounds */
+.bank{ display:grid; gap:0 7mm; font-size:8.6pt; line-height:1.3; }
+.bank h3{ font-size:11pt; margin-bottom:1mm; } .bank div p{ margin:0; padding:1mm 0; border-top:1px solid var(--rule); } .bank b{ display:block; font-weight:600; }
+.folio{ position:absolute; left:16mm; right:16mm; bottom:7mm; display:flex; justify-content:space-between; font-size:8pt; line-height:1; color:var(--soft); border-top:1px solid var(--rule); padding-top:2.4mm; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div style="position:absolute;left:18mm;right:18mm;top:15mm">
+    <h1>SYRE</h1>
+    <div class="line" style="margin:3mm 0 3.5mm"></div>
+    <p style="font-size:14pt;margin:0;color:var(--white)">An acid bass synthesiser with note lanes</p>
+    <p style="margin:2mm 0 0;color:var(--soft)">Manual. Windows VST3 instrument and standalone program, build <span data-build>261231.3</span></p>
+  </div>
+  <div style="position:absolute;left:18mm;bottom:12mm"><img src="../../../img/panel.jpg" alt="" style="height:141mm;width:auto" /></div>
+</section>
+
+<section class="page"><div class="pad">
+  <h2>WHAT IT IS</h2><div class="line"></div>
+  <div class="cols">
+    <div class="c55">
+      <p>Syre is a bass synthesiser for acid lines: one voice, a saw or a square, one resonant filter, accents and slides. With only its first row of knobs it is a plain
+        instrument of that kind. It has no samples and no sequencer; the notes come from your host or your hands.</p>
+      <p>What it adds are seven <b>note lanes</b>. A lane is a short row of steps that moves on by one <b>each time a note is played</b>. One lane gives accents, one slides, one octaves,
+        one the direction the note comes from, one its distance, one its drive and one its filter.</p>
+      <p>Every lane has its own length, from 1 to 32 steps. Lanes of different lengths drift against each other and against the line, so a short riff changes from round to round while its notes stay the same.</p>
+      <p>Five <b>extras</b> go further: CARRY, GRUDGE, REPLY, BATTERY DRAIN and AFTERIMAGE.</p>
+      <div class="box"><p>The lanes and the extras are absent when their knobs are at 0. The lever <b>PLAIN</b> sets them aside at once, with the drives and the other filters, and no setting is lost.</p></div>
+    </div>
+    <div class="toc">
+      <!--toc-->
+    </div>
+  </div>
+  <div class="cols small" style="margin-top:5mm">
+    <table class="kv"><tr><td>Format</td><td>VST3 instrument and standalone program, Windows 64-bit</td></tr><tr><td>Sounds</td><td>62 in six groups, eight lane sets, and your own</td></tr></table>
+    <table class="kv"><tr><td>Parameters</td><td>46; the host is offered 30, five macros and Bypass</td></tr><tr><td>Voices, delay</td><td>One, and one for the replies; 16 samples</td></tr></table>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Install, and a first sound"><div class="pad">
+  <h2>INSTALL, AND A FIRST SOUND</h2><div class="line"></div>
+  <div class="cols">
+    <div>
+      <h3>Install</h3>
+      <ol>
+        <li>Unpack the zip file.</li>
+        <li>Copy the whole folder <b>Syre.vst3</b> into <b>C:\Program Files\Common Files\VST3</b>. Windows asks for administrator
+          permission.</li>
+        <li>Let your host scan for plug-ins again. Syre is an instrument by Brokild.</li>
+      </ol>
+      <p><b>Syre.exe</b> is the same instrument as a program of its own. It needs no installation; choose the sound output and the
+        keyboard in its Options menu.</p>
+      <h3>What it needs</h3>
+      <p>64-bit Windows and, for the plug-in, a host that loads VST3 instruments. The panel needs the Microsoft WebView2 runtime,
+        which most Windows PCs already have. Without it the window says so.</p>
+      <div class="box"><h3>Unsigned files</h3><p>The files are not signed. Windows may therefore warn when you start the program, or
+        refuse to load the plug-in; the host then does not list it.</p></div>
+    </div>
+    <div>
+      <h3>A first sound</h3>
+      <ol>
+        <li>Press <b>DEMO RIFF</b>. Syre plays a line of its own, so that you can turn the knobs while it runs. It is never sent to the host.</li>
+        <li>Turn <b>CUTOFF</b>, <b>RESONANCE</b> and <b>ENV MOD</b>.</li>
+        <li>Turn <b>DECAY</b> and <b>ACCENT</b>: how long the sweeps are, and how hard the accented notes hit.</li>
+        <li>In the NOTE LANES, turn up the AMOUNT of <b>DIRT</b>. Some notes now get a drive.</li>
+        <li>Turn up <b>PLACE</b> and <b>DISTANCE</b>, best on headphones.</li>
+        <li>Switch <b>PLAIN</b> on and off to compare.</li>
+        <li>Click the name of the sound for the list of all 62.</li>
+      </ol>
+      <h3>Keys of the computer</h3>
+      <p>A S D F G H J K L are white keys, W E T Y U O black ones; with Shift the note is accented. Z and X change octave. In a host this works while the panel has the focus, unless the host keeps the keys for itself.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="The panel"><div class="pad">
+  <h2>THE PANEL</h2><div class="line"></div>
+  <div class="cols">
+    <div style="flex:0 0 180mm"><img src="../../../img/panel.jpg" alt="" /><p style="margin:3mm 0 0;font-size:9.4pt">The crest shows how much is going on: it corrodes as lanes and extras are turned up.</p></div>
+    <div style="font-size:9.5pt;line-height:1.39">
+      <h3>Top row</h3>
+      <p><b>Name</b>: opens the list; the arrows step through the sounds. <b>DEMO RIFF</b>. <b>UNDO</b> and <b>REDO</b> (Ctrl+Z, Ctrl+Y). <b>HINTS</b> on or off. <b>SETTINGS</b>.</p>
+      <h3>From above</h3>
+      <p>THE PLAIN INSTRUMENT, NOTE LANES, THE FIVE EXTRAS, and TONE AND PLAY. <b>MORE</b> opens a drawer with what is needed less often. <b>ALL OFF</b> stops everything. <b>BWFX</b>: the effects
+        rack. <b>KEYS ?</b>: how to mark notes. VOLUME is yours; no sound changes it.</p>
+      <h3>At the bottom</h3>
+      <p>Eight marker keys, and a keyboard. Press low on a key for an accent; drag from key to key for a slide.</p>
+      <h3>Moving a control</h3>
+      <p style="margin:0">Drag up and down. <b>Shift</b> makes it finer. The mouse wheel turns what it is over. Double-click a knob for its default. Right-click for MIDI learn, typing a value and
+        the default. Rest the pointer on a control to read what it does.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="The plain instrument"><div class="pad">
+  <h2>THE PLAIN INSTRUMENT</h2><div class="line"></div>
+<img src="../../../img/plain.jpg" alt="" style="margin-bottom:5mm" />
+  <div class="cols">
+    <div>
+      <p><b>WAVE</b> goes from the saw to the square. The square is made from the saw and changes shape with the pitch.</p>
+      <p><b>CUTOFF</b> is where the filter rests, <b>RESONANCE</b> how much it rings there. As resonance goes up, the bass gets thinner; SUB can put it back.</p>
+      <p><b>ENV MOD</b> is how far each note sweeps the filter open, <b>DECAY</b> how long that sweep takes to fall.</p>
+    </div>
+    <div>
+      <h3>Accents</h3>
+      <p><b>ACCENT</b> sets how much harder accented notes hit. They are louder, their sweep is short unless ACCENT DECAY makes it longer, and they push the filter open. Accents in a row push it further each time; after a pause it is back.</p>
+      <h3>Slides</h3>
+      <p>A slide takes the same time whatever the interval (SLIDE TIME), and the note it arrives at has no new start.</p>
+    </div>
+    <div>
+      <h3>Beside the seven knobs</h3>
+      <p><b>SUB</b> is a clean tone an octave below. <b>BEYOND</b> takes the resonance further, until the filter sings by itself. Under MORE: ACCENT DECAY, SLIDE TIME and SOFT START.</p>
+      <h3>Note length</h3>
+      <p style="margin:0">Much of a line is in its gaps. NOTE LENGTH follows the keys, or cuts every note to a quarter, half or three quarters of a sixteenth at the tempo of the song.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Marking notes"><div class="pad">
+  <h2>MARKING NOTES</h2><div class="line"></div>
+<img src="../../../img/keys.jpg" alt="" style="margin-bottom:5mm" />
+  <div class="cols">
+    <div class="c55">
+      <p>An accent, a slide or an octave can come from a lane, from the way you play, or from a <b>marker key</b>. The eight lowest MIDI notes, 0 to 7, make no sound. They mark the note that starts while they are held. In a clip,
+        draw a short note on one of them under the note it is meant for, starting together with it or just before it. Marker keys do not move the lanes.</p>
+      <table class="kv" style="font-size:9.4pt"><!--markers--></table>
+    </div>
+    <div>
+      <h3>By playing</h3>
+      <p>A note played at least as hard as <b>ACCENT FROM</b> is accented. 128 switches this off.</p>
+      <p>A note that starts while another is held slides to it (<b>SLIDE BY OVERLAP</b>). Both controls are under MORE.</p>
+      <h3>The names of the keys</h3>
+      <p>Syre writes MIDI note 0 as C-2. Some hosts call the same note C-1 or C0; look for the lowest one.</p>
+      <div class="box"><h3>All three together</h3><p>Marker keys, playing and lanes work at the same time. A note marked CLEAN is left alone by the lanes.</p></div>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Note lanes"><div class="pad">
+  <h2>NOTE LANES</h2><div class="line"></div>
+<img src="../../../img/lanes.jpg" alt="" style="margin-bottom:4.5mm" />
+  <div class="cols" style="font-size:9.9pt;line-height:1.43">
+    <div>
+      <p>Each strip is one lane. The number is its length, the brass bar its end; after the bar the lane is shown faintly coming round again. The step of the sounding note is lit.</p>
+      <p><b>AMOUNT</b> is how much the lane does. At 0 it is absent. For ACCENT, SLIDE and OCTAVE it is how often a marked step takes effect; for the others, how far a note goes towards the step.</p>
+    </div>
+    <div>
+      <p><b>WILD</b> goes from the lane as drawn to full chaos. Steps that WILD has taken are green. The chaos comes from the <b>seed</b> of the lane and repeats the same way every time. The die draws a new seed, the lock keeps the one you
+        have.</p>
+      <p><b>RESTART</b> says when all lanes go back to their first step: never, after a pause, or every 1 to 16 bars of the song.</p>
+    </div>
+    <div>
+      <h3>So that a song repeats</h3>
+      <p>Lanes count notes, not time. If you start the song in the middle, they start there too. With RESTART on a number of bars they agree again from the next of those bars, so what you hear and what you render are alike from there.</p>
+      <p style="margin:0">The marker keys RESTART LANES and HOLD LANES restart them, or keep them on their step, from the clip.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Drawing a lane"><div class="pad">
+  <h2>DRAWING A LANE</h2><div class="line"></div>
+  <div class="cols" style="gap:7mm">
+    <figure><img src="../../../img/lane-dirt.jpg" alt="" /><figcaption>The DIRT lane: a drive for each step, and how much of it.</figcaption></figure>
+    <figure><img src="../../../img/lane-filter.jpg" alt="" /><figcaption>The FILTER lane: a filter for each step, with its own cutoff and resonance.</figcaption></figure>
+  </div>
+  <div class="cols" style="margin-top:5mm;font-size:9.9pt;line-height:1.43">
+    <div>
+      <p>Click the name of a lane to open it. Drag across the steps to draw, and drag the brass bar to set the length. The buttons under the steps put in a ready pattern.</p>
+      <p>ACCENT and SLIDE have steps to switch on. In OCTAVE a step moves its note by up to two octaves, down or up.</p>
+    </div>
+    <div>
+      <h3>Drives</h3>
+      <p>There are eight, from soft to destroyed: IDLE BURN, ION DRIVE, PLASMA COIL, AFTERBURNER, RAZOR WING, WARP FOLD, HYPERDRIVE and SUPERNOVA. A step without one gets what DIRT ENGINE and DIRT are set to. The bass below 150 Hz never goes
+        through the drive.</p>
+    </div>
+    <div>
+      <h3>Filters</h3>
+      <p>SYRE is the filter of the plain instrument. GROWL, SCREAM and LADDER are three others. A step without one gets what FILTER is set to.</p>
+      <h3>Lane sets</h3>
+      <p style="margin:0">All seven lanes together can be saved and loaded as a lane set, without touching the rest of the sound. Page 13 lists the eight that come with Syre.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Place and distance"><div class="pad">
+  <h2>PLACE AND DISTANCE</h2><div class="line"></div>
+<img src="../../../img/plan.jpg" alt="" style="width:205mm;margin-bottom:4.5mm" />
+  <div class="cols" style="font-size:9.9pt;line-height:1.43">
+    <div>
+      <p>PLACE and DISTANCE open together as a floor plan seen from above, with your head in the middle. The numbered dots are the steps of PLACE: drag them round you. DISTANCE says how far away each note is.</p>
+    </div>
+    <div>
+      <p>Close notes are dry and clear; far ones are softer, duller and more in the room. The small dots are all the places that will occur. With DISTANCE at 0, a dot of PLACE sets both the direction and the distance. Below 150 Hz the sound always stays
+        in the middle.</p>
+    </div>
+    <div>
+      <p style="margin:0"><b>LISTENING ON</b>: HEADPHONES places the notes round the head, also behind it. SPEAKERS pans them; behind is then only duller. The choice is yours and no sound changes it. <b>ROOM</b> is how much room there is around the placed
+        notes.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="The five extras"><div class="pad">
+  <h2>THE FIVE EXTRAS</h2><div class="line"></div>
+  <div class="cols">
+    <div style="flex:0 0 118mm"><img src="../../../img/extras.jpg" alt="" /><p style="font-size:9pt;color:var(--soft);margin:1.5mm 0 4mm">The three dots beside REPLY open its details.</p>
+      <p>Each extra is one knob, and absent at 0.</p>
+      <p><b>CARRY</b>: in a slide, the place, the drive and the filter glide to the next note too, not only the pitch.</p></div>
+    <div>
+      <p><b>GRUDGE</b>: each pitch remembers how often it was hit and accented. The more, the angrier it gets: a stronger push of the filter, more resonance, more dirt. It fades when the note is left alone. The keys on the panel corrode where you lean on them.</p>
+      <p><b>REPLY</b>: a second voice plays your notes again later, softer and further away. REPLY AFTER is how much later, from a sixteenth to a bar; REPLIES how many times. IN THE GAPS leaves out a reply when a played note is sounding; ALWAYS plays them all.</p>
+      <p><b>BATTERY DRAIN</b>: as the battery runs down, Syre misremembers accents, octaves and steps of the lanes. It is the same mistake each time, so a song plays the same again.</p>
+      <p style="margin:0"><b>AFTERIMAGE</b>: when a note begins, the filter of the last one goes on ringing under it for a moment.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="MIDI learn, host, rack"><div class="pad">
+  <h2>MIDI LEARN, HOST, RACK</h2><div class="line"></div>
+  <div class="cols" style="font-size:9.9pt;line-height:1.43">
+    <div>
+      <h3>MIDI learn</h3>
+      <img src="../../../img/learn.jpg" alt="" style="margin-bottom:3mm" />
+      <ol><li>Right-click a control and choose <b>MIDI LEARN</b>. The panel says that it is waiting.</li>
+        <li>Move a knob or fader on your controller. The control now follows it and shows its number.</li></ol>
+      <p>To stop waiting, right-click again and choose <b>CANCEL MIDI LEARN</b>. To undo an assignment, choose <b>FORGET CC</b> in the same menu.</p>
+      <p style="margin:0">Every control can be learnt, but not the steps of the lanes, the dice and locks, or the controls in the rack. A controller moves one control at a time: learnt a second time, it leaves the first. The assignments are saved with the project and stay when you change sound.</p>
+    </div>
+    <div>
+      <h3>What can and cannot be learnt</h3>
+      <p>The modulation wheel (CC 1) does nothing by itself in Syre and can be learnt. These cannot: the sustain pedal (CC 64), bank select (CC 0 and 32), data entry and parameter numbers (CC 6, 38 and 98 to 101), and CC 120 and above. If one of them
+        arrives, the panel says so and goes on waiting.</p>
+      <h3>Pitch wheel and pedal</h3>
+      <p>The pitch wheel bends by BEND RANGE, under MORE. The pedal holds the note.</p>
+      <h3>In the host</h3>
+      <p style="margin:0">36 parameters are offered: 30 of the instrument, the five macros and Bypass. They are marked with a dot <span style="color:var(--lamp)">&bull;</span> in the lists of controls. The amount of a lane is there called ACCENT LANE, DIRT LANE and
+        so on. The other parameters can be moved with MIDI learn. The steps of the lanes are not parameters; they are saved with the project.</p>
+    </div>
+    <div>
+      <h3>The BWFX rack</h3>
+      <img src="../../../img/rack.jpg" alt="" style="margin-bottom:3mm" />
+      <p>BWFX opens the Brokild World FX rack: twelve effects in an order you choose, and SPECTRA, a set of characters. It comes after the instrument. An empty rack changes nothing. Your own sounds are saved with theirs.</p>
+      <p style="margin:0">Click a macro, then a control in the rack, and the macro moves it. The macros are offered to the host.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Saving and settings"><div class="pad">
+  <h2>SAVING AND SETTINGS</h2><div class="line"></div>
+  <div class="cols">
+    <div style="flex:0 0 172mm"><img src="../../../img/sounds.jpg" alt="" /></div>
+    <div style="font-size:9.8pt;line-height:1.42">
+      <h3>The list</h3>
+      <p>Click the name of the sound. Rest the pointer on a name to read what it is; click to load it.</p>
+      <h3>Saving</h3>
+      <p>Write a name under KEEP. <b>SAVE SOUND</b> keeps every setting, the lanes and the rack, but not VOLUME, BEND RANGE and LISTENING ON. <b>SAVE LANE SET</b> keeps only the lanes: their steps, lengths, seeds, AMOUNT and WILD, and RESTART.</p>
+      <p>The files are in <b>Documents\Brokild patches\Syre</b>, lane sets in the folder Lane sets there. DELETE moves a file into a folder named Deleted. A project saves the whole instrument, with or without saving a sound.</p>
+      <h3>Settings</h3>
+      <img src="../../../img/settings.jpg" alt="" style="width:62mm;margin-bottom:2mm" />
+      <p style="margin:0">Hints, and the size of the window, from 60 to 200 per cent. You can also drag its corner.</p>
+    </div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Lane sets"><div class="pad">
+  <h2>THE EIGHT LANE SETS</h2><div class="line"></div>
+  <div class="cols">
+    <div class="c55"><table class="kv"><!--sets--></table></div>
+    <div><figure><img src="../../../img/lane-octave.jpg" alt="" /><figcaption>The OCTAVE lane of the sound PILGRIM.</figcaption></figure>
+      <p style="margin-top:5mm">A lane set changes the lanes and leaves the sound as it is. Try the same line and the same sound with each of the eight.</p>
+      <p>A lane whose seed is locked keeps its seed when a set is loaded.</p></div>
+  </div>
+</div><!--folio--></section>
+
+<section class="page" data-toc="Controls: plain, playing, dirt"><div class="pad">
+  <h2 class="s">CONTROLS: PLAIN, PLAYING, DIRT</h2><div class="line t"></div>
+  <!--par:0-->
+</div><!--folio--></section>
+
+<section class="page" data-toc="Controls: lanes and extras"><div class="pad">
+  <h2 class="s">CONTROLS: LANES AND EXTRAS</h2><div class="line t"></div>
+  <!--par:1-->
+</div><!--folio--></section>
+
+<section class="page" data-toc="The 62 sounds"><div class="pad">
+  <h2 class="s">THE 62 SOUNDS</h2><div class="line t"></div>
+  <!--bank:0-->
+</div><!--folio--></section>
+
+<section class="page"><div class="pad">
+  <h2 class="s">THE 62 SOUNDS, CONTINUED</h2><div class="line t"></div>
+  <!--bank:1-->
+</div><!--folio--></section>
+
+</body>
+</html>

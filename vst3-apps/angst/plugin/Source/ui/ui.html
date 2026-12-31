@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Angst</title>
+<style>
+/*  ANGST - the panel.  Everything is placed from ONE table (GEO, below); every picture is a named part that is drawn
+    here unless Source/ui/decals/<name>.png exists (docs/PANEL-PARTS.md).  Red is used for danger only: the ATTACK
+    button, what PANIC is doing, and clipping.  Nothing moves unless the sound or a hand moves it.                  */
+:root{--s:1}                                            /* all colours: skins.js */
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;overflow:hidden;background:rgb(var(--k-page));color:var(--bone);
+  font-family:Bahnschrift,"Segoe UI",sans-serif;font-stretch:88%;user-select:none;-webkit-user-select:none;cursor:default}
+#deck{position:absolute;left:0;top:0;width:1400px;height:980px;transform-origin:0 0;transform:scale(var(--s));overflow:hidden}
+.part{position:absolute}
+.pic{background-size:100% 100%;background-repeat:no-repeat}
+canvas{display:block;position:absolute;left:0;top:0;pointer-events:none}
+.t{position:absolute;white-space:nowrap;letter-spacing:.13em;line-height:1;color:var(--bone);text-shadow:0 -1px 0 rgb(var(--k-relief)),0 1px 0 rgb(var(--k-light) / .04)}
+.ctr{text-align:center}
+
+/* ---- a control: scale, body, pointer, name, value ---- */
+.ctl{position:absolute;outline:none}
+.dial{cursor:ns-resize;touch-action:none}
+.dial .body,.dial .ptr{position:absolute}
+.dial .nm,.dial .vl{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;line-height:1;text-shadow:0 -1px 0 rgb(var(--k-relief));transition:color .12s}
+.nm{letter-spacing:.09em;color:var(--bone)}
+.vl{letter-spacing:.03em;color:var(--cold);cursor:text}
+.big .nm{font-size:15px;letter-spacing:.18em;text-indent:.18em}
+.big .vl{font-size:14.5px}
+.mid .nm{font-size:13px;letter-spacing:.07em}
+.mid .vl{font-size:13px}
+.sml .nm{font-size:12px;letter-spacing:.06em}
+.sml .vl{font-size:12.5px}
+#deck [data-id=volume] .nm{font-size:12.5px;letter-spacing:.02em;left:52px;transform:none;top:4px!important}
+#deck [data-id=volume] .vl{left:auto;right:-113px;letter-spacing:0;transform:none;top:4px!important}
+.dial .hov{position:absolute;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .16s;background:radial-gradient(circle at 42% 26%,rgb(var(--k-light) / .17),rgb(var(--k-light) / .05) 60%,transparent 72%)}
+.dial:hover .hov,.dial.on .hov{opacity:1}
+.ctl:hover>.nm,.ctl.on>.nm{color:rgb(var(--k-hoverText))}
+.dim .nm,.dim .vl{color:var(--dim)} .dim .part,.dim canvas{opacity:.45} .dim .well{opacity:.5}
+[data-cc]::after{content:attr(data-cc);position:absolute;right:0;top:-3px;z-index:5;padding:1px 5px 2px;border-radius:3px;font-size:12px;line-height:14px;letter-spacing:.02em;text-indent:0;white-space:nowrap;color:rgb(var(--k-wellValue));background:rgb(var(--k-well) / .92);pointer-events:none}
+.sml[data-cc]::after{top:-7px;right:-11px} .choice[data-cc]::after{top:-17px} .depth[data-cc]::after,[data-id$=_role][data-cc]::after,[data-id=core_too][data-cc]::after,[data-pane=more] .list[data-cc]::after{top:auto;bottom:-17px}
+.learn .nm{animation:lrn 1.6s ease-in-out infinite}
+@keyframes lrn{50%{opacity:.35}}
+.learn{outline:1.5px dashed rgb(var(--k-value) / .9);outline-offset:4px;border-radius:3px} .learn::after{font-weight:600}
+.bwfx-mac{position:relative} .bwfx-mac[data-cc]::after{top:auto;bottom:0;font:600 10px ui-monospace,Menlo,monospace;color:var(--bwfx-acc)}
+/*  the keyboard's place on the panel: the same thin cold ring round everything  */
+:focus{outline:none}
+.dial:focus-visible,.depth:focus-visible,.keyc:focus-visible,.choice:focus-visible,.list:focus-visible,.pick:focus-visible,.tab:focus-visible,#snd:focus-visible,#attackBtn:focus-visible,.s:focus-visible{outline:1.5px solid rgb(var(--k-value) / 0.80);outline-offset:3px;border-radius:3px}
+
+/* ---- the direct choices ---- */
+.keyc{position:absolute;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.11em;text-indent:.11em;
+  color:rgb(var(--k-faceText));cursor:pointer;text-shadow:0 -1px 0 rgb(var(--k-shade));font-family:inherit;font-stretch:inherit;border:0;background-color:transparent;transition:color .12s,filter .16s}
+.keyc:hover{color:rgb(var(--k-faceOn));filter:brightness(1.22)}
+.keyc:active{filter:brightness(.82);transition:none}
+.keyc:active>*{transform:translateY(.5px)}
+.keyc.on{color:rgb(var(--k-faceOn))}
+.keyc.sm{font-size:12.5px;letter-spacing:.08em;text-indent:.08em;color:rgb(var(--k-faceSoft))}
+.keyc.sm:hover,.keyc.sm.on{color:rgb(var(--k-faceOn))}
+.keyc[disabled]{color:rgb(var(--k-faceOff));cursor:default;filter:none}
+.keyc.flow{position:relative;height:28px;padding:0 15px;flex:none}
+.tab{position:absolute;font-size:13.5px;letter-spacing:.14em;color:var(--bone2);cursor:pointer;border:0;background:none;font-family:inherit;font-stretch:inherit;text-align:left;line-height:1;transition:color .12s}
+.tab:hover{color:rgb(var(--k-hoverText))}
+.tab.on{color:rgb(var(--k-bright))}
+.tab i{position:absolute;left:0;right:.14em;bottom:0;height:2px;background:var(--cold);opacity:0;transition:opacity .16s}
+.tab:hover i{opacity:.28}
+.tab.on i{opacity:1}
+/*  a well: a few choices under one another in one recess, the chosen one lit like a pressed key  */
+.list .nm,.pick .nm{position:absolute;left:2px;top:0;font-size:12px;letter-spacing:.06em;line-height:1;white-space:nowrap;text-shadow:0 -1px 0 rgb(var(--k-relief))}
+.well{position:absolute;left:0;right:0;top:15px;padding:2px;border-radius:3px;background:rgb(var(--k-well));box-shadow:inset 0 1px 3px rgb(var(--k-shade)),0 1px 0 rgb(var(--k-light) / .11),0 0 0 1px rgb(var(--k-shade))}
+.opt{height:17.5px;line-height:17.5px;font-size:12px;letter-spacing:.05em;color:rgb(var(--k-wellText));cursor:pointer;padding-left:9px;white-space:nowrap;border-radius:2px;transition:color .12s,background .16s;display:flex;align-items:center}
+.opt+.opt{box-shadow:0 -1px 0 rgb(var(--k-light) / .045)}
+.opt:hover{color:rgb(var(--k-wellOn));background:rgb(var(--k-pickTop) / .45)}
+.opt.on{color:rgb(var(--k-faceOn));background:linear-gradient(180deg,rgb(var(--k-pickTop)),rgb(var(--k-pickLow)));box-shadow:inset 0 1px 0 rgb(var(--k-shade) / .45),inset 0 -1px 0 rgb(var(--k-wellValue) / .30)}
+.opt svg{width:17px;height:10px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linejoin:round;opacity:.85;flex:none}
+.pick{cursor:pointer}
+.pick .box{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:13px;letter-spacing:.05em;color:rgb(var(--k-faceOn));transition:filter .16s}
+.pick:hover .box{filter:brightness(1.22)}
+.pick .box b{width:0;height:0;border:4px solid transparent;border-top:5px solid rgb(var(--k-wellValue));margin-top:4px}
+.grp{position:absolute;font-size:12px;letter-spacing:.17em;color:rgb(var(--k-group));line-height:1;white-space:nowrap;border-top:1px solid rgb(var(--k-line));padding-top:6px}
+.draw{position:absolute}
+.draw:not([data-draw=curve-end]){border-radius:3px;background:rgb(var(--k-well));box-shadow:inset 0 1px 3px rgb(var(--k-shade)),0 1px 0 rgb(var(--k-light) / .11),0 0 0 1px rgb(var(--k-shade))}
+
+/* ---- the PANIC row ---- */
+.depth{position:absolute;cursor:ns-resize;touch-action:none}
+.depth .dv{position:absolute;left:14px;top:3px;font-size:13px;letter-spacing:.02em;color:rgb(var(--k-dangerText));line-height:1;transition:color .12s}
+.depth::before{content:"";position:absolute;left:3px;top:6px;border:4px solid transparent;border-top:6px solid rgb(var(--k-dangerLit));border-bottom:0}
+.depth:hover .dv,.depth.on .dv{color:rgb(var(--k-dangerPale))}
+.depth.zero{margin-left:17px} .depth.zero:not(:hover):not(.on):not(:focus-visible) .dv,.depth.zero:not(:hover):not(.on):not(:focus-visible)::before{opacity:0}
+#deck .reach .vl{transform:none;left:auto;right:47px}
+.grip{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;cursor:grab;touch-action:none}
+.grip:hover{background:radial-gradient(circle,rgb(var(--k-dangerLit) / .38),transparent 70%)}
+#attackBtn{position:absolute;cursor:pointer;touch-action:none;border:0;background-color:transparent;font-family:inherit;font-stretch:inherit}
+#attackBtn .up,#attackBtn .down{position:absolute;inset:0;transition:filter .16s}
+#attackBtn:hover .up{filter:brightness(1.18)}
+#attackBtn .down{opacity:0}
+#attackBtn.held .down{opacity:1}
+#attackBtn.held .up{opacity:0}
+#attackBtn .word{position:absolute;left:0;right:0;text-align:center;font-size:35px;letter-spacing:.28em;text-indent:.28em;color:rgb(var(--k-btnText));line-height:1;text-shadow:0 -1px 0 rgb(var(--k-shade))}
+#attackBtn .sub{position:absolute;left:0;right:0;text-align:center;font-size:12.5px;letter-spacing:.32em;text-indent:.32em;color:rgb(var(--k-btnDanger));line-height:1}
+#attackBtn.held .word{transform:translateY(2px);color:rgb(var(--k-onDanger));text-shadow:none}
+#attackBtn.lit .word{color:rgb(var(--k-onDanger));text-shadow:none} #attackBtn.lit .sub{color:rgb(var(--k-onDangerSub))}
+#attackBtn.held .sub{transform:translateY(2px);color:rgb(var(--k-onDangerSub))}
+
+/* ---- header ---- */
+#snd{position:absolute;cursor:pointer;text-align:center}
+#snd .g{font-size:12.5px;letter-spacing:.18em;color:rgb(var(--k-group));margin-right:14px;vertical-align:3px}
+#snd .n{font-size:23px;letter-spacing:.14em;color:rgb(var(--k-bright));transition:color .12s}
+#snd .e{font-size:12.5px;color:rgb(var(--k-group));letter-spacing:.06em;margin-left:12px;vertical-align:3px}
+#snd:hover .n{color:var(--cold)}
+#snd .a{position:absolute;left:0;right:0;font-size:13.5px;letter-spacing:.02em;color:var(--bone2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-stretch:92%}
+#note{position:absolute;font-size:13px;letter-spacing:.02em;color:var(--cold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s;opacity:0;line-height:1.1;text-align:right}
+
+/* ---- the chart of sounds ---- */
+#chart{position:absolute;background:var(--sheet);border:1px solid var(--edge);border-radius:3px;box-shadow:0 24px 60px rgb(var(--k-shade) / 0.80);z-index:40}
+#chart h4{font-size:12px;font-weight:400;letter-spacing:.17em;color:rgb(var(--k-group));height:26px}
+#chart .col{position:absolute;top:20px}
+#chart .s{font-size:13.5px;letter-spacing:.05em;height:25px;line-height:25px;padding:0 9px;margin-left:-9px;border-radius:2px;color:var(--bone);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .12s}
+#chart .s:hover{background:rgb(var(--k-hover));color:rgb(var(--k-hoverText))}
+#chart .s.now{background:linear-gradient(180deg,rgb(var(--k-pickTop)),rgb(var(--k-pickLow)));color:rgb(var(--k-faceOn))}
+#chart .yours{overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgb(var(--k-edge)) transparent;padding-left:9px;margin-left:-9px}
+#chart .foot{position:absolute;left:22px;right:20px;bottom:12px;height:41px;display:flex;align-items:center;gap:8px;border-top:1px solid rgb(var(--k-line));padding-top:12px}
+#chart .foot p{flex:1;font-size:13.5px;color:var(--bone2);letter-spacing:.02em;font-stretch:92%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#chart .foot label{font-size:12px;letter-spacing:.06em;color:var(--bone)}
+input.txt{font:14px Bahnschrift,"Segoe UI",sans-serif;font-stretch:92%;letter-spacing:.03em;color:rgb(var(--k-wellOn));background:rgb(var(--k-well));border:1px solid var(--edge);border-radius:2px;height:28px;padding:0 9px;outline:none;user-select:text;-webkit-user-select:text}
+input.txt:focus{border-color:var(--cold)}
+
+/* ---- keys and wheels ---- */
+#keys{position:absolute;touch-action:none;cursor:pointer}
+.wheel{position:absolute;touch-action:none;cursor:ns-resize}
+.wheel .cap{position:absolute}
+.wheel .nm{position:absolute;left:-12px;right:-12px;text-align:center;font-size:12px;letter-spacing:.06em;color:var(--bone);line-height:1}
+.wheel .cap{transition:filter .16s} .wheel:hover .cap{filter:brightness(1.25)}
+
+/* ---- behind the controls: what ATTACK does to the room ---- */
+#narrow{position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse 50% 52% at 50% 29%,transparent 40%,rgb(var(--k-nearIn) / .62) 78%,rgb(var(--k-nearOut) / .94) 126%)}
+#redlight{position:absolute;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at 50% 50%,rgb(var(--k-danger) / .36),rgb(var(--k-danger) / .13) 45%,transparent 72%)}
+/* ---- on top: one sheet for the hint, the menu and the list of sounds ---- */
+#hint{position:absolute;z-index:90;width:272px;background:var(--sheet);border:1px solid var(--edge);border-radius:3px;color:var(--bone);padding:12px 15px 13px;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 10px 34px rgb(var(--k-shade) / 0.87)}
+#hint b{display:block;font-weight:400;font-size:12.5px;letter-spacing:.11em;margin-bottom:6px;color:rgb(var(--k-bright))}
+#hint p{font-size:14px;line-height:1.36;font-stretch:94%;letter-spacing:.008em;color:rgb(var(--k-soft))}
+#hint small{display:block;margin-top:7px;font-size:12.5px;color:var(--cold)}
+#menu{position:absolute;z-index:95;background:var(--sheet);border:1px solid var(--edge);border-radius:3px;box-shadow:0 14px 40px rgb(var(--k-shade) / 0.87);padding:6px 4px;min-width:150px}
+#menu div{font-size:13.5px;letter-spacing:.03em;padding:0 14px;height:26px;line-height:26px;border-radius:2px;white-space:nowrap;cursor:pointer;color:var(--bone)}
+#menu div:hover{background:rgb(var(--k-hover));color:rgb(var(--k-hoverText))}
+#menu div.on{color:rgb(var(--k-faceOn));background:linear-gradient(180deg,rgb(var(--k-pickTop)),rgb(var(--k-pickLow)))}
+#menu .cap{font-size:12px;letter-spacing:.12em;color:rgb(var(--k-group));pointer-events:none}
+.bwfx-win input[type=range]{accent-color:rgb(var(--k-rack))}
+#typein{position:absolute;z-index:96;width:108px;text-align:center}
+
+/* ---- the skins: the plate, the stage for a change, and what the page leaves to the stage meanwhile ---- */
+#ground{position:absolute;inset:0;pointer-events:none}
+#stage,#under{position:absolute;left:0;top:0;width:1400px;height:980px}
+.changing [data-layer=plate]:not([data-pic=display-gloss]):not(.over *),.changing .keyc:not(.over *),.changing .opt:not(.over *),.changing .pick .box{background-image:none!important}
+.changing .well,.changing .draw{background:none!important;box-shadow:none!important}
+.changing .opt{box-shadow:none!important} .changing .grp{border-top-color:transparent}
+.changing .nm,.changing .vl,.changing .tab,.changing .opt,.changing .keyc,.changing .grp,.changing .t,.changing .dv,.changing .word,.changing .sub,.changing #snd *{transition:none}
+.turn .nm,.turn .vl,.turn .t,.turn .tab,.turn .depth,.turn .grp,.turn #note,.turn #build,.turn #snd *{color:rgb(var(--k-bright))!important}
+/* ---- the settings ---- */
+#settings{position:absolute;background:var(--sheet);border:1px solid var(--edge);border-radius:3px;box-shadow:0 24px 60px rgb(var(--k-shade) / 0.80);z-index:42}
+#settings .lab,#settings .say{position:absolute;line-height:1.3;white-space:nowrap}
+#settings .lab{font-size:12.5px;letter-spacing:.09em;color:var(--bone)} #settings .say{font-size:12.5px;letter-spacing:.02em;color:var(--bone2);font-stretch:92%}
+#settings .page,#settings .cut{position:absolute} #settings .cut{background:rgb(var(--k-line))}
+.look{position:absolute;padding:0;border:0;background:rgb(var(--k-well));border-radius:3px;cursor:pointer;box-shadow:0 0 0 1px var(--edge),0 5px 14px rgb(var(--k-shade) / .4);transition:box-shadow .16s}
+.look:hover{box-shadow:0 0 0 1px var(--bone),0 5px 14px rgb(var(--k-shade) / .4)} .look.on{box-shadow:0 0 0 3px rgb(var(--k-sheetLow)),0 0 0 5px var(--cold)}
+.look .face{width:172px;height:120.4px;border-radius:3px}
+.tickb{position:absolute;display:flex;align-items:center;gap:7px;height:24px;padding:0 6px 0 4px;border:0;background:none;font:12px Bahnschrift,"Segoe UI",sans-serif;font-stretch:88%;letter-spacing:.06em;color:var(--bone2);cursor:pointer}
+.tickb:hover{color:rgb(var(--k-hoverText))}
+.tickb i{width:13px;height:13px;border-radius:2px;background:rgb(var(--k-well));box-shadow:0 0 0 1px var(--edge)}
+.tickb.on i{background:linear-gradient(135deg,transparent 0 0),rgb(var(--k-wellValue));box-shadow:0 0 0 1px var(--edge),inset 0 0 0 3px rgb(var(--k-well))}
+.sld{position:absolute;-webkit-appearance:none;appearance:none;background:none;cursor:pointer;margin:0}
+.sld::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:rgb(var(--k-well));box-shadow:0 1px 0 rgb(var(--k-light) / .13)}
+.sld::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:18px;margin-top:-6.5px;border-radius:2px;border:0;background:linear-gradient(90deg,rgb(var(--k-whlLow)),rgb(var(--k-whlMid)) 42%,rgb(var(--k-pointer)) 42% 58%,rgb(var(--k-whlMid)) 58%,rgb(var(--k-whlLow)));box-shadow:0 2px 5px rgb(var(--k-shade) / .6)}
+.sld[disabled]{opacity:.4;cursor:default}
+.look:focus-visible,.tickb:focus-visible,.sld:focus-visible{outline:1.5px solid rgb(var(--k-value) / 0.80);outline-offset:4px;border-radius:3px}
+/* ---- a small window: fewer words, larger ones.  Values come when the hand does ---- */
+.small .sml .vl,.small .mid .vl,.small .depth .dv,.small .depth::before,.small #build{opacity:0}
+.small .dial:hover .vl,.small .dial.on .vl,.small .depth:hover .dv,.small .depth.on .dv,.small .depth:hover::before{opacity:1}
+#deck.small [data-id=volume] .nm{font-size:15px} #deck.small [data-id=volume] .vl{font-size:15px} #deck.small [data-id=volume]:hover .nm,#deck.small [data-id=volume].on .nm{opacity:0}
+#deck.small #attackBtn .sub{font-size:15px}
+.small .big .nm{font-size:16.5px;letter-spacing:.12em} .small .big .vl{font-size:16px}
+.small .mid .nm{font-size:15px;letter-spacing:.03em} .small .sml .nm,.small .list .nm,.small .pick .nm,.small .wheel .nm{font-size:14px;letter-spacing:.02em}
+.small .opt{font-size:14px;letter-spacing:.01em} .small .grp{font-size:13.5px} .small .keyc{font-size:14.5px;letter-spacing:.06em} .small .keyc.sm{font-size:14px;letter-spacing:.02em}
+.small .tab{font-size:15px;letter-spacing:.08em} .small #hint{width:330px} .small #hint p{font-size:17px} .small #hint b{font-size:15px}
+.small #snd .a{font-size:15px} .small #snd .g{font-size:14px} .small #menu div{font-size:15px;letter-spacing:.02em} .small #chart .s{font-size:14.5px;letter-spacing:0}
+</style>
+</head>
+<body>
+<div id="deck"></div>
+<script src="skins.js"></script>
+<script>
+"use strict";
+/* ================================================================== the bridge */
+const NB = {
+  send (m) { try { window.__JUCE__.backend.emitEvent("an", m); } catch (e) {} },
+  on (n, f) { try { window.__JUCE__.backend.addEventListener(n, f); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const el = (cls, parent, html) => { const d = document.createElement("div"); if (cls) d.className = cls; if (html !== undefined) d.innerHTML = html; (parent || deck).appendChild(d); return d; };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const deck = $("deck");
+const W = 1400, H = 980;
+
+/* ================================================================== the geometry table
+   part name -> [x, y, w, h] on a 1400 x 980 panel.  Everything is placed from here and nowhere else.
+   The drawer's controls are laid out in rows by row() below, which writes them into the same table.   */
+const GEO = {
+  "panel-ground":   [0, 0, 1400, 980],
+  "wordmark":       [36, 14, 230, 48],
+  "sound-prev":     [372, 18, 30, 32],
+  "sound-name":     [408, 14, 512, 50],
+  "sound-next":     [926, 18, 30, 32],
+  "sound-save":     [960, 20, 60, 28],
+  "gear":           [1024, 20, 28, 28],
+  "bwfx":           [1056, 20, 64, 28],
+  "all-off":        [1124, 20, 68, 28],
+  "volume":         [1201, 14, 42, 42],
+  "meter":          [1253, 36, 103, 26],
+
+  "display":        [372, 86, 656, 368],
+  "hit":            [ 70,  84, 104, 104],
+  "weight":         [214,  84, 104, 104],
+  "bite":           [ 70, 239, 104, 104],
+  "dirt":           [214, 239, 104, 104],
+  "cutoff":         [1082,  84, 104, 104],
+  "res":            [1226,  84, 104, 104],
+  "length":         [1082, 239, 104, 104],
+  "menace":         [1226, 239, 104, 104],
+  "drive_kind":     [44, 396, 300, 58],
+  "filt_type":      [1056, 396, 300, 58],
+
+  "panic":          [44, 474, 1312, 178],
+  "attack":         [1082, 482, 274, 158],
+  "tabs":           [44, 664, 700, 26],
+  "notice":         [700, 670, 340, 16],
+  "undo":           [1124, 663, 62, 26],
+  "redo":           [1192, 663, 62, 26],
+  "build":          [1276, 670, 80, 14],
+
+  "stage":          [44, 704, 1312, 262],
+  "wheel-pitch":    [46, 710, 30, 214],
+  "wheel-mod":      [88, 710, 30, 214],
+  "keys":           [430, 710, 926, 232]
+};
+const RULES = [74, 466, 652];                           // the engraved lines between the sections
+const PANIC = ["flinch", "choke", "throat", "dissociate", "tremor", "intrusive", "tunnel", "seizure", "blackout"];
+PANIC.forEach((p, i) => {
+  GEO["pa_" + p] = [59 + i * 113, 509, 84, 84];
+  GEO["pd_" + p] = [103 + i * 113, 612, 48, 19];
+});
+/*  The drawer lays itself out when the plug-in has told its table, because the table may change: a control whose
+    parameter is gone leaves no hole, and a parameter no tab knows gets a place under MORE instead of vanishing.   */
+const TABS = {}, GROUPS = [];
+const named = (group, word) => S.list.find(i => S.P[i].group === group && S.P[i].name.split(" ").includes(word));
+//  "id" takes one column, ["id", w] takes w, "~id" is a drawing; given no column width a row fills the panel
+function row (tab, y, x, col, gap, groups) {
+  groups = groups.map(([t, items]) => [t, items.filter(i => { const id = Array.isArray(i) ? i[0] : i; return id && (id[0] === "~" || S.P[id]); })]).filter(g => g[1].length);
+  const all = groups.flatMap(g => g[1]), fixed = all.filter(Array.isArray).reduce((q, i) => q + i[1], 0), n = all.filter(i => ! Array.isArray(i)).length;
+  if (! col) col = Math.min(118, (1312 - fixed - gap * (groups.length - 1)) / n);
+  for (const [title, items] of groups) {
+    const x0 = x;
+    for (const it of items) {
+      const wide = Array.isArray(it), id = wide ? it[0] : it, w = wide ? it[1] : col;
+      if (id[0] === "~") GEO[id.slice(1)] = [x, y + 26, w - 24, 86];
+      else GEO[id] = wide ? [x, y + 25, w - 14, 106] : [x + (col - 56) / 2, y + 26, 56, 56];
+      if (tab) TABS[tab].push(id.replace("~", ""));
+      x += w;
+    }
+    if (title) GROUPS.push([tab, title, x0, y, x - x0]);
+    x += gap;
+  }
+}
+function layDrawer () {
+  Object.assign(TABS, { osc: [], shape: [], motion: [], end: [] });
+  //  beside the keys
+  row(null, 684, 132, 82, 14, [["", ["glide", "octave"]], ["", [["mode", 116]]]]);
+  row(null, 808, 132, 82, 14, [["", ["velocity", "bend_range"]], ["", [["wheel", 116]]]]);
+  //  OSCILLATORS
+  row("osc", 708, 44, 0, 30, [
+    ["CORE", ["core_shape", ["core_oct", 130]]],
+    ["OSCILLATOR A", [["a_wave", 100], "a_shape", "a_pitch", "a_level"]],
+    ["OSCILLATOR B", [["b_wave", 100], [named("OSC B", "BEAT"), 106], "b_shape", "b_pitch", "b_fine", "b_level"]],
+    ["UNISON", ["uni_voices", "uni_detune"]]]);
+  row("osc", 836, 44, 0, 30, [1, 2, 3].map(n => ["AUXILIARY " + n,
+    [["aux" + n + "_wave", 108], "aux" + n + "_int", "aux" + n + "_fine", "aux" + n + "_level", ["aux" + n + "_role", 74]]]));
+  //  SHAPE
+  row("shape", 708, 44, 0, 34, [
+    ["LOUDNESS", [["~curve-amp", 300], "amp_attack", "amp_sustain", "amp_release"]],
+    ["HIT", ["snap", "snap_time", "crack"]],
+    ["DRIVE", [["drive_pos", 134], "drive_fb", "fb_tone"]]]);
+  row("shape", 836, 44, 0, 34, [
+    ["FILTER ENVELOPE", [["~curve-env", 300], "fenv_attack", "fenv_decay", "fenv_sustain", "fenv_curve"]],
+    ["TO THE FILTER", ["fenv_amt", "keyfollow"]],
+    ["SECOND TARGET", [["menv_target", 186], "menv_amt"]]]);
+  //  MOTION: with a RANGE beside RATE the drawing gives way
+  [1, 2].forEach(n => {
+    const x = n === 1 ? 44 : 717, L = "lfo" + n + "_", range = named("LFO " + n, "RANGE"), d = range ? 176 : 244, q = x + d + 24, a = q + 146, r = x + 639 - a;
+    const at = { ["curve-lfo" + n]: [x, 735, d, 218], [L + "shape"]: [q, 734, 120, 124], [L + "rate"]: [range ? a - 4 : a + 14, 738, 70, 70],
+      [L + "amt"]: [range ? x + 569 : a + 128, 738, 70, 70], [L + "sync"]: [q, 893, 120, 46], [L + "target"]: [a, 893, r, 46] };
+    if (range) at[range] = [a + 84, 734, 122, 100];
+    for (const id in at) if (DRAW[id] || S.P[id]) { GEO[id] = at[id]; TABS.motion.push(id); }
+    GROUPS.push(["motion", "LFO " + n, x, 708, 639]);
+  });
+  //  END
+  for (const [id, x] of [["width", 70], ["glue", 192], ["trim", 314], ["rise", 1092], ["calm", 1186]]) if (S.P[id]) { GEO[id] = [x, 776, 70, 70]; TABS.end.push(id); }
+  GEO["curve-end"] = [448, 764, 330, 140]; GEO["curve-attack"] = [836, 748, 226, 168]; TABS.end.push("curve-end", "curve-attack");
+  if (S.P.core_too) { GEO["core_too"] = [1282, 782, 74, 60]; TABS.end.push("core_too"); }
+  GROUPS.push(["end", "OUTPUT", 44, 708, 734], ["end", "ATTACK BUTTON", 836, 708, 520]);
+  //  whatever nobody claimed
+  const rest = S.list.filter(i => ! GEO[i]);
+  if (rest.length) { TABS.more = []; const per = 12; for (let k = 0; k * per < rest.length; ++k) row("more", 708 + k * 128, 44, 109, 0, [[k ? "" : "MORE", rest.slice(k * per, k * per + per).map(i => isList(S.P[i]) ? [i, 109] : i)]]); }
+}
+
+/* ================================================================== the pictures
+   Named parts, drawn unless a picture with that name was supplied.  size = [w, h] in panel units.
+   LIVE_PICS says which of them turn, move or light up; all others are the plate: they stand still as long as the window
+   keeps its size, and the light on them never changes.                                                          */
+const LIVE_PICS = new Set("dial-large-pointer dial-panic-pointer dial-small-pointer key-down attack-down wheel-cap key-white-down key-black-down".split(" "));
+const PIC = {
+  "panel-ground":      [1400, 980, drawGround],
+  "display-bezel":     [656, 368, drawBezel],
+  "display-gloss":     [656, 368, drawGloss],
+  "dial-large-body":   [84, 84, (c, w) => dialBody(c, w, 1)],
+  "dial-large-pointer":[84, 84, (c, w) => dialPointer(c, w, 3.2)],
+  "dial-panic-body":   [64, 64, (c, w) => dialBody(c, w, .9)],
+  "dial-panic-pointer":[64, 64, (c, w) => dialPointer(c, w, 2.8)],
+  "dial-small-body":   [41, 41, (c, w) => dialBody(c, w, .8)],
+  "dial-small-pointer":[41, 41, (c, w) => dialPointer(c, w, 2.3)],
+  "key-up":            [98, 28, (c, w, h) => keyCap(c, w, h, 0)],
+  "key-down":          [98, 28, (c, w, h) => keyCap(c, w, h, 1)],
+  "attack-up":         [274, 158, (c, w, h) => attackCap(c, w, h, 0)],
+  "attack-down":       [274, 158, (c, w, h) => attackCap(c, w, h, 1)],
+  "wheel-well":        [30, 214, wheelWell],
+  "wheel-cap":         [24, 54, wheelCap],
+  "key-white":         [32, 232, (c, w, h) => pianoKey(c, w, h, 0, 0)],
+  "key-white-down":    [32, 232, (c, w, h) => pianoKey(c, w, h, 0, 1)],
+  "key-black":         [20, 144, (c, w, h) => pianoKey(c, w, h, 1, 0)],
+  "key-black-down":    [20, 144, (c, w, h) => pianoKey(c, w, h, 1, 1)]
+};
+let decals = new Set();
+
+function rr (c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function grad (c, x0, y0, x1, y1, ...st) { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, k]) => g.addColorStop(o, k)); return g; }
+function rgrad (c, x, y, r0, x1, y1, r1, ...st) { const g = c.createRadialGradient(x, y, r0, x1, y1, r1); st.forEach(([o, k]) => g.addColorStop(o, k)); return g; }
+
+//  a pale plate takes a lighter shadow at its foot
+const plateDark = () => SKIN.plateLow[0] > 128 ? .25 : 1;
+function drawGround (c, w, h) {
+  c.fillStyle = grad(c, 0, 0, 0, h, [0, ink("plateTop")], [.09, ink("plateUp")], [.5, ink("plateMid")], [1, ink("plateLow")]); c.fillRect(0, 0, w, h);
+  //  a cold tube above the panel, and its long reflection in the lacquer
+  c.fillStyle = rgrad(c, w * .5, -120, 40, w * .5, -60, 900, [0, ink("tube", .13)], [.45, ink("tube", .045)], [1, ink("tube", 0)]); c.fillRect(0, 0, w, h);
+  c.save(); c.beginPath(); c.moveTo(0, 0); c.lineTo(w * .47, 0); c.lineTo(w * .20, h); c.lineTo(0, h); c.closePath();
+  c.fillStyle = grad(c, 0, 0, w * .43, h * .13, [0, ink("light", .034)], [.5, ink("light", .016)], [1, ink("light", 0)]); c.fill(); c.restore();
+  surface(c, w, h);
+  //  edge
+  c.strokeStyle = ink("light", .10); c.lineWidth = 1; c.beginPath(); c.moveTo(0, .5); c.lineTo(w, .5); c.stroke();
+  c.fillStyle = grad(c, 0, h - 60, 0, h, [0, ink("shade", 0)], [1, ink("shade", .5 * plateDark())]); c.fillRect(0, h - 60, w, 60);
+}
+function drawBezel (c, w, h) {
+  rr(c, .5, .5, w - 1, h - 1, 5); c.fillStyle = grad(c, 0, 0, 0, h, [0, ink("well")], [.5, ink("frameTop")], [1, ink("frameLow")]); c.fill();
+  rr(c, 3, 3, w - 6, h - 6, 3); c.fillStyle = ink("well"); c.fill();
+  rr(c, 5, 5, w - 10, h - 10, 2);
+  c.fillStyle = rgrad(c, w / 2, h / 2, 20, w / 2, h / 2, w * .56, [0, ink("glassMid")], [.55, ink("glassOut")], [1, ink("well")]); c.fill();
+  c.strokeStyle = ink("light", .16); c.lineWidth = 1; c.beginPath(); c.moveTo(6, h - .5); c.lineTo(w - 6, h - .5); c.stroke();
+}
+function drawGloss (c, w, h) {
+  c.save(); rr(c, 5, 5, w - 10, h - 10, 2); c.clip();
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(w * .62, 0); c.lineTo(w * .38, h * .42); c.bezierCurveTo(w * .25, h * .5, w * .1, h * .52, 0, h * .54); c.closePath();
+  c.fillStyle = grad(c, 0, 0, w * .2, h * .5, [0, ink("light", .052)], [1, ink("light", 0)]); c.fill(); c.restore();
+}
+//  One drawing for every knob.  The light is one tube above, a little to the left: the skirt's ribs, the edge of the cap
+//  and the shadow on the panel all answer to it.
+const LIGHT = -1.95;
+function dialBody (c, w, k) {
+  const m = w / 2, r = m - w * .05, lx = Math.cos(LIGHT), ly = Math.sin(LIGHT), toward = a => Math.max(0, Math.cos(a - LIGHT));
+  //  where it stands on the panel: a tight dark line, then a soft fall away from the light
+  c.save(); c.shadowColor = ink("cast", .75); c.shadowBlur = w * .11 * SC; c.shadowOffsetX = -lx * w * .035 * SC; c.shadowOffsetY = -ly * w * .06 * SC;
+  c.beginPath(); c.arc(m, m, r * .95, 0, 7); c.fillStyle = ink("well"); c.fill(); c.restore();
+  c.beginPath(); c.arc(m, m, r, 0, 7); c.fillStyle = ink("well"); c.fill();
+  //  ribbed skirt
+  const n = Math.round(30 + w * .5), step = 6.2832 / n;
+  for (let i = 0; i < n; ++i) { const a = i * step, l = toward(a), g = l * l + .16 * Math.max(0, Math.cos(a - LIGHT + 3.14));
+    c.strokeStyle = `rgb(${mix(SKIN.ribDark, SKIN.ribLight, g)})`; c.lineWidth = r * step * .56; c.beginPath(); c.moveTo(m + Math.cos(a) * r * .82, m + Math.sin(a) * r * .82); c.lineTo(m + Math.cos(a) * r * .97, m + Math.sin(a) * r * .97); c.stroke(); }
+  //  the turned edge of the cap, bright where it faces the tube
+  const q = r * .83, e = c.createConicGradient(LIGHT, m, m);
+  for (const [o, v] of [[0, .92], [.10, .55], [.22, .14], [.42, .05], [.5, .20], [.58, .05], [.78, .14], [.90, .55], [1, .92]]) e.addColorStop(o, ink("light", v * k));
+  c.beginPath(); c.arc(m, m, q, 0, 7); c.fillStyle = ink("capRim"); c.fill(); c.fillStyle = e; c.fill();
+  //  the cap: a shallow dish of black lacquer
+  const f = q - Math.max(.9, w * .017);
+  c.beginPath(); c.arc(m, m, f, 0, 7); c.fillStyle = grad(c, m + lx * f, m + ly * f, m - lx * f, m - ly * f, [0, ink("capLow")], [.45, ink("capMid")], [1, ink("capTop")]); c.fill();
+  c.fillStyle = rgrad(c, m - lx * f * .25, m - ly * f * .3, f * .1, m, m, f, [0, ink("light", .075)], [.6, ink("light", .02)], [1, ink("shade", .28)]); c.fill();
+  c.strokeStyle = ink("shade", .55); c.lineWidth = Math.max(.6, w * .008); c.stroke();
+}
+function dialPointer (c, w, t) {
+  const m = w / 2, r = m - w * .045;
+  c.lineCap = "butt"; const l = (o, col, t) => { c.strokeStyle = col; c.lineWidth = t; c.beginPath(); c.moveTo(m + o, m - r * .80); c.lineTo(m + o, m - r * .30); c.stroke(); };
+  l(0, ink("shade", .7), t + 1.5); l(0, ink("pointer"), t);
+}
+function keyCap (c, w, h, d) {
+  rr(c, .5, .5, w - 1, h - 1, 2.5); c.fillStyle = ink("well"); c.fill();
+  rr(c, 1.5, 1.5, w - 3, h - 3.5, 2);
+  c.fillStyle = d ? grad(c, 0, 0, 0, h, [0, ink("litTop")], [.5, ink("litMid")], [1, ink("litLow")]) : grad(c, 0, 0, 0, h, [0, ink("keyTop")], [.12, ink("keyMid")], [1, ink("keyLow")]); c.fill();
+  c.strokeStyle = d ? ink("wellValue", .38) : ink("light", .15); c.lineWidth = 1; c.beginPath();
+  if (d) { c.moveTo(3, h - 2.5); c.lineTo(w - 3, h - 2.5); } else { c.moveTo(3, 2); c.lineTo(w - 3, 2); } c.stroke();
+}
+function attackCap (c, w, h, d) {
+  rr(c, .5, .5, w - 1, h - 1, 7); c.fillStyle = ink("well"); c.fill();
+  c.strokeStyle = ink("light", .12); c.lineWidth = 1; c.beginPath(); c.moveTo(8, h - .5); c.lineTo(w - 8, h - .5); c.stroke();
+  const i = d ? 9 : 7, y = d ? 10 : 6, hh = h - 17;
+  if (! d) { rr(c, i, y + 5, w - 2 * i, hh, 5); c.fillStyle = ink("well"); c.fill(); }
+  rr(c, i, y, w - 2 * i, hh, 5);
+  c.fillStyle = d ? grad(c, 0, y, 0, y + hh, [0, ink("dangerDark")], [1, ink("dangerDeep")]) : grad(c, 0, y, 0, y + hh, [0, ink("btnTop")], [.05, ink("btnUp")], [.55, ink("btnMid")], [1, ink("btnLow")]); c.fill();
+  c.strokeStyle = d ? ink("danger", .75) : ink("danger", .55); c.lineWidth = 1.2; rr(c, i + 7.5, y + 7.5, w - 2 * i - 15, hh - 15, 2); c.stroke();
+  if (! d) { c.strokeStyle = ink("light", .36); c.beginPath(); c.moveTo(i + 5, y + .7); c.lineTo(w - i - 5, y + .7); c.stroke();
+    c.save(); rr(c, i, y, w - 2 * i, hh, 5); c.clip(); c.beginPath(); c.moveTo(0, 0); c.lineTo(w * .7, 0); c.lineTo(w * .42, h * .55); c.lineTo(0, h * .66); c.closePath();
+    c.fillStyle = grad(c, 0, 0, w * .2, h * .6, [0, ink("light", .085)], [1, ink("light", .008)]); c.fill(); c.restore(); }
+}
+function wheelWell (c, w, h) {
+  rr(c, .5, .5, w - 1, h - 1, 4); c.fillStyle = grad(c, 0, 0, 0, h, [0, ink("well")], [.5, ink("frameTop")], [1, ink("well")]); c.fill();
+  c.strokeStyle = ink("light", .14); c.beginPath(); c.moveTo(4, h - .5); c.lineTo(w - 4, h - .5); c.stroke();
+}
+function wheelCap (c, w, h) {
+  rr(c, 0, 0, w, h, 2); c.fillStyle = grad(c, 0, 0, 0, h, [0, ink("whlEnd")], [.3, ink("whlUp")], [.5, ink("whlMid")], [.7, ink("whlLow")], [1, ink("whlEnd")]); c.fill();
+  for (let y = 4; y < h - 2; y += 4) { c.fillStyle = ink("shade", .5); c.fillRect(1, y, w - 2, 1.3); c.fillStyle = ink("light", .07); c.fillRect(1, y + 1.3, w - 2, .7); }
+  c.fillStyle = ink("pointer"); c.fillRect(2, h / 2 - 1, w - 4, 2);
+}
+function pianoKey (c, w, h, b, d) {
+  if (! b) {
+    rr(c, .6, -4, w - 1.2, h + 3, 3);
+    c.fillStyle = d ? grad(c, 0, 0, 0, h, [0, ink("ivoryOn0")], [.6, ink("ivoryOn1")], [1, ink("ivoryOn2")]) : grad(c, 0, 0, 0, h, [0, ink("ivory0")], [.16, ink("ivory1")], [.8, ink("ivory2")], [.965, ink("ivory3")], [.985, ink("ivory4")], [1, ink("ivory5")]); c.fill();
+    c.fillStyle = ink("light", .18); c.fillRect(1.4, 0, 1, h - 5);
+    return;
+  }
+  rr(c, 0, -4, w, h + 4, 2); c.fillStyle = ink("well"); c.fill();
+  rr(c, 2, -4, w - 4, h - (d ? 0 : 4), 2); c.fillStyle = d ? grad(c, 0, 0, 0, h, [0, ink("ebonyOn0")], [1, ink("ebonyOn1")]) : grad(c, 0, 0, 0, h, [0, ink("ebony0")], [.8, ink("ebony1")], [.93, ink("ebony2")], [1, ink("whlEnd")]); c.fill();
+}
+
+/*  The name: plain round letters, cut once.  What is under the cut stands still and is whole; what is over it has been
+    pushed aside, and ATTACK pushes it further.  The same drawing makes the icon (its A) and the opening picture
+    (tools/make-marks.js).                                                                                            */
+const LETTER = { A: 84, N: 72, G: 74, S: 67, T: 68 };
+function letter (c, g, t) {
+  const h = t / 2, w = LETTER[g], r = 27; c.beginPath();
+  if (g === "A") { c.moveTo(h * 1.05 - 3, 106); c.lineTo(w / 2, -2 - t * .9); c.lineTo(w - h * 1.05 + 3, 106); c.moveTo(17, 71); c.lineTo(w - 17, 71); }
+  if (g === "N") { c.moveTo(h, 110); c.lineTo(h, -30); c.moveTo(h - 4, -14); c.lineTo(w - h + 4, 114); c.moveTo(w - h, 130); c.lineTo(w - h, -10); }
+  if (g === "G") { c.moveTo(w - h, 31); c.lineTo(w - h, h + r); c.arcTo(w - h, h, w - h - r, h, r); c.arcTo(h, h, h, h + r, r); c.arcTo(h, 100 - h, h + r, 100 - h, r); c.arcTo(w - h, 100 - h, w - h, 100 - h - r, r); c.lineTo(w - h, 54); c.lineTo(41, 54); }
+  if (g === "S") { const m = 50, q = (m - h) / 2; c.moveTo(w - h, 29); c.arcTo(w - h, h, w - h - q, h, q); c.lineTo(h + q, h); c.arc(h + q, h + q, q, -Math.PI / 2, Math.PI / 2, true); c.lineTo(w - h - q, m); c.arc(w - h - q, m + q, q, -Math.PI / 2, Math.PI / 2); c.lineTo(h + q, 100 - h); c.arcTo(h, 100 - h, h, 71, q); c.lineTo(h, 71); }
+  if (g === "T") { c.moveTo(0, h); c.lineTo(w, h); c.moveTo(w / 2, h); c.lineTo(w / 2, 110); }
+  c.stroke();
+}
+function wordmark (c, x0, y0, height, word, att, o = {}) {
+  const t = o.t || 15.5, gap = o.gap === undefined ? 27 : o.gap, cut = o.cut || 43, slope = o.slope === undefined ? .06 : o.slope, dx = (o.dx || 8) + 22 * (att || 0), sp = o.sp || 5.5, k = height / 100;
+  let L = -gap; for (const g of word) L += LETTER[g] + gap; const Y = x => cut + slope * (L / 2 - x);
+  for (const up of [1, 0]) {
+    c.save(); c.translate(x0, y0); c.scale(k, k); const y = up ? 0 : 100, e = up ? -sp / 2 : sp / 2;
+    c.beginPath(); c.moveTo(-60, y); c.lineTo(L + 90, y); c.lineTo(L + 90, Y(L + 90) + e); c.lineTo(-60, Y(-60) + e); c.closePath(); c.clip(); if (up) c.translate(dx, 0);
+    c.strokeStyle = o.col || ink("text"); c.lineWidth = t; c.miterLimit = 20; let x = 0;
+    for (const g of word) { c.save(); c.translate(x, 0); c.beginPath(); c.rect(-2, 0, LETTER[g] + 4, 100); c.clip(); letter(c, g, t); c.restore(); x += LETTER[g] + gap; }
+    c.restore();
+  }
+}
+
+let SC = 1;                                             // device pixels per panel unit
+const pic = (name, parent, x, y, w, h) => { const d = el("part pic", parent); d.dataset.pic = name; d.dataset.layer = LIVE_PICS.has(name) ? "live" : "plate"; d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;background-image:var(--g-${name})`; return d; };
+const put = (d, g) => { d.style.left = g[0] + "px"; d.style.top = g[1] + "px"; d.style.width = g[2] + "px"; d.style.height = g[3] + "px"; return d; };
+//  a canvas that keeps its sharpness at any window size
+const CANV = [];
+function canvas (parent, x, y, w, h, draw) {
+  const cv = document.createElement("canvas"); cv.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; parent.appendChild(cv);
+  const o = { cv, w, h, draw, go () { const pw = Math.ceil(w * SC), ph = Math.ceil(h * SC); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv.style.width = pw / SC + "px"; cv.style.height = ph / SC + "px"; o.at = 0; }
+    //  on whole pixels, or its lines and letters blur in a small window
+    if (! o.at && cv.offsetParent) { const r = parent.getBoundingClientRect(), d = devicePixelRatio || 1, snap = (p, q) => (Math.round((p + q * scl) * d) / d - p) / scl; cv.style.left = snap(r.left, x) + "px"; cv.style.top = snap(r.top, y) + "px"; o.at = 1; }
+    const c = cv.getContext("2d"); c.setTransform(SC, 0, 0, SC, 0, 0); c.clearRect(0, 0, w, h); withSkin(o.skin || Skins.cur, () => draw(c, w, h)); } };
+  CANV.push(o); return o;
+}
+
+/* ================================================================== values: the engine's own laws */
+const K = { PCT: 0, BIPOL: 1, CHOICE: 2, INT: 3, HZ: 4, SEC: 5, DB: 6, ST: 7, CENT: 8, ONOFF: 9 };
+const S = { P: {}, list: [], v: {}, loaded: null, own: {}, late: {}, text: {}, factory: [], user: [], sound: {}, ctl: {}, cc: {}, learn: "", hints: true, tab: "keys", built: false };
+const isLog = p => p.kind === K.HZ || p.kind === K.SEC;
+const isStep = p => p.kind === K.CHOICE || p.kind === K.INT || p.kind === K.ONOFF;
+const toNorm = (p, v) => { v = clamp(v, p.lo, p.hi); return isLog(p) ? Math.log(v / p.lo) / Math.log(p.hi / p.lo) : (v - p.lo) / (p.hi - p.lo); };
+const fromNorm = (p, n) => { n = clamp(n, 0, 1); const v = isLog(p) ? p.lo * Math.pow(p.hi / p.lo, n) : p.lo + n * (p.hi - p.lo); return isStep(p) ? Math.floor(v + .5) : v; };
+const isList = p => p.kind === 2 || p.kind === 9;
+const choices = p => p.kind === K.ONOFF ? ["OFF", "ON"] : (p.choices || "").split("|");
+const lround = x => Math.sign(x) * Math.floor(Math.abs(x) + .5);
+const sgn = n => (n < 0 ? "-" : "+") + Math.abs(n);
+const fx = (v, d) => { const a = Math.abs(v).toFixed(d); return (v < 0 ? "-" : "+") + a; };
+function fmt (p, v) {
+  switch (p.kind) {
+    case K.PCT: return lround(v * 100) + 0 + " %";
+    case K.BIPOL: return sgn(lround(v * 100)) + " %";
+    case K.CHOICE: case K.ONOFF: return choices(p)[lround(v)] || "";
+    case K.INT: { const n = lround(v); return p.id === "uni_voices" ? "" + n : p.id === "octave" ? sgn(n) + " oct" : p.id === "bend_range" ? n + " st" : sgn(n) + " st"; }
+    case K.HZ: return v >= 1000 ? (v / 1000).toFixed(2) + " kHz" : v >= 100 ? v.toFixed(0) + " Hz" : v >= 10 ? v.toFixed(1) + " Hz" : v.toFixed(2) + " Hz";
+    case K.SEC: return p.id === "glide" && v <= .0011 ? "OFF" : v >= 1 ? v.toFixed(2) + " s" : Math.fround(v) >= Math.fround(.01) ? (v * 1000).toFixed(0) + " ms" : (v * 1000).toFixed(1) + " ms";
+    case K.DB: return fx(v, 1) + " dB";
+    case K.ST: return v.toFixed(1) + " st";
+    case K.CENT: return sgn(lround(v)) + " ct";
+  }
+  return "";
+}
+function parse (p, s) {
+  s = s.trim().toLowerCase().replace(",", ".");
+  if (p.kind === K.CHOICE || p.kind === K.ONOFF) { const i = choices(p).findIndex(c => c.toLowerCase().startsWith(s)); return s && i >= 0 ? i : null; }
+  if (p.id === "glide" && s === "off") return p.lo;
+  const m = /^([+-]?\d*\.?\d+)\s*([a-z%]*)/.exec(s); if (! m) return null;
+  let v = parseFloat(m[1]); const u = m[2];
+  if (p.kind === K.PCT || p.kind === K.BIPOL) v /= 100;
+  if (p.kind === K.HZ && u[0] === "k") v *= 1000;
+  if (p.kind === K.SEC && u !== "s" && ! (u === "" && v < p.hi && /\./.test(m[1]))) v /= 1000;     // a bare number is milliseconds, "1.5" is seconds
+  return clamp(v, p.lo, p.hi);
+}
+
+//  Two controls mean something else when a neighbour is set: RATE on a fast RANGE, and B PITCH with B on the beat.
+const lfoOf = id => (/^(lfo\d_)rate$/.exec(id) || [])[1];
+const stageOf = id => { const L = lfoOf(id), r = L && S.v[L + "range"]; return r && ! S.v[L + "sync"] && S.stages[r] || null; };
+const beats = id => id === "b_pitch" && S.v.b_beat > 0;
+function nowText (id) {
+  const p = S.P[id], v = S.v[id], g = stageOf(id);
+  if (g) return fmt(p, g[0] * Math.pow(g[1] / g[0], toNorm(p, v)));
+  if (beats(id)) { const n = lround(v); return n >= 0 ? "x" + Math.min(1 + n, 8) : "/" + Math.min(1 - n, 8); }
+  return fmt(p, v);
+}
+function typed (id, s) {
+  const p = S.P[id], g = stageOf(id);
+  if (g) { const m = /^\s*(\d*[.,]?\d+)\s*(k?)/i.exec(s); return m ? fromNorm(p, Math.log(clamp(parseFloat(m[1].replace(",", ".")) * (m[2] ? 1000 : 1), g[0], g[1]) / g[0]) / Math.log(g[1] / g[0])) : null; }
+  if (beats(id)) { const m = /^\s*([x\/]?)\s*(\d+)/i.exec(s), n = m ? clamp(+m[2], 1, 8) - 1 : 0; return m ? (m[1] === "/" ? -n : n) : null; }
+  return parse(p, s);
+}
+//  what a hint adds when the control does something else, or nothing, just now
+function nowNote (id) {
+  const L = (/^(lfo\d_)(rate|range)$/.exec(id) || [])[1];
+  if (L && S.v[L + "sync"]) return "No effect now: SYNC is on " + choices(S.P[L + "sync"])[S.v[L + "sync"]] + " and sets the speed. Choose FREE to use this.";
+  if (beats(id)) return "B BEAT is on: this now sets the speed of the clicks, x2 to x8 upwards, /2 to /8 downwards.";
+  return "";
+}
+//  what the plug-in itself writes for the value it holds; the page's own text only until that arrives
+const shown = id => S.text[id] !== undefined ? S.text[id] : nowText(id);
+
+/* ================================================================== one value, from anyone */
+function paint (id) { const c = S.ctl[id]; if (c) c.show(); (AFTER[id] || []).forEach(f => f()); }
+function store (id, v) { S.v[id] = v; paint(id); }
+//  the hand moves it: tell the plug-in, and for half a second do not listen to older news about it
+function move (id, v) {
+  const p = S.P[id]; if (! p) return;
+  v = isStep(p) ? Math.floor(clamp(v, p.lo, p.hi) + .5) : clamp(v, p.lo, p.hi);
+  if (v === S.v[id]) return;
+  S.own[id] = performance.now(); delete S.late[id];
+  store(id, v); NB.send({ k: "p", id, v });
+}
+function heard (id, v) {
+  if (! (id in S.P)) return;
+  const age = performance.now() - (S.own[id] || -1e9);
+  if (age < 500) { if (! (id in S.late)) setTimeout(() => { if (id in S.late) { const x = S.late[id]; delete S.late[id]; if (Math.abs(x - S.v[id]) > 1e-6) store(id, x); } }, 510 - age); S.late[id] = v; return; }
+  store(id, v);
+}
+
+/* ---- undo ---- */
+const UNDO = { back: [], fwd: [], n: 0 };
+let touch = null;
+function grab (id) { if (touch) letGo(); touch = { id, was: S.v[id] }; NB.send({ k: "g", id, on: true }); }
+function letGo () {
+  if (! touch) return;
+  const t = touch; touch = null; NB.send({ k: "g", id: t.id, on: false });
+  if (t.id !== "attack" && S.v[t.id] !== t.was) push({ id: t.id, a: t.was, b: S.v[t.id] });
+}
+function once (id, v) { grab(id); move(id, v); letGo(); }
+function push (e) { UNDO.back.push(e); if (UNDO.back.length > 60) UNDO.back.shift(); UNDO.fwd.length = 0; undoKeys(); }
+function undoKeys () { $("undo").disabled = ! UNDO.back.length; $("redo").disabled = ! UNDO.fwd.length; }
+function step (from, to, key, tagTo) {
+  const e = from.pop(); if (! e) return;
+  if (e.id) { NB.send({ k: "g", id: e.id, on: true }); move(e.id, e[key]); NB.send({ k: "g", id: e.id, on: false }); say((key === "a" ? "Undone: " : "Redone: ") + S.P[e.id].name); }
+  else { NB.send({ k: "restore", from: e[key], to: e[tagTo] }); say(key === "a" ? "Back to the sound before" : "Forward to the sound after"); }
+  to.push(e); undoKeys();
+}
+const undo = () => { letGo(); step(UNDO.back, UNDO.fwd, "a", "b"); }, redo = () => { letGo(); step(UNDO.fwd, UNDO.back, "b", "a"); };
+function loadSound (msg) {
+  letGo(); const n = ++UNDO.n, e = { a: "a" + n, b: "b" + n };
+  NB.send({ k: "keep", to: e.a }); push(e); NB.send(msg);
+}
+
+/* ================================================================== controls */
+const AFTER = {};                                       // id -> functions that redraw something that shows it
+const after = (ids, f) => ids.forEach(i => (AFTER[i] = AFTER[i] || []).push(f));
+const A0 = -135, A1 = 135;
+const LIVE = { cutoff: null, dirt: null };              // where the sound has it right now, from the meter
+
+function scale (c, w, r0, r1, n, lit, live, p, extra) {
+  const m = w / 2, v = lit;
+  for (let i = 0; i <= n; ++i) {
+    const t = i / n, a = (A0 + t * (A1 - A0) - 90) * Math.PI / 180, major = i % (n / 10) === 0;
+    const on = p.kind === K.BIPOL || (p.kind === K.INT && p.lo < 0) || p.kind === K.CENT || (p.kind === K.DB && p.hi > 0)
+             ? (t >= Math.min(v, -p.lo / (p.hi - p.lo)) - 1e-6 && t <= Math.max(v, -p.lo / (p.hi - p.lo)) + 1e-6) : t <= v + 1e-6;
+    c.strokeStyle = on ? ink("mark", .92) : ink("tick", .24); c.lineWidth = major ? 1.5 : 1;
+    const ra = major ? r0 - (r1 - r0) * .0 : r0 + (r1 - r0) * .35;
+    c.beginPath(); c.moveTo(m + Math.cos(a) * ra, m + Math.sin(a) * ra); c.lineTo(m + Math.cos(a) * r1, m + Math.sin(a) * r1); c.stroke();
+  }
+  if (live !== null && live !== undefined) {
+    const a = (A0 + live * (A1 - A0) - 90) * Math.PI / 180; c.fillStyle = ink("value");
+    c.beginPath(); c.arc(m + Math.cos(a) * (r1 + 3.4), m + Math.sin(a) * (r1 + 3.4), 2.1, 0, 7); c.fill();
+  }
+  if (extra) extra(c, m);
+}
+//  kind: big | mid | sml.  The scale ring is drawn, the body and pointer are pictures.
+const DIAL = { big: ["dial-large", 84, 15, 40], mid: ["dial-panic", 54, 12.5, 30], sml: ["dial-small", 34, 11, 20] };
+function dial (id, size, parent) {
+  const g = GEO[id], p = S.P[id], [pc, bw, , n] = DIAL[size], w = g[2], k = w / { big: 104, mid: 70, sml: 46 }[size];
+  const d = put(el("ctl dial " + size, parent), g); d.dataset.id = id; d.tabIndex = 0;
+  const b = bw * k, o = (w - b) / 2;
+  const cv = canvas(d, -10, -10, w + 20, w + 20, c => { c.translate(10, 10); scale(c, w, b / 2 + 2.5 * k, w / 2 - .5, n, toNorm(p, S.v[id]), LIVE[id] === undefined ? null : LIVE[id], p, EXTRA[id] && ((c, m) => EXTRA[id](c, m, b / 2))); });
+  pic(pc + "-body", d, o, o, b, b); const ptr = pic(pc + "-pointer", d, o, o, b, b), hv = el("hov", d); put(hv, [o + b * .1, o + b * .1, b * .8, b * .8]);
+  const ty = w + (size === "big" ? 6 : 5);
+  const nm = el("nm", d, p.short || p.name); nm.style.top = ty + "px";
+  const vl = el("vl", d); vl.style.top = ty + (size === "big" ? 20 : 17) + "px";
+  S.ctl[id] = { el: d, cv, show () { const v = S.v[id]; ptr.style.transform = `rotate(${A0 + toNorm(p, v) * (A1 - A0)}deg)`; vl.textContent = shown(id); cv.go(); }, ring () { cv.go(); } };
+  wire(d, id, vl); return d;
+}
+const EXTRA = {};
+function keysOf (id, cols, parent) {                    // the choices as keys, all in sight
+  const g = GEO[id], p = S.P[id], ch = choices(p), rows = Math.ceil(ch.length / cols), gap = 4;
+  const d = put(el("ctl choice", parent), g); d.dataset.id = id; d.tabIndex = 0;
+  const w = (g[2] - gap * (cols - 1)) / cols, h = (g[3] - gap * (rows - 1)) / rows;
+  const ks = ch.map((t, i) => { const b = el("keyc pic", d, t); put(b, [(i % cols) * (w + gap), Math.floor(i / cols) * (h + gap), w, h]); b.onclick = () => once(id, i); return b; });
+  S.ctl[id] = { el: d, show () { ks.forEach((b, i) => { const on = i === S.v[id]; b.classList.toggle("on", on); b.style.backgroundImage = `var(--g-key-${on ? "down" : "up"})`; }); Skins.dirty(); } };
+  wire(d, id); return d;
+}
+//  small drawings of the waves, for the choices that are waves
+const WAVE = { SINE: "M0 5C3-1.5 5.5-1.5 8.5 5S14 11.500 17 5", TRIANGLE: "M0 5L4 1L12.500 9L17 5", SAW: "M0 9L8 1V9L16 1V9", "RAMP UP": "M0 9L8 1V9L16 1V9", "RAMP DOWN": "M0 9V1L8 9V1L16 9", SQUARE: "M0 9V1H8V9H16V1", PULSE: "M0 9V1H3.500V9H11V1H14.500V9H17",
+  FOLD: "M0 5L2 1L4 6L6 1.500L8.500 5L11 8.500L13 4L15 9L17 5", VOX: "M0 5C1.500-2 3 2 4 5S6 7 7 5S9 3.500 10 5C11.500 12 13 8 14 5S16 3.500 17 5", NOISE: "M0 5L1.500 2L3 8L4.500 4L6 9L7.500 1L9 6L10.500 3L12 9L13.500 2L15 7L17 4", METAL: "M0 9V1H2V9H5V1H6.500V9H10V1H13V9H14.500V1H17", RANDOM: "M0 6H4V2H8V8H12V4H16V7" };
+function listOf (id, parent) {                          // the choices under one another, in a well
+  const g = GEO[id], p = S.P[id], ch = choices(p), d = put(el("ctl list", parent), g); d.dataset.id = id; d.tabIndex = 0;
+  el("nm", d, p.short || p.name); const wl = el("well", d), waves = ch.filter(t => WAVE[t]).length === ch.length;
+  const os = ch.map((t, i) => { const o = el("opt", wl, (waves ? `<svg viewBox="0 -.6 17 11.200"><path d="${WAVE[t]}"/></svg>` : "") + "<span></span>"); o.lastChild.textContent = t; o.onclick = () => once(id, i); return o; });
+  d.style.height = 19 + ch.length * 17.5 + "px";
+  S.ctl[id] = { el: d, show () { os.forEach((o, i) => o.classList.toggle("on", i === S.v[id])); Skins.dirty(); } };
+  wire(d, id); return d;
+}
+function pickOf (id, parent) {                          // a long list behind one window
+  const g = GEO[id], p = S.P[id], d = put(el("ctl pick", parent), g); d.dataset.id = id; d.tabIndex = 0; d.style.height = "46px";
+  el("nm", d, p.short || p.name);
+  const b = el("box pic", d, "<span></span><b></b>"); b.style.cssText += "top:15px;height:30px;background-image:var(--g-key-up)";
+  S.ctl[id] = { el: d, show () { b.firstChild.textContent = choices(p)[S.v[id]] || ""; } };
+  d.open = b.onclick = () => { const r = at(b); menu(r.x, r.y + r.h + 2, choices(p).map((t, i) => [t, () => once(id, i), i === S.v[id]]), r); };
+  wire(d, id); return d;
+}
+//  the table's own name without the group's, which stands above it: "LFO 1 RATE" under LFO 1 prints RATE
+function shortName (p) { for (const g of [p.group, p.group.replace(/^OSC /, "")]) if (p.name.startsWith(g + " ")) return p.name.slice(g.length + 1); return p.name; }
+
+/* ---- hands ---- */
+function wire (d, id, vl) {
+  const p = S.P[id];
+  d.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); ctlMenu(id, e); });
+  if (d.classList.contains("dial")) {
+    let y0 = 0, n0 = 0, fine = false, moved = false;
+    d.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return; e.preventDefault(); hideHint(); closeMenu();
+      try { d.setPointerCapture(e.pointerId); } catch (x) {}
+      grab(id); y0 = e.clientY; n0 = toNorm(p, S.v[id]); fine = e.shiftKey; moved = false; d.classList.add("on");
+    });
+    d.addEventListener("pointermove", e => {
+      if (! touch || touch.id !== id || ! d.classList.contains("on")) return;
+      if (e.shiftKey !== fine) { fine = e.shiftKey; y0 = e.clientY; n0 = toNorm(p, S.v[id]); }
+      const dy = (y0 - e.clientY) / scl; if (Math.abs(dy) > 2) moved = true;
+      if (moved) move(id, fromNorm(p, n0 + dy / (fine ? 2200 : 220)));
+    });
+    const up = () => { if (d.classList.contains("on")) { d.classList.remove("on"); letGo(); } };
+    d.addEventListener("pointerup", up); d.addEventListener("pointercancel", up); d.addEventListener("lostpointercapture", up);
+  }
+  d.addEventListener("keydown", e => {                 // the arrows move what has the ring
+    const k = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+    if (k) { e.preventDefault(); spin(id, d.matches(".list,.pick") && /Up|Down/.test(e.key) ? -k : k, e.shiftKey); }
+    else if (e.key === "Enter") { e.preventDefault(); if (d.open) d.open(); else if (vl) typeIn(id); }
+  });
+  d.addEventListener("dblclick", e => { if (vl && e.target === vl) typeIn(id); else if (! d.matches(".choice,.list,.pick")) reset(id); });
+  d.addEventListener("wheel", e => { e.preventDefault(); spin(id, -Math.sign(e.deltaY || e.deltaX), e.shiftKey); }, { passive: false });
+}
+const reset = id => { once(id, S.P[id].def); say(S.P[id].name + " back to its default"); };
+let spinT = 0;
+function spin (id, dir, fine) {
+  if (! dir) return; const p = S.P[id];
+  if (! touch || touch.id !== id) grab(id);
+  move(id, isStep(p) ? S.v[id] + dir : fromNorm(p, toNorm(p, S.v[id]) + dir * (fine ? .002 : .02)));
+  clearTimeout(spinT); spinT = setTimeout(letGo, 450);
+}
+//  How far ATTACK takes a PANIC knob: ONE red mark on the knob's scale, and its number beside the knob's own.
+//  The mark is pulled round the scale, the number up and down.
+function depthOf (name, parent) {
+  const id = "pd_" + name, g = GEO[id], d = put(el("ctl depth", parent), g), k = S.ctl["pa_" + name], m = GEO["pa_" + name][2] / 2; d.dataset.id = id; d.tabIndex = 0;
+  const dv = el("dv", d), gp = el("grip", k.el); gp.dataset.for = id;
+  S.ctl[id] = { el: d, show () { const v = S.v[id], a = (A0 + v * (A1 - A0) - 90) * Math.PI / 180; dv.textContent = lround(v * 100) + ""; d.classList.toggle("zero", ! (v > 0)); k.el.classList.toggle("reach", v > 0); gp.style.left = m + Math.cos(a) * (m + 3) + "px"; gp.style.top = m + Math.sin(a) * (m + 3) + "px"; k.ring(); } };
+  const hold = (h, start, go) => { let on = false, fine = false;
+    h.addEventListener("pointerdown", e => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); hideHint(); closeMenu(); try { h.setPointerCapture(e.pointerId); } catch (x) {} grab(id); on = true; fine = e.shiftKey; d.classList.add("on"); start(e); });
+    h.addEventListener("pointermove", e => { if (! on) return; if (e.shiftKey !== fine) { fine = e.shiftKey; start(e); } go(e, fine); });
+    const up = () => { if (on) { on = false; d.classList.remove("on"); letGo(); } }; for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) h.addEventListener(n, up); };
+  let y0, n0;
+  hold(d, e => { y0 = e.clientY; n0 = S.v[id]; }, (e, fine) => move(id, clamp(n0 + (y0 - e.clientY) / scl / (fine ? 2200 : 220), 0, 1)));
+  hold(gp, () => {}, e => { const r = k.el.getBoundingClientRect(); let a = Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180 / Math.PI; move(id, clamp((a - A0) / (A1 - A0), 0, 1)); });
+  gp.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); ctlMenu(id, e); }); gp.addEventListener("dblclick", e => { e.stopPropagation(); reset(id); });
+  gp.addEventListener("wheel", e => { e.preventDefault(); e.stopPropagation(); spin(id, -Math.sign(e.deltaY || e.deltaX), e.shiftKey); }, { passive: false });
+  wire(d, id); d.addEventListener("dblclick", () => {}); return d;
+}
+
+/* ---- menus, typing ---- */
+const at = e => { const r = e.getBoundingClientRect(); return { x: r.left / scl, y: r.top / scl, w: r.width / scl, h: r.height / scl }; };
+function closeMenu () { const m = $("menu"); if (m) m.remove(); }
+const MACRO = i => "bwfx_macro" + (i + 1), nameOf = id => S.P[id] ? S.P[id].name : "BWFX MACRO " + id.slice(-1);
+const learnItems = id => { const L = [[S.learn === id ? "Stop MIDI learn" : "MIDI learn", () => NB.send({ k: "learn", id, on: S.learn !== id })]]; if (S.cc[id] !== undefined) L.push(["Forget MIDI controller " + S.cc[id], () => NB.send({ k: "unlearn", id })]); return L; };
+//  the rack's five macros learn like everything else; its page knows nothing of it
+document.addEventListener("contextmenu", e => { const c = e.target.closest && e.target.closest(".bwfx-mac"); if (! c) return; e.preventDefault(); const i = [...c.parentNode.querySelectorAll(".bwfx-mac")].indexOf(c); menu(0, 0, [[nameOf(MACRO(i))], ...learnItems(MACRO(i))]);
+  const m = $("menu"); document.body.appendChild(m); m.style.position = "fixed"; m.style.zIndex = 9700; m.style.left = clamp(e.clientX + 4, 6, innerWidth - m.offsetWidth - 6) + "px"; m.style.top = clamp(e.clientY - m.offsetHeight - 4, 6, innerHeight - m.offsetHeight - 6) + "px"; });
+function showCc (no) {
+  const E = {}; for (const id in S.ctl) E[id] = S.ctl[id].el; document.querySelectorAll(".bwfx-mac").forEach((e, i) => E[MACRO(i)] = e);
+  for (const id in E) { const e = E[id], w = S.learn === id, t = w ? no || "MOVE A KNOB" : S.cc[id] !== undefined ? "CC " + S.cc[id] : ""; if (t) e.dataset.cc = t; else delete e.dataset.cc; e.classList.toggle("learn", w); }
+}
+function menu (x, y, items, box) {
+  closeMenu(); hideHint(); const m = el("over", deck); m.id = "menu";
+  for (const [t, f, on] of items) { const i = el(on ? "on" : "", m, t); if (! f) i.className = "cap"; else i.onclick = () => { closeMenu(); f(); }; }
+  const w = m.offsetWidth, h = m.offsetHeight;
+  if (box && y + h > H - 6) y = Math.max(6, box.y - h - 2);
+  m.style.left = clamp(x, 6, W - w - 6) + "px"; m.style.top = clamp(y, 6, H - h - 6) + "px";
+}
+addEventListener("pointerdown", e => { const m = $("menu"); if (m && ! m.contains(e.target)) closeMenu(); }, true);
+function ctlMenu (id, e) {
+  const p = S.P[id], L = [[p.name], ...learnItems(id)];
+  if (p.kind !== K.CHOICE && p.kind !== K.ONOFF) L.push(["Type a value", () => typeIn(id)]);
+  if (S.loaded) { const i = S.list.indexOf(id); if (Math.abs(S.loaded[i] - S.v[id]) > 1e-5 && ! (p.flags & 8)) L.push(["Back to this sound's " + fmt(p, S.loaded[i]), () => once(id, S.loaded[i])]); }
+  if (id !== "attack") L.push(["Default: " + fmt(p, p.def), () => reset(id)]);
+  const r = deck.getBoundingClientRect(); menu((e.clientX - r.left) / scl + 4, (e.clientY - r.top) / scl + 4, L);
+}
+function typeIn (id) {
+  const old = $("typein"); if (old) old.remove(); closeMenu(); hideHint();
+  const r = at(S.ctl[id].el), i = document.createElement("input"); i.id = "typein"; i.className = "txt"; i.value = shown(id);
+  i.style.left = clamp(r.x + r.w / 2 - 54, 6, W - 114) + "px"; i.style.top = clamp(r.y + r.h + 2, 6, H - 36) + "px"; deck.appendChild(i); i.focus(); i.select();
+  let done = false; const end = ok => { if (done) return; done = true; if (ok) { const v = typed(id, i.value); if (v === null) say("That is not a value for " + S.P[id].name); else once(id, v); } i.remove(); };
+  i.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); }; i.onblur = () => end(true);
+}
+
+/* ---- hints: beside the control, never over it ---- */
+const HINTS = {
+  "sound-prev": ["PREVIOUS SOUND", "Loads the sound before this one."], "sound-next": ["NEXT SOUND", "Loads the sound after this one."],
+  "sound-name": ["SOUNDS", "Opens the list of all sounds, the factory's and your own."], "sound-save": ["SAVE", "Saves what you hear, with its effects, as a sound of your own."],
+  "bwfx": ["BROKILD WORLD FX", "The effects rack after the instrument; it is saved with the sound."], "all-off": ["ALL OFF", "Stops every note and lets go of the pedal, the wheels and ATTACK."],
+  "meter": ["OUTPUT", "The loudest moment of the output, in dB below full scale. Red means the rack pushed it over."],
+  "undo": ["UNDO", "Takes back the last move, or the last change of sound. Ctrl+Z."], "redo": ["REDO", "Does it again. Ctrl+Y."], "gear": ["SETTINGS", "Skins, how they change, hints and the size of the window. They are yours, not the sound's."],
+  "set-skins": ["SKINS", "How the panel looks and how it changes."], "set-window": ["WINDOW", "Hints and size."], "set-close": ["CLOSE", "Closes the settings. Escape does the same."],
+  "set-look": ["SKIN", "Changes to this skin now, in the way it always arrives."], "set-part": ["TAKES PART", "Whether WANDER may choose this skin."],
+  "set-wander": ["WANDER", "Changes the skin by itself now and then, while the window is open. Off goes back to BLACK."], "set-every": ["HOW OFTEN", "Minutes from one change to the next."],
+  "set-slow": ["SLOW CHANGE", "On: a skin arrives slowly. Off: at once."], "set-secs": ["HOW LONG", "How long a slow change takes."],
+  "set-cracks": ["CRACKS", "Long loud playing makes fine cracks in the plate. The next skin mends them; without WANDER they heal when it is quiet."], "set-calm": ["CALM", "Everything off at once: BLACK, no wandering, no slow changes, no cracks."],
+  "set-hints": ["HINTS", "Turns these notes on or off."], "set-size": ["SIZE", "Sets the size of the window."],
+  "display": ["THE SOUND", "The solid line is the fundamental taken out of the sound. The threads around it are everything else: together when the sound is steady, apart when it tears. In silence it shows, still and faint, what the knobs would give for the last note."],
+  "keys": ["KEYBOARD", "Click lower on a key to play harder. On the computer: A to L play, W E T Y U O are the black keys, Z and X change octave."],
+  "wheel-pitch": ["PITCH WHEEL", "Bends the note; it springs back when you let go. BEND RANGE sets how far."], "wheel-mod": ["MODULATION WHEEL", "Does what is chosen under WHEEL."],
+  "tab-keys": ["KEYBOARD", "Shows the keys."], "tab-osc": ["OSCILLATORS", "The core, A and B, the copies and the three auxiliaries."], "tab-shape": ["SHAPE", "Envelopes, the front of the note, and details of filter and drive."],
+  "tab-motion": ["MOTION", "The two LFOs."], "tab-more": ["MORE", "Controls that have no place of their own yet."],
+  "tab-end": ["END", "Width, compressor and level, and how the ATTACK button comes and goes."],
+  "oct-down": ["OCTAVE DOWN", "Moves the keys one octave down. Z does the same."], "oct-up": ["OCTAVE UP", "Moves the keys one octave up. X does the same."]
+};
+let hintT = 0, hintFor = null;
+function hideHint () { clearTimeout(hintT); hintFor = null; const h = $("hint"); if (h) h.style.opacity = 0; }
+function hintOf (d) {
+  const id = d.dataset.id;
+  if (id) { const p = S.P[id]; return [p.name, p.hint, [nowNote(id), S.cc[id] !== undefined ? "MIDI controller " + S.cc[id] : ""].filter(Boolean).join("  ")]; }
+  return HINTS[d.dataset.h];
+}
+function showHint (d) {
+  const t = hintOf(d); if (! t || ! S.hints || $("menu") || $("typein")) return;
+  const h = $("hint"); h.innerHTML = ""; el("", h).outerHTML = "<b>" + t[0] + "</b>"; const q = document.createElement("p"); q.textContent = t[1]; h.appendChild(q);
+  if (t[2]) { const s = document.createElement("small"); s.textContent = t[2]; h.appendChild(s); }
+  //  the control with its printed name and value
+  let r = at(d); for (const c of d.querySelectorAll(".nm,.vl")) { const q = at(c); const x2 = Math.max(r.x + r.w, q.x + q.w), y2 = Math.max(r.y + r.h, q.y + q.h); r = { x: Math.min(r.x, q.x), y: Math.min(r.y, q.y) }; r.w = x2 - r.x; r.h = y2 - r.y; }
+  const w = h.offsetWidth, hh = h.offsetHeight, g = 10, cx = r.x + r.w / 2, cy = r.y + r.h / 2, mid = cx < W / 2;
+  const yy = clamp(cy - hh / 2, 6, H - hh - 6), xx = clamp(cx - w / 2, 6, W - w - 6);
+  const right = [r.x + r.w + g, yy], left = [r.x - w - g, yy], above = [xx, r.y - hh - g], below = [xx, r.y + r.h + g];
+  const ok = ([x, y]) => x >= 4 && y >= 4 && x + w <= W - 4 && y + hh <= H - 4;
+  const s = (mid ? [right, left, above, below] : [left, right, above, below]).find(ok) || above;
+  h.style.left = s[0] + "px"; h.style.top = s[1] + "px"; h.style.opacity = 1; hintFor = d;
+}
+deck.addEventListener("pointerover", e => {
+  const d = e.target.closest && e.target.closest("[data-id],[data-h]"); if (d === hintFor && d) return;
+  hideHint(); if (d && S.hints && ! touch) hintT = setTimeout(() => showHint(d), 650);
+});
+deck.addEventListener("pointerleave", hideHint);
+let sayT = 0;
+function say (t) { const n = $("note"); n.textContent = t; n.style.opacity = 1; clearTimeout(sayT); sayT = setTimeout(() => n.style.opacity = 0, 3200); }
+
+/* ================================================================== the live part: what the meter says */
+const M = { att: 0, note: -1, strands: [], amp: 0, core: 0, up: 0, clip: 0, pk: 0, hz: 0, live: new Array(9).fill(0), panic: new Array(9).fill(0), glue: 0, env: 0, fe: 0, last: 0, wheel: 0, bend: 0, sounding: false };
+let running = false, prevT = 0;
+function wake () { if (! running) { running = true; prevT = performance.now(); requestAnimationFrame(frame); } }
+function onMeter (m) {
+  const now = performance.now(); M.t = m; M.last = now;
+  M.sounding = m.note >= 0 && m.pk > 1e-4;
+  if (m.upper) { M.strands.unshift({ t: now, u: m.upper, a: m.amp }); if (M.strands.length > 9) M.strands.pop(); M.hz = m.hz; }
+  if (m.note >= 0) M.note = m.note;
+  if (! drag.mod) M.wheel = m.wheel; if (! drag.pitch) M.bend = m.bend;
+  if (m.pk > 1) M.over = now;
+  Skins.hear(m.pk, now);
+  wake();
+}
+//  quick to rise, slow to fall: nothing on the panel can flicker faster than the eye should have to stand
+const fall = (a, b, dt, sec) => b > a ? a + (b - a) * (1 - Math.exp(-dt / .05)) : a + (b - a) * (1 - Math.exp(-dt / sec));
+function frame (now) {
+  const dt = Math.min(.1, (now - prevT) / 1000), m = M.t || {}; prevT = now;
+  const fresh = now - M.last < 200, z = fresh ? m : {};
+  const attT = fresh ? (m.att || 0) : 0; M.att += (attT - M.att) * (1 - Math.exp(-dt / .04)); if (Math.abs(M.att - attT) < .002) M.att = attT;
+  const nz = f => fresh && M.sounding ? f : 0;
+  M.amp += (nz(m.amp || M.amp) - M.amp) * (1 - Math.exp(-dt / .035));
+  M.core = fall(M.core, nz(m.core), dt, .16); M.up = fall(M.up, nz(m.up), dt, .16); M.clip = fall(M.clip, nz(m.clip), dt, .35);
+  M.pk = fall(M.pk, fresh ? (m.pk || 0) : 0, dt, .25); M.glue = -fall(-M.glue, nz(-(m.glue || 0)), dt, .2); M.env = fall(M.env, nz(m.env), dt, .05); M.fe = fall(M.fe, nz(m.fe), dt, .05);
+  let busy = Math.abs(M.att - attT) > 0 || M.att > 0;
+  for (let i = 0; i < 9; ++i) {
+    M.live[i] = fall(M.live[i], fresh && m.live ? m.live[i] : 0, dt, .4); if (M.live[i] < .004) M.live[i] = 0; const lq = Math.round(M.live[i] * 40);
+    const t = fresh && m.panic ? m.panic[i] : (S.v["pa_" + PANIC[i]] || 0), was = M.panic[i]; M.panic[i] += (t - was) * (1 - Math.exp(-dt / .05)); if (Math.abs(M.panic[i] - t) < .002) M.panic[i] = t;
+    if (M.panic[i] !== M.shown[i] || lq !== M.lq[i]) { M.shown[i] = M.panic[i]; M.lq[i] = lq; const c = S.ctl["pa_" + PANIC[i]]; if (c) c.ring(); }
+    busy = busy || M.live[i] > 0 || M.panic[i] !== t;
+  }
+  //  where the filter and the drive are now
+  setLive("cutoff", M.sounding && fresh ? toNorm(S.P.cutoff, m.cut) : null); setLive("dirt", M.sounding && fresh ? m.drv : null);
+  M.strands = M.strands.filter(s => now - s.t < 620);
+  for (const k of ["amp", "core", "up", "clip", "pk", "env", "fe"]) if (M[k] < 4e-4) M[k] = 0; if (M.glue > -.02) M.glue = 0;
+  const qt = M.sounding && fresh || M.strands.length ? 0 : 1; M.quiet += (qt - M.quiet) * (1 - Math.exp(-dt / (qt ? .22 : .04))); if (Math.abs(M.quiet - qt) < .01) M.quiet = qt; else busy = true;
+  draws.forEach(f => f(now));
+  busy = busy || M.sounding && fresh || M.strands.length || M.pk || M.core || M.up || M.clip || M.glue || (M.over && now - M.over < 1600);
+  if (busy) requestAnimationFrame(frame); else { running = false; M.over = 0; draws.forEach(f => f(now)); }
+}
+M.shown = new Array(9).fill(-1); M.lq = new Array(9).fill(0); M.quiet = 1; M.still = null;
+function setLive (id, v) { if (LIVE[id] !== v && ! (v !== null && LIVE[id] !== null && Math.abs(v - LIVE[id]) < .003)) { LIVE[id] = v; S.ctl[id].ring(); } }
+let FONT = ""; const draws = [], fonts = () => { FONT = `400 ${scl < .78 ? 14.5 : 12.5}px Bahnschrift, "Segoe UI"`; };
+
+const NOTE = n => ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][n % 12] + (Math.floor(n / 12) - 1);
+const mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
+function drawDisplay (c, w, h) {
+  //  the height law: a little more room for quiet detail, and the ceiling stays the ceiling
+  const now = performance.now(), Y = v => Math.asinh(2.6 * v) / 1.6847, x0 = 34, x1 = w - 34, y0 = h / 2 - 1, G = 150, X = x1 - x0, att = M.att;
+  //  graticule: the ceiling the clipper holds, and the middle; ATTACK pulls the lines in
+  const bow = (y, a, col) => { c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); for (let i = 0; i <= 40; ++i) { const t = i / 40, s = Math.sin(t * Math.PI); c.lineTo(x0 + t * X, y + a * s * s); } c.stroke(); };
+  const cr = clamp((M.clip - .12) * 4, 0, 1), cc = `rgba(${mix(SKIN.gauge, SKIN.danger, cr)},${.17 + cr * .7})`;
+  bow(y0 - G, att * 26, cc); bow(y0 + G, -att * 26, cc);
+  for (const f of [.5]) { bow(y0 - G * f, att * 13, ink("gauge", .055)); bow(y0 + G * f, -att * 13, ink("gauge", .055)); }
+  c.strokeStyle = ink("gauge", .07); for (let i = 0; i <= 8; ++i) { const x = x0 + i / 8 * X; c.beginPath(); c.moveTo(x, y0 - 4); c.lineTo(x, y0 + 4); c.stroke(); }
+  const st = M.still, qk = st ? M.quiet : 0;
+  const core = t => Math.sin(t * Math.PI * 4) * M.amp;
+  c.save(); c.beginPath(); c.rect(6, 6, w - 12, h - 12); c.clip(); c.lineJoin = "round";
+  const edge = (rgb, a) => grad(c, x0, 0, x1, 0, [0, `rgba(${rgb},0)`], [.07, `rgba(${rgb},${a})`], [.93, `rgba(${rgb},${a})`], [1, `rgba(${rgb},0)`]);
+  //  silence: the shape the knobs would give, faint and still
+  if (qk > 0) { const n = st.u ? st.u.length : st.upper.length, f = t => Math.sin(t * Math.PI * 4) * st.amp, line = (col, lw, g) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let i = 0; i < n; ++i) c.lineTo(x0 + i / n * X, y0 - Y(g(i)) * G); c.stroke(); };
+    line(edge(SKIN.upper, .30 * qk), 1.1, i => f(i / n) + st.upper[i] / 1000); line(edge(SKIN.well, .8 * qk), 6, i => f(i / n)); line(edge(SKIN.core, .40 * qk), 2.4, i => f(i / n)); }
+  //  the nerves, oldest first
+  const tint = mix(SKIN.upper, SKIN.dangerLit, clamp(att * .9, 0, 1));
+  for (let k = M.strands.length - 1; k >= 0; --k) {
+    const s = M.strands[k], age = (now - s.t) / 1000, a = Math.exp(-age / .15) * (k ? .5 : .85), n = s.u.length;
+    if (a < .01) continue;
+    c.strokeStyle = edge(tint, a); c.lineWidth = k ? .9 : 1.15; c.beginPath();
+    for (let i = 0; i < n; ++i) { const t = i / n; c.lineTo(x0 + t * X, y0 - Y(core(t) + s.u[i] / 1000) * G); }
+    c.stroke();
+  }
+  //  the flesh between the core and the newest nerve
+  if (M.strands.length) { const s = M.strands[0], a = Math.exp(-(now - s.t) / 150) * .20, n = s.u.length; c.strokeStyle = edge(tint, a); c.lineWidth = .7; c.beginPath();
+    for (let i = 0; i < n; i += 2) { const t = i / n, q = core(t); c.moveTo(x0 + t * X, y0 - Y(q) * G); c.lineTo(x0 + t * X, y0 - Y(q + s.u[i] / 1000) * G); } c.stroke(); }
+  //  the core: one solid line, always there
+  const lit = clamp(.62 + M.amp * 5, 0, 1) * (1 - qk);
+  if (lit > .01) {
+  c.strokeStyle = edge(SKIN.well, .8); c.lineWidth = 7; c.beginPath(); for (let i = 0; i <= 160; ++i) c.lineTo(x0 + i / 160 * X, y0 - Y(core(i / 160)) * G); c.stroke();
+  c.strokeStyle = edge(SKIN.core, lit); c.lineWidth = 3.2; c.beginPath(); for (let i = 0; i <= 160; ++i) c.lineTo(x0 + i / 160 * X, y0 - Y(core(i / 160)) * G); c.stroke(); }
+  c.restore();
+  //  levels at the two edges, note, clip
+  const bar = (x, v, col) => { const hh = 2 * G; c.fillStyle = ink("gauge", .10); c.fillRect(x, y0 - G, 2, hh); const q = Y(clamp(v, 0, 1)) * G; c.fillStyle = col; c.fillRect(x, y0 - q, 2, 2 * q); };
+  bar(18, M.core, ink("core", .95)); bar(w - 20, M.up, `rgba(${tint},.95)`);
+  c.font = FONT; c.fontStretch = "semi-condensed"; c.textBaseline = "alphabetic"; const sp = s => c.letterSpacing = s;
+  sp("1.3px"); c.fillStyle = ink("glassText"); c.textAlign = "left"; c.fillText("CORE", 17, h - 13); c.textAlign = "right"; c.fillText("UPPER", w - 15, h - 13);
+  c.textAlign = "center"; c.fillStyle = cr > .02 ? `rgba(${mix(SKIN.glassText, SKIN.dangerLit, cr)},1)` : ink("glassText"); c.fillText("CEILING", w / 2, h - 13);
+  if (M.note >= 0 && (M.sounding || M.strands.length)) { c.fillStyle = ink("glassText2"); c.textAlign = "left"; sp("1px"); c.fillText(NOTE(M.note) + "   " + M.hz.toFixed(1) + " Hz", 17, 25); }
+  else if (st) { c.fillStyle = ink("glassText"); c.textAlign = "left"; sp("1px"); c.fillText(NOTE(st.note) + "   " + st.hz.toFixed(1) + " Hz", 17, 25); c.textAlign = "right"; sp("1.3px"); c.fillText("SILENT", w - 15, 25); }
+}
+function drawStrain (c, w, h) {                         // the engraved rules between the sections; ATTACK draws them towards the button
+  const px = GEO.attack[0] + 137, py = GEO.attack[1] + 79, k = M.att;
+  const pt = (x, y) => { const dx = px - x, dy = py - y, d2 = (dx * dx) / 90000 + (dy * dy) / 26000, f = k * .34 * Math.exp(-d2); return [x + dx * f, y + dy * f]; };
+  const line = (xa, ya, xb, yb) => {
+    for (const [o, col] of [[0, ink("ruleDark", .9)], [1, `rgba(${mix(SKIN.ruleLight, SKIN.danger, k * .8)},${.13 + k * .16})`]]) {
+      c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); for (let i = 0; i <= 90; ++i) { const t = i / 90, q = pt(xa + (xb - xa) * t, ya + (yb - ya) * t); c.lineTo(q[0] + (xa === xb ? o : 0), q[1] + (ya === yb ? o : 0)); } c.stroke(); }
+  };
+  RULES.forEach(y => line(44, y, 1356, y));
+}
+
+/* ---- the drawer's drawings ---- */
+const DRAW = {
+  "curve-amp" (c, w, h) {
+    frameOf(c, w, h); const a = S.v.amp_attack, d = S.v.length, s = S.v.amp_sustain, r = S.v.amp_release, T = v => Math.pow(v / 12, .38);
+    let wa = T(a) * w * .45, wd = 20 + T(d) * w * .9, wr = 14 + T(r) * w * .7, hw = 26; const P = [], z = Math.min(1, (w - 6) / (wa + wd + hw + wr)); wa *= z; wd *= z; wr *= z; hw *= z;
+    P.push([0, 0], [wa, 1]); for (let i = 1; i <= 24; ++i) P.push([wa + wd * i / 24, s + (1 - s) * Math.exp(-3.2 * i / 24)]); const e = P[P.length - 1][1], hold = wa + wd + hw; P.push([hold, e]);
+    for (let i = 1; i <= 20; ++i) P.push([hold + wr * i / 20, e * Math.exp(-4.6 * i / 20)]); curve(c, w, h, P, M.env); },
+  "curve-env" (c, w, h) {
+    frameOf(c, w, h); const a = S.v.fenv_attack, d = S.v.fenv_decay, s = S.v.fenv_sustain, k = S.v.fenv_curve, T = v => Math.pow(v / 8, .38);
+    const wa = T(a) * w * .35, wd = 20 + T(d) * w * .62, P = [[0, 0], [wa, 1]]; for (let i = 1; i <= 30; ++i) P.push([wa + wd * i / 30, s + (1 - s) * Math.pow(1 - i / 30, 1 + 5 * k)]); P.push([w, s]); curve(c, w, h, P, M.fe); },
+  "curve-lfo1": (c, w, h) => lfo(c, w, h, "lfo1_"), "curve-lfo2": (c, w, h) => lfo(c, w, h, "lfo2_"),
+  "curve-end" (c, w, h) {
+    c.font = FONT; c.fontStretch = "semi-condensed"; c.letterSpacing = "1px"; c.textBaseline = "alphabetic";
+    const bar = (y, name, v, txt, red, marks) => { c.fillStyle = ink("text2"); c.textAlign = "left"; c.fillText(name, 0, y); c.textAlign = "right"; c.fillStyle = red ? ink("dangerText") : ink("value"); c.fillText(txt, w, y);
+      c.fillStyle = ink("well"); c.fillRect(0, y + 8, w, 10); c.fillStyle = ink("light", .13); c.fillRect(0, y + 18, w, 1);
+      c.fillStyle = red ? ink("danger") : ink("wellValue"); c.fillRect(1, y + 10, clamp(v, 0, 1) * (w - 2), 6);
+      c.fillStyle = ink("text3"); c.textAlign = "center"; c.font = FONT; c.fontStretch = "semi-condensed"; for (const [p, t] of marks) { c.fillRect(p * (w - 1), y + 19, 1, 4); if (t) { c.textAlign = p === 0 ? "left" : p === 1 ? "right" : "center"; c.fillText(t, p * w, y + 34); } } c.font = FONT; c.fontStretch = "semi-condensed"; };
+    bar(16, "GLUE REDUCTION", -M.glue / 12, M.glue < -.05 ? (-M.glue).toFixed(1) + " dB" : "0 dB", false, [[0, "0"], [.25, "3"], [.5, "6"], [.75, "9"], [1, "12 dB"]]);
+    bar(92, "CLIPPER", M.clip / .4, M.clip > .005 ? Math.round(Math.min(1, M.clip / .4) * 100) + " %" : "0 %", M.clip > .2, [[0, "0"], [.5, "50"], [1, "100 %"]]); },
+  "curve-attack" (c, w, h) {
+    frameOf(c, w, h); const T = v => Math.pow(v / 12, .4), a = 6 + T(S.v.rise) * w * .42, b = 6 + T(S.v.calm) * w * .42, x = w * .06;
+    curve(c, w, h, [[0, 0], [x, 0], [x + a, 1], [x + a + 12, 1], [x + a + 12 + b, 0], [w, 0]], M.att, ink("danger")); }
+};
+function frameOf (c, w, h) { c.fillStyle = grad(c, 0, 0, 0, 5, [0, ink("shade", .8)], [1, ink("shade", 0)]); c.fillRect(0, 0, w, 5); }
+function curve (c, w, h, P, level, col) {
+  const y = v => h - 7 - v * (h - 16); c.save(); c.beginPath(); c.rect(1, 1, w - 2, h - 2); c.clip();
+  c.beginPath(); P.forEach(([a, b]) => c.lineTo(a, y(b))); c.lineTo(P[P.length - 1][0], h); c.lineTo(0, h); c.closePath(); c.fillStyle = col ? ink("danger", .10) : ink("wellValue", .08); c.fill();
+  if (level > .003) { c.fillStyle = col ? ink("dangerLit", .55) : ink("core", .30); c.fillRect(0, y(level), w, 1); }
+  c.strokeStyle = col || ink("trace"); c.lineWidth = 1.7; c.lineJoin = "round"; c.beginPath(); P.forEach(([a, b]) => c.lineTo(a, y(b))); c.stroke(); c.restore();
+}
+function lfo (c, w, h, L) {
+  frameOf(c, w, h); const s = S.v[L + "shape"], a = S.v[L + "amt"], off = S.v[L + "target"] === 0 || Math.abs(a) < .005, m = h / 2, P = [], cyc = 2;
+  c.fillStyle = ink("gauge", .12); c.fillRect(1, m, w - 2, 1); const R = [.62, -.35, .9, -.8, .15, -.55, .4, -.95];
+  for (let i = 0; i <= 400; ++i) { const t = i / 400 * cyc, p = t % 1; let o;
+    if (s === 0) o = Math.sin(6.28319 * p); else if (s === 1) o = p < .5 ? 4 * p - 1 : 3 - 4 * p; else if (s === 2) o = 1 - 2 * p; else if (s === 3) o = 2 * p - 1; else if (s === 4) o = p < .5 ? 1 : -1; else o = R[Math.min(7, Math.floor(i / 400 * 8))];
+    P.push([i / 400 * w, m - o * (off ? .55 : a) * (h / 2 - 12)]); }
+  c.save(); c.beginPath(); c.rect(1, 1, w - 2, h - 2); c.clip(); c.strokeStyle = off ? ink("wellOff") : ink("trace"); c.lineWidth = 1.7; c.lineJoin = "round"; c.beginPath(); P.forEach(q => c.lineTo(q[0], q[1])); c.stroke(); c.restore();
+  if (off) { c.font = FONT; c.fontStretch = "semi-condensed"; c.letterSpacing = "1px"; c.fillStyle = ink("glassText"); c.textAlign = "center"; c.fillText(S.v[L + "target"] === 0 ? "NO TARGET" : "AMOUNT 0", w / 2, h - 12); }
+}
+
+/* ================================================================== keys and wheels */
+const KB = { base: 24, down: new Map(), cnt: 29 };
+const WHITE = [0, 2, 4, 5, 7, 9, 11], BLACK = { 0: 1, 1: 3, 3: 6, 4: 8, 5: 10 };
+let keysC = null; const BKH = 142;
+function drawKeys () { if (keysC) keysC.go(); }
+//  mode "bare": the keys as they stand, none pressed (for the plate); while a skin changes only the pressed ones are drawn here
+function paintKeys (c, w, h, mode) {
+  const kw = w / KB.cnt, on = n => mode !== "bare" && ([...KB.down.values()].includes(n) || (M.sounding && M.t && M.t.note === n)), only = mode !== "bare" && Skins.changing;
+  if (! picImg["key-white"]) return;
+  const whole = i => KB.base + Math.floor(i / 7) * 12 + WHITE[i % 7], wear = (x, f) => only ? withSkin(Skins.skinAt(GEO.keys[0] + x, GEO.keys[1] + h * .8), f) : f();
+  for (let i = 0; i < KB.cnt; ++i) { const n = whole(i), d = on(n); if (only && ! d) continue; wear(i * kw, () => { c.drawImage(picImg[d ? "key-white-down" : "key-white"], i * kw, 0, kw, h);
+    if (i % 7 === 0) { c.fillStyle = ink("ivoryPrint"); c.font = FONT; c.fontStretch = "semi-condensed"; c.textAlign = "center"; c.fillText(NOTE(n), i * kw + kw / 2, h - 13); } }); }
+  for (let i = 0; i < KB.cnt - 1; ++i) { const b = BLACK[i % 7]; if (b === undefined) continue; const n = KB.base + Math.floor(i / 7) * 12 + b; if (only && ! on(n) && ! on(whole(i)) && ! on(whole(i + 1))) continue; wear((i + 1) * kw, () => c.drawImage(picImg[on(n) ? "key-black-down" : "key-black"], (i + 1) * kw - 10.5, 0, 21, BKH)); }
+  if (! only) { c.fillStyle = grad(c, 0, 0, 0, 9, [0, ink("shade", .75 * plateDark())], [1, ink("shade", 0)]); c.fillRect(0, 0, w, 9); }
+}
+function noteOn (who, n, vel) { if (n < 0 || n > 127) return; const o = KB.down.get(who); if (o === n) return; if (o !== undefined) noteOff(who); KB.down.set(who, n); NB.send({ k: "n", n, on: true, vel }); drawKeys(); }
+function noteOff (who) { const n = KB.down.get(who); if (n === undefined) return; KB.down.delete(who); if (! [...KB.down.values()].includes(n)) NB.send({ k: "n", n, on: false }); drawKeys(); }
+function octave (d) { [...KB.down.keys()].forEach(noteOff); KB.base = clamp(KB.base + d * 12, 0, 72); drawKeys(); Skins.dirty(); say("Keys from " + NOTE(KB.base)); }
+const CODES = ["KeyA", "KeyW", "KeyS", "KeyE", "KeyD", "KeyF", "KeyT", "KeyG", "KeyY", "KeyH", "KeyU", "KeyJ", "KeyK", "KeyO", "KeyL", "KeyP", "Semicolon", "Quote"];
+const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "") && e.target.type !== "range";
+addEventListener("keydown", e => {
+  if (typing(e)) return;
+  if (e.ctrlKey || e.metaKey) { if (e.code === "KeyZ") { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.code === "KeyY") { e.preventDefault(); redo(); } return; }
+  if (e.altKey) return;
+  if (e.code === "Escape") { if (S.learn) NB.send({ k: "learn", id: S.learn, on: false }); closeMenu(); hideHint(); if (! $("chart").hidden) chart(false); if (! $("settings").hidden) settings(false); return; }
+  const i = CODES.indexOf(e.code);
+  if (i >= 0) { e.preventDefault(); if (! e.repeat) noteOn(e.code, KB.base + 12 + i, .8); }
+  else if (e.code === "KeyZ" && ! e.repeat) octave(-1); else if (e.code === "KeyX" && ! e.repeat) octave(1);
+});
+addEventListener("keyup", e => noteOff(e.code));
+function releaseAll () { [...KB.down.keys()].forEach(noteOff); if (holdAttack.on) holdAttack(false); if (drag.pitch) { drag.pitch = false; M.bend = 0; NB.send({ k: "bend", v: 0 }); drawWheels(); } drag.mod = false; letGo(); }
+addEventListener("blur", releaseAll);
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+
+const drag = { pitch: false, mod: false };
+let capP = null, capM = null;
+function drawWheels () { if (capP) { capP.style.top = 80 - M.bend * 76 + "px"; capM.style.top = 156 - M.wheel * 152 + "px"; } }
+function wheels (parent) {
+  for (const [name, key, label] of [["wheel-pitch", "pitch", "PITCH"], ["wheel-mod", "mod", "MOD"]]) {
+    const g = GEO[name], d = put(el("wheel", parent), g); d.dataset.h = name; pic("wheel-well", d, 0, 0, 30, 214); const cap = pic("wheel-cap", d, 3, 80, 24, 54); cap.classList.add("cap");
+    const nm = el("nm", d, label); nm.style.top = "222px"; if (key === "pitch") capP = cap; else capM = cap;
+    const from = e => { const r = d.getBoundingClientRect(), t = clamp(((e.clientY - r.top) / scl - 31) / 152, 0, 1);
+      if (key === "pitch") { M.bend = 1 - 2 * t; NB.send({ k: "bend", v: M.bend }); } else { M.wheel = 1 - t; NB.send({ k: "wheel", v: M.wheel }); } drawWheels(); };
+    d.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); hideHint(); try { d.setPointerCapture(e.pointerId); } catch (x) {} drag[key] = true; from(e); });
+    d.addEventListener("pointermove", e => { if (drag[key]) from(e); });
+    const up = () => { if (! drag[key]) return; drag[key] = false; if (key === "pitch") { M.bend = 0; NB.send({ k: "bend", v: 0 }); drawWheels(); } };
+    d.addEventListener("pointerup", up); d.addEventListener("pointercancel", up); d.addEventListener("lostpointercapture", up);
+  }
+}
+function keyboard (parent) {
+  const g = GEO.keys, d = put(el("", parent), g); d.id = "keys"; d.dataset.h = "keys"; keysC = canvas(d, 0, 0, g[2], g[3], paintKeys);
+  const hit = e => { const r = d.getBoundingClientRect(), x = (e.clientX - r.left) / scl, y = (e.clientY - r.top) / scl, kw = g[2] / KB.cnt; if (x < 0 || y < 0 || x >= g[2] || y >= g[3]) return null;
+    if (y < BKH) { const j = Math.round(x / kw); if (j > 0 && j < KB.cnt && Math.abs(x - j * kw) < 10.5 && BLACK[(j - 1) % 7] !== undefined) return [KB.base + Math.floor((j - 1) / 7) * 12 + BLACK[(j - 1) % 7], .35 + .65 * y / BKH]; }
+    const i = Math.floor(x / kw); return [KB.base + Math.floor(i / 7) * 12 + WHITE[i % 7], clamp(.35 + .65 * y / g[3], 0, 1)]; };
+  let on = false;
+  d.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); hideHint(); try { d.setPointerCapture(e.pointerId); } catch (x) {} on = true; const q = hit(e); if (q) noteOn("mouse", q[0], q[1]); });
+  d.addEventListener("pointermove", e => { if (! on) return; const q = hit(e); if (q) noteOn("mouse", q[0], q[1]); else noteOff("mouse"); });
+  const up = () => { on = false; noteOff("mouse"); }; d.addEventListener("pointerup", up); d.addEventListener("pointercancel", up); d.addEventListener("lostpointercapture", up);
+}
+function holdAttack (on) {
+  if (holdAttack.on === on) return; holdAttack.on = on; $("attackBtn").classList.toggle("held", on);
+  if (on) { grab("attack"); move("attack", 1); } else { move("attack", 0); letGo(); }
+}
+
+/* ================================================================== sounds */
+const same = s => s.kind === S.sound.kind && (s.kind === "factory" ? s.i === S.sound.index : s.file === S.sound.file);
+const allSounds = () => S.factory.map((f, i) => ({ kind: "factory", i, ...f })).concat(S.user.map(u => ({ kind: "user", group: "YOURS", about: "Your own sound.", ...u })));
+function choose (s) { loadSound(s.kind === "factory" ? { k: "factory", i: s.i } : { k: "userLoad", file: s.file }); }
+function nextSound (d) { const a = allSounds(), i = a.findIndex(same); choose(a[(Math.max(0, i) + d + a.length) % a.length]); }
+function showSound () {
+  const s = S.sound, n = $("snd"); if (! n) return;
+  n.querySelector(".g").textContent = s.group || ""; n.querySelector(".n").textContent = s.name || ""; n.querySelector(".a").textContent = s.about || "";
+  n.querySelector(".e").textContent = s.edited ? "changed" : ""; if (! $("chart").hidden) fillChart();
+}
+function fillChart () {
+  const c = $("chart"), a = allSounds(), groups = [...new Set(S.factory.map(f => f.group))].concat("YOURS"), cw = 1272 / groups.length; c.querySelectorAll(".col").forEach(x => x.remove());
+  groups.forEach((g, gi) => { const col = el("col" + (g === "YOURS" ? " yours" : ""), c); col.style.cssText = `left:${22 + gi * cw}px;width:${cw - 6}px;` + (g === "YOURS" ? "height:292px" : ""); const h = document.createElement("h4"); h.textContent = g; col.appendChild(h);
+    a.filter(s => s.group === g).forEach(s => { const d = el("s" + (same(s) ? " now" : ""), col); d.textContent = s.name; d.tabIndex = 0; d.onkeydown = e => { if (e.key === "Enter") choose(s); }; d.onclick = () => choose(s); d.onpointerenter = () => about(s); });
+    if (g === "YOURS" && ! S.user.length) { const d = el("s", col); d.textContent = "none yet"; d.style.cssText = "color:var(--dim);pointer-events:none"; } });
+  $("delSound").disabled = S.sound.kind !== "user"; about(S.sound);
+}
+const about = s => { $("chart").querySelector("p").textContent = s.about || ""; };
+function chart (on, save) {
+  $("chart").hidden = ! on; hideHint(); if (on && ! $("settings").hidden) settings(false); if (! on) { document.activeElement && document.activeElement.blur && document.activeElement.blur(); return; }
+  NB.send({ k: "userScan" }); fillChart(); const i = $("saveName"); i.value = S.sound.kind === "user" ? S.sound.name : save ? S.sound.name + " 2" : ""; saveKey(); if (save) { i.focus(); i.select(); }
+}
+function saveKey () { const n = $("saveName").value.trim().toLowerCase(), b = $("saveSound"); b.disabled = ! n; b.textContent = S.user.some(u => u.name.toLowerCase() === n) ? "REPLACE" : "SAVE"; }
+function save () { const n = $("saveName").value.trim(); if (! n) return; NB.send({ k: "userSave", name: n }); $("saveName").blur(); }
+
+/* ================================================================== putting it together */
+let scl = 1;
+function fit () { scl = Math.min(innerWidth / W, innerHeight / H) || 1; document.documentElement.style.setProperty("--s", scl); for (const e of [document.documentElement, deck]) e.classList.toggle("small", scl < .78); deck.style.left = (innerWidth - W * scl) / 2 + "px"; deck.style.top = (innerHeight - H * scl) / 2 + "px"; }
+let fitT = 0;
+function sharpen () { const s = scl * (devicePixelRatio || 1); if (Math.abs(s - SC) < .001 && picImg["key-white"]) return; SC = s; fonts(); Skins.repaint(); }
+addEventListener("resize", () => { fit(); clearTimeout(fitT); fitT = setTimeout(sharpen, 120); });
+
+const key = (name, text, f, id) => { const b = document.createElement("button"); b.className = "keyc sm pic"; b.innerHTML = text; b.id = id || name; b.dataset.h = name; b.style.backgroundImage = "var(--g-key-up)"; b.onclick = f; put(b, GEO[name]); deck.appendChild(b); return b; };
+function build () {
+  layDrawer();
+  const gr = el("", deck); gr.id = "ground"; gr.dataset.pic = "panel-ground"; gr.dataset.layer = "plate"; Skins.build();
+  draws.push((o => { let was = -1; return () => { if (was !== M.att) { was = M.att; o.go(); } }; })(canvas(deck, 0, 0, W, H, drawStrain)));
+  const red = el("", deck); red.id = "redlight"; put(red, [770, 330, 900, 460]); const nr = el("", deck); nr.id = "narrow";
+  //  header
+  const wm = put(el("part", deck), GEO.wordmark), wc = canvas(wm, 0, 0, 230, 48, c => wordmark(c, 8, 7, 34, "ANGST", M.att)); wm.id = "wordmark"; draws.push((() => { let was = -1; return () => { if (was !== M.att) { was = M.att; wc.go(); } }; })());
+  key("sound-prev", "&#9664;", () => nextSound(-1)); key("sound-next", "&#9654;", () => nextSound(1)); key("sound-save", "SAVE", () => chart(true, true));
+  const sn = put(el("", deck, '<div><span class="g"></span><span class="n"></span><span class="e"></span></div><div class="a"></div>'), GEO["sound-name"]); sn.id = "snd"; sn.tabIndex = 0; sn.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); chart($("chart").hidden); } }; sn.dataset.h = "sound-name"; sn.querySelector(".a").style.top = "33px"; sn.onclick = () => chart($("chart").hidden);
+  const bw = key("bwfx", '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" style="margin-right:5px;stroke:rgb(var(--k-wellValue))" stroke-width="1"><circle cx="7" cy="7" r="6"/><ellipse cx="7" cy="7" rx="2.6" ry="6"/><path d="M1 7h12M2 3.8h10M2 10.2h10"/></svg>BWFX', () => { if (window.BWFX) BWFX.toggle(); });
+  const ge = key("gear", '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="2.300"/><path d="' + [...Array(8)].map((_, i) => { const a = i * Math.PI / 4, p = (r, d) => (8 + Math.cos(a + d) * r).toFixed(2) + " " + (8 + Math.sin(a + d) * r).toFixed(2); return (i ? "L" : "M") + p(5, -.24) + "L" + p(7, -.17) + "L" + p(7, .17) + "L" + p(5, .24); }).join("") + 'Z"/></svg>', () => settings($("settings").hidden)); ge.style.textIndent = 0;
+  bw.style.textIndent = 0; key("all-off", "ALL OFF", () => { [...KB.down.keys()].forEach(noteOff); if (holdAttack.on) holdAttack(false); M.wheel = M.bend = 0; drawWheels(); NB.send({ k: "allOff" }); say("All notes off"); });
+  const mt = put(el("part", deck), GEO.meter); mt.dataset.h = "meter"; mt.id = "meter";
+  const mc = canvas(mt, 0, 0, 103, 26, (c, w) => { const db = 20 * Math.log10(Math.max(M.pk, 1e-5)), over = M.over && performance.now() - M.over < 1500;
+    c.fillStyle = ink("well"); c.fillRect(0, 3, w, 7); c.fillStyle = ink("light", .13); c.fillRect(0, 10, w, 1); const v = clamp((db + 48) / 48, 0, 1); c.fillStyle = over ? ink("danger") : ink("trace"); c.fillRect(1, 5, v * (w - 2), 3);
+    c.font = FONT; c.fontStretch = "semi-condensed"; c.textAlign = "right"; c.fillStyle = over ? ink("dangerText") : ink(turning() ? "bright" : "value"); c.fillText(M.pk > .004 ? db.toFixed(1) + " dB" : "\u2013", w, 24); c.textAlign = "left"; c.fillStyle = ink(turning() ? "bright" : "text3"); c.fillText("OUT", 0, 24); });
+  draws.push(() => mc.go());
+  //  the eight, the choices
+  ["hit", "weight", "bite", "dirt", "cutoff", "res", "length", "menace"].forEach(id => dial(id, "big")); keysOf("drive_kind", 3); keysOf("filt_type", 2);
+  dial("volume", "sml");
+  //  the display
+  const D = put(el("part", deck), GEO.display); D.id = "display"; D.dataset.h = "display"; pic("display-bezel", D, 0, 0, 656, 368); const dc = canvas(D, 0, 0, 656, 368, drawDisplay); pic("display-gloss", D, 0, 0, 656, 368); draws.push(() => dc.go());
+  //  PANIC ATTACK
+  const tl = el("t", deck, "PANIC ATTACK"); tl.style.cssText = "left:44px;top:480px;font-size:14px;letter-spacing:.3em";
+  PANIC.forEach((p, i) => {
+    EXTRA["pa_" + p] = (c, m, br) => { const dv = S.v["pd_" + p] || 0, b = S.v["pa_" + p] || 0, now = M.panic[i], act = M.live[i], ang = t => (A0 + t * (A1 - A0) - 90) * Math.PI / 180, arc = (r, a, z, col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.arc(m, m, r, a, z); c.stroke(); };
+      if (Math.abs(dv - b) > .02) arc(m + 3, ang(Math.min(b, dv)), ang(Math.max(b, dv)), ink("dangerLit", .50), 1.2);          // the way ATTACK goes
+      if (now > b + .004) arc(m - 2.4, ang(b), ang(now), ink("dangerLit"), 4.2);                                                       // how far it has gone
+      if (act > 0) { arc(br + 1.2, 0, 7, ink("dangerLit", .15 + .8 * act), 1.8); arc(br + 2.2, 0, 7, ink("dangerLit", .22 * act), 5); }   // that it is at work
+      const a = ang(dv); c.save(); c.translate(m + Math.cos(a) * (m + 3), m + Math.sin(a) * (m + 3)); c.rotate(a + Math.PI / 2); c.beginPath(); c.moveTo(0, 5); c.lineTo(-4.6, -3.4); c.lineTo(4.6, -3.4); c.closePath(); c.fillStyle = dv > 0 ? ink("dangerLit") : ink("hollow"); c.fill(); if (! (dv > 0)) { c.strokeStyle = ink("dangerDim"); c.lineWidth = 1.1; c.stroke(); } c.restore(); };
+    dial("pa_" + p, "mid"); depthOf(p); });
+  const ab = document.createElement("button"); ab.id = "attackBtn"; ab.dataset.id = "attack"; ab.className = "ctl"; put(ab, GEO.attack); deck.appendChild(ab);
+  pic("attack-up", ab, 0, 0, 274, 158).classList.add("up"); pic("attack-down", ab, 0, 0, 274, 158).classList.add("down");
+  const ac = canvas(ab, 0, 0, 274, 158, (c, w, h) => { const k = M.att; if (k <= 0) return; c.fillStyle = rgrad(c, w / 2, h * .52, 6, w / 2, h * .52, w * .56, [0, ink("danger", .92 * k)], [1, ink("dangerDeep", .9 * k)]); const hh = (h - 34) * k; c.save(); rr(c, 17, 17, w - 34, h - 32, 2); c.clip(); c.fillRect(17, h - 15 - hh, w - 34, hh); c.restore(); });
+  draws.push(() => ac.go()); const wd = el("word", ab, "ATTACK"); wd.style.top = "52px"; const sb = el("sub", ab, "HOLD"); sb.style.top = "97px";
+  ab.onkeydown = e => { if ((e.key === " " || e.key === "Enter")) { e.preventDefault(); if (! e.repeat) holdAttack(true); } }; ab.onkeyup = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); holdAttack(false); } };
+  ab.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); hideHint(); try { ab.setPointerCapture(e.pointerId); } catch (x) {} holdAttack(true); });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) ab.addEventListener(ev, () => holdAttack(false)); ab.addEventListener("contextmenu", e => { e.preventDefault(); ctlMenu("attack", e); });
+  S.ctl.attack = { el: ab, show () { if (! holdAttack.on) ab.classList.toggle("held", S.v.attack >= .5); } };
+  draws.push(() => { nr.style.opacity = M.att; red.style.opacity = M.att; ab.classList.toggle("lit", M.att > .5); $("keys").style.filter = M.att > 0 ? `brightness(${1 - .5 * M.att})` : ""; });
+  //  tabs, undo, hints
+  let tx = GEO.tabs[0]; for (const [t, name] of [["keys", "KEYBOARD"], ["osc", "OSCILLATORS"], ["shape", "SHAPE"], ["motion", "MOTION"], ["end", "END"], ["more", "MORE"]]) { if (t !== "keys" && ! TABS[t]) continue; const b = document.createElement("button"); b.className = "tab"; b.innerHTML = name + "<i></i>"; b.dataset.h = "tab-" + t; b.dataset.tab = t; b.style.cssText = `left:${tx}px;top:${GEO.tabs[1]}px;height:26px;padding-bottom:7px`; deck.appendChild(b); tx += b.offsetWidth + 30; b.onclick = () => tab(S.tab === t ? "keys" : t); }
+  key("undo", "UNDO", undo); key("redo", "REDO", redo);
+  const nt = put(el("", deck), GEO.notice); nt.id = "note"; const bd = el("t", deck, S.build); bd.id = "build"; put(bd, GEO.build); bd.style.cssText += "font-size:12px;letter-spacing:.06em;color:var(--dim);text-align:right";
+  //  the stage: keys, or one of the drawer's tabs
+  const pane = {}; for (const t of ["keys", ...Object.keys(TABS)]) { pane[t] = el("pane", deck); pane[t].dataset.pane = t; }
+  wheels(pane.keys); keyboard(pane.keys); ["glide", "octave", "velocity", "bend_range"].forEach(i => S.P[i] && dial(i, "sml", pane.keys)); ["mode", "wheel"].forEach(i => S.P[i] && listOf(i, pane.keys));
+  for (const [t, title, x, y, w] of GROUPS) { const g = el("grp", pane[t], title); g.style.cssText = `left:${x}px;top:${y}px;width:${w}px`; }
+  for (const t in TABS) for (const id of TABS[t]) {
+    if (DRAW[id]) { const g = GEO[id], o = canvas(pane[t], ...g, DRAW[id]); o.cv.classList.add("draw"); o.cv.dataset.draw = id; const liveOne = ! /lfo/.test(id); if (liveOne) draws.push(() => { if (S.tab === t) o.go(); });
+      after({ "curve-amp": ["amp_attack", "length", "amp_sustain", "amp_release"], "curve-env": ["fenv_attack", "fenv_decay", "fenv_sustain", "fenv_curve"], "curve-lfo1": ["lfo1_shape", "lfo1_amt", "lfo1_target"], "curve-lfo2": ["lfo2_shape", "lfo2_amt", "lfo2_target"], "curve-attack": ["rise", "calm"], "curve-end": [] }[id], () => o.go()); continue; }
+    const p = S.P[id]; if (p.kind === K.CHOICE || p.kind === K.ONOFF) { if (choices(p).length > (t === "more" ? 4 : 6)) pickOf(id, pane[t]); else listOf(id, pane[t]); } else dial(id, GEO[id][2] >= 60 ? "mid" : "sml", pane[t]);
+  }
+  for (const n of [1, 2]) { const L = "lfo" + n + "_"; after([L + "sync"], () => ["rate", "range"].forEach(q => S.ctl[L + q] && S.ctl[L + q].el.classList.toggle("dim", S.v[L + "sync"] !== 0))); after([L + "sync", L + "range"], () => S.ctl[L + "rate"].show()); }
+  if (S.P.b_beat) after(["b_beat"], () => S.ctl.b_pitch.show());
+  //  what lies on top
+  const ch = put(el("", deck, '<div class="foot"><p></p><label for="saveName">SAVE AS</label><input class="txt" id="saveName" maxlength="40" placeholder="Name of your sound" spellcheck="false" style="width:220px"><button class="keyc sm pic flow" id="saveSound">SAVE</button><button class="keyc sm pic flow" id="delSound">DELETE</button><button class="keyc sm pic flow" id="closeChart">CLOSE</button></div>'), [44, 80, 1312, 380]); ch.id = "chart"; ch.className = "over"; ch.hidden = true; buildSettings();
+  ch.querySelectorAll(".flow").forEach(b => b.style.backgroundImage = "var(--g-key-up)"); $("saveName").oninput = saveKey; $("saveName").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") save(); if (e.key === "Escape") chart(false); }; $("saveSound").onclick = save; $("closeChart").onclick = () => chart(false);
+  $("delSound").onclick = () => { const b = $("delSound"); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = "DELETE"; NB.send({ k: "userDelete", file: S.sound.file }); } else { b.dataset.sure = 1; b.textContent = "SURE?"; setTimeout(() => { delete b.dataset.sure; b.textContent = "DELETE"; }, 2500); } };
+  const hh = el("over", deck); hh.id = "hint"; S.hints = Skins.P.hints; undoKeys(); tab("keys"); draws.push(drawWheels);
+  let kn = -2; draws.push(() => { const n = M.sounding && M.t ? M.t.note : -1; if (n !== kn) { kn = n; drawKeys(); } });
+}
+function tab (t) { S.tab = t; hideHint(); closeMenu(); document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.pane !== t); document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t)); if (S.built) CANV.forEach(c => { if (c.cv.closest(".pane")) c.go(); }); Skins.dirty(true); }
+
+/* ================================================================== what the plug-in says */
+NB.on("initialState", st => {
+  decals = new Set(st.decals || []); S.build = st.build; S.stages = st.stages || []; S.factory = st.factory;
+  for (const p of st.params) { S.P[p.id] = p; S.v[p.id] = p.v; p.short = shortName(p); if (p.text !== undefined) S.text[p.id] = p.text; }
+  S.list = st.params.map(p => p.id); S.own = {}; S.late = {};
+  if (! S.built) { Skins.load(st.prefs); fit(); build(); S.built = true; Skins.start(); }
+  sharpen(); if (decals.size) loadDecals().then(() => { delete PICS[Skins.cur]; Skins.repaint(); }); S.list.forEach(paint); CANV.forEach(c => c.go()); wake();
+  NB.send({ k: "ready" });
+});
+NB.on("hostParam", o => { for (const id in o) heard(id, o[id]); if (! running) wake(); });
+NB.on("texts", o => { for (const id in o) if (S.P[id]) { S.text[id] = o[id]; const c = S.ctl[id]; if (c) c.show(); } });
+NB.on("sound", s => { S.sound = s; S.loaded = s.loaded; showSound(); });
+NB.on("edited", e => { S.sound.edited = !! e; showSound(); });
+NB.on("userSounds", a => { S.user = a || []; if (S.built && ! $("chart").hidden) { fillChart(); saveKey(); } });
+NB.on("notice", t => { if (S.built) say(String(t)); });
+NB.on("meter", m => { if (S.built) onMeter(m); });
+NB.on("still", o => { M.still = o; if (S.built) wake(); });
+NB.on("ccmap", o => {
+  const was = S.learn, had = S.cc; S.cc = (o && o.map) || {}; S.learn = (o && o.learn) || ""; showCc();
+  if (S.learn) { if (S.learn !== was) say("Move a knob on your controller for " + nameOf(S.learn)); return; }
+  const cc = was && S.cc[was]; if (cc !== undefined && cc !== "" && had[was] !== cc) { const from = Object.keys(had).find(id => id !== was && had[id] === cc); say("CC " + cc + " moves " + nameOf(was) + (from ? ", no longer " + nameOf(from) : "")); }
+});
+//  a controller that has its own work came instead: say so, and go on waiting
+let noT = 0;
+NB.on("learnNo", what => { if (! S.learn) return; say(what + " cannot be learnt. Move another."); showCc("NOT THAT ONE"); clearTimeout(noT); noT = setTimeout(() => showCc(), 2500); });
+let macT = 0, macV = null;                              // only while it is open: opening asks for everything anyway
+NB.on("macros", a => { macV = a; if (macT) return; macT = setTimeout(() => { macT = 0; try { if (BWFX.isOpen()) { BWFX.onState({ macroVals: macV }); showCc(); } } catch (e) {} }, 100); });
+NB.on("bwfx", st => { S.rack = st; try { BWFX.onState(st); } catch (e) {} });
+{ const s = document.createElement("script"); s.src = "bwfx-rack.js"; s.onload = () => { try { BWFX.attach({ send: m => NB.send(Object.assign({ k: "bwfx" }, m)) }); } catch (e) {} }; document.head.appendChild(s); }
+//  a click never takes the keyboard's ring, and leaves a field that was being typed in
+document.addEventListener("pointerdown", e => { if (typing(e)) return; const a = document.activeElement; if (a && a !== document.body) a.blur(); }, true);
+document.addEventListener("mousedown", e => { if (! typing(e)) e.preventDefault(); });
+document.addEventListener("contextmenu", e => { if (! typing(e)) e.preventDefault(); });
+window.__AN = { SKINS, PICS, Skins, settings: on => settings(on), portrait, bake, arrival, dress, wordmark, S, M, UNDO, KB, GEO, PIC, TABS, fmt, parse, typed, nowText, nowNote, toNorm, fromNorm, move, once, tab, chart, showHint, hideHint, hintOf, undo, redo, menu: ctlMenu, running: () => running, deck };
+NB.send({ k: "hello" });
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+/*  The real standalone over WebView2's debugging port (started by tools/live.ps1): page, bridge, sounds, a played note
+    and the demo riff read from the engine's meter, lanes edited on the page and found again in the plug-in, sounds and
+    lane sets of one's own on disk, and the page loaded a second time.                                              */
+const pp = require(process.env.PUPPETEER || 'C:/Users/peter/AppData/Local/ink2latex-deps/node_modules/puppeteer-core'), fs = require('fs'), path = require('path');
+const [, , port, dir, shot] = process.argv, wait = ms => new Promise(r => setTimeout(r, ms));
+let checks = 0, fails = 0; const check = (ok, what) => { ++checks; if (! ok) { ++fails; console.log('  FAIL  ' + what); } };
+(async () => {
+  let br, pg; for (let i = 0; i < 40 && ! br; ++i) try { br = await pp.connect({ browserURL: 'http://127.0.0.1:' + port, defaultViewport: null }); } catch (e) { await wait(400); }
+  if (! br) { console.log('no debugging port'); process.exit(2); }
+  for (let i = 0; i < 40 && ! pg; ++i) { pg = (await br.pages()).find(p => ! /about:blank/.test(p.url())); if (! pg) await wait(300); }
+  const ev = (f, a) => pg.evaluate(f, a), ready = async () => { for (let i = 0; i < 50; ++i) { if (await ev(() => !! (window.__SY && __SY.S.built && __SY.S.sound.name)).catch(() => false)) return; await wait(200); } };
+  await ready(); await ev(() => { window.__errs = []; addEventListener('error', e => __errs.push(e.message)); window.__raf = 0; const r = requestAnimationFrame; window.requestAnimationFrame = f => { ++window.__raf; return r(f); }; });
+  const n = await ev(() => __SY.S.order.length); console.log('     ' + n + ' parameters, sound ' + await ev(() => __SY.S.sound.name) + ', window ' + await ev(() => innerWidth + ' x ' + innerHeight) + ', build ' + await ev(() => __SY.S.build)); check(n === 46, 'the table did not come through the bridge');
+  check(await ev(() => __SY.S.sound.name === 'FIRST PRESSING' && Math.abs(__SY.S.v.reso - .68) < 1e-4 && __SY.LN.length === 7 && __SY.LN[6].len === 5 && __SY.S.factory.length === 62 && __SY.S.laneSets.length === 8), 'it does not open on its sound, with lanes, sounds and lane sets');
+  await wait(2500); check(await ev(() => window.__raf === 0 && document.getAnimations().length === 0 && (! __SY.M.t || __SY.M.t.idle)), 'it draws in silence');
+  const down = c => ev(c => dispatchEvent(new KeyboardEvent('keydown', { code: c })), c), up = c => ev(c => dispatchEvent(new KeyboardEvent('keyup', { code: c })), c);
+  await down('KeyA'); await wait(300); let m = await ev(() => { const t = __SY.M.t || {}; return { note: t.note, pk: t.pk, cut: Math.round(t.cut), count: t.count, idle: t.idle }; }); console.log('     a key: ' + JSON.stringify(m)); check(m.note === 36 && m.pk > .02 && m.count >= 1 && ! m.idle, 'the key did not sound');
+  await up('KeyA'); await wait(1500); m = await ev(() => __SY.M.t); check(m.idle && m.pk < 1e-3, 'it did not stop: ' + m.pk);
+  //  a marker key held, then a note: accented
+  await ev(() => document.querySelectorAll('.mk')[0].click()); await wait(120); await down('KeyD'); await wait(200); m = await ev(() => ({ acc: __SY.M.t.acc, note: __SY.M.t.note })); check(m.acc === true && m.note === 40, 'the ACCENT marker key does not mark the note: ' + JSON.stringify(m)); await up('KeyD'); await ev(() => document.querySelectorAll('.mk')[0].click()); await wait(700);
+  //  the demo riff on a sound with lanes
+  await ev(() => document.querySelectorAll('#snd .ar')[0].click()); await wait(300); check(await ev(() => __SY.S.sound.name === __SY.S.factory[61].name), 'the arrow back from the first sound'); await ev(() => window.__JUCE__.backend.emitEvent('sy', { k: 'factory', i: __SY.S.factory.findIndex(f => f.name === 'PROCESSION') })); await wait(400); check(await ev(() => __SY.S.sound.name === 'PROCESSION' && __SY.LN[3].len === 8 && __SY.S.v.lx_amt > .8 && document.querySelectorAll('.strip[data-lane=PLACE] .st:not(.g)').length === 8), 'PROCESSION did not arrive with its lanes: ' + await ev(() => __SY.S.sound.name));
+  await ev(() => document.getElementById('demo').click()); await wait(2600); m = await ev(() => { const t = __SY.M.t; return { count: t.count, pk: t.pk, demo: t.demo, steps: t.steps, r: +Math.hypot(t.px, t.py).toFixed(2), lit: document.querySelectorAll('.st.lit').length, lvl: parseFloat(document.getElementById('lvl').style.height) }; }); console.log('     the demo riff: ' + JSON.stringify(m));
+  check(m.count >= 8 && m.demo >= 0 && m.lit === 7 && m.lvl > 10, 'the demo riff does not play, or the lanes do not light'); check(m.steps[3] === (m.count - 1) % 8 && m.steps[6] === (m.count - 1) % 5, 'the lanes do not step once a note');
+  if (shot) await pg.screenshot({ path: shot });
+  await ev(() => __SY.openLane(3)); await wait(400); check(await ev(() => __SY.PLAN.dots.length === 40), 'the floor plan'); const moved = []; for (let i = 0; i < 12; ++i) { moved.push(await ev(() => +Math.hypot(__SY.M.t.px, __SY.M.t.py).toFixed(2))); await wait(110); } console.log('     distances of the notes: ' + [...new Set(moved)].join(' ')); check(new Set(moved).size >= 3, 'the notes are not placed near and far');
+  await ev(() => { __SY.closeOver(); document.getElementById('alloff').click(); }); await wait(1800); m = await ev(() => __SY.M.t); check(m.idle && ! await ev(() => __SY.S.demo), 'ALL OFF does not stop the demo');
+  //  lanes drawn on the page are the plug-in's: after loading the page again they are still there
+  await ev(() => { __SY.openLane(0); __SY.applyPattern(0, () => ({ len: 5, a: [1, 0, 0, 1, 1] })); __SY.closeOver(); __SY.once('cutoff', .777); }); await wait(300); check(await ev(() => document.querySelector('#snd .e').textContent === 'changed'), 'a changed sound is not marked');
+  await ev(() => { __SY.chart(true); document.getElementById('saveName').value = 'LIVE TEST'; document.getElementById('saveSound').click(); document.getElementById('saveSet').click(); }); await wait(500);
+  const f1 = path.join(dir, 'patches', 'LIVE TEST.json'), f2 = path.join(dir, 'patches', 'Lane sets', 'LIVE TEST.json'); check(fs.existsSync(f1) && fs.existsSync(f2), 'the sound and the lane set are not on disk');
+  if (fs.existsSync(f1)) { const j = JSON.parse(fs.readFileSync(f1, 'utf8')); check(/ACCENT 5 11 \| 1 0 0 1 1/.test(j.lanes) && Math.abs(j.params.cutoff - .777) < 1e-4 && j.app === 'syre', 'the file does not hold the lanes and the parameters'); }
+  if (fs.existsSync(f2)) { const j = JSON.parse(fs.readFileSync(f2, 'utf8')); check(/ACCENT 5 11 \| 1 0 0 1 1/.test(j.lanes) && j.params.cutoff === undefined && j.params.lp_amt === 1, 'the lane set file holds more or less than the lanes'); }
+  check(await ev(() => __SY.S.user.length === 1 && __SY.S.sound.name === 'LIVE TEST' && __SY.S.userSets.length === 1), 'the lists do not show them'); await ev(() => __SY.closeOver());
+  await pg.reload().catch(() => {}); await wait(600); await ready(); check(await ev(() => Math.abs(__SY.S.v.cutoff - .777) < 1e-4 && document.querySelector('[data-id=cutoff] .vl').textContent === '78 %' && __SY.LN[0].len === 5 && __SY.LN[0].a.slice(0, 5).join('') === '10011' && __SY.S.sound.name === 'LIVE TEST'), 'a second page does not show what the plug-in holds');
+  await ev(() => document.querySelectorAll('#snd .ar')[1].click()); await wait(400); check(await ev(() => __SY.S.sound.name === 'FIRST PRESSING' && __SY.LN[0].len === 16), 'the next sound'); await ev(() => __SY.undo()); await wait(400); check(await ev(() => __SY.S.sound.name === 'LIVE TEST' && __SY.LN[0].len === 5 && Math.abs(__SY.S.v.cutoff - .777) < 1e-4), 'undo did not bring the sound back');
+  await ev(() => document.getElementById('bwfx').click()); await wait(400); check(await ev(() => window.BWFX && BWFX.isOpen() && BWFX.state().order.length > 10), 'the rack does not open'); await ev(() => BWFX.close());
+  const e = await ev(() => window.__errs || []); check(! e.length, 'JavaScript errors: ' + e[0]);
+  console.log(`\n${checks} checks, ${fails} failed - ${fails ? 'FAILURES' : 'ALL CLEAR'}`); br.disconnect(); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

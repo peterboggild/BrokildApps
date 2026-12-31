@@ -1,0 +1,15 @@
+{
+  "slug": "syre",
+  "name": "Syre (VST3)",
+  "description": "Acid bass synthesiser. Seven note lanes move on with every note you play and give it its own accent, slide, octave, direction, distance, drive and filter. 62 sounds and eight lane sets.",
+  "status": "live",
+  "url": "vst3-apps/syre/index.html",
+  "icon": "atom",
+  "cta": "Get the plugin →",
+  "preview": "assets/app-previews/syre.jpg",
+  "note": "Windows VST3 + standalone · build 261231.3 · manual included.",
+  "tags": [
+    "vst3",
+    "synth"
+  ]
+}

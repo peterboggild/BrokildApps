@@ -37,7 +37,7 @@ files:
 
 | App | Folder | What it does |
 |-----|--------|--------------|
-| The Plok Ind Collection (all 19) | [`vst3-apps/collection`](vst3-apps/collection) | 19 plug-ins for Windows in one download: twelve instruments and seven effects. Most come with a manual and a standalone version. |
+| The Plok Ind Collection (all 21) | [`vst3-apps/collection`](vst3-apps/collection) | 21 plug-ins for Windows in one download: fourteen instruments and seven effects. Most come with a manual and a standalone version. |
 | The Beetmachine Collection (all 5) | [`vst3-apps/beetmachine-collection`](vst3-apps/beetmachine-collection) | Five drum instruments for Windows in one download: kick, snare, hats and cymbals, toms, and Beetmachine, which plays them as a kit. |
 | The Mixalot Collection (all 5) | [`vst3-apps/mixalot`](vst3-apps/mixalot) | Five plug-ins for mixing: Drum and Guitar for tracks, Bus for group buses, Mix Master and Loud for the master. |
 | The Kvantespor Collection (all 6) | [`spor`](spor) | Six programs for music and what goes with it. Spor is a complete DAW for recorded or electronic music (Windows). |
@@ -48,6 +48,8 @@ files:
 | Hats Off (VST3) | [`vst3-apps/hats-off`](vst3-apps/hats-off) | Hi-hat and cymbal synthesiser for studio hats, rides, crashes, a china and drum machine cymbals. |
 | ATom (VST3) | [`vst3-apps/atom`](vst3-apps/atom) | Tom-tom synthesiser that models the two drum heads and the air between them. |
 | Pocket Dimension (VST3) | [`vst3-apps/pocket-dimension`](vst3-apps/pocket-dimension) | Synthesiser for abstract effects and textures. Each key starts a sound that travels from a beginning to an end, in 50 milliseconds or up to 8 bars… |
+| Angst (VST3) | [`vst3-apps/angst`](vst3-apps/angst) | Bass synthesiser for hard and dark sounds. A clean core carries the fundamental while the rest is driven, filtered and disturbed. |
+| Syre (VST3) | [`vst3-apps/syre`](vst3-apps/syre) | Acid bass synthesiser. Seven note lanes move on with every note you play and give it its own accent, slide, octave, direction, distance, drive and… |
 | Organ Donor (VST3) | [`vst3-apps/organ-donor`](vst3-apps/organ-donor) | Four synthesised organs: a Hammond-type tonewheel organ, Farfisa and Vox combo organs, and a pipe organ in a choice of rooms. |
 | Gravity Well (VST3) | [`vst3-apps/gravity-well`](vst3-apps/gravity-well) | Bass synthesiser for sounds from analogue bass to doom, dubstep, industrial and techno. |
 | 1984 (VST3) | [`vst3-apps/1984`](vst3-apps/1984) | Polyphonic synthesiser in the style of the large analogue synths of the late seventies and eighties. |
