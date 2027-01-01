@@ -7,7 +7,7 @@
   "icon": "atom",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/angst.jpg",
-  "note": "Windows VST3 + standalone · build 261231.4 · manual included.",
+  "note": "Windows VST3 + standalone · build 270101.1 · manual included.",
   "tags": [
     "vst3",
     "synth"

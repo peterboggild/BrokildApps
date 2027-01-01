@@ -1,4 +1,4 @@
-ANGST  -  build 261231.4
+ANGST  -  build 270101.1
 Brokild  -  a bass synthesiser for hard and dark sounds
 Windows 64-bit, VST3 and standalone
 

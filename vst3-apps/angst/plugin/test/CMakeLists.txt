@@ -24,3 +24,4 @@ an_tool(antest   bench.cpp)     # the gate: section 6 of ANGST-DESIGN.md
 an_tool(anprobe  probe.cpp)     # prints and levels; asserts nothing
 an_tool(anrender render.cpp)    # the demo phrases
 an_tool(anpanel  paneldata.cpp) # the panel test page's data, from the engine
+an_tool(anranges ranges.cpp)   # the faults and ranges of the check of 261231.4

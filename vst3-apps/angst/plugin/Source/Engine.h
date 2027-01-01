@@ -63,7 +63,7 @@ enum Flag {
 
 #define AN_AUX(X, n, N, wdef, idef, rdef)                                                                                   \
   X(aux##n##_wave,  "AUX " N " WAVE",     "AUX " N, K_CHOICE, 0.f, 4.f, wdef, AN_AUX_WAVES, 0,                              \
-    "What auxiliary oscillator " N " plays: a sine, saw, square, pitched noise or a metallic cluster.")                    \
+    "What auxiliary oscillator " N " plays: a sine, saw, square, pitched noise or a metallic cluster. With ROLE on SYNC it is not heard: only its pitch counts.")                    \
   X(aux##n##_int,   "AUX " N " INTERVAL", "AUX " N, K_INT, -24.f, 36.f, idef, nullptr, 0,                                   \
     "How many semitones above or below the played note auxiliary " N " sits.")                                             \
   X(aux##n##_level, "AUX " N " LEVEL",    "AUX " N, K_PCT, 0.f, 1.f, 0.f, nullptr, F_STAGE,                                 \
@@ -105,9 +105,9 @@ enum Flag {
   X(cutoff,   "CUTOFF",    "MAIN", K_HZ, 30.f, 18000.f, 900.f, nullptr, F_MAIN | F_STAGE,                                   \
     "Where the filter sits; on COMB it is the pitch of the metal, on THROAT the vowel.")                                   \
   X(res,      "RESONANCE", "MAIN", K_PCT, 0.f, 1.f, 0.25f, nullptr, F_MAIN | F_STAGE,                                       \
-    "Emphasis at the cutoff; the low mids are kept, and at the top the filter sings by itself.")                           \
+    "Emphasis at the cutoff; the low mids are kept. At the top LADDER and SCREAM sing by themselves, and COMB rings on.")                           \
   X(length,   "LENGTH",    "MAIN", K_SEC, 0.03f, 12.f, 0.6f, nullptr, F_MAIN | F_STAGE,                                     \
-    "How long a note takes to fall to its SUSTAIN level; it also stretches the release and the filter envelope.")          \
+    "How long a note takes to fall to its SUSTAIN level; it also stretches RELEASE and ENV DECAY. With SUSTAIN at 100 % there is nothing to fall to, and only that stretch is left.")          \
   /* ---- core ---- */                                                                                                      \
   X(core_shape, "CORE SHAPE",  "CORE", K_PCT, 0.f, 1.f, 0.f, nullptr, F_STAGE,                                              \
     "The core's wave, from a sine through a triangle to a rounded square.")                                                \
@@ -175,12 +175,12 @@ enum Flag {
   X(amp_sustain, "SUSTAIN",     "AMP", K_PCT, 0.f, 1.f, 0.7f, nullptr, F_STAGE,                                             \
     "The level a held note settles at after LENGTH.")                                                                      \
   X(amp_release, "RELEASE",     "AMP", K_SEC, 0.005f, 6.f, 0.08f, nullptr, 0,                                               \
-    "How long the note takes to die away after the key is let go.")                                                        \
+    "How long the note takes to die away after the key is let go. LENGTH stretches it: about a third of this at short LENGTHs, up to three times at long ones.")                                                        \
   /* ---- filter / mod envelope ---- */                                                                                     \
   X(fenv_attack,  "ENV ATTACK",  "ENV", K_SEC, 0.0005f, 2.f, 0.001f, nullptr, 0,                                            \
     "How fast the filter envelope rises.")                                                                                 \
   X(fenv_decay,   "ENV DECAY",   "ENV", K_SEC, 0.01f, 8.f, 0.25f, nullptr, F_STAGE,                                         \
-    "How fast the filter envelope falls back.")                                                                            \
+    "How fast the filter envelope falls back. LENGTH stretches it: about a third of this at short LENGTHs, up to three times at long ones.")                                                                            \
   X(fenv_sustain, "ENV SUSTAIN", "ENV", K_PCT, 0.f, 1.f, 0.f, nullptr, 0,                                                   \
     "Where the filter envelope rests while the key is held.")                                                              \
   X(fenv_curve,   "ENV CURVE",   "ENV", K_PCT, 0.f, 1.f, 0.5f, nullptr, 0,                                                  \
@@ -195,7 +195,7 @@ enum Flag {
   /* ---- playing ---- */                                                                                                   \
   X(mode,       "MODE",        "PLAY", K_CHOICE, 0.f, 1.f, 0.f, "RETRIGGER|LEGATO", 0,                                      \
     "RETRIGGER hits every note afresh; LEGATO glides between overlapping notes without a new front.")                      \
-  X(glide,      "GLIDE",       "PLAY", K_SEC, 0.001f, 2.f, 0.001f, nullptr, 0,                                              \
+  X(glide,      "GLIDE",       "PLAY", K_SEC, 0.005f, 2.f, 0.005f, nullptr, 0,                                              \
     "Time to slide from one note to the next; fully left is off.")                                                         \
   X(octave,     "OCTAVE",      "PLAY", K_INT, -3.f, 3.f, 0.f, nullptr, 0,                                                   \
     "Moves the whole instrument in octaves.")                                                                              \
@@ -211,7 +211,7 @@ enum Flag {
   X(trim,   "LEVEL",  "OUT", K_DB, -24.f, 12.f, 0.f, nullptr, 0,                                                            \
     "The sound's own level into the compressor and clipper; factory sounds are matched with it.")                          \
   X(volume, "VOLUME", "OUT", K_DB, -36.f, 0.f, 0.f, nullptr, F_NOSTORE,                                                     \
-    "Your output level, after the clipper; sounds never change it.")                                                       \
+    "Your output level, after the clipper; sounds never change it. All the way down is OFF.")                                                       \
   /* ---- PANIC ATTACK: five in the engine, four after it ---- */                                                           \
   AN_PANIC(X, flinch,     "FLINCH",     "Every note jerks: its pitch, filter and start jump by an amount that is the same each time the song plays.") \
   AN_PANIC(X, choke,      "CHOKE",      "A starved supply: the louder the sound, the more it gasps, sags and cuts out.")    \
@@ -255,6 +255,7 @@ extern const Spec SPECS[NUM_PARAMS];
 float normToValue (int index, float norm);          // 0..1 -> real units (logarithmic for K_HZ and K_SEC, stepped for choices and integers)
 float valueToNorm (int index, float value);
 void  formatValue (int index, float value, char* out, int outSize);   // "440 Hz", "12 ms", "+7 st", "LADDER"
+bool  textToValue (int index, const char* text, float& value);        // the way back: "440 Hz", "3,6 k", "600 ms", "50", "ladder", "off"; false if it is no value
 int   findParam   (const char* id);                 // -1 when unknown
 int   numChoices  (int index);
 

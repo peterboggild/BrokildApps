@@ -1030,14 +1030,17 @@ static void testBeat ()
 static void testGolden ()
 {
     section ("16. the 55 earlier factory sounds, sample for sample");
-    static const uint64_t GOLD[55] = { 0xe45db3281f846fb3ull, 0x528616c59978a5bbull, 0x0f052c1b8b643093ull, 0xa9686aa790dbb9adull, 0x3ae542d5f437fad0ull, 0x2f1aab7ea4d61fdaull, 0xfb9c88ecf2b9026bull, 0x15dc464de6d6f035ull, 0x9b670d00bec92d33ull, 0x11a84179a55d00b9ull, 0x1af6ba989d96f594ull, 0xc77f87969913863bull, 0xfecb4151d039187dull, 0x12eed64ba33cac3cull, 0x435413b9e5e78cc1ull, 0xc2d5958d3b705259ull, 0xf94ac72fcfc1c556ull, 0x9eb680edca1ff77dull, 0x2e7d7434dc337327ull, 0x26fe19773d043c09ull, 0xa5289b0a215d11a5ull, 0xc082969c62a0747cull, 0xc222f7d896e37d72ull, 0xce76e81fe29b52d6ull, 0x3ae5f920c5339852ull, 0x79231af7ffe84148ull, 0x75ca9144e2c2797full, 0xbbf201894c2c39c1ull, 0xcb6f6b29fa625479ull, 0xb8458e59436861a1ull, 0x62a0a20d4d2fce15ull, 0xf9b24f8ae4b29777ull, 0x553689b71ac52116ull, 0xccbace538a237931ull, 0x0c095b7173de43dfull, 0xe772fa5aa9b50e1dull, 0x0de7d434c2dc293dull, 0x17e82e2ee5a5ec63ull, 0xdb40a7c4c8f21620ull, 0xcbbd4a45e7fb531full, 0xb8263d1ded252481ull, 0xac65eafa279819b5ull, 0xd36329ba733534b5ull, 0xe01642751480e6c1ull, 0x691634c32feee4beull, 0xa415527b4d908a87ull, 0x4cbd465457861ffdull, 0x57ff9109eb0a5e25ull, 0x6825afb8d721d83dull, 0x65395f77483a5525ull, 0xdb7cf1ec210ae4fdull, 0x8d76edfb0089e86full, 0xb536b52fb38b8d1dull, 0x8b4e810221c810bdull, 0x27ecb1b1a9a46fa1ull };
+    //  270101.1 writes RESONANCE on THROAT and TUNNEL by new laws: THROAT SINGER, YOI, SURVEILLANCE, HOLLOW CITY and TUNNEL
+    //  VISION have converted values (four places) and hashes of their own, each more than 60 dB from the sound before
+    //  (test/audit/dump.cpp, same.js)
+    static const uint64_t GOLD[55] = { 0xe45db3281f846fb3ull, 0x528616c59978a5bbull, 0x0f052c1b8b643093ull, 0xa9686aa790dbb9adull, 0x3ae542d5f437fad0ull, 0x2f1aab7ea4d61fdaull, 0xfb9c88ecf2b9026bull, 0x15dc464de6d6f035ull, 0x9b670d00bec92d33ull, 0x11a84179a55d00b9ull, 0x49768ebc641f2863ull, 0xdce7a96901aca4d9ull, 0xfecb4151d039187dull, 0x12eed64ba33cac3cull, 0x435413b9e5e78cc1ull, 0xc2d5958d3b705259ull, 0xf94ac72fcfc1c556ull, 0x9eb680edca1ff77dull, 0x2e7d7434dc337327ull, 0x26fe19773d043c09ull, 0xa5289b0a215d11a5ull, 0xc082969c62a0747cull, 0xc222f7d896e37d72ull, 0xce76e81fe29b52d6ull, 0x3ae5f920c5339852ull, 0x79231af7ffe84148ull, 0x75ca9144e2c2797full, 0xbbf201894c2c39c1ull, 0xcb6f6b29fa625479ull, 0xb8458e59436861a1ull, 0x62a0a20d4d2fce15ull, 0xf9b24f8ae4b29777ull, 0x553689b71ac52116ull, 0xccbace538a237931ull, 0x0c095b7173de43dfull, 0xe772fa5aa9b50e1dull, 0x0de7d434c2dc293dull, 0x17e82e2ee5a5ec63ull, 0xdb40a7c4c8f21620ull, 0xb0182cc73d6f8733ull, 0x85c6cef164393876ull, 0xac65eafa279819b5ull, 0xd36329ba733534b5ull, 0xe01642751480e6c1ull, 0x691634c32feee4beull, 0xa415527b4d908a87ull, 0x4cbd465457861ffdull, 0x57ff9109eb0a5e25ull, 0x6825afb8d721d83dull, 0x65395f77483a5525ull, 0xdb7cf1ec210ae4fdull, 0xd123c9434209b66aull, 0xb536b52fb38b8d1dull, 0x8b4e810221c810bdull, 0x27ecb1b1a9a46fa1ull };
     int same = 0; std::string moved;
     for (int p = 0; p < 55; ++p) {
         Engine e; e.prepare (SR, 512); e.loadPreset (p);
         Audio a = render (e, SR, 3.8, phrase ());
         uint64_t hsh = 1469598103934665603ull;
         for (size_t k = 0; k < a.L.size (); ++k) { uint32_t u[2]; std::memcpy (&u[0], &a.L[k], 4); std::memcpy (&u[1], &a.R[k], 4); hsh = (hsh ^ u[0]) * 1099511628211ull; hsh = (hsh ^ u[1]) * 1099511628211ull; }
-        if (hsh == GOLD[p]) ++same; else { moved += preset (p).name; moved += " "; }
+        if (hsh == GOLD[p]) ++same; else { moved += preset (p).name; moved += " "; std::printf ("        %s is now 0x%016llxull\n", preset (p).name, (unsigned long long) hsh); }
     }
     check (same == 53 && moved == "MAW CHAINS ", "%d of 55 are bit-identical to the engine before audio-rate LFOs and BEAT; changed: %s(their AUX FINE of 4 and 9 cents went with the control)", same, moved.c_str ());
 }

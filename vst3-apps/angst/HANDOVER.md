@@ -1,4 +1,4 @@
-# Angst: plug-in and panel, as built (build 261231.4)
+# Angst: plug-in and panel, as built (build 270101.1)
 
 The sound and its reasons: `ANGST-DESIGN.md` in the root. Peter's order: sound and workflow, then looks; the panel is
 drawn by the page itself; any part can still be replaced by a picture (`plugin/docs/PANEL-PARTS.md`).
@@ -17,7 +17,7 @@ tabs: KEYBOARD, OSCILLATORS, SHAPE, MOTION, END.
 | Skins | BLACK, RED, GREEN, BONE, STEEL. With WANDER on (the way it comes) the panel changes slowly by itself; switching WANDER off goes back to BLACK, and any skin can then be chosen to stay. Loud playing cracks the paint; that too can be switched off |
 | Settings | SKINS (skin, wander, how often, which take part, slow, cracks), WINDOW (hints, size 60 to 200 %). Kept for all projects |
 | Effect rack | BWFX, twelve effects and three SPECTRA characters, five macros; saved with each sound and project |
-| Hands | drag; Shift for fine; double click for the default; click the number to type; wheel; right click for MIDI learn; UNDO and REDO |
+| Hands | drag; Shift for fine; double click for the default; click any number to type, the red ones too; wheel (in a list it goes the way of the arrow keys); right click for MIDI learn; UNDO and REDO |
 
 **MIDI learn.** Right click any control, choose MIDI learn, move a knob on the controller: the control has a broken line round it and
 says MOVE A KNOB until then, and afterwards wears the number, as CC 74. Right click again to forget it; Escape stops the waiting.
@@ -37,11 +37,27 @@ window says so and gives the address).
 The curves are the engine's own, for the sound whose name is shown.
 
 ## Build
-    cmake -S vst3-apps/angst/plugin -B C:/Users/peter/b/_build/Angst/plugin -G "Visual Studio 18 2026" -A x64 -DJUCE_DIR=C:/Users/peter/AudioDev/Projects/BrokildVSTTemplate/external/JUCE
-    cmake --build C:/Users/peter/b/_build/Angst/plugin --config Release
+    cmake -S vst3-apps/angst/plugin -B C:/Users/peter/b/_build/Angst/r2/plugin -G "Visual Studio 18 2026" -A x64 -DJUCE_DIR=C:/Users/peter/AudioDev/Projects/BrokildVSTTemplate/external/JUCE
+    cmake --build C:/Users/peter/b/_build/Angst/r2/plugin --config Release
 The build id is `AN_BUILD_ID` in CMakeLists.txt (configure again after changing it).
+`_build/Angst/plugin` is 261231.4 as published; from 270101.1 on `_build/Angst/r2` is used. `ANPANEL_DATA` must name `r2/panel-data.json` for the panel's test,
+the plates and the manual.
+
+## Ranges and laws, since the check of 261231.4 (`plugin/test/audit/REPORT.md`)
+- RESONANCE on THROAT: amount = (9^knob - 1) / 8; the other filters take the knob as it stands.
+- CHOKE: amount = square root of the knob. TUNNEL closes at 4 x knob^2 a second (`panicAmount`; `panicKnob` is the way back for the panel's
+  arc). The same laws hold for their ATTACK marks; the ramp of ATTACK moves the amount.
+- DIRT: RECTIFY, CRUSH and AMP are fully in at 25 %, TUBE, CLIP and FOLD at 10 %.
+- GLIDE 5 ms to 2 s, its lowest place OFF. VOLUME -36 to 0 dB, its lowest place OFF: silent.
+- A controller on a knob with two equal sides (FILTER ENV, ENV AMOUNT, both LFO AMOUNTs, B FINE, A PITCH, B PITCH, OCTAVE): 64 is the middle.
+- The 53 factory values under these laws were converted; the bank sounds as before, each sound within -60 dB of itself, ATTACK pushed too.
+- No code converts files of 261231.4: there were none to keep.
 
 ## Wrapper
+- A value typed in the host's list is read by `textToValue` (Engine.cpp), the same law as the panel's number field; what is no value gives the default.
+- A name saved again replaces the sound of that name; a name that only gives the same FILE name gets a file of its own (`AB (2).json`).
+  A sound whose file is gone (deleted, or a project from elsewhere) is kind `none`: it sounds on, marked as changed, DELETE dark.
+- Undo keeps 130 whole sounds, the oldest goes first; the page keeps 60 steps each way.
 - The host sees the parameters marked `F_STAGE`, the five rack macros and Bypass (47 now, 62 at most: Ableton Live shows none
   above 64). They come first in the list, in banks of eight chosen for playing. The rest are saved and learnable by MIDI.
 - Without a rack the output is the engine's, bit for bit. A change of sound fades out in 8 ms, takes all values at once in
@@ -88,7 +104,8 @@ Built programs are run directly. If Windows refuses to start one, build it again
 | | |
 |---|---|
 | `antest` (`quick`) | the engine |
-| `anhost` (`anhost break 0..14` must fail) | the wrapper, in a temporary folder; MIDI learn for all 102 |
+| `anranges` (`break 1` must fail) | the faults and ranges of the check of 261231.4; 16 of its 19 lines fail on that version |
+| `anhost` (`anhost break 0..19` must fail) | the wrapper, in a temporary folder; MIDI learn for all 102 |
 | `anhost keep <folder>` / `opened <folder>` | projects and own sounds between versions: build `anhost` from the older sources with today's `hosttest.cpp`, let it write 120 of each, open them here |
 | `anhost noweb <file.png>` | a PC without WebView2: the window must say what is missing |
 | `anvst3` (`anvst3 break` must fail) | the built .vst3 in a real VST3 host: controllers on channels 1 and 16 (`plugin/test/vst3host`, a build of its own) |

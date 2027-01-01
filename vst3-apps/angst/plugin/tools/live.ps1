@@ -5,7 +5,7 @@
 #   -Memory measures what it holds in memory (test/memcheck.js), with one window and with three.
 #   -Editor opens and closes the plug-in's own window twelve times and then three at once instead (anhost editor).
 param([int]$Port = 9267, [string]$Shot = "", [switch]$Editor, [switch]$Load, [switch]$Memory, [int]$Width = 0,
-      [string]$Exe = "C:\Users\peter\b\_build\Angst\plugin\Angst_artefacts\Release\Standalone\Angst.exe")
+      [string]$Build = "C:\Users\peter\b\_build\Angst\r2\plugin", [string]$Exe = "$Build\Angst_artefacts\Release\Standalone\Angst.exe")
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using System.Text;
 public static class Away {
@@ -37,7 +37,7 @@ public static class Away {
 '@
 $dir = Join-Path $env:TEMP ("angst-live-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
 New-Item -ItemType Directory $dir | Out-Null
-if ($Editor) { $Exe = "C:\Users\peter\b\_build\Angst\plugin\Release\anhost.exe" }
+if ($Editor) { $Exe = "$Build\Release\anhost.exe" }
 $result = Join-Path $dir "editor.txt"
 $arg = if ($Editor) { 'editor "' + $result + '"' } else { "" }
 $env:ANGST_USER_DIR = $dir

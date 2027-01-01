@@ -2,7 +2,7 @@
     window, and never Peter's own patch folder: everything is written to a temporary one.
 
       anhost            the checks
-      anhost break <n>  the same with a fault put in on purpose; it must then fail (0..14)
+      anhost break <n>  the same with a fault put in on purpose; it must then fail (0..19)
       anhost keep <folder> | opened <folder>    projects between two versions (below)
       anhost noweb <picture.png>                a machine without WebView2                                          */
 #include <JuceHeader.h>
@@ -304,7 +304,7 @@ int main (int argc, char** argv)
             for (int v : { 0, 64, 127, 0, 127 })
             {
                 got.erase ("hostParam"); got.erase ("macros"); const float was = q->isBoolean() ? std::round (q->getValue()) : q->getValue(); play (*p, 512, 256, { { 0, cc (30, v, 1 + (i + v) % 16) } }); p->timerCallback(); if (fault == 10 && i == 7) q->setValueNotifyingHost (0.3f);
-                const bool sw = q->isBoolean(); const float want = sw ? (v > 63 ? 1.f : 0.f) : q->convertTo0to1 (q->convertFrom0to1 ((float) v / 127.f)), now = sw ? std::round (q->getValue()) : q->getValue();   // a switch keeps the controller's place, and is on from 64
+                const bool sw = q->isBoolean(); const bool two = ! mac && an::SPECS[i].kind != an::K_CHOICE && an::SPECS[i].lo == -an::SPECS[i].hi; const float way = two ? (v <= 64 ? v / 128.f : .5f + (v - 64) / 126.f) : (float) v / 127.f; const float want = sw ? (v > 63 ? 1.f : 0.f) : q->convertTo0to1 (q->convertFrom0to1 (way)), now = sw ? std::round (q->getValue()) : q->getValue();   // a switch keeps the controller's place, and is on from 64
                 ok (std::abs (now - want) < 1e-5f, "at " + juce::String (v) + " it stands at " + juce::String (now) + ", not " + juce::String (want));
                 if (v != 64) ok (now == (v ? 1.f : 0.f), "it does not reach its end: " + juce::String (now));
                 if (now != was) { const auto e = mac ? got["macros"][i - an::NUM_PARAMS] : got["hostParam"].getProperty (id, {}); ok (! e.isVoid() && std::abs ((float) e - q->convertFrom0to1 (now)) < 1e-3f * juce::jmax (1.f, std::abs ((float) e)), "the panel hears " + e.toString()); }
@@ -368,7 +368,7 @@ int main (int argc, char** argv)
             for (int v : vs) for (int part = 0; part < 8; ++part)
             {   //  a controller at the head of a block counts from the next one on; the rack's macros at once
                 std::vector<Ev> ev; if (part == 0) ev.push_back ({ 0, juce::MidiMessage::controllerEvent (1, 74, v) });
-                if (part == (mac ? 0 : 1)) q->setValueNotifyingHost ((float) v / 127.f); if (fault == 14 && i == 5 && part == 4) q->setValueNotifyingHost (0.77f);
+                if (part == (mac ? 0 : 1)) q->setValueNotifyingHost (! mac && an::SPECS[i].kind != an::K_CHOICE && an::SPECS[i].lo == -an::SPECS[i].hi ? (v <= 64 ? v / 128.f : .5f + (v - 64) / 126.f) : (float) v / 127.f); if (fault == 14 && i == 5 && part == 4) q->setValueNotifyingHost (0.77f);
                 x = play (*a, 256, 256, ev); y = play (*b, 256, 256);
                 for (int c = 0; c < 2; ++c) for (int k = 0; k < 256; ++k) { d = juce::jmax (d, std::abs (x.getSample (c, k) - y.getSample (c, k))); moved = juce::jmax (moved, std::abs (x.getSample (c, k))); }
             }
@@ -393,6 +393,60 @@ int main (int argc, char** argv)
         CHECK (std::abs (val (*q, "dirt") - 0.123f) < 1e-4f, "DIRT did not come back"); CHECK (std::abs (val (*q, "volume") + 3.f) < 1e-3f && val (*q, "bend_range") == 7.f, "a sound changed the player's own settings"); CHECK (q->bwfxRack.toJson() == rack, "the rack did not come back with the sound"); CHECK (q->currentSoundName() == "My: first/one", "the name: " + q->currentSoundName());
         q->loadFactory (0); CHECK (! q->bwfxRack.getEnabled (8), "a factory sound kept the rack of the one before"); CHECK (! q->loadUserSound ("..\\..\\secrets.json") && ! q->loadUserSound ("none.json"), "a file outside the folder was read");
         CHECK (p->deleteUserSound (files[0]) && p->userSoundFiles().isEmpty() && p->patchFolder().getChildFile ("Deleted").getNumberOfChildFiles (juce::File::findFiles) == 1, "deleting did not move it to Deleted");
+    }
+
+    say ("two names that Windows gives one file: the second never writes over the first; a name saved again replaces its own");
+    {
+        auto p = make(); auto names = [&] { juce::StringArray a; for (auto& f : p->userSoundFiles()) a.add (juce::JSON::parse (p->patchFolder().getChildFile (f).loadFileAsString()).getProperty ("name", "?").toString()); a.sort (false); return a.joinIntoString ("|"); };
+        auto dirtOf = [&] (const juce::String& name) { for (auto& f : p->userSoundFiles()) { const auto v = juce::JSON::parse (p->patchFolder().getChildFile (f).loadFileAsString()); if (v.getProperty ("name", "").toString() == name) return (float) v.getProperty ("params", {}).getProperty ("dirt", -1); } return -1.f; };
+        float d = .1f; for (const char* n : { "A/B", "AB", "A:B", "A?B" }) { p->setParamById ("dirt", d, false); CHECK (p->saveUserSound (n), juce::String (n) + " was not saved"); d += .1f; }
+        CHECK (names() == "A/B|A:B|A?B|AB", "after four names: " + names()); CHECK (std::abs (dirtOf ("A/B") - .1f) < 1e-4f && std::abs (dirtOf ("AB") - .2f) < 1e-4f, "one holds the other's sound");
+        p->setParamById ("dirt", .9f, false); p->saveUserSound ("A/B"); p->setParamById ("dirt", .8f, false); p->saveUserSound ("ab"); if (fault == 15) p->saveUserSound ("A B"); CHECK (p->userSoundFiles().size() == 4 && std::abs (dirtOf ("A/B") - .9f) < 1e-4f && std::abs (dirtOf ("ab") - .8f) < 1e-4f && std::abs (dirtOf ("A:B") - .3f) < 1e-4f, "saving again: " + names());
+        p->patchFolder().getChildFile ("NOTES.json").replaceWithText ("{ not a sound"); p->saveUserSound ("NOTES"); CHECK (p->patchFolder().getChildFile ("NOTES.json").loadFileAsString() == "{ not a sound", "a strange file was written over");
+        for (auto& f : p->userSoundFiles()) p->patchFolder().getChildFile (f).deleteFile();
+    }
+
+    say ("a deleted sound is no longer the one shown; an undo step or a project whose file is gone says so");
+    {
+        auto p = make(); juce::var s; p->emitToUi = [&] (const juce::String& k, const juce::var& v) { if (k == "sound") s = v; }; p->setParamById ("dirt", .37f, false); p->saveUserSound ("GOING"); CHECK (s.getProperty ("kind", "").toString() == "user" && ! (bool) s.getProperty ("edited", true), "saved, it is not the sound shown");
+        p->handleUiMessage (msg ({ { "k", "keep" }, { "to", "a1" } })); juce::MemoryBlock pr; p->getStateInformation (pr); if (fault != 16) p->handleUiMessage (msg ({ { "k", "userDelete" }, { "file", "GOING.json" } }));
+        CHECK (s.getProperty ("kind", "").toString() == "none" && s.getProperty ("name", "").toString() != "GOING" && s.getProperty ("file", "x").toString().isEmpty() && (bool) s.getProperty ("edited", false), "deleted, the panel still has " + s.getProperty ("name", "").toString() + " as " + s.getProperty ("kind", "").toString()); CHECK (std::abs (val (*p, "dirt") - .37f) < 1e-4f, "deleting changed what is heard");
+        p->handleUiMessage (msg ({ { "k", "ready" } })); for (int i = 0; i < 4; ++i) p->timerCallback(); p->handleUiMessage (msg ({ { "k", "hello" } })); CHECK ((bool) s.getProperty ("edited", false), "a moment later it is no longer marked");
+        p->handleUiMessage (msg ({ { "k", "factory" }, { "i", 3 } })); CHECK (s.getProperty ("kind", "").toString() == "factory" && ! (bool) s.getProperty ("edited", true), "the next sound is marked too"); p->handleUiMessage (msg ({ { "k", "restore" }, { "from", "a1" }, { "to", "b1" } })); CHECK (s.getProperty ("kind", "").toString() == "none" && std::abs (val (*p, "dirt") - .37f) < 1e-4f, "undo brings back a file that is not there"); p->emitToUi = nullptr;
+        auto q = make(); q->setStateInformation (pr.getData(), (int) pr.getSize()); CHECK (q->currentSoundName() == "GOING" && std::abs (val (*q, "dirt") - .37f) < 1e-4f, "a project of a sound whose file is gone");
+    }
+
+    say ("undo: 60 changes of sound back, 60 forward, each as it was");
+    {
+        auto p = make(); int lost = 0; p->emitToUi = [&] (const juce::String& k, const juce::var& v) { if (k == "notice" && v.toString().contains ("no longer")) ++lost; }; const int N = 90, K = fault == 17 ? 70 : 60; std::vector<juce::String> at { p->currentSoundName() };
+        for (int i = 1; i <= N; ++i) { p->handleUiMessage (msg ({ { "k", "keep" }, { "to", "a" + juce::String (i) } })); p->handleUiMessage (msg ({ { "k", "factory" }, { "i", i % an::numPresets() } })); at.push_back (p->currentSoundName()); }
+        int wrong = 0; for (int go = 0; go < 2; ++go) { for (int i = N; i > N - K; --i) { p->handleUiMessage (msg ({ { "k", "restore" }, { "from", "a" + juce::String (i) }, { "to", "b" + juce::String (i) } })); wrong += p->currentSoundName() != at[(size_t) i - 1]; } for (int i = N - K + 1; i <= N; ++i) { p->handleUiMessage (msg ({ { "k", "restore" }, { "from", "b" + juce::String (i) }, { "to", "a" + juce::String (i) } })); wrong += p->currentSoundName() != at[(size_t) i]; } }
+        std::printf ("     %d steps, %d wrong, %d forgotten\n", 4 * K, wrong, lost); CHECK (wrong == 0 && lost == 0, juce::String (lost) + " steps forgotten, " + juce::String (wrong) + " wrong"); p->emitToUi = nullptr;
+    }
+
+    say ("a value typed in the host's own list: every parameter reads its own text back, and what a player would write");
+    {
+        auto p = make(); int n = 0, off = 0; for (auto* q : p->getParameters())
+        {
+            ++n; bool good = true; const int S = q->getNumSteps(); for (int k = 0; k <= 40; ++k)
+            {   //  as near as the printed text says it: the text that comes back must be the same
+                const float v = S < 100 ? (float) (k % S) / (float) (S - 1) : (float) k / 40.f; const auto t = q->getText (v, 64), back = q->getText (q->getValueForText (t), 64);
+                if (back != t) { if (good) CHECK (false, q->getName (64) + ": \"" + t + "\" is read as \"" + back + "\""); good = false; }
+            }
+            off += ! good;
+        }
+        struct T { const char* id; const char* text; float want; }; const T L[] = { { "hit", "50 %", .5f }, { "hit", "50", .5f }, { "hit", "12,5%", .125f }, { "hit", "400", 1.f }, { "cutoff", "3.64 kHz", 3640.f }, { "cutoff", "3,64k", 3640.f }, { "cutoff", "440", 440.f }, { "cutoff", "5", 30.f }, { "length", "600 ms", .6f }, { "length", "1.5 s", 1.5f }, { "length", "2s", 2.f }, { "length", "250", .25f }, { "length", "1.5", 1.5f },
+            { "volume", "-12 dB", -12.f }, { "volume", "off", -36.f }, { "glide", "OFF", .005f }, { "glide", "30 ms", .03f }, { "b_pitch", "+7 st", 7.f }, { "b_pitch", "-12", -12.f }, { "filt_type", "COMB", 2.f }, { "filt_type", "thr", 3.f }, { "lfo1_sync", "NOTE", 16.f }, { "lfo1_sync", "1/8 T", 10.f }, { "b_beat", "1/1", 1.f }, { "b_beat", "1/16", 5.f }, { "lfo1_amt", "-30 %", -.3f }, { "b_fine", "-7 ct", -7.f }, { "snap", "7.5 st", 7.5f }, { "attack", "on", 1.f }, { "core_too", "OFF", 0.f }, { "octave", "-2 oct", -2.f }, { "uni_voices", "5", 5.f }, { "bwfx_macro1", "50 %", .5f }, { "bwfx_macro3", "12,5", .125f }, { "bwfx_macro5", "100", 1.f } };
+        for (auto& t : L) { auto* q = p->apvts.getParameter (t.id); const float got = q->convertFrom0to1 (q->getValueForText (fault == 18 && t.want == .5f ? "51 %" : t.text)); CHECK (std::abs (got - t.want) < 2e-3f * juce::jmax (.1f, std::abs (t.want)), juce::String (t.id) + " \"" + t.text + "\" gives " + juce::String (got)); }
+        std::printf ("     %d of %d parameters read their own text back\n", n - off, n);
+    }
+
+    say ("a controller on a control with two sides: 64 is exactly the middle, 0 and 127 the ends, every step still there");
+    {
+        auto p = make(); int two = 0; for (int i = 0; i < an::NUM_PARAMS; ++i) { const auto& s = an::SPECS[i]; if (s.kind == an::K_CHOICE || s.lo != -s.hi) continue; ++two; p->midiLearn.bind (30, i); std::set<float> seen; float was = -1e9f; bool up = true;
+            for (int v = 0; v < 128; ++v) { play (*p, 16, 16, { { 0, juce::MidiMessage::controllerEvent (1, 30, v) } }); const float x = val (*p, s.id) + (fault == 19 ? .01f : 0.f); up = up && x >= was; was = x; seen.insert (x); if (v == 0) CHECK (x == s.lo, juce::String (s.id) + " at 0: " + juce::String (x)); if (v == 64) CHECK (x == 0.f, juce::String (s.id) + " at 64: " + juce::String (x)); if (v == 127) CHECK (x == s.hi, juce::String (s.id) + " at 127: " + juce::String (x)); }
+            CHECK (up, juce::String (s.id) + " does not go one way"); if (s.kind == an::K_INT) CHECK ((int) seen.size() == (int) std::lround (s.hi - s.lo) + 1, juce::String (s.id) + " has only " + juce::String ((int) seen.size()) + " steps"); }
+        std::printf ("     %d such controls\n", two); CHECK (two >= 6, "only " + juce::String (two));
     }
 
     say ("sounds and projects from before: a parameter that is gone is passed over, one that was not there yet is at its default");
