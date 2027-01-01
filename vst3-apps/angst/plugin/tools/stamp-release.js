@@ -4,7 +4,7 @@
         node tools/stamp-release.js --check    changes nothing, fails if something is out of date                        */
 'use strict';
 const fs = require('fs'), path = require('path'), ROOT = path.resolve(__dirname, '..'), SITE = path.resolve(ROOT, '..'), check = process.argv.includes('--check');
-const id = /AN_BUILD_ID "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, 'CMakeLists.txt'), 'utf8'))[1], ID = /\b26\d{4}\.\d+\b/g;
+const id = /AN_BUILD_ID "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, 'CMakeLists.txt'), 'utf8'))[1], ID = /\b2[6-9]\d{4}\.\d+\b/g;
 const zip = path.join(SITE, 'Angst-VST3-win64.zip'), pdf = path.join(SITE, 'Angst-Manual.pdf');
 const pages = fs.existsSync(pdf) ? (fs.readFileSync(pdf, 'latin1').match(/\/Type\s*\/Page\b/g) || []).length : 0;
 let stale = 0;
