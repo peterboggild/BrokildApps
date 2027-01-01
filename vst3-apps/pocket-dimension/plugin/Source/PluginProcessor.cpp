@@ -20,6 +20,9 @@ namespace
     };
     const char* const APP = "pocket-dimension";
 
+    //  what a parameter holds after it was given this value: there and back in a host's 0..1, twice, costs the last digit
+    float held (const juce::RangedAudioParameter& p, float v) { for (int k = 0; k < 2; ++k) v = p.convertFrom0to1 (p.convertTo0to1 (v)); return v; }
+
     //  what is typed in the host's own list is read as it is typed on the panel
     struct Typed : juce::AudioParameterFloat
     {
@@ -72,6 +75,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout PocketAudioProcessor::create
     //  the rest of what the host is offered, the rack's five macros (its whole host surface), then what it is not
     for (int i = 0; i < NUM_PARAMS; ++i)
         if (! done[(size_t) i] && specs()[i].stage) { add (i); done[(size_t) i] = true; }
+    juce::StringArray names { "YOUR OWN" };
+    for (const auto& s : sounds()) names.add (s.name);
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "sound", 1 }, "SOUND", names, 1));
     bwfx_juce::addMacroParameters (layout);
     for (int i = 0; i < NUM_PARAMS; ++i)
         if (! done[(size_t) i]) add (i);
@@ -88,6 +94,8 @@ PocketAudioProcessor::PocketAudioProcessor()
         ids.add (specs()[i].id);
         raw.push_back (apvts.getRawParameterValue (specs()[i].id));
     }
+    soundRaw = apvts.getRawParameterValue ("sound");
+    readyHere(); forget();
     learnIds = ids;
     for (int i = 0; i < bwfx::kMacros; ++i) learnIds.add (bwfx_juce::macroParamId (i));
     lastSent.assign ((size_t) NUM_PARAMS, -1.0e9f);
@@ -108,7 +116,10 @@ void PocketAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock
 {
     rate = sampleRate;
     maxBlock = juce::jmax (16, samplesPerBlock);
-    if (turn.load() == 2) { live = mine; turn = 0; }
+    { const juce::SpinLock::ScopedLockType sl (tailLock); tail = nullptr; tailing = tailGo = false; tailFade = 1.f; }
+    under.setSize (2, maxBlock); ghost.setSize (2, (int) (sampleRate * 0.008) + 1); ghostAt = ghostLen = 0; otherClean = true;
+    syncSound();
+    if (turn.load() == 2) { live = mine; soundSeen = soundWant.load(); forget(); turn = 0; }
     giveValuesTo (*mine);
     for (auto& e : two) e.prepare (sampleRate, maxBlock);
     setLatencySamples (mine->latency());
@@ -138,12 +149,27 @@ void PocketAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
         auto* next = live.load() == &two[0] ? &two[1] : &two[0];
         next->sustain (pedal);
         live.store (next);
+        forget(); soundSeen = soundWant.load(); otherClean = false;
         turn.store (0);
     }
+    //  while the message thread wants the other engine for itself, nothing rings in it
+    if (isNonRealtime()) tailLock.enter();
+    const bool mayTail = isNonRealtime() || tailLock.tryEnter();
+    struct Leave { juce::SpinLock& l; bool on; ~Leave() { if (on) l.exit(); } } leaveLock { tailLock, mayTail };
+    if (const int want = (int) std::lround (soundRaw->load()); mayTail && want != soundSeen && turn.load (std::memory_order_acquire) == 0)
+    {
+        if (want == 0) soundSeen = 0;
+        else if (isNonRealtime() ? (swapLock.enter(), true) : swapLock.tryEnter())
+        {
+            if (int none = 0; turn.compare_exchange_strong (none, 4)) { changeSound (want - 1); soundSeen = want; turn.store (0); }
+            swapLock.exit();
+        }
+    }
     Engine& e = *live.load();
-    if (turn.load (std::memory_order_acquire) == 0) giveValuesTo (e);
+    Engine* const old = mayTail ? tail : nullptr;
+    if (turn.load (std::memory_order_acquire) == 0) giveHeard (e);
 
-    if (wantAllOff.exchange (false)) { e.allNotesOff(); bendNow = 0.f; wheelNow = 0.f; pedal = false; }
+    if (wantAllOff.exchange (false)) { if (old) old->allNotesOff(); e.allNotesOff(); bendNow = 0.f; wheelNow = 0.f; pedal = false; }
 
     Transport tr; double ppq = 0.0;
     if (auto* ph = getPlayHead())
@@ -160,31 +186,48 @@ void PocketAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     songBpm = tr.bpm; songRolls = tr.playing; songBar = tr.beatsPerBar; songBarAt = tr.barAt;
     e.bend (bendNow.load() * bendRange.load());
     e.wheel (wheelNow.load());
+    if (old) { old->setTransport (tr); old->bend (bendNow.load() * bendRange.load()); old->wheel (wheelNow.load()); }
 
     if (uiMidiReady) uiMidi.removeNextBlockOfMessages (midi, n);
 
     int pos = 0;
-    auto render = [&] (int until) { if (until > pos) { e.process (L + pos, R + pos, until - pos); pos = until; } };
+    auto render = [&] (int until)
+    {
+        if (until > pos) e.process (L + pos, R + pos, until - pos);
+        for (; pos < until;)
+        {
+            const int m = juce::jmin (until - pos, under.getNumSamples());
+            if (old)
+            {
+                old->process (under.getWritePointer (0), under.getWritePointer (1), m);
+                const float step = 1.f / (float) (rate * 0.008); const bool away = tailGo.load();
+                for (int i = 0; i < m; ++i) { if (away) tailFade = juce::jmax (0.f, tailFade - step); const float g = tailFade * tailFade * (3.f - 2.f * tailFade); L[pos + i] += under.getSample (0, i) * g; R[pos + i] += under.getSample (1, i) * g; }
+            }
+            pos += m;
+        }
+    };
     for (const auto meta : midi)
     {
         render (juce::jlimit (0, n, meta.samplePosition));
         const auto m = meta.getMessage();
         if (m.isNoteOn())        e.noteOn (m.getNoteNumber(), m.getFloatVelocity());
-        else if (m.isNoteOff())  e.noteOff (m.getNoteNumber());
-        else if (m.isPitchWheel()) { const float b = juce::jlimit (-1.f, 1.f, ((float) m.getPitchWheelValue() - 8192.f) / 8191.f); bendNow = b; e.bend (b * bendRange.load()); midiLearn.refuse (128); }
-        else if (m.isAllNotesOff() || m.isAllSoundOff()) { e.allNotesOff(); pedal = false; bendNow = 0.f; wheelNow = 0.f; e.bend (0.f); e.wheel (0.f); midiLearn.refuse (m.getControllerNumber()); }
+        else if (m.isNoteOff())  { e.noteOff (m.getNoteNumber()); if (old) old->noteOff (m.getNoteNumber()); }
+        else if (m.isPitchWheel()) { const float b = juce::jlimit (-1.f, 1.f, ((float) m.getPitchWheelValue() - 8192.f) / 8191.f); bendNow = b; e.bend (b * bendRange.load()); if (old) old->bend (b * bendRange.load()); midiLearn.refuse (128); }
+        else if (m.isAllNotesOff() || m.isAllSoundOff()) { if (old) old->allNotesOff(); e.allNotesOff(); pedal = false; bendNow = 0.f; wheelNow = 0.f; e.bend (0.f); e.wheel (0.f); midiLearn.refuse (m.getControllerNumber()); }
         else if (m.isController())
         {
             const int cc = m.getControllerNumber();
             const float v = (float) m.getControllerValue() / 127.f;
             const int pi = midiLearn.onCc (cc, learnIds.size());
             if (pi >= 0) { if (auto* prm = apvts.getParameter (learnIds[pi])) prm->setValueNotifyingHost (pi < NUM_PARAMS ? fromCc (pi, m.getControllerValue()) : v); }
-            else if (cc == 1)  { wheelNow = v; e.wheel (v); }
-            else if (cc == 64) { pedal = m.getControllerValue() >= 64; e.sustain (pedal); }
+            else if (cc == 1)  { wheelNow = v; e.wheel (v); if (old) old->wheel (v); }
+            else if (cc == 64) { pedal = m.getControllerValue() >= 64; e.sustain (pedal); if (old) old->sustain (pedal); }
         }
         else if (m.isChannelPressure() || m.isAftertouch()) midiLearn.refuse (129);
     }
     render (n);
+    for (int i = 0; ghostAt < ghostLen && i < n; ++i, ++ghostAt) { L[i] += ghost.getSample (0, ghostAt); R[i] += ghost.getSample (1, ghostAt); }
+    if (old && (tailFade <= 0.f || old->silent())) { old->reset(); otherClean = true; tail = nullptr; tailFade = 1.f; tailGo = false; tailing = false; }
 
     //  the shared rack, after the instrument
     bwfx_juce::pushMacros (bwfxRack, apvts);
@@ -211,7 +254,7 @@ void PocketAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     for (int i = 0; i < n; ++i) pk = juce::jmax (pk, std::abs (L[i]), std::abs (R[i]));
     if (! std::isfinite (pk) || pk > 1.0e4f)            // nothing that is not a sound may reach a loudspeaker
     {
-        buffer.clear(); e.reset(); bwfxRack.prepare (rate, maxBlock); pk = 0.f;
+        buffer.clear(); e.reset(); if (old) old->reset(); bwfxRack.prepare (rate, maxBlock); pk = 0.f;
     }
     if (pk > outPeak.load()) outPeak = pk;
 }
@@ -233,20 +276,110 @@ void PocketAudioProcessor::giveValuesTo (Engine& e) const { for (int i = 0; i < 
 void PocketAudioProcessor::takeValuesFrom (Engine& e)
 {
     for (int i = 0; i < NUM_PARAMS; ++i)
-        if (auto* p = apvts.getParameter (ids[i]); p != nullptr && std::abs (raw[(size_t) i]->load() - e.getParam (i)) > 1.0e-7f)
+        if (auto* p = apvts.getParameter (ids[i]); p != nullptr && ! juce::exactlyEqual (raw[(size_t) i]->load(), held (*p, e.getParam (i))))
             p->setValueNotifyingHost (p->convertTo0to1 (e.getParam (i)));
     giveValuesTo (e);
 }
 
+//==============================================================================
+//  the values the sound brought count until somebody moves that parameter; once moved, the parameter counts for good
+void PocketAudioProcessor::giveHeard (Engine& e)
+{
+    for (int i = 0; i < NUM_PARAMS; ++i)
+    {
+        const float r = raw[(size_t) i]->load (std::memory_order_relaxed);
+        const bool still = juce::exactlyEqual (r, rawAt[i].load (std::memory_order_relaxed));
+        if (! still) rawAt[i].store (NAN, std::memory_order_relaxed);
+        e.setParam (i, still ? given[i].load (std::memory_order_relaxed) : r);
+    }
+}
+
+//  the sounds as the parameters can hold them: loaded from the panel or by the host, a sound is the same to the last digit
+const std::vector<Engine::Ready>& PocketAudioProcessor::readyHere()
+{
+    static const std::vector<Engine::Ready> all = [this] {
+        auto a = readySounds();
+        for (auto& r : a) for (int i = 0; i < NUM_PARAMS; ++i) r.v[i] = held (*apvts.getParameter (ids[i]), r.v[i]);
+        return a; }();
+    return all;
+}
+
+void PocketAudioProcessor::changeSound (int index)
+{
+    auto* was = live.load(); auto* next = was == &two[0] ? &two[1] : &two[0];
+    if (tail != nullptr)                                // it still rings from the change before: its last 8 ms are worked out now
+    {
+        const int len = ghost.getNumSamples();
+        next->process (ghost.getWritePointer (0), ghost.getWritePointer (1), len);
+        for (int c = 0; c < 2; ++c) for (int i = 0; i < len; ++i) { const float x = tailFade * (1.f - (float) i / (float) len); ghost.setSample (c, i, ghost.getSample (c, i) * x * x * (3.f - 2.f * x)); }
+        ghostAt = 0; ghostLen = len; otherClean = false;
+    }
+    if (! otherClean) next->reset();
+    const auto& r = readyHere()[(size_t) index];
+    next->take (r);
+    for (int i = 0; i < NUM_PARAMS; ++i) { given[i].store (r.v[i]); rawAt[i].store (i == P_volume ? NAN : raw[(size_t) i]->load()); }
+    next->sustain (pedal);
+    tail = was; tailFade = 1.f; tailGo = false; tailing = true; otherClean = false;
+    live.store (next);
+    autoIndex = index; ++autoCount;
+}
+
+void PocketAudioProcessor::syncSound()
+{
+    if (autoCount.load() == autoDone || turn.load() == 1 || turn.load() == 2) return;
+    if (! autoRun) leave();                             // mine is still the engine of the sound before
+    {
+        const juce::SpinLock::ScopedLockType sl (swapLock);
+        autoDone = autoCount.load();
+        mine = live.load();
+        describeFactory (autoIndex.load());
+        const auto& r = readyHere()[(size_t) sound.index];
+        //  quietly: told to the host as touches, they would end its automation of these parameters
+        for (int i = 0; i < NUM_PARAMS; ++i)
+        {
+            const float v = r.v[i];
+            if (i == P_volume || ! juce::exactlyEqual (raw[(size_t) i]->load(), rawAt[i].load())) continue;
+            auto* p = apvts.getParameter (ids[i]);
+            static_cast<juce::AudioProcessorParameter*> (p)->setValue (p->convertTo0to1 (v));
+            raw[(size_t) i]->store (v);
+            apvts.state.getChildWithProperty ("id", ids[i]).setProperty ("value", v, nullptr);
+        }
+    }
+    markLoaded();
+    for (int i = 0; i < NUM_PARAMS; ++i) if (i != P_volume) loaded[(size_t) i] = readyHere()[(size_t) sound.index].v[i];
+    waysMoved = true;
+    if (! autoRun) { autoRun = true; arrive(); } else heard[(size_t) heardAt] = soundJson (sound.name);
+    emitSound();
+    updateHostDisplay (ChangeDetails().withProgramChanged (true));      // the host reads the values again
+}
+
+void PocketAudioProcessor::setSoundParam (int value)
+{
+    soundWant = value;
+    if (auto* p = apvts.getParameter ("sound"); (int) std::lround (soundRaw->load()) != value) p->setValueNotifyingHost (p->convertTo0to1 ((float) value));
+}
+
+void PocketAudioProcessor::dropTail()
+{
+    tailGo = true;
+    for (int i = 0; i < 40 && tailing.load(); ++i) juce::Thread::sleep (1);
+    if (! tailing.load()) { tailGo = false; return; }
+    const juce::SpinLock::ScopedLockType sl (tailLock);                 // nobody plays: it goes as it is
+    tail = nullptr; tailing = tailGo = false; tailFade = 1.f; otherClean = false;
+}
+
 Engine& PocketAudioProcessor::beginChange()
 {
+    syncSound();
     for (;;)
     {
         int t = turn.load();
-        if (t == 2) { if (turn.compare_exchange_strong (t, 1)) break; }          // the last one was never heard: write over it
-        else if (t == 0) { turn.store (1); mine = live.load() == &two[0] ? &two[1] : &two[0]; break; }
+        if (t == 2 || t == 0) { if (turn.compare_exchange_strong (t, 1)) break; }        // 2: the last one was never heard, write over it
         else juce::Thread::yield();                                             // the audio thread is changing over just now
     }
+    mine = live.load() == &two[0] ? &two[1] : &two[0];
+    autoDone = autoCount.load(); autoRun = false;
+    dropTail();
     mine->reset();
     return *mine;
 }
@@ -281,6 +414,7 @@ void PocketAudioProcessor::applyFactory (int index)
     e.setParam (P_volume, raw[P_volume]->load());       // the player's own level; no sound changes it
     takeValuesFrom (e);
     bwfxRack.fromJson ("");                             // a sound brings its own rack; a factory sound has none
+    setSoundParam (index + 1);
     endChange();
     describeFactory (index);
     markLoaded();
@@ -288,7 +422,7 @@ void PocketAudioProcessor::applyFactory (int index)
 
 void PocketAudioProcessor::loadFactory (int index)
 {
-    leave();
+    syncSound(); leave();
     applyFactory (juce::jlimit (0, (int) sounds().size() - 1, index));
     arrive();
     emitSound(); emitBwfx();
@@ -306,6 +440,7 @@ void PocketAudioProcessor::arrive()
 }
 bool PocketAudioProcessor::goTo (int place)
 {
+    syncSound();
     const int i = place - heardFrom;
     if (i < 0 || i >= (int) heard.size() || i == heardAt) { emitHeard(); return false; }
     leave();
@@ -354,7 +489,7 @@ juce::File PocketAudioProcessor::patchFolder()
 
 juce::String PocketAudioProcessor::engineText()
 {
-    if (turn.load() != 0 || live.load() == mine) giveValuesTo (*mine);
+    if (turn.load() == 1 || turn.load() == 2 || live.load() == mine) giveValuesTo (*mine);
     return juce::String (mine->saveState());
 }
 
@@ -381,9 +516,11 @@ void PocketAudioProcessor::applySoundJson (const juce::var& v)
     e.setParam (P_volume, raw[P_volume]->load());
     takeValuesFrom (e);
     bwfxRack.fromJson (v.getProperty ("bwfx", juce::var ("")).toString().toStdString());
-    endChange();
     const int i = (int) v.getProperty ("index", 0);
-    if (v.getProperty ("kind", "user").toString() == "factory" && juce::isPositiveAndBelow (i, (int) sounds().size())) describeFactory (i);
+    const bool house = v.getProperty ("kind", "user").toString() == "factory" && juce::isPositiveAndBelow (i, (int) sounds().size());
+    setSoundParam (house ? i + 1 : 0);
+    endChange();
+    if (house) describeFactory (i);
     else { sound = {}; sound.kind = "user"; sound.name = v.getProperty ("name", "").toString(); sound.file = v.getProperty ("file", "").toString(); sound.look = v.getProperty ("from", "").toString(); sound.group = "YOURS"; sound.about = "Your own sound."; }
     markLoaded();
     if (auto* a = v.getProperty ("loaded", juce::var()).getArray(); a != nullptr && a->size() == NUM_PARAMS)
@@ -408,6 +545,7 @@ bool PocketAudioProcessor::saveUserSound (const juce::String& wanted)
     const auto name = wanted.trim().substring (0, 40);
     if (name.isEmpty()) { notice ("Give the sound a name first"); return false; }
     //  a file name cannot hold every sign, so two names may ask for the same one: only the sound of this very name is replaced
+    syncSound();
     const auto nameIn = [] (const juce::File& q) { const auto v = juce::JSON::parse (q.loadFileAsString()); return v.isObject() && v.getProperty ("app", "").toString() == APP ? v.getProperty ("name", q.getFileNameWithoutExtension()).toString() : juce::String(); };
     juce::File f;
     for (const auto& q : userSoundFiles()) if (const auto g = patchFolder().getChildFile (q); nameIn (g).trim().equalsIgnoreCase (name)) { f = g; break; }
@@ -419,6 +557,7 @@ bool PocketAudioProcessor::saveUserSound (const juce::String& wanted)
         for (int k = 2; f.exists(); ++k) f = patchFolder().getChildFile (legal + " (" + juce::String (k) + ").json");
     }
     SoundInfo s; s.kind = "user"; s.name = name; s.group = "YOURS"; s.look = sound.look; s.file = f.getFileName(); s.about = "Your own sound.";
+    setSoundParam (0);
     std::swap (s, sound);
     auto v = soundJson (name);
     if (auto* o = v.getDynamicObject()) { o->removeProperty ("loaded"); o->removeProperty ("loadedExtras"); }
@@ -438,7 +577,7 @@ bool PocketAudioProcessor::loadUserSound (const juce::String& fileName)
     auto* o = v.getDynamicObject();
     o->setProperty ("kind", "user"); o->setProperty ("file", f.getFileName()); o->removeProperty ("loaded");
     if (! o->hasProperty ("name")) o->setProperty ("name", f.getFileNameWithoutExtension());
-    leave();
+    syncSound(); leave();
     applySoundJson (v);
     arrive();
     emitSound();
@@ -461,6 +600,7 @@ bool PocketAudioProcessor::deleteUserSound (const juce::String& fileName)
 //==============================================================================
 void PocketAudioProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
+    syncSound();
     if (auto xml = apvts.copyState().createXml())
     {
         xml->setAttribute ("engine", extras (engineText().toStdString()));
@@ -496,7 +636,14 @@ void PocketAudioProcessor::setStateInformation (const void* data, int size)
             c->setAttribute ("id", ids[i]); c->setAttribute ("value", specs()[i].def);
         }
 
+    if (kind == "factory") for (int i = 0; i < (int) sounds().size(); ++i) if (name == sounds()[(size_t) i].name) index = i;        // the bank may have been re-ordered since
+    index = juce::jlimit (0, (int) sounds().size() - 1, index);
+    auto* choice = xml->getChildByAttribute ("id", "sound");
+    if (choice == nullptr) { choice = xml->createNewChildElement ("PARAM"); choice->setAttribute ("id", "sound"); }
+    choice->setAttribute ("value", kind == "factory" ? index + 1 : 0);
+
     auto& e = beginChange();
+    soundWant = kind == "factory" ? index + 1 : 0;
     apvts.replaceState (juce::ValueTree::fromXml (*xml));
     e.loadState (("PkDm1 " + own).toStdString());
     giveValuesTo (e);
@@ -506,9 +653,7 @@ void PocketAudioProcessor::setStateInformation (const void* data, int size)
     markLoaded();
     if (kind == "factory")
     {
-        //  found by name: the bank may have been re-ordered since.  Whether it was changed is asked of the sound itself.
-        for (int i = 0; i < (int) sounds().size(); ++i) if (name == sounds()[(size_t) i].name) index = i;
-        index = juce::jlimit (0, (int) sounds().size() - 1, index);
+        //  whether it was changed is asked of the sound itself
         describeFactory (index);
         auto ref = std::make_unique<Engine>(); ref->loadSound (index);
         for (int i = 0; i < NUM_PARAMS; ++i) if (i != P_volume) loaded[(size_t) i] = ref->getParam (i);
@@ -637,7 +782,7 @@ void PocketAudioProcessor::emitWays()
     std::vector<float> now; for (int i : OF) now.push_back (raw[(size_t) i]->load());
     if (! waysMoved && now == waysOf) return;
     waysMoved = false; waysOf = now;
-    if (turn.load() != 0 || live.load() == mine) giveValuesTo (*mine);
+    if (turn.load() == 1 || turn.load() == 2 || live.load() == mine) giveValuesTo (*mine);
     auto* o = new juce::DynamicObject();
     juce::Array<juce::var> ways, kept;
     for (int c = 0; c < NUM_CURVES; ++c)
@@ -705,6 +850,7 @@ void PocketAudioProcessor::emitMeter()
 void PocketAudioProcessor::timerCallback()
 {
     ++tickCount;
+    syncSound();
     if (tickCount % 2 == 0) bwfxRack.service();
     if (! emitToUi) return;
     if (! uiHasState.load()) { if (tickCount % 5 == 0) emitInitialState(); return; }
@@ -733,6 +879,7 @@ void PocketAudioProcessor::handleUiMessage (const juce::var& msg)
 {
     auto* o = msg.getDynamicObject();
     if (o == nullptr) return;
+    syncSound();
     const auto k = o->getProperty ("k").toString();
     const auto num = [o] (const char* id, double d) { return o->hasProperty (id) ? (double) o->getProperty (id) : d; };
     const auto str = [o] (const char* id) { return o->getProperty (id).toString(); };

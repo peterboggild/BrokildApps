@@ -17,7 +17,7 @@ const STUB = d => {
   const fire = (n, v) => (H[n] || []).forEach(f => { try { f(v); } catch (e) { __errors.push(n + ': ' + e.stack); } });
   const vals = i => { const v = {}; d.params.forEach(p => v[p.id] = p.def); Object.assign(v, d.factory[i].v); v.trim = d.factory[i].trim; return v; };
   const N = window.__N = { fire, v: vals(0), user: [{ name: 'BASEMENT', file: 'BASEMENT.json' }, { name: 'THIRD FLOOR', file: 'THIRD FLOOR.json' }], scene: null, silent: false,
-    init (decals) { fire('initialState', { build: '270101.3', prefs: window.__prefs || '', stages: d.stages, params: d.params.map(p => Object.assign({}, p, { v: N.v[p.id] })), factory: d.factory.map(f => ({ name: f.name, group: f.group, about: f.about })), decals: decals || [] });
+    init (decals) { fire('initialState', { build: '270101.4', prefs: window.__prefs || '', stages: d.stages, params: d.params.map(p => Object.assign({}, p, { v: N.v[p.id] })), factory: d.factory.map(f => ({ name: f.name, group: f.group, about: f.about })), decals: decals || [] });
       N.sound(0); fire('userSounds', N.user); fire('still', d.still[0]); fire('ccmap', { map: {}, learn: '' }); },
     sound (i) { const f = d.factory[i]; fire('sound', { kind: 'factory', index: i, name: f.name, group: f.group, about: f.about, file: '', edited: false, loaded: d.params.map(p => N.v[p.id]) }); },
     idle () { fire('meter', { pk: 0, core: 0, up: 0, drv: 0, env: 0, fe: 0, cut: 900, glue: 0, clip: 0, att: 0, note: -1, bend: 0, wheel: 0, panic: [0,0,0,0,0,0,0,0,0], live: [0,0,0,0,0,0,0,0,0] }); },

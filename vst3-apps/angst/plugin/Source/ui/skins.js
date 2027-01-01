@@ -360,15 +360,15 @@ function drawCracks (c, k) {                            // k = { net, a, next }
 
 /* ================================================================== who wears what, and when */
 const Skins = (() => {
-  const REDUCED = matchMedia("(prefers-reduced-motion: reduce)"), DEFAULTS = { skin: "black", wander: true, every: 4, part: SKIN_LIST.slice(), slow: null, secs: 20, cracks: null, hints: true, lang: "en" };
+  const REDUCED = matchMedia("(prefers-reduced-motion: reduce)"), DEFAULTS = { skin: "black", wander: true, every: 4, part: SKIN_LIST.slice(), slow: null, secs: 20, cracks: null, hints: true, lang: "en", at: 0 };      // at: when the skin last changed, so that wandering goes on from one opening of the window to the next
   const P = Object.assign({}, DEFAULTS); let cur = "black", target = "black", ch = null, job = 0, seed = (Math.random() * 1e9) | 0, bag = [], next = null, wanderT = 0, healT = 0, held = null;
   const me = { P, noCard: false, get cur () { return cur; }, get target () { return target; }, get next () { return next; }, get changing () { return !! ch; }, get way () { return ch && ch.layers[ch.layers.length - 1].F.way; }, get p () { return ch ? ch.layers[ch.layers.length - 1].p : 0; }, REDUCED };
   const slow = me.slow = () => P.slow === null ? ! REDUCED.matches : P.slow, cracksOn = me.cracksOn = () => P.cracks === null ? ! REDUCED.matches : P.cracks;
   const save = () => NB.send({ k: "prefs", v: JSON.stringify(P) });
 
   me.load = text => { let o = {}; try { o = JSON.parse(text || "{}") || {}; } catch (e) {} for (const k in DEFAULTS) if (k in o) P[k] = o[k];
-    P.part = Array.isArray(P.part) ? P.part.filter(n => SKINS[n]) : SKIN_LIST.slice(); P.every = clamp(+P.every || 4, 1, 30); P.secs = clamp(+P.secs || 20, 3, 120); if (! SKINS[P.skin]) P.skin = "black"; cur = target = P.skin; SKIN = SKINS[cur]; draw(); wearing(cur); };
-  function draw () { next = null; const can = P.part.filter(n => n !== target); if (! P.wander || ! can.length) return; bag = bag.filter(n => can.includes(n)); if (! bag.length) bag = can.slice(); next = bag.splice(Math.random() * bag.length | 0, 1)[0]; }
+    P.part = Array.isArray(P.part) ? P.part.filter(n => SKINS[n]) : SKIN_LIST.slice(); P.every = clamp(+P.every || 4, 1, 30); P.secs = clamp(+P.secs || 20, 3, 120); P.at = Math.min(Date.now(), +P.at || 0); if (! SKINS[P.skin]) P.skin = "black"; cur = target = P.skin; SKIN = SKINS[cur]; draw(); wearing(cur); };
+  function draw () { next = null; const can = (P.part.length > 1 ? P.part : ["black"].concat(P.part)).filter(n => n !== target); if (! P.wander || ! can.length) return; bag = bag.filter(n => can.includes(n)); if (! bag.length) bag = can.slice(); next = bag.splice(Math.random() * bag.length | 0, 1)[0]; }
 
   /* ---- the page's own parts, one after another ---- */
   const plate = o => { o.plate = true; return o; };
@@ -427,17 +427,21 @@ const Skins = (() => {
     void cv.offsetWidth; cv.style.opacity = 1; const my = job; ch.timer = setTimeout(() => { if (my !== job || ! ch) return; ch.layers[1].p = turn + .01; ch.items.forEach(i => i[1]()); ch.items = []; ch.timer = setTimeout(() => { if (my !== job) return; arrive(n); setTimeout(() => { u.remove(); if (! ch) freshStage(); }, 320); }, P.secs * 1000 * (1 - turn) + 60); }, P.secs * 1000 * turn);
   }
   me.to = async (n, now) => {
-    if (! SKINS[n] || n === target && (ch || cur === n)) return; P.skin = n; save(); clearTimeout(healT);
+    if (! SKINS[n] || n === target && (ch || cur === n)) return; P.skin = n; P.at = Date.now(); save(); clearTimeout(healT);
     if (now || ! slow()) { const my = ++job; target = n; await loadDecals(); await dress(n); if (my === job) { arrive(n); after_(); } return; }
     await begin(n); after_();
   };
   function after_ () { draw(); arm(); if (me.onArrive) me.onArrive(target); }
 
   /* ---- wandering: one timer, minutes long, and only while there is a window to look at ---- */
-  function arm () { clearTimeout(wanderT); wanderT = 0; if (! P.wander || document.hidden || ! next) return; wanderT = setTimeout(() => { if (next) me.to(next); else arm(); }, P.every * (me.minute || 60000)); }
-  me.start = () => { arm(); document.addEventListener("visibilitychange", arm); REDUCED.addEventListener("change", () => { if (me.onArrive) me.onArrive(cur); }); };
+  function arm () { clearTimeout(wanderT); wanderT = 0; if (! P.wander || document.hidden || ! next) return; wanderT = setTimeout(() => { if (next) me.to(next); else arm(); }, due()); }
+  const due = () => { const min = me.minute || 60000, all = P.every * min; return Math.max(Math.min(all, min / 3), all - (P.at ? Date.now() - P.at : 0)); };      // not in the first moments after the window opens
+  me.start = () => { arm(); if (! P.at) { const t = Date.now(); setTimeout(() => { if (! P.at) { P.at = t; save(); arm(); } }, 30000); } document.addEventListener("visibilitychange", arm); REDUCED.addEventListener("change", () => { if (me.onArrive) me.onArrive(cur); }); };
 
-  me.pref = o => { const was = P.wander; for (const k in o) if (k in DEFAULTS) P[k] = o[k]; P.every = clamp(P.every, 1, 30); P.secs = clamp(P.secs, 3, 120); save(); if ("wander" in o || "part" in o) { draw(); if (C.a) me.cracked.go(); } if ("cracks" in o && ! cracksOn() && C.a) { C.a = 0; C.net = null; me.cracked.go(); }
+  //  with one skin ticked it goes to and fro between that one and black (draw, above); switched on with nothing to go to,
+  //  every skin takes part; and the first change comes soon, so that it is seen to work
+  me.pref = o => { const was = P.wander; for (const k in o) if (k in DEFAULTS) P[k] = o[k];
+    if (! was && P.wander) { if (! P.part.some(n => n !== "black")) o.part = P.part = SKIN_LIST.slice(); P.at = Date.now() - 31 * 60000; } P.every = clamp(P.every, 1, 30); P.secs = clamp(P.secs, 3, 120); save(); if ("wander" in o || "part" in o) { draw(); if (C.a) me.cracked.go(); } if ("cracks" in o && ! cracksOn() && C.a) { C.a = 0; C.net = null; me.cracked.go(); }
     if (was && ! P.wander) me.to("black"); arm(); heal(); if (me.onArrive) me.onArrive(cur); };
   me.calm = () => { for (const k of ["wander", "slow", "cracks"]) P[k] = false; next = null; C.a = 0; C.net = null; me.cracked.go(); clearTimeout(wanderT); clearTimeout(healT); save(); if (target !== "black" || ch) me.to("black", true); if (me.onArrive) me.onArrive("black"); };
   me.isCalm = () => ! P.wander && ! slow() && ! cracksOn();

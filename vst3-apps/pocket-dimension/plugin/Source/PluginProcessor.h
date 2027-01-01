@@ -10,12 +10,17 @@
 
 /*  The processor owns the instrument; the page is a view onto it.
 
-    Every parameter comes from the ONE table in Params.h.  51 of them (stage) are offered to the host, with the rack's
-    five macros and Bypass 57: Ableton Live shows nothing of a plug-in with more than 64.  The rest are saved, loaded and
+    Every parameter comes from the ONE table in Params.h.  51 of them (stage) are offered to the host, with SOUND, the
+    rack's five macros and Bypass 58: Ableton Live shows nothing of a plug-in with more than 64.  The rest are saved, loaded and
     learnable by MIDI, but not automatable.  Curves, seeds and kept keys are the engine's own state.
 
     Two engines take turns.  A new sound is written into the one that is not heard; the audio thread fades the other out,
-    changes over in silence and fades in, so nothing of the new sound is heard on the old one and neither thread waits. */
+    changes over in silence and fades in, so nothing of the new sound is heard on the old one and neither thread waits.
+
+    SOUND is the choice of the factory sound, for the host's automation.  The audio thread changes over by itself, in the
+    block where the host moves it, so that a rendered file is the same every time: new notes play the new sound, and the
+    old one rings out under it in the other engine.  The values of the new sound count until something else moves a
+    parameter; the timer then writes them into the parameters.  The rack stays as it is.                             */
 class PocketAudioProcessor : public juce::AudioProcessor,
                              private juce::Timer
 {
@@ -97,6 +102,25 @@ private:
     void leave();                       // the sound now heard is written into its place among those heard
     void arrive();                      // and the new one gets a place of its own
     bool goTo (int place);
+
+    //  SOUND: 0 no factory sound (one of your own), then the hundred
+    void setSoundParam (int value);     // the panel chose: the parameter follows, and nothing is loaded for it
+    const std::vector<pd::Engine::Ready>& readyHere();
+    void changeSound (int index);       // audio thread
+    void syncSound();                   // message thread: parameters, name and panel follow what the audio thread did
+    void dropTail();                    // message thread: the other engine is wanted
+    void giveHeard (pd::Engine&);       // audio thread: the values that count now
+    void forget() { for (auto& q : rawAt) q.store (NAN); }
+    std::atomic<float>* soundRaw = nullptr;
+    int soundSeen = 0;                           // audio thread: the value it acted on last
+    std::atomic<int> soundWant { 0 };            // what it is once the panel's change is taken over
+    std::atomic<int> autoCount { 0 }, autoIndex { 0 }; int autoDone = 0; bool autoRun = false;
+    std::atomic<float> rawAt[pd::NUM_PARAMS], given[pd::NUM_PARAMS];      // a parameter still where it was at the change: the sound's value counts
+    juce::SpinLock swapLock, tailLock;
+    pd::Engine* tail = nullptr;                  // the sound before, ringing out (audio thread, under tailLock)
+    std::atomic<bool> tailing { false }, tailGo { false };
+    float tailFade = 1.f; bool otherClean = true;
+    juce::AudioBuffer<float> under, ghost; int ghostAt = 0, ghostLen = 0;     // the last 8 ms of one that had to go at once
 
     void emitInitialState();
     void emitSound();

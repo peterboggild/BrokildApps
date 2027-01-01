@@ -44,7 +44,7 @@ Run what was built directly; if Windows refuses a program, build it again.
 PANEL-PARTS.md. `POCKET_USER_DIR` moves sounds, settings and browser data to another folder; all tests use a temporary one.
 
 ## How it hangs together
-- `Params.h` is the only parameter table. The host sees its 51 `stage` rows, then the rack's 5 macros; with Bypass 57 (62 is the
+- `Params.h` is the only parameter table. The host sees its 51 `stage` rows, SOUND (the processor's own, not in the table), then the rack's 5 macros; with Bypass 58 (62 is the
   limit).
 - **MIDI learn** (`vst3-apps/shared/MidiLearn.h`): `learnIds`, all 124 parameters and the five macros, whether the host sees them or not. One
   controller for each control, any channel, kept in the project, never in a sound. Bank select (0, 32), mod wheel (1), data entry (6,

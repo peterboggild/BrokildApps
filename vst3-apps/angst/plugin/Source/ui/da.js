@@ -153,6 +153,17 @@ window.PANEL_DA = {
     "OCTAVE DOWN": "OKTAV NED", "Moves the keys one octave down. Z does the same.": "Flytter tangenterne en oktav ned. Det gør Z også.", "OCTAVE UP": "OKTAV OP", "Moves the keys one octave up. X does the same.": "Flytter tangenterne en oktav op. Det gør X også.",
 
     /* ---- what a hint adds just now ---- */
+    "No effect now: this LFO has no TARGET.": "Uden virkning nu: denne LFO har intet MÅL.",
+    "No effect now: AMOUNT is 0.": "Uden virkning nu: MÆNGDE er 0.",
+    "No effect now: no TARGET is chosen.": "Uden virkning nu: der er ikke valgt noget MÅL.",
+    "No effect now: LEVEL is 0.": "Uden virkning nu: NIVEAU er 0.",
+    "No effect now: there is only one voice.": "Uden virkning nu: der er kun én stemme.",
+    "No effect now: FILTER ENV is 0.": "Uden virkning nu: FILTERKONTUR er 0.",
+    "No effect now: HIT is 0.": "Uden virkning nu: SLAG er 0.",
+    "No effect now: SNAP is 0.": "Uden virkning nu: SNERT er 0.",
+    "No effect now: FEEDBACK is 0.": "Uden virkning nu: FEEDBACK er 0.",
+    "SYNC is now on FREE, so that RANGE is heard": "SYNK står nu på FRI, så OMRÅDE kan høres",
+    "AMOUNT is now 50 %": "MÆNGDE er nu 50 %",
     "No effect now: with ROLE on SYNC only the pitch of this oscillator counts.": "Uden virkning nu: når ROLLE står på SYNK, tæller kun denne oscillators tonehøjde.",
     "SUSTAIN is at 100 %: the note does not fall, so LENGTH now only stretches RELEASE and ENV DECAY.": "SUSTAIN står på 100 %: tonen falder ikke, så LÆNGDE strækker nu kun SLIP og filterkonturens HENFALD.",
     "B BEAT is on: this now sets the speed of the clicks, x2 to x8 upwards, /2 to /8 downwards.": "TAKT er slået til for B: her bestemmer du nu klikkenes hastighed, x2 til x8 opad, /2 til /8 nedad.",

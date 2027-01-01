@@ -158,6 +158,28 @@ bool Engine::loadSound (int ix)
     return good;
 }
 
+void Engine::give (Ready& r) const
+{
+    for (int i = 0; i < NUM_PARAMS; ++i) r.v[i] = getParam (i);
+    for (int c = 0; c < NUM_CURVES; ++c) r.c[c] = curves[c][curveIx[c].load (std::memory_order_acquire)];
+    r.seed = soundSeed.load(); r.blood = blood.load();
+}
+void Engine::take (const Ready& r)
+{
+    for (int i = 0; i < NUM_PARAMS; ++i) if (i != P_volume) setParam (i, r.v[i]);
+    for (int c = 0; c < NUM_CURVES; ++c) { const int to = 1 - curveIx[c].load(); curves[c][to] = r.c[c]; curveIx[c].store (to, std::memory_order_release); }
+    soundSeed.store (r.seed); blood.store (r.blood); for (auto& q : pinned) q.store (0);
+    snap.store (true);
+}
+const std::vector<Engine::Ready>& readySounds()
+{
+    static const std::vector<Engine::Ready> all = [] {
+        std::vector<Engine::Ready> a (sounds().size());
+        for (size_t i = 0; i < a.size(); ++i) { Engine e; e.loadSound ((int) i); e.give (a[i]); }
+        return a; }();
+    return all;
+}
+
 // ------------------------------------------------------------------ playing
 double Engine::linesBeats (int land) const { static const double bars[6] = { 0, 0, 1, 2, 4, 8 }; return land == 1 ? 1.0 : bars[land] * tr.beatsPerBar; }
 

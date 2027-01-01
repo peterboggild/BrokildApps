@@ -114,6 +114,10 @@ public:
     void     keep (int note, bool yes);                         // a kept key stays this relative, at the KINSHIP it was kept with
     bool     kept (int note) const { return pinned[note & 127].load() != 0; }
     void     setSeed (uint32_t s) { soundSeed.store (s); }
+    //  a sound made ready beforehand, so that the audio thread can change to it: take neither allocates nor waits
+    struct Ready;
+    void     give (Ready&) const;
+    void     take (const Ready&);                               // VOLUME stays
     std::string saveState() const;                              // everything: values, curves, seed, blood, kept keys
     bool     loadState (const std::string&);
 
@@ -169,5 +173,8 @@ private:
     double linesBeats (int land) const;
     double lineAfter (double from, double grid, double room) const;      // the first line with at least that much room before it
 };
+
+struct Engine::Ready { float v[NUM_PARAMS]; CurveData c[NUM_CURVES]; uint32_t seed = 57, blood = 1; };
+const std::vector<Engine::Ready>& readySounds();                // the factory sounds, each as a fresh engine has it
 
 } // namespace pd

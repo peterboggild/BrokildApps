@@ -190,7 +190,7 @@ int main (int argc, char** argv)
             const bool want = pd::specs()[i].stage; stage += want;
             CHECK (offered.contains (pd::specs()[i].name) == want, juce::String (pd::specs()[i].name) + (want ? " is not offered" : " is offered"));
         }
-        CHECK (offered.size() == stage + 5 && all.size() == NP + 5 && stage == 51, juce::String (offered.size()) + " offered for " + juce::String (stage) + " in the table and 5 macros");
+        CHECK (offered.size() == stage + 6 && all.size() == NP + 6 && stage == 51 && offered.contains ("SOUND"), juce::String (offered.size()) + " offered for " + juce::String (stage) + " in the table, SOUND and 5 macros");
         for (int i = 1; i <= 5; ++i) CHECK (offered.contains ("BWFX MACRO " + juce::String (i)), "a rack macro is missing");
         const char* first[] = { "ZIP", "TRAVEL", "STRANGE", "DENSITY", "THROW", "KINSHIP", "LENGTH", "LAND" };
         for (int i = 0; i < 8; ++i) CHECK (offered[i] == first[i], juce::String ("place ") + juce::String (i + 1) + " is " + offered[i]);
@@ -534,6 +534,94 @@ int main (int argc, char** argv)
         allOff (*p); p->loadFactory (0); play (*p, (int) SR * 12, 512); CHECK (peak (play (*p, 4800, 512), 0, 4800) < 1e-5f, "it does not fall silent"); p->setPlayHead (nullptr);
     }
 
+    say ("SOUND, the host's own choice of the sound: changed in the block it is moved, the same every time, and the old one rings out");
+    {
+        const int N = (int) pd::sounds().size(), bs = 256, at = 120 * bs, len = 340 * bs;
+        const auto host = [] (Proc& q, int v) { auto* pr = q.apvts.getParameter ("sound"); static_cast<juce::AudioProcessorParameter*> (pr)->setValueNotifyingHost (pr->convertTo0to1 ((float) v)); };
+        const auto two = [&] (Proc& q, int first, int second, bool ticks, int note2) { Buf out (2, len); host (q, first + 1);
+            auto a = play (q, at, bs, { { 0, on (48) }, { 200 * 100, off (48) } }); host (q, second + 1); if (ticks) q.timerCallback();
+            for (int c = 0; c < 2; ++c) out.copyFrom (c, 0, a, c, 0, at);
+            int pos = at; std::vector<Ev> ev; if (note2) ev = { { 0, on (note2) }, { 20000, off (note2) } };
+            while (pos < len) { std::vector<Ev> now; for (auto& e : ev) if (e.at >= pos - at && e.at < pos - at + bs) now.push_back ({ e.at - (pos - at), e.m }); auto b = play (q, bs, bs, now); if (ticks) q.timerCallback(); for (int c = 0; c < 2; ++c) out.copyFrom (c, pos, b, c, 0, bs); pos += bs; }
+            return out; };
+        float worst = 0, twice = 0, alone = 0; juce::String who;
+        for (int i = 0; i < N; i += 7)
+        {
+            const int j = (i * 37 + 11) % N;
+            auto p = make (bs), r = make (bs), o = make (bs); for (auto* q : { p.get(), r.get(), o.get() }) { q->setNonRealtime (true); play (*q, 9600, bs); }
+            const auto got = two (*p, i, j, false, 55), again = two (*r, i, j, true, 55);
+            twice = juce::jmax (twice, apart (got, again));
+            //  the same by two instruments: one that never changes, and a fresh one with the new sound
+            host (*o, i + 1); auto old = play (*o, len, bs, { { 0, on (48) }, { 20000, off (48) } });
+            auto f = make (bs); f->setNonRealtime (true); f->loadFactory (j); play (*f, 9600, bs); auto fresh = play (*f, len - at, bs, { { 0, on (55) }, { 20000, off (55) } });
+            for (int c = 0; c < 2; ++c) old.addFrom (c, at, fresh, c, 0, len - at);
+            const float d = apart (got, old); if (d > worst) { worst = d; who = pd::sounds()[(size_t) i].name + juce::String (" -> ") + pd::sounds()[(size_t) j].name; }
+            alone = juce::jmax (alone, got.getMagnitude (at, len - at));
+            juce::String w; r->timerCallback(); p->timerCallback();
+            auto want = make (bs); want->loadFactory (j);
+            CHECK (sameSound (*p, *want, w) && sameSound (*r, *want, w) && inside (*p) == inside (*want) && p->currentSoundName() == pd::sounds()[(size_t) j].name, "SOUND: values, curves and name follow: " + w);
+        }
+        std::printf ("     two instruments against one that changes: %.2e apart at the most (%s); twice the same: %.2e; loudest %.2f\n", worst, who.toRawUTF8(), twice, alone);
+        CHECK (worst < 2e-4f, "SOUND: new notes are the new sound's own, and the old one rings out as if nothing had happened");
+        CHECK (twice < 1e-6f, "SOUND: the same with and without the message thread");
+    }
+    {
+        //  every one of them, in a song that plays, the message thread awake or not: as an instrument that was loaded with it
+        int off1 = 0; juce::String who; float worst = 0; const int bs = 256, len = 180 * bs;
+        for (int j = 0; j < (int) pd::sounds().size(); ++j)
+        {
+            Buf r[2]; for (int way = 0; way < 2; ++way)
+            {
+                auto p = make (bs); Head h; h.bpm = 144; h.ppq = 100 - 40 * bs / SR * 144 / 60; p->setPlayHead (&h); if (way == 0) p->loadFactory (j); play (*p, 20 * bs, bs, {}, &h);
+                if (way == 1) { auto* pr = p->apvts.getParameter ("sound"); static_cast<juce::AudioProcessorParameter*> (pr)->setValueNotifyingHost (pr->convertTo0to1 ((float) ((j * 31 + 5) % 100 + 1))); play (*p, 10 * bs, bs, { { 0, on (43) }, { 2000, off (43) } }, &h); if (j % 2) p->timerCallback(); p->handleUiMessage (msg ({ { "k", "x" } }));
+                    Buf skip = play (*p, 10 * bs, bs, {}, &h); static_cast<juce::AudioProcessorParameter*> (pr)->setValueNotifyingHost (pr->convertTo0to1 ((float) (j + 1))); }
+                else play (*p, 20 * bs, bs, {}, &h);
+                r[way] = play (*p, len, bs, { { 0, on (55) }, { 30000, off (55) } }, &h); p->setPlayHead (nullptr);
+            }
+            auto* q = &r[1]; { auto p = make (bs); Head h; h.bpm = 144; h.ppq = 100 - 40 * bs / SR * 144 / 60; p->setPlayHead (&h); play (*p, 20 * bs, bs, {}, &h); auto* pr = p->apvts.getParameter ("sound"); static_cast<juce::AudioProcessorParameter*> (pr)->setValueNotifyingHost (pr->convertTo0to1 ((float) ((j * 31 + 5) % 100 + 1)));
+                play (*p, 10 * bs, bs, { { 0, on (43) }, { 2000, off (43) } }, &h); play (*p, 10 * bs, bs, {}, &h); auto rest = play (*p, len, bs, {}, &h); p->setPlayHead (nullptr); for (int c = 0; c < 2; ++c) q->addFrom (c, 0, rest, c, 0, len, -1.f); }
+            const float d = apart (r[0], r[1]); if (d > 1e-5f) { ++off1; who << pd::sounds()[(size_t) j].name << " " << juce::String (d, 4) << ", "; } worst = juce::jmax (worst, d);
+        }
+        std::printf ("     all hundred in a song: %d differ, %.2e at the most\n", off1, worst);
+        CHECK (off1 == 0, "SOUND: " + who);
+    }
+    {
+        struct Ear : juce::AudioProcessorListener { int touches = 0, all = 0; void audioProcessorParameterChanged (juce::AudioProcessor* q, int i, float) override { if (q->getParameters()[i]->getName (20) != "SOUND") ++touches; } void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails&) override { ++all; } } ear;
+        auto p = make(); play (*p, 4800, 256); auto* pr = p->apvts.getParameter ("sound"); p->addListener (&ear);
+        const auto host = [&] (int v) { static_cast<juce::AudioProcessorParameter*> (pr)->setValueNotifyingHost (pr->convertTo0to1 ((float) v)); };
+        host (31); play (*p, 512, 256); p->timerCallback();
+        CHECK (ear.touches == 0 && ear.all >= 1, "SOUND: the other parameters are not reported as touched, the host is told to read them again");
+        p->setParamById ("fcut", 777.f, false); play (*p, 512, 256);
+        CHECK (std::abs (p->engine().getParam (pd::P_fcut) - 777.f) < 1.f, "SOUND: a control moved afterwards counts");
+        juce::MemoryBlock mb; p->getStateInformation (mb); auto q = make(); q->setStateInformation (mb.getData(), (int) mb.getSize()); play (*q, 4800, 256); q->timerCallback();
+        juce::String w; CHECK (sameSound (*p, *q, w) && q->currentSoundName() == p->currentSoundName() && (int) val (*q, "sound") == 31, "SOUND: a project with a changed sound comes back changed, nothing is loaded over it: " + w);
+        host (32); p->setParamById ("heat", 41.f, false); play (*p, 512, 256); p->getStateInformation (mb); auto q2 = make(); q2->setStateInformation (mb.getData(), (int) mb.getSize());
+        CHECK (q2->currentSoundName() == pd::sounds()[31].name, "SOUND: saved before the panel has heard of it, the project has the new sound");
+        p->handleUiMessage (msg ({ { "k", "factory" }, { "i", 5 } })); play (*p, 4800, 256); p->timerCallback();
+        CHECK ((int) val (*p, "sound") == 6 && p->currentSoundName() == pd::sounds()[5].name, "SOUND follows the panel, and loads nothing twice");
+        p->setParamById ("fcut", 555.f, false); play (*p, 4800, 256); p->timerCallback(); CHECK (std::abs (val (*p, "fcut") - 555.f) < 1.f, "SOUND: and leaves the player's changes alone");
+        p->saveUserSound ("MINE"); play (*p, 4800, 256); p->timerCallback(); CHECK ((int) val (*p, "sound") == 0 && std::abs (val (*p, "fcut") - 555.f) < 1.f, "SOUND says YOUR OWN for a sound of one's own");
+        host (6); play (*p, 4800, 256); p->timerCallback(); CHECK (p->currentSoundName() == pd::sounds()[5].name && std::abs (val (*p, "fcut") - 555.f) > 1.f, "SOUND: from one's own to a factory sound");
+        p->removeListener (&ear);
+    }
+    {
+        //  faster than anything rings out, with the panel changing sounds from its own thread meanwhile
+        auto p = make (128); auto* pr = p->apvts.getParameter ("sound"); float step = 0, last = 0, pk = 0; double dear = 0, usual = 0; int n = 0;
+        for (int i = 0; i < 1500; ++i)
+        {
+            if (i % 9 == 0) static_cast<juce::AudioProcessorParameter*> (pr)->setValue (pr->convertTo0to1 ((float) (1 + (i * 13) % 100)));
+            const auto t0 = juce::Time::getMillisecondCounterHiRes(); auto b = play (*p, 128, 128, i % 9 == 0 ? std::vector<Ev> { { 0, on (40 + i % 24) }, { 100, off (40 + i % 24) } } : std::vector<Ev>()); const auto t = juce::Time::getMillisecondCounterHiRes() - t0;
+            if (i % 9 == 0) { dear = juce::jmax (dear, t); ++n; } else usual += t;
+            for (int k = 0; k < 128; ++k) { const float x = b.getSample (0, k); step = juce::jmax (step, std::abs (x - last)); last = x; pk = juce::jmax (pk, std::abs (x)); }
+            if (i % 11 == 0) p->timerCallback();
+        }
+        std::printf ("     a change every 24 ms: peak %.2f, largest step %.2f; the block of a change at most %.2f ms, the others %.2f ms on average\n", pk, step, dear, usual / (1500 - n));
+        CHECK (std::isfinite (pk) && pk < 8.f, "SOUND: many changes stay finite");
+        std::atomic<bool> go { true }; std::thread th ([&] { int i = 0; while (go) { static_cast<juce::AudioProcessorParameter*> (pr)->setValue (pr->convertTo0to1 ((float) (1 + (++i * 7) % 100))); auto b = play (*p, 128, 128, { { 0, on (50) }, { 90, off (50) } }); if (! std::isfinite (b.getMagnitude (0, 128))) { go = false; return; } std::this_thread::sleep_for (std::chrono::milliseconds (1)); } });
+        for (int i = 0; i < 150; ++i) { p->loadFactory ((i * 31) % 100); p->timerCallback(); juce::MemoryBlock mb; p->getStateInformation (mb); if (i % 5 == 0) p->setStateInformation (mb.getData(), (int) mb.getSize()); }
+        CHECK (go.load(), "SOUND: the panel and the host change sounds at the same time, and nothing breaks"); go = false; th.join();
+        p->loadFactory (9); play (*p, 4800, 128); p->timerCallback(); auto w = make(); w->loadFactory (9); juce::String x; CHECK (sameSound (*p, *w, x), "SOUND: and afterwards it is right: " + x);
+    }
     say ("the rack is there and is heard");
     {
         auto p = make(), q = make(); p->bwfxRack.setEnabled (0, true); play (*p, 9600, 256); play (*q, 9600, 256); const Buf a = play (*p, 24000, 256, { { 0, on (60) } }), b = play (*q, 24000, 256, { { 0, on (60) } });

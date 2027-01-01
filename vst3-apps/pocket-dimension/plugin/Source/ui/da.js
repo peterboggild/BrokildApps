@@ -200,8 +200,10 @@
       "With STAY the event aims for the line when the key lets go.": "Med BLIV sigter hændelsen efter slaget, når tangenten slippes.",
 
       //  ---------------------------------------------------------------- tips: everything else
-      "BACK": "TILBAGE", "The sound heard before this one, as you left it. Nothing found by chance is lost.": "Den lyd, du hørte før denne, som du forlod den. Intet, du finder ved et tilfælde, går tabt.",
-      "FORWARD": "FREM", "The sound heard after this one.": "Den lyd, du hørte efter denne.",
+      
+      
+      "PREVIOUS SOUND": "FORRIGE LYD", "One up in the list of sounds; hold it to run through them. The left arrow key does the same.": "Én op på listen over lyde; hold den nede for at løbe gennem dem. Venstre piletast gør det samme.",
+      "NEXT SOUND": "NÆSTE LYD", "One down in the list of sounds; hold it to run through them. The right arrow key does the same.": "Én ned på listen over lyde; hold den nede for at løbe gennem dem. Højre piletast gør det samme.",
       "Another sound of the same group, each once before any comes again.": "En anden lyd fra samme gruppe; alle kommer én gang, før nogen kommer igen.",
       "SOUNDS": "LYDE", "Opens all sounds by group. The arrow keys then step through them, SPACE plays the last key again.": "Åbner alle lyde, ordnet i grupper. Gå gennem dem med piletasterne; MELLEMRUM spiller den sidste tangent igen.",
       "Saves what you hear, with its ways, its family and its effects, as a sound of your own.": "Gemmer det, du hører, med forløb, familie og effekter, som din egen lyd.",

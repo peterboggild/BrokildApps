@@ -540,9 +540,27 @@ function typed (id, s) {
   if (beats(id)) { const m = /^\s*([x\/]?)\s*(\d+)/i.exec(s), n = m ? clamp(+m[2], 1, 8) - 1 : 0; return m ? (m[1] === "/" ? -n : n) : null; }
   return parse(p, s);
 }
+//  Controls that cannot be heard while another one is off: which ones, when, and what to do. test/bench.cpp holds the
+//  engine to the same list (section "idle").
+//  a level at 0 may still be lifted by an LFO or by MOD ENV (the number is the place in their list of targets)
+const lifted = t => ["lfo1_", "lfo2_", "menv_"].some(L => S.v[L + "target"] === t && Math.abs(S.v[L + "amt"]) >= .0005);
+const IDLE = [
+  [/^lfo(\d)_(shape|rate|sync|range|amt)$/, m => S.v["lfo" + m[1] + "_target"] === 0, "No effect now: this LFO has no TARGET."],
+  [/^lfo(\d)_(shape|rate|sync|range|target)$/, m => S.v["lfo" + m[1] + "_target"] !== 0 && Math.abs(S.v["lfo" + m[1] + "_amt"]) < .0005, "No effect now: AMOUNT is 0."],
+  [/^menv_amt$/, () => S.v.menv_target === 0, "No effect now: no TARGET is chosen."],
+  [/^a_(wave|shape|pitch)$/, () => S.v.a_level < .0005, "No effect now: LEVEL is 0."],
+  [/^b_(wave|shape|pitch|fine)$/, () => S.v.b_level < .0005, "No effect now: LEVEL is 0."],
+  [/^aux(\d)_(wave|int)$/, m => S.v["aux" + m[1] + "_level"] < .0005 && S.v["aux" + m[1] + "_role"] !== 3 && ! lifted(8 + +m[1]), "No effect now: LEVEL is 0."],
+  [/^fenv_(attack|decay|sustain|curve)$/, () => Math.abs(S.v.fenv_amt) < .0005 && ! (S.v.menv_target && Math.abs(S.v.menv_amt) >= .0005), "No effect now: FILTER ENV is 0."],
+  [/^crack$/, () => S.v.hit < .0005, "No effect now: HIT is 0."],
+  [/^(uni_detune|width)$/, () => S.v.uni_voices < 1.5, "No effect now: there is only one voice."],
+  [/^snap_time$/, () => S.v.snap < .0005, "No effect now: SNAP is 0."],
+  [/^fb_tone$/, () => S.v.drive_fb < .0005 && ! lifted(4), "No effect now: FEEDBACK is 0."]
+];
+const idle = id => { for (const [re, off, why] of IDLE) { const m = re.exec(id); if (m && off(m)) return why; } return ""; };
 //  what a hint adds when the control does something else, or nothing, just now
 function nowNote (id) {
-  const L = (/^(lfo\d_)(rate|range)$/.exec(id) || [])[1];
+  const q = idle(id); if (q) return q; const L = (/^(lfo\d_)(rate|range)$/.exec(id) || [])[1];
   if (L && S.v[L + "sync"]) return "No effect now: SYNC is on " + choices(S.P[L + "sync"])[S.v[L + "sync"]] + " and sets the speed. Choose FREE to use this.";
   const x = (/^(aux\d_)wave$/.exec(id) || [])[1];
   if (x && choices(S.P[x + "role"])[S.v[x + "role"]] === "SYNC") return "No effect now: with ROLE on SYNC only the pitch of this oscillator counts.";
@@ -580,14 +598,22 @@ function grab (id) { if (touch) letGo(); touch = { id, was: S.v[id] }; NB.send({
 function letGo () {
   if (! touch) return;
   const t = touch; touch = null; NB.send({ k: "g", id: t.id, on: false });
-  if (t.id !== "attack" && S.v[t.id] !== t.was) push({ id: t.id, a: t.was, b: S.v[t.id] });
+  if (t.id === "attack" || S.v[t.id] === t.was) return;
+  push({ id: t.id, a: t.was, b: S.v[t.id] }); alongWith(t.id); const why = idle(t.id); if (why) say(why);
+}
+//  a choice that could not be heard as things stand brings what it needs with it, in the same step of UNDO: a RANGE needs
+//  SYNC on FREE, a TARGET needs an AMOUNT
+function alongWith (id) {
+  const m = /^(lfo\d_|menv_)(range|target)$/.exec(id); if (! m) return; const L = m[1], e = UNDO.back[UNDO.back.length - 1], also = (i, v) => { e.also = { id: i, a: S.v[i], b: v }; NB.send({ k: "g", id: i, on: true }); move(i, v); NB.send({ k: "g", id: i, on: false }); };
+  if (m[2] === "range" && S.v[L + "sync"]) { also(L + "sync", 0); say("SYNC is now on FREE, so that RANGE is heard"); }
+  if (m[2] === "target" && S.v[id] && Math.abs(S.v[L + "amt"]) < .0005) { also(L + "amt", .5); say("AMOUNT is now 50 %"); }
 }
 function once (id, v) { grab(id); move(id, v); letGo(); }
 function push (e) { UNDO.back.push(e); if (UNDO.back.length > 60) UNDO.back.shift(); UNDO.fwd.length = 0; undoKeys(); }
 function undoKeys () { $("undo").disabled = ! UNDO.back.length; $("redo").disabled = ! UNDO.fwd.length; }
 function step (from, to, key, tagTo) {
   const e = from.pop(); if (! e) return;
-  if (e.id) { NB.send({ k: "g", id: e.id, on: true }); move(e.id, e[key]); NB.send({ k: "g", id: e.id, on: false }); say((key === "a" ? "Undone: " : "Redone: ") + S.P[e.id].name); }
+  if (e.id) { NB.send({ k: "g", id: e.id, on: true }); move(e.id, e[key]); NB.send({ k: "g", id: e.id, on: false }); if (e.also) { const x = e.also; NB.send({ k: "g", id: x.id, on: true }); move(x.id, x[key]); NB.send({ k: "g", id: x.id, on: false }); } say((key === "a" ? "Undone: " : "Redone: ") + S.P[e.id].name); }
   else { NB.send({ k: "restore", from: e[key], to: e[tagTo] }); say(key === "a" ? "Back to the sound before" : "Forward to the sound after"); }
   to.push(e); undoKeys();
 }
@@ -1114,7 +1140,10 @@ function build () {
       after({ "curve-amp": ["amp_attack", "length", "amp_sustain", "amp_release"], "curve-env": ["fenv_attack", "fenv_decay", "fenv_sustain", "fenv_curve"], "curve-lfo1": ["lfo1_shape", "lfo1_amt", "lfo1_target"], "curve-lfo2": ["lfo2_shape", "lfo2_amt", "lfo2_target"], "curve-attack": ["rise", "calm"], "curve-end": [] }[id], () => o.go()); continue; }
     const p = S.P[id]; if (p.kind === K.CHOICE || p.kind === K.ONOFF) { if (choices(p).length > (t === "more" ? 4 : 6)) pickOf(id, pane[t]); else listOf(id, pane[t]); } else dial(id, GEO[id][2] >= 60 ? "mid" : "sml", pane[t]);
   }
-  for (const n of [1, 2]) { const L = "lfo" + n + "_"; after([L + "sync"], () => ["rate", "range"].forEach(q => S.ctl[L + q] && S.ctl[L + q].el.classList.toggle("dim", S.v[L + "sync"] !== 0))); after([L + "sync", L + "range"], () => S.ctl[L + "rate"].show()); }
+  //  dark: what cannot be heard now
+  const gated = S.list.filter(i => IDLE.some(([re]) => re.test(i)) || /^lfo\d_(rate|range)$/.test(i)), dark = () => gated.forEach(i => { const L = (/^(lfo\d_)(rate|range)$/.exec(i) || [])[1]; if (S.ctl[i]) S.ctl[i].el.classList.toggle("dim", !! idle(i) || !! L && S.v[L + "sync"] !== 0); });
+  after(S.list.filter(i => /^(lfo\d_(target|amt|sync)|menv_(target|amt)|[ab]_level|aux\d_(level|role)|uni_voices|snap|drive_fb|fenv_amt|hit)$/.test(i)), dark);
+  for (const n of [1, 2]) { const L = "lfo" + n + "_"; after([L + "sync", L + "range"], () => S.ctl[L + "rate"].show()); }
   if (S.P.b_beat) after(["b_beat"], () => S.ctl.b_pitch.show());
   //  what lies on top
   const ch = put(el("", deck, '<div class="foot"><span id="pickSay">MORPH GOES TO:</span><p></p><button class="keyc sm pic flow" id="noMorph">NO SOUND</button><label for="saveName">SAVE AS</label><input class="txt" id="saveName" maxlength="40" placeholder="Name of your sound" spellcheck="false" style="width:220px"><button class="keyc sm pic flow" id="saveSound">SAVE</button><button class="keyc sm pic flow" id="delSound">DELETE</button><button class="keyc sm pic flow" id="closeChart">CLOSE</button></div>'), [44, 80, 1312, 380]); ch.id = "chart"; ch.className = "over"; ch.hidden = true; buildSettings();
@@ -1157,7 +1186,7 @@ NB.on("bwfx", st => { S.rack = st; try { BWFX.onState(st); } catch (e) {} });
 { const s = document.createElement("script"); s.src = "bwfx-rack.js"; s.onload = () => { try { BWFX.attach({ send: m => NB.send(Object.assign({ k: "bwfx" }, m)) }); } catch (e) {} }; document.head.appendChild(s); }
 //  a click never takes the keyboard's ring, and leaves a field that was being typed in
 document.addEventListener("pointerdown", e => { if (typing(e)) return; const a = document.activeElement; if (a && a !== document.body) a.blur(); }, true);
-document.addEventListener("mousedown", e => { if (! typing(e)) e.preventDefault(); });
+document.addEventListener("mousedown", e => { if (! typing(e) && ! (e.target.matches && e.target.matches("input"))) e.preventDefault(); });        // a slider, here or in the rack, is dragged by the page itself
 document.addEventListener("contextmenu", e => { if (! typing(e)) e.preventDefault(); });
 window.__AN = { ways: () => S.list.filter(i => onWay(i) != null), SKINS, PICS, Skins, settings: on => settings(on), portrait, bake, arrival, dress, wordmark, S, M, UNDO, KB, GEO, PIC, TABS, fmt, parse, typed, nowText, nowNote, toNorm, fromNorm, move, once, tab, chart, showHint, hideHint, hintOf, undo, redo, menu: ctlMenu, running: () => running, deck };
 NB.send({ k: "hello" });

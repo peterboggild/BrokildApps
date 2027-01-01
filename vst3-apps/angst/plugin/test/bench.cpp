@@ -416,6 +416,35 @@ static std::vector<Ev> ctxPhrase ()
              on (1.00, 31, 0.7f), { 1.1, BEND, 0, 0.6f }, { 1.2, WHEEL, 0, 0.7f }, off (1.60, 31), { 1.65, BEND, 0, 0.f }, on (1.75, 36, 0.8f), off (2.4, 36) };
 }
 
+//  the panel darkens a control that cannot be heard because another one is off (IDLE in ui.html): that must be the truth,
+//  and the control must be heard again as soon as the other one is on
+static void testIdle ()
+{
+    section ("7a. idle: what the panel darkens is not heard, and is heard once the other control is on");
+    struct Rule { int gate; float off, on; std::vector<int> what; };
+    std::vector<Rule> R = { { p_menv_target, 0, 6, { p_menv_amt } }, { p_a_level, 0, .8f, { p_a_wave, p_a_shape, p_a_pitch } }, { p_b_level, 0, .8f, { p_b_wave, p_b_shape, p_b_pitch, p_b_fine } },
+        { p_aux1_level, 0, .6f, { p_aux1_wave, p_aux1_int } }, { p_aux2_level, 0, .6f, { p_aux2_wave, p_aux2_int } }, { p_aux3_level, 0, .6f, { p_aux3_wave, p_aux3_int } },
+        { p_uni_voices, 1, 5, { p_uni_detune, p_width } }, { p_hit, 0, .8f, { p_crack } }, { p_fenv_amt, 0, .6f, { p_fenv_attack, p_fenv_decay, p_fenv_sustain, p_fenv_curve } }, { p_snap, 0, .6f, { p_snap_time } }, { p_drive_fb, 0, .5f, { p_fb_tone } } };
+    for (int l = 0; l < 2; ++l) { const int r = l ? p_lfo2_rate : p_lfo1_rate; R.push_back ({ r + 3, 0, 1, { r, r + 1, r + 2, r + 4, r + 5 } }); R.push_back ({ r + 4, 0, .6f, { r, r + 1, r + 2, r + 3, r + 5 } }); R.push_back ({ r + 1, 5, 0, { r, r + 5 } }); }
+    Transport tr; tr.on = true; tr.bpm = 126;
+    //  at level 0 and heard all the same: lifted by an LFO or by MOD ENV, or on SYNC - the panel must not darken these
+    struct Lift { const char* what; std::vector<std::pair<int, float>> with; int p; };
+    for (const Lift& l : std::vector<Lift> { { "AUX 1 INT, LFO 1 on its level", { { p_aux1_level, 0.f }, { p_lfo1_target, 9.f }, { p_lfo1_amt, .8f } }, p_aux1_int }, { "AUX 3 INT, MOD ENV on its level", { { p_aux3_level, 0.f }, { p_menv_target, 11.f }, { p_menv_amt, .8f } }, p_aux3_int },
+         { "FB TONE, LFO 2 on FEEDBACK", { { p_drive_fb, 0.f }, { p_lfo2_target, 4.f }, { p_lfo2_amt, .8f } }, p_fb_tone }, { "AUX 2 INT on SYNC", { { p_aux2_level, 0.f }, { p_aux2_role, 3.f } }, p_aux2_int } }) {
+        Audio a[2]; for (int k = 0; k < 2; ++k) { Engine e; e.prepare (SR, 256); context (e); for (auto [q, v] : l.with) e.setParamValue (q, v); e.setParamValue (l.p, k ? SPECS[l.p].hi : SPECS[l.p].lo); a[k] = render (e, SR, 1.0, ctxPhrase (), 256, tr); }
+        double most = 0; for (size_t i = 0; i < a[0].L.size (); ++i) most = std::max (most, (double) std::fabs (a[0].L[i] - a[1].L[i])); check (most > 1e-3, "%s is heard with the level at 0 (%.2g)", l.what, most);
+    }
+    for (const Rule& r : R) for (int p : r.what) for (int open = 0; open < 2; ++open) {
+        const int n = std::max (2, numChoices (p)); Audio first; double most = 0;
+        for (int k = 0; k < n; ++k) {
+            Engine e; e.prepare (SR, 256); context (e); e.setParamValue (p_snap, .5f); if (r.gate == p_fenv_amt) e.setParamValue (p_menv_target, 0.f); e.setParamValue (r.gate, open ? r.on : r.off);
+            e.setParamValue (p, numChoices (p) ? (float) k : k ? SPECS[p].hi : SPECS[p].lo); Audio a = render (e, SR, 1.0, ctxPhrase (), 256, tr);
+            if (! k) { first = a; continue; } for (size_t i = 0; i < a.L.size (); ++i) most = std::max (most, (double) std::max (std::fabs (a.L[i] - first.L[i]), std::fabs (a.R[i] - first.R[i])));
+        }
+        check (open ? most > 1e-3 : most < 1e-6, "%s with %s at %g: %s (%.2g)", SPECS[p].name, SPECS[r.gate].name, (double) (open ? r.on : r.off), open ? "heard" : "not heard", most);
+    }
+}
+
 static void testEveryParam ()
 {
     section ("7. every parameter makes a measurable difference (lowest against highest setting, in a patch where it should matter;\n      the difference over the whole phrase or in its most different 20 ms, whichever is larger, against the sound itself)");
@@ -1058,6 +1087,7 @@ int main (int argc, char** argv)
     if (want ("mono"))     testMono ();
     if (want ("clicks"))   testClicks ();
     if (want ("ring"))     testRingOut ();
+    if (want ("idle")) testIdle ();
     if (want ("params") && ! quick) testEveryParam ();
     if (want ("panic"))    testPanicAbsent ();
     if (want ("levels"))   testLevelsAndCost ();
