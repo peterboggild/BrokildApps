@@ -18,7 +18,8 @@ const STUB = (d, build) => {
     init () { fire('initialState', { build, prefs: window.__prefs || '', bend: 12, params: d.params.map(p => Object.assign({}, p, { v: N.v[p.id] })), factory: d.factory.map(f => ({ name: f.name, group: f.group, about: f.about })), decals: window.__decals || [] });
       N.sound(N.heard[N.at]); N.tellWays(); N.tellHeard(); fire('userSounds', N.user); fire('ccmap', { map: {}, learn: '' }); },
     sound (i) { const f = d.factory[i]; fire('sound', { kind: 'factory', index: i, name: f.name, group: f.group, about: f.about, file: '', look: f.group, edited: false, loaded: d.params.map(p => N.v[p.id]) }); },
-    tellWays () { fire('ways', { ways: N.ways, kept: N.kept }); },
+    blood: 1, family () { return ['blood=' + N.blood].concat(N.kept.map(k => 'keep=' + k + ':7:0.35')).join(' '); },
+    tellWays () { fire('ways', { ways: N.ways, kept: N.kept, family: N.family() }); },
     tellHeard () { fire('heard', { at: N.at, from: 0, n: N.heard.length, before: '', after: '' }); },
     load (i) { N.v = Object.assign({}, vals(i), { volume: N.v.volume }); N.ways = JSON.parse(JSON.stringify(d.factory[i].ways)); N.kept = []; fire('hostParam', N.v); N.sound(i); N.tellWays(); N.tellHeard(); },
     idle () { fire('meter', { pk: 0, dry: 0, echo: 0, space: 0, ev: [], bend: 0, wheel: 0, roll: false, bpm: 120, beat: 0, bar: 4 }); },
@@ -32,6 +33,9 @@ const STUB = (d, build) => {
       if (m.k === 'p') { N.v[m.id] = m.v; const c = OF.indexOf(m.id); if (c >= 0) setTimeout(() => { if (m.v < 7) N.ways[c].tab = d.shapes[m.v].slice(); N.tellWays(); }, 5); }
       if (m.k === 'curve') { N.ways[m.c].pts = m.pts; N.ways[m.c].tab = __PD.S.ways[m.c].tab; setTimeout(() => N.tellWays(), 5); }
       if (m.k === 'keep') { N.kept = N.kept.filter(k => k !== m.n).concat(m.on ? [m.n] : []); setTimeout(() => N.tellWays(), 5); }
+      if (m.k === 'newBlood') { N.blood++; setTimeout(() => N.tellWays(), 5); }
+      if (m.k === 'family') { N.blood = +/blood=(\d+)/.exec(m.v)[1]; N.kept = [...m.v.matchAll(/keep=(\d+)/g)].map(q => +q[1]); setTimeout(() => N.tellWays(), 5); }
+      if (m.k === 'userDelete') { N.user = N.user.filter(u => u.file !== m.file); setTimeout(() => fire('userSounds', N.user), 5); }
       if (m.k === 'factory') { N.heard.push(m.i); N.at = N.heard.length - 1; N.load(m.i); }
       if (m.k === 'goTo') { N.at = m.i; N.load(N.heard[m.i]); }
     } } };

@@ -15,12 +15,15 @@
 #include <cstdio>
 #include <cmath>
 #include <cstring>
+#include <cstdlib>
+#include <cctype>
 #include <string>
 #include <algorithm>
 
 namespace pd {
 
-enum class Kind { Lin, Log, Int, Choice };
+//  Square: fine near nothing, wide at the ends; on both sides of it where the bottom is minus the top
+enum class Kind { Lin, Log, Int, Choice, Square };
 
 #define PD_SHAPES "FALL|RISE|OUT AND BACK|BOUNCE|STEPS|WANDER|SCATTER|DRAWN"
 
@@ -30,7 +33,7 @@ X(travel,   1,  "TRAVEL",        "FRONT", Lin,    0, 200, 100,        "%",  "", 
 X(strange,  1, "STRANGE",       "FRONT", Lin,    -100, 100, 0,       "%",  "", "Away from the harmonic: more spread, more modulation between the sources, less regular; minus goes the other way.") \
 X(density,  1, "DENSITY",       "FRONT", Lin,    -100, 100, 0,       "%",  "", "More or less of everything that fills the spectrum: grain, fold, heat and detune.") \
 X(throwall, 1,"THROW",         "FRONT", Lin,    0, 200, 100,        "%",  "", "Scales what every event sends into the echo and the room.") \
-X(zip,      1,     "ZIP",           "FRONT", Lin,    -100, 100, 0,       "%",  "", "Closed is short, dry and close; open is long, far, strange and vast.") \
+X(zip,      1,     "ZIP",           "FRONT", Lin,    -100, 100, 0,       "%",  "", "Closed: short, dry, close. Open: long, far, strange, vast. With LENGTH SYNC on, the length stays on the grid and the rest moves.") \
 X(kinship, 1, "KINSHIP",       "FRONT", Lin,    0, 100, 35,         "%",  "", "How different the keys are in FAMILY: at 0 all are the same sound, low they are twins, high they are cousins.") \
 /* ---- what a key means */ \
 X(keys,    0, "KEYS",          "KEYS",  Choice, 0, 2, 0,            "",   "FAMILY|PITCH|PITCH IN SCALE", "FAMILY: every key is a relative of the sound, C3 is the sound itself. PITCH: every key is its pitch.") \
@@ -56,14 +59,14 @@ X(end,      1,     "END",           "LEVEL", Log,    0.002f, 6.0f, 0.03f,"s",  "
 X(edge,     1,    "EDGE",          "LEVEL", Lin,    0, 100, 25,         "%",  "", "Detail in the first moment: partials start apart, the filter opens and GRAIN thickens, then all of it settles.") \
 X(edgelen,  0, "EDGE LENGTH",   "LEVEL", Log,    0.003f, 0.5f, 0.025f,"s", "", "How quickly the first moment settles.") \
 /* ---- the path */ \
-X(pshp,     0,    "PITCH SHAPE",   "PATH",  Choice, 0, 7, 0,            "",   PD_SHAPES, "The way the pitch travels; every shape arrives at the pitch of the key.") \
-X(pamt,     1,    "PITCH AMOUNT",  "PATH",  Lin,    -96, 96, 12,        "st", "", "How far the pitch travels.") \
+X(pshp,     0,    "PITCH SHAPE",   "PATH",  Choice, 0, 7, 0,            "",   PD_SHAPES, "The way the pitch travels; ready-made shapes arrive at the pitch of the key.") \
+X(pamt,     1,    "PITCH AMOUNT",  "PATH",  Square,    -96, 96, 12,        "st", "", "How far the pitch travels.") \
 X(pbend,    0,   "PITCH BEND",    "PATH",  Lin,    -100, 100, 0,       "%",  "", "Moves the action of the pitch curve towards the start (minus) or the end (plus).") \
 X(cshp,     0,    "COLOUR SHAPE",  "PATH",  Choice, 0, 7, 0,            "",   PD_SHAPES, "The way the COLOUR travels.") \
-X(camt,     1,    "COLOUR AMOUNT", "PATH",  Lin,    -100, 100, 50,      "%",  "", "How far the COLOUR travels through all its targets at once.") \
+X(camt,     1,    "COLOUR AMOUNT", "PATH",  Lin,    -100, 100, 50,      "%",  "", "How far the COLOUR travels, for all its targets.") \
 X(cbend,    0,   "COLOUR BEND",   "PATH",  Lin,    -100, 100, 0,       "%",  "", "Moves the action of the colour curve towards the start or the end.") \
 X(fshp,     0,    "FILTER SHAPE",  "PATH",  Choice, 0, 7, 0,            "",   PD_SHAPES, "The way the filter frequency travels.") \
-X(famt,     1,    "FILTER AMOUNT", "PATH",  Lin,    -96, 96, 24,        "st", "", "How far the filter frequency travels.") \
+X(famt,     1,    "FILTER AMOUNT", "PATH",  Square,    -96, 96, 24,        "st", "", "How far the filter frequency travels.") \
 X(fbend,    0,   "FILTER BEND",   "PATH",  Lin,    -100, 100, 0,       "%",  "", "Moves the action of the filter curve towards the start or the end.") \
 X(lshp,     0,    "PLACE SHAPE",   "PATH",  Choice, 0, 7, 5,            "",   PD_SHAPES, "The way the place in the stereo picture travels.") \
 X(lamt,     1,    "PLACE AMOUNT",  "PATH",  Lin,    -100, 100, 40,      "%",  "", "How far it moves across the stereo picture.") \
@@ -80,7 +83,7 @@ X(rshape,   0,  "RIPPLE SHAPE",  "RIPPLE",Choice, 0, 3, 0,            "",   "SIN
 X(rrush,    0,   "RUSH",          "RIPPLE",Lin,    -4, 4, 0,           "oct","", "The ripple gets faster (plus) or slower (minus) along the way.") \
 X(rirr,     0,    "IRREGULAR",     "RIPPLE",Lin,    0, 100, 35,         "%",  "", "Unevenness of the ripple in timing and depth.") \
 X(rgrow,    0,   "RIPPLE GROW",   "RIPPLE",Lin,    -100, 100, 0,       "%",  "", "The ripple grows (plus) or shrinks (minus) along the way.") \
-X(rpit,     1,    "RIPPLE PITCH",  "RIPPLE",Lin,    0, 48, 0,           "st", "", "How much the ripple moves the pitch.") \
+X(rpit,     1,    "RIPPLE PITCH",  "RIPPLE",Square,    0, 48, 0,           "st", "", "How much the ripple moves the pitch.") \
 X(rcol,     1,    "RIPPLE COLOUR", "RIPPLE",Lin,    0, 100, 0,          "%",  "", "How much the ripple moves the COLOUR.") \
 X(rfil,     1,    "RIPPLE FILTER", "RIPPLE",Lin,    0, 60, 0,           "st", "", "How much the ripple moves the filter frequency.") \
 X(rlev,     0,    "RIPPLE LEVEL",  "RIPPLE",Lin,    0, 100, 0,          "%",  "", "How much the ripple cuts into the level.") \
@@ -114,7 +117,7 @@ X(gbody,    0,   "GRAIN TO BODY", "GRAIN", Lin,    0, 100, 20,         "%",  "",
 X(gosc,     0,    "GRAIN BENDS",   "GRAIN", Lin,    0, 100, 0,          "%",  "", "How much the grain modulates both sources, which roughens them from the inside.") \
 /* ---- body */ \
 X(bmix,     1,    "BODY",          "BODY",  Lin,    0, 100, 0,          "%",  "", "How much of the sound goes through the BODY's resonances.") \
-X(bsize,    1,   "BODY PITCH",    "BODY",  Lin,    -48, 60, 0,         "st", "", "Pitch of the BODY compared with the middle C, or with the note when it follows.") \
+X(bsize,    1,   "BODY PITCH",    "BODY",  Lin,    -40, 60, 0,         "st", "", "Pitch of the BODY compared with the middle C, or with the note when it follows.") \
 X(bkey,     0,    "BODY FOLLOWS",  "BODY",  Lin,    0, 100, 0,          "%",  "", "How much the BODY's pitch follows the key.") \
 X(bmat,     0,    "MATERIAL",      "BODY",  Lin,    0, 100, 40,         "%",  "", "Order of the resonances: harmonic, then stretched, then diffuse.") \
 X(bloss,    0,   "LOSS",          "BODY",  Log,    0.02f, 8, 0.4f,     "s",  "", "How long the resonances ring.") \
@@ -165,8 +168,8 @@ X(lowcut,   1,  "LOW CUT",       "ROOM",  Log,    20, 600, 150,       "Hz", "", 
 X(ddry,     0,    "DUCK DRY",      "ROOM",  Lin,    0, 100, 0,          "%",  "", "How far the dry sound steps back on each beat while the song plays.") \
 X(dtail,    1,   "DUCK TAILS",    "ROOM",  Lin,    0, 100, 0,          "%",  "", "How far echo and room step back on each beat while the song plays.") \
 X(dlen,     0,    "DUCK LENGTH",   "ROOM",  Lin,    5, 100, 60,         "%",  "", "How much of the beat it takes to come back.") \
-X(trim,     0,    "SOUND LEVEL",   "OUT",   Lin,    -36, 36, 0,         "dB", "", "Level that belongs to the sound; set so that all sounds are equally loud.") \
-X(volume,   1,  "VOLUME",        "OUT",   Lin,    -60, 6, 0,          "dB", "", "The player's own level; sounds never change it.")
+X(trim,     0,    "SOUND LEVEL",   "OUT",   Lin,    -24, 24, 0,         "dB", "", "Level that belongs to the sound; set so that all sounds are equally loud.") \
+X(volume,   1,  "VOLUME",        "OUT",   Lin,    -60, 6, 0,          "dB", "", "Your own level; no sound changes it. Lowest is off.")
 
 enum ParamId {
 #define X(id, ...) P_##id,
@@ -214,6 +217,7 @@ inline float toNorm (int i, float v)
     const Spec& s = specs()[i];
     v = clampParam (i, v);
     if (s.kind == Kind::Log) return std::log (v / s.lo) / std::log (s.hi / s.lo);
+    if (s.kind == Kind::Square) { const float u = std::sqrt (std::fabs (v) / s.hi); return s.lo < 0 ? 0.5f + (v < 0 ? -0.5f : 0.5f) * u : u; }
     return (v - s.lo) / (s.hi - s.lo);
 }
 inline float fromNorm (int i, float n)
@@ -221,7 +225,24 @@ inline float fromNorm (int i, float n)
     const Spec& s = specs()[i];
     n = std::min (1.0f, std::max (0.0f, n));
     if (s.kind == Kind::Log) return clampParam (i, s.lo * std::pow (s.hi / s.lo, n));
+    if (s.kind == Kind::Square) {
+        //  a value of two decimals, as the sounds have, comes back from its place to the very bit that the even law gave before
+        //  270101.2: some sounds (NEAR MISS) are so finely balanced that a millionth of a semitone makes another strike of them
+        const float u = s.lo < 0 ? 2 * n - 1 : n, v = s.hi * u * std::fabs (u), h = std::floor (v * 100 + 0.5f) / 100;
+        return clampParam (i, std::fabs (v - h) < 3e-5f ? s.lo + (h - s.lo) / (s.hi - s.lo) * (s.hi - s.lo) : v);
+    }
     return clampParam (i, s.lo + n * (s.hi - s.lo));
+}
+//  a MIDI controller has 128 places, and the one in the middle, 64, is the middle of a control with two sides: nothing, or as it is
+inline float fromCc (int i, int v)
+{
+    const Spec& s = specs()[i]; float mid = -1;
+    if (s.kind == Kind::Lin || s.kind == Kind::Square) {
+        if (s.lo == -s.hi || (s.lo == 0 && s.hi == 2 * s.def)) mid = 0.5f;
+        else if (s.lo < 0 && s.def == 0 && std::strcmp (s.id, "volume") != 0) mid = toNorm (i, 0);
+    }
+    if (mid < 0) return (float) v / 127.f;
+    return v <= 64 ? mid * (float) v / 64.f : mid + (1 - mid) * (float) (v - 64) / 63.f;
 }
 inline std::string choiceName (int i, int idx)
 {
@@ -235,12 +256,31 @@ inline std::string formatParam (int i, float v)
     if (s.kind == Kind::Choice) return choiceName (i, (int) v);
     if (s.kind == Kind::Int) { std::snprintf (b, sizeof b, "%d", (int) v); return b; }
     const std::string u = s.unit;
+    if (i == P_volume && v <= s.lo) return "OFF";
     if (u == "s")       { if (v < 1.0f) std::snprintf (b, sizeof b, v < 0.01f ? "%.1f ms" : "%.0f ms", v * 1000.0f); else std::snprintf (b, sizeof b, "%.2f s", v); }
     else if (u == "Hz") { if (v >= 1000.0f) std::snprintf (b, sizeof b, "%.2f kHz", v * 0.001f); else std::snprintf (b, sizeof b, v < 100.0f ? "%.1f Hz" : "%.0f Hz", v); }
     else if (u == "x") std::snprintf (b, sizeof b, v < 9.95f ? "x%.1f" : "x%.0f", v);
     else if (u == "%" || u == "ms") std::snprintf (b, sizeof b, "%.0f %s", v, s.unit);
     else                std::snprintf (b, sizeof b, "%.1f %s", v, s.unit);
     return b;
+}
+
+/*  A number as it is written, the same rule on the panel and in the host's own list: the unit that is written counts;
+    without one it is the unit the control shows just now (at value `now`). False: that is not a value for it.       */
+inline bool readParam (int i, const char* text, float now, float& out)
+{
+    const Spec& s = specs()[i]; std::string t;
+    for (const char* q = text; *q; ++q) { const char c = *q; if (c != ' ' && c != '\t') t += c == ',' ? '.' : (char) std::tolower ((unsigned char) c); }
+    if (i == P_volume && (t == "off" || t.compare (0, 4, "-inf") == 0)) { out = s.lo; return true; }
+    size_t a = ! t.empty() && t[0] == 'x' ? 1 : 0, b = a; bool digit = false;
+    if (b < t.size() && (t[b] == '-' || t[b] == '+')) ++b;
+    for (; b < t.size() && (t[b] == '.' || (t[b] >= '0' && t[b] <= '9')); ++b) digit = digit || t[b] != '.';
+    if (! digit) return false;
+    double v = std::strtod (t.substr (a, b - a).c_str(), nullptr); const std::string w = t.substr (b), u = s.unit;
+    if (u == "s")  { const std::string g = w.empty() ? (now < 1.f ? "ms" : "s") : w; if (g[0] == 'm') v *= 0.001; }
+    if (u == "Hz") { if (w.empty() ? now >= 1000.f : w[0] == 'k') v *= 1000; }
+    if (u == "ms" && w == "s") v *= 1000;
+    out = clampParam (i, (float) v); return true;
 }
 
 } // namespace pd

@@ -64,10 +64,11 @@ int main (int argc, char** argv)
         for (int i = from; i < to; ++i)
         {
             auto* q = par (*p, all[i]); if (q == nullptr) { CHECK (false, "the host has no " + all[i]); continue; } juce::String bad;
+            const bool middle = i < pd::NUM_PARAMS && pd::specs()[i].kind != pd::Kind::Choice && (pd::specs()[i].lo == -pd::specs()[i].hi || juce::StringArray { "travel", "throwall", "vlev", "stone", "bsize" }.contains (all[i]));
             for (int ch : { 1, 16 }) for (int v : { 127, 0, 64, 127, 0 })
             {
-                play (*p, 3, { M::controllerEvent (ch, free[(size_t) (i - from)] + (wrong ? 1 : 0), v) }); pump (20); const float got = q->getValue(), want = (float) v / 127.f;
-                const bool steps = i < pd::NUM_PARAMS && (pd::specs()[i].kind == pd::Kind::Choice || pd::specs()[i].kind == pd::Kind::Int); const float off = v != 64 ? 1e-4f : steps ? 0.51f / juce::jmax (1.f, pd::specs()[i].hi - pd::specs()[i].lo) + 0.005f : 2e-3f;
+                play (*p, 3, { M::controllerEvent (ch, free[(size_t) (i - from)] + (wrong ? 1 : 0), v) }); pump (20); const float got = q->getValue(), want = middle && v == 64 ? (all[i] == "bsize" ? 0.4f : 0.5f) : (float) v / 127.f;
+                const bool steps = i < pd::NUM_PARAMS && (pd::specs()[i].kind == pd::Kind::Choice || pd::specs()[i].kind == pd::Kind::Int); const float off = v != 64 ? 1e-4f : steps ? 0.51f / juce::jmax (1.f, pd::specs()[i].hi - pd::specs()[i].lo) + 0.005f : middle ? 1e-5f : 2e-3f;
                 if (bad.isEmpty() && std::abs (got - want) > off) bad << "controller at " << v << " on channel " << ch << " leaves it at " << got;
             }
             CHECK (bad.isEmpty(), all[i] + ": " + bad); if (bad.isEmpty()) ++good; else dead.add (all[i]);

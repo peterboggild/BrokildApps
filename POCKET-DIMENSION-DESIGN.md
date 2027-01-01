@@ -339,3 +339,22 @@ dance", and of the film of the dances: "Love it ! Go publish!".
 - **The dance** (`dance.js`) hears nothing but the meter the panel has anyway, 30 times a second: a rise of 5 dB is a push, which
   is seen in the next picture; between pushes everything moves on springs. The light follows the loudness, and a flash on
   a push comes at most three times a second. When the sound has stopped the picture stands, and then nothing is drawn at all.
+
+## 17. Mended after an independent check (270101.2, 2027-01-01)
+Peter: "check every function, check every GUI control ... also check ranges", then "Do range checks, fix, and publish. Make educated
+guesses". 15 faults and 6 ranges; no sound at rest is changed.
+
+| control | before | now | why |
+|---|---|---|---|
+| PITCH AMOUNT, FILTER AMOUNT | -96 to 96 st, even | the same ends, fine near 0 (value = 96 u², u from -1 to 1) | nearly all sounds use the middle tenth |
+| RIPPLE PITCH | 0 to 48 st, even | the same ends, fine near 0 (48 n²) | a vibrato had 2 % of the travel |
+| TUNE, INTERVAL 2, BODY PITCH | a notch of the wheel 1.9 st | wheel, arrows and hand go by semitones, Shift is free (wheel 0.1) | whole semitones could not be reached |
+| BODY PITCH | -48 to 60 st | -40 to 60 st | dead below -41 |
+| SOUND LEVEL | -36 to 36 dB | -24 to 24 dB | used from -13 to 12 |
+| VOLUME | -60 to 6 dB | OFF, then up to 6 dB | its lowest position was not silence |
+
+- INTERVAL 2 reached by steps or by hand stands on the pure fifth and fourth (7.01955, 4.98045), which wander less with INNER LIFE.
+  A typed or stored 7.0 stays 7.0: eleven sounds hold it.
+- The ZIP leaves a length that is tied to the song alone. That was so before; now the hint and the manual say it.
+- Bends, old sound and clicks: lengths in the room are crossed over, the pitch shifters forget when they are switched off, HEAT comes in
+  over 10 ms.

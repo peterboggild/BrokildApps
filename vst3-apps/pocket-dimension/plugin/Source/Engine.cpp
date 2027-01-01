@@ -161,21 +161,44 @@ bool Engine::loadSound (int ix)
 // ------------------------------------------------------------------ playing
 double Engine::linesBeats (int land) const { static const double bars[6] = { 0, 0, 1, 2, 4, 8 }; return land == 1 ? 1.0 : bars[land] * tr.beatsPerBar; }
 
+/*  Lines are counted from where the bars of the song begin; beats from the song's own start. A hand or a host is never
+    exact to the sample, so a note that is on a line, or just has room, by less than a thousandth of a beat counts as
+    being so: the same bar played again gives the same line again.                                                     */
+double Engine::lineAfter (double from, double g, double room) const
+{
+    double o = 0;
+    if (g >= tr.beatsPerBar - 1e-9 && tr.playing && tr.beatsPerBar > 0) { o = tr.barAt - std::floor (tr.barAt / tr.beatsPerBar + 1e-4) * tr.beatsPerBar; if (o < 1e-3) o = 0; }
+    double e = o + std::ceil ((from - o) / g + 1e-3 / g) * g;
+    if (PD_BRK (25)) e = o + std::ceil ((from - o) / g + 1e-6) * g;
+    while (e - from < room - (PD_BRK (25) ? 0 : 1e-3)) e += g;
+    return e;
+}
+
+static inline double clampd (double x) { return std::min (1.0, std::max (0.0, x)); }
+
 void Engine::setTransport (const Transport& t)
 {
-    const bool was = tr.playing; tr = t; tr.bpm = std::min (400.0, std::max (20.0, t.bpm));
+    const bool was = tr.playing; tr = t; tr.bpm = std::min (400.0, std::max (20.0, t.bpm)); if (PD_BRK (26)) tr.beatsPerBar = std::floor (tr.beatsPerBar + 0.5);
     if (! t.playing) return;
     const double diff = t.ppq - beat;
     //  a jump of the song moves the lines the running events aim for with it: they keep their time left
-    if (std::fabs (diff) > 0.02 || ! was) for (auto& r : rift.run) if (r.state) r.line += diff;
-    if (std::fabs (diff) > 0.02 || ! was) for (int i = 0; i < SLOTS; ++i) if (v[i].on && v[i].landing) { v[i].beatStart += diff; v[i].beatEnd += diff; }
+    //  and then to the nearest line of the same grid, if the jump was not by whole lines
+    auto near = [&] (double end, double g) {
+        const double left = end - t.ppq; if (left <= 0 || g <= 0) return end;
+        const double l1 = lineAfter (end - 0.5 * g, g, 0), e = l1 - t.ppq < 0.25 * left - 1e-3 ? lineAfter (t.ppq, g, 0.25 * left) : l1;
+        return std::fabs (e - end) < 1e-3 || PD_BRK (20) ? end : e; };
+    if (std::fabs (diff) > 0.02 || ! was) for (auto& r : rift.run) if (r.state) { const double was_ = r.line + diff, e = near (was_, r.grid), a = was_ - t.ppq, b = e - t.ppq; r.line = e; if (a > 1e-6 && b != a) r.total = std::max (1.0, r.total * b / a); }
+    if (std::fabs (diff) > 0.02 || ! was) for (int i = 0; i < SLOTS; ++i) if (v[i].on && v[i].landing) {
+        Voice& x = v[i]; x.beatStart += diff; x.beatEnd += diff; const double e = near (x.beatEnd, x.grid);
+        if (e != x.beatEnd) { x.tBase = x.tBase + (1.0 - x.tBase) * clampd ((t.ppq - x.beatStart) / std::max (1e-9, x.beatEnd - x.beatStart)); x.beatStart = t.ppq; x.beatEnd = e; }
+    }
     beat = t.ppq;
 }
 
 void Engine::noteOn (int note, float vel)
 {
     if (vel <= 0) { noteOff (note); return; }
-    if (! start (note, vel) && nPend < 32) pend[nPend++] = { note, vel };
+    if (! start (note, vel) && nPend < 32) pend[nPend++] = { note, vel, false };
 }
 
 void Engine::beginEnd (Voice& x, float seconds)
@@ -184,7 +207,7 @@ void Engine::beginEnd (Voice& x, float seconds)
     x.fadeStep = x.ending ? std::max (x.fadeStep, st) : st; x.ending = true;
 }
 
-bool Engine::start (int note, float vel)
+bool Engine::start (int note, float vel, bool up)
 {
     const int cap = clampf (getParam (P_voices), 1, MAX_VOICES);
     int live = 0, slot = -1;
@@ -228,8 +251,7 @@ bool Engine::start (int note, float vel)
     const int ls = (int) c[P_lensync], ld = (int) c[P_land];
     x.lenBeats = (ls ? beatsOfLength (ls) : c[P_len] * tr.bpm / 60.0) * c[P_stretch];
     if (ld && tr.playing && (int) getParam (P_hold) != 1) {
-        const double g = linesBeats (ld); double e = std::ceil (beat / g + 1e-6) * g;
-        while (e - beat < 0.25 * x.lenBeats) e += g;
+        x.grid = linesBeats (ld); const double e = lineAfter (beat, x.grid, 0.25 * x.lenBeats);
         x.landing = true; x.beatStart = beat; x.beatEnd = e + (PD_BRK (2) ? 0.003 * tr.bpm / 60 : 0);
     }
     if (c[P_rift] > 0.5f) askRift (x);
@@ -245,7 +267,7 @@ bool Engine::start (int note, float vel)
     std::fill (x.comb.begin(), x.comb.end(), 0.f); std::fill (x.fcomb.begin(), x.fcomb.end(), 0.f); std::fill (x.cl.begin(), x.cl.end(), 0.f);
     x.cw = 0; x.combLp[0] = x.combLp[1] = x.bodyPrev[0] = x.bodyPrev[1] = 0;
     for (float* a : { x.foldPrev, x.s1, x.s2, x.s3, x.s4, x.dcx, x.dcy, x.farZ }) for (int i = 0; i < 4; ++i) a[i] = 0;
-    x.hot = false;                      // the drive rests on its bias
+    x.hot = false; x.hotMix = -1;       // the drive rests on its bias
     x.fmode = (int) c[P_fmode]; x.hpos = (int) c[P_hpos];
     x.modes = (int) c[P_bmodes];
     setupBank (x, 0, (int) c[P_copies1]); setupBank (x, 1, (int) c[P_copies2]);
@@ -260,6 +282,7 @@ bool Engine::start (int note, float vel)
         x.mL[k] = a * std::sqrt (0.5f * (1 - pn)); x.mR[k] = a * std::sqrt (0.5f * (1 + pn));
     }
     x.view = EventView(); x.view.id = x.id; x.view.note = note;
+    if (up) release (x);                // its key was let go before there was room for it
     return true;
 }
 
@@ -345,6 +368,22 @@ void Engine::keep (int note, bool yes)
     if (pinned[k].load()) return;
     pinSeed[k].store (hash32 (blood.load(), soundSeed.load(), (uint32_t) k)); pinKin[k].store (k == 60 ? 0.f : getParam (P_kinship) * 0.01f); pinned[k].store (1);
 }
+std::string Engine::family() const
+{
+    char b[64]; std::snprintf (b, sizeof b, "blood=%u", blood.load()); std::string s = b;
+    for (int k = 0; k < 128; ++k) if (kept (k)) { std::snprintf (b, sizeof b, " keep=%d:%u:%.9g", k, pinSeed[k].load(), pinKin[k].load()); s += b; }
+    return s;
+}
+void Engine::setFamily (const std::string& s)
+{
+    unsigned u = 0; int k = 0; float f = 0; bool now[128] = {};
+    for (size_t a = 0; a < s.size();) {
+        size_t z = s.find (' ', a); if (z == std::string::npos) z = s.size(); const std::string w = s.substr (a, z - a); a = z + 1;
+        if (std::sscanf (w.c_str(), "blood=%u", &u) == 1) blood.store (u);
+        else if (std::sscanf (w.c_str(), "keep=%d:%u:%f", &k, &u, &f) == 3 && k >= 0 && k < 128) { pinSeed[k].store (u); pinKin[k].store (f); pinned[k].store (1); now[k] = true; }
+    }
+    for (int i = 0; i < 128; ++i) if (! now[i]) pinned[i].store (0);
+}
 std::string Engine::saveState() const
 {
     std::string s = "PkDm1"; char b[64];
@@ -378,13 +417,13 @@ bool Engine::loadState (const std::string& s)
 void Engine::askRift (Voice& x)
 {
     const float* c = x.related ? x.own : cur; const double bs = tr.bpm / 60.0; double line, g = linesBeats (std::max (2, (int) c[P_land]));
-    if (x.landing) { line = x.beatEnd; g = linesBeats ((int) c[P_land]); }
-    else if (tr.playing) line = std::ceil (beat / g + 1e-6) * g;
-    else { line = beat + std::max (0.3 * bs, x.lenBeats); g = 1; }
-    while (line - beat < 0.25 * bs) line += g;
+    if (x.landing) { line = x.beatEnd; g = x.grid; while (line - beat < 0.25 * bs - 1e-3) line += g; }
+    else if (tr.playing) line = lineAfter (beat, g, 0.25 * bs);
+    else { line = beat + std::max (0.3 * bs, x.lenBeats); g = 0; }
     const float vl = lerp (1.f, x.vel * x.vel * 1.6f + 0.1f, c[P_vlev] * 0.01f);
     if (PD_BRK (11)) line += 0.06;
     x.riftRun = rift.begin (x.id, line, (line - beat) / bs * sr, 0.9f * c[P_rift] * 0.01f * vl, x.seedKey);
+    if (x.riftRun >= 0) rift.run[x.riftRun].grid = g;
 }
 
 void Engine::setupBank (Voice& x, int which, int copies)
@@ -411,17 +450,20 @@ void Engine::setupBank (Voice& x, int which, int copies)
 
 void Engine::noteOff (int note)
 {
-    for (int i = 0; i < nPend; ++i) if (pend[i].note == note) { }        // a waiting event still plays: it was struck
-    for (int i = 0; i < SLOTS; ++i) if (v[i].on && v[i].held && ! v[i].sustained && v[i].note == note) {
-        if (pedal) { v[i].sustained = true; continue; }
-        v[i].held = false;
-        if ((int) getParam (P_hold) == 2) beginEnd (v[i], cur[P_end]);
-    }
+    for (int i = 0; i < nPend; ++i) if (pend[i].note == note && ! PD_BRK (19)) pend[i].up = true;        // a waiting event still plays: it was struck
+    for (int i = 0; i < SLOTS; ++i) if (v[i].on && v[i].held && ! v[i].sustained && v[i].note == note) release (v[i]);
+}
+//  the key is up: with GATE the same end as at the end of the way, the event's own, as long as STRETCH makes it
+void Engine::release (Voice& x)
+{
+    if (pedal && ! x.sustained) { x.sustained = true; return; }
+    x.sustained = x.held = false;
+    if ((int) getParam (P_hold) == 2) { const float* c = x.related ? x.own : cur; beginEnd (x, PD_BRK (18) ? cur[P_end] : c[P_end] * fexp2 (0.35f * flog2 (c[P_stretch]))); }
 }
 void Engine::sustain (bool down)
 {
     pedal = down; if (down) return;
-    for (int i = 0; i < SLOTS; ++i) if (v[i].on && v[i].sustained) { v[i].sustained = v[i].held = false; if ((int) getParam (P_hold) == 2) beginEnd (v[i], cur[P_end]); }
+    for (int i = 0; i < SLOTS; ++i) if (v[i].on && v[i].sustained) release (v[i]);
 }
 void Engine::allNotesOff()
 {
@@ -460,6 +502,13 @@ void Engine::frontControls()
     }
 }
 
+//  VOLUME at its lowest is OFF; the last half dB before it leads there
+static inline float gainOf (const float* c)
+{
+    const float g = std::pow (10.f, 0.05f * (c[P_trim] + c[P_volume])), o = (c[P_volume] - specs()[P_volume].lo) * 2.f;
+    return o >= 1.f || PD_BRK (21) ? g : g * std::max (0.f, o);
+}
+
 void Engine::engineTick (bool)
 {
     const bool sn = snap.exchange (false);
@@ -475,10 +524,13 @@ void Engine::engineTick (bool)
     if (sn || cur[P_elow] != lastLow || cur[P_ehigh] != lastHigh || st != lastStep) { lastLow = cur[P_elow]; lastHigh = cur[P_ehigh]; lastStep = st; echo.setFilters (lastLow, lastHigh, st); }
     echo.setTime (beatsOfEcho (et) * 60.0 / tr.bpm, sn);
     if (sn) {   // a new sound starts with its own levels
-        outGain = std::pow (10.f, 0.05f * (cur[P_trim] + cur[P_volume])); elevNow = cur[P_elev] * 0.01f; slevNow = cur[P_slev] * 0.01f; fbNow = 0.94f * std::pow (cur[P_efb] * 0.01f, 0.8f);
+        outGain = gainOf (cur); elevNow = cur[P_elev] * 0.01f; slevNow = cur[P_slev] * 0.01f; fbNow = 0.94f * std::pow (cur[P_efb] * 0.01f, 0.8f);
         crossNow = cur[P_ecross] * 0.01f; espaceNow = cur[P_espace] * 0.01f; shimNow = cur[P_sshim] * 0.01f;
     }
     space.set (cur[P_ssize] * 0.01f, cur[P_sdecay], cur[P_stone] * 0.01f, cur[P_spre]);
+    if (PD_BRK (22)) space.fade = std::min (space.fade, 1);
+    if (PD_BRK (23)) { echo.kind = st; echo.stepMix = 1; space.octOn = true; }
+    if (PD_BRK (24)) space.preFade = std::min (space.preFade, 1);
     if (cur[P_lowcut] != lastLc) { lastLc = cur[P_lowcut]; lc1.hp (PD_BRK (10) ? 20 : lastLc, 0.5412, sr); lc2.hp (PD_BRK (10) ? 20 : lastLc, 1.3066, sr); }
 }
 
@@ -492,14 +544,14 @@ void Engine::process (float* L, float* R, int n)
             std::fill (riftL.begin(), riftL.end(), 0.f); std::fill (riftR.begin(), riftR.end(), 0.f); rift.process (riftL.data(), riftR.data(), TICK, beat, bps);
         }
         const int m = std::min (n, tickLeft);
-        for (int i = 0; i < nPend; ) if (start (pend[i].note, pend[i].vel)) { for (int j = i + 1; j < nPend; ++j) pend[j - 1] = pend[j]; --nPend; } else break;
+        for (int i = 0; i < nPend; ) if (start (pend[i].note, pend[i].vel, pend[i].up)) { for (int j = i + 1; j < nPend; ++j) pend[j - 1] = pend[j]; --nPend; } else break;
         std::memset (bus.data(), 0, sizeof (float) * 8 * (size_t) (m * os));
         bool any = false;
         for (int i = 0; i < SLOTS; ++i) if (v[i].on) { any = true; if (AVX2 && ! benchNoAvx) renderVoiceT<1> (v[i], bus.data(), m); else renderVoiceT<0> (v[i], bus.data(), m); }
 
         const float kk = 1.f - (float) std::exp (-1.0 / (0.004 * sr));
         const float elev = cur[P_elev] * 0.01f, slev = cur[P_slev] * 0.01f, fbk = (PD_BRK (4) ? 1.08f : 0.94f) * std::pow (cur[P_efb] * 0.01f, 0.8f), crs = cur[P_ecross] * 0.01f, esp = cur[P_espace] * 0.01f, shm = cur[P_sshim] * 0.01f;
-        const float gain = std::pow (10.f, 0.05f * (cur[P_trim] + cur[P_volume])); const int st = (int) cur[P_estep];
+        const float gain = gainOf (cur); const int st = (int) cur[P_estep];
         const float im = 1.f / (float) m, dG = (gain - outGain) * im, dE = (elev - elevNow) * im, dS = (slev - slevNow) * im, dF = (fbk - fbNow) * im, dX = (crs - crossNow) * im, dP = (esp - espaceNow) * im, dO = (shm - shimNow) * im;
         for (int i = 0; i < m; ++i) {
             outGain += dG; elevNow += dE; slevNow += dS; fbNow += dF; crossNow += dX; espaceNow += dP; shimNow += dO;

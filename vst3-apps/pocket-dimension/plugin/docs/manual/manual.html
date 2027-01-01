@@ -128,14 +128,15 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
       <h3>Top row</h3>
       <p><b>Arrows</b>: back and forward through the sounds you have heard, as you left them. <b>NEW</b>: another sound of the group.
         <b>Name</b>: opens the list. <b>SAVE</b>. <b>Settings</b>. <b>BWFX</b>: the effects rack. <b>ALL OFF</b> stops everything.
-        <b>VOLUME</b> is yours; no sound changes it.</p>
+        <b>VOLUME</b> is yours; no sound changes it. At its lowest it is off.</p>
       <h3>The pocket</h3><p>What sounds, and the zip. Always in sight.</p>
       <h3>Below it</h3>
       <p><b>PLAY</b>: the curves and the front controls. <b>ENGINE</b>, <b>ECHO &amp; SPACE</b> and <b>KEYS</b>: all other controls.
-        <b>UNDO</b> and <b>REDO</b> (Ctrl+Z, Ctrl+Y). On the right the number of the build.</p>
+        <b>UNDO</b> and <b>REDO</b> (Ctrl+Z, Ctrl+Y) also cover KEEP, NEW BLOOD and changes of sound. On the right the number of the build.</p>
       <h3>Moving a control</h3>
-      <p>Drag up and down. <b>Shift</b> makes it finer. The mouse wheel turns what it is over. Double-click a knob for its default,
-        its value to type one. Right-click for MIDI learn, the sound&rsquo;s own value and the default.</p>
+      <p>Drag up and down. <b>Shift</b> makes it finer. The mouse wheel turns what it is over, and TUNE, INTERVAL 2 and
+        BODY PITCH go by whole semitones. Double-click a knob for its default, its value to type one: a number without a unit is in
+        the unit shown. Right-click for MIDI learn, the sound&rsquo;s own value and the default.</p>
       <h3>Hints</h3><p style="margin:0">Rest the pointer on a control to read what it does. They can be switched off in the settings.</p>
     </div>
   </div>
@@ -184,7 +185,8 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
   <div class="cols" style="margin-top:7mm">
     <div>
       <p>ZIP is the main macro. It moves many properties at once: the length, the distance, how far the sound is from a harmonic tone,
-        and what goes into the echo and the room. In the middle it changes nothing.</p>
+        and what goes into the echo and the room. In the middle it changes nothing. With LENGTH SYNC on, the length stays on the grid
+        and the zip moves the rest.</p>
       <p>It can be automated in the host. Opening the pocket slowly through a part of the song takes a whole pattern from close and
         dry to far and wide.</p>
     </div>
@@ -207,7 +209,7 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
       <p>The graph shows the way from the start of an event on the left to its arrival on the right. Choose <b>PITCH</b>, <b>COLOUR</b>,
         <b>FILTER</b> or <b>PLACE</b> above it; the other three stay visible behind. While events sound, points travel along the
         curve.</p>
-      <p>Every curve arrives at the set value: the pitch at the pitch of the key, the filter at FREQUENCY, the place at PLACE.
+      <p>Every ready-made curve arrives at the set value; a drawn one ends where you draw it. The set values are: the pitch at the pitch of the key, the filter at FREQUENCY, the place at PLACE.
         <b>AMOUNT</b> says how far away it starts or strays, and a negative amount turns the curve over.</p>
     </div>
     <div>
@@ -247,9 +249,9 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
       <h3>HOLD</h3>
       <p><b>ONE SHOT</b>: the event plays to its end, however short the key press.<br><b>STAY</b>: while the key is held the event moves back
         and forth between two markers on the way, STAY FROM and STAY TO. It turns at a different place and pace each time. When the key
-        lets go, it travels on to the end; with LAND on, it then aims for the line.<br><b>GATE</b>: the event ends with the key.</p>
+        lets go, it travels on to the end; with LAND on, it then aims for the line.<br><b>GATE</b>: when the key lets go, the event fades out over END.</p>
       <h3>LENGTH and LENGTH SYNC</h3>
-      <p>LENGTH is a time, from 50 milliseconds to 8 seconds. LENGTH SYNC ties it to the song instead, from 1/32 to 8 bars.</p>
+      <p>LENGTH is a time, from 50 milliseconds to 8 seconds. LENGTH SYNC ties it to the song instead, from 1/32 to 8 bars. The zip then leaves the length alone.</p>
       <h3>STRETCH</h3>
       <p>STRETCH (KEYS drawer) makes the same way up to 64 times slower, without lowering the pitch, and adds a slow wander. A short
         event becomes a texture. For sounds that last as long as a key is held, use it together with STAY.</p>
@@ -314,7 +316,8 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
       <h3>MIDI learn</h3>
       <p>Every control can follow a MIDI controller, and so can the five macros of the rack. Right-click it, choose <b>MIDI learn</b> and
         turn the knob on your keyboard. The same menu forgets it again; Escape calls it off. The modulation wheel, the pedal and a few
-        others have work of their own and cannot be learnt: the panel says so. The assignments are saved with the project.</p>
+        others have work of their own and cannot be learnt: the panel says so. The assignments are saved with the project.
+        In the middle of its range a controller puts a control with two sides exactly in its middle.</p>
       <h3>Saving sounds</h3>
       <p>SAVE opens the list with a field for the name. A name that exists is replaced; the button then says REPLACE. A sound holds all
         controls, the curves, the family with its kept keys, and the rack, but not VOLUME. Your sounds are in the column YOURS and on the

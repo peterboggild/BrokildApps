@@ -17,9 +17,9 @@ for (const m of src.matchAll(/^X\((\w+),\s*(\d),\s*"([^"]*)",\s*"([^"]*)",\s*(\w
 if (order.length !== (src.match(/^X\(\w+,\s*\d,/gm) || []).length) throw new Error('some parameters were not understood');
 const num = v => String(+v.toPrecision(3)).replace('-', '\u2212');
 const val = (v, u) => u === 's' ? (v < 1 ? num(v * 1000) + ' ms' : num(v) + ' s') : u === 'Hz' ? (v >= 1000 ? num(v / 1000) + ' kHz' : num(v) + ' Hz') : u === 'x' ? 'x' + num(v) : u === 'c' ? num(v) + ' cents' : num(v) + (u === '/s' ? '/s' : u ? ' ' + u : '');
-const range = p => p.shape ? 'the eight shapes' : p.choices ? p.choices.split('|').length + ' choices' : p.unit && ! 's Hz x'.split(' ').includes(p.unit) ? num(p.lo) + ' to ' + val(p.hi, p.unit) : val(p.lo, p.unit) + ' to ' + val(p.hi, p.unit);
+const range = p => p.name === 'VOLUME' ? 'off to ' + val(p.hi, p.unit) : p.shape ? 'the eight shapes' : p.choices ? p.choices.split('|').length + ' choices' : p.unit && ! 's Hz x'.split(' ').includes(p.unit) ? num(p.lo) + ' to ' + val(p.hi, p.unit) : val(p.lo, p.unit) + ' to ' + val(p.hi, p.unit);
 const nice = t => t.replace(/\bOUT AND BACK\b/g, 'OUT AND BACK');
-const row = id => { const p = P[id]; p.used = (p.used || 0) + 1; return `<div><b${p.host ? ' class="h"' : ''}>${esc(p.name)}${id === 'front' ? ' (RISE)' : ''}</b><i>${range(p)}</i><span>${esc(nice(p.hint))}${p.choices && ! /^(FAMILY|OFF\|BEAT|ONE SHOT|SINE)/.test(p.choices) && id !== 'root' ? ' <i>' + esc(p.choices.split('|').join(', ')) + '</i>' : ''}</span></div>`; };
+const row = id => { const p = P[id]; p.used = (p.used || 0) + 1; return `<div><b${p.host ? ' class="h"' : ''}>${esc(p.name)}</b><i>${range(p)}</i><span>${esc(nice(p.hint))}${p.choices && ! /^(FAMILY|OFF\|BEAT|ONE SHOT|SINE)/.test(p.choices) && id !== 'root' ? ' <i>' + esc(p.choices.split('|').join(', ')) + '</i>' : ''}</span></div>`; };
 const G = g => order.filter(i => P[i].group === g), list = (...gs) => gs.map(([t, ids]) => `<h4>${t}</h4>` + ids.map(row).join('')).join('');
 const front = ['zip', 'travel', 'strange', 'density', 'throwall', 'kinship', 'volume'], keysTab = ['voices', 'vary', 'vlev', 'vcol', 'tune', 'stretch', 'staya', 'stayb'];
 const PAR = {

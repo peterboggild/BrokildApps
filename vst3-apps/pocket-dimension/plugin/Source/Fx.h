@@ -93,13 +93,13 @@ struct Shifter {
 struct Echo {
     std::vector<float> l, r; int mask = 0, w = 0, tA = 1, tB = 1, fade = 0, fadeLen = 1;
     Shifter sh; Biquad2 hp, lp, lp2; double sr = 48000, driftPh = 0;
-    float outL = 0, outR = 0;
+    float outL = 0, outR = 0; int kind = 0; float stepMix = 0; bool fresh = true;
     void prepare (double rate)
     {
         sr = rate; int n = 1024; while (n < rate * 4.2) n *= 2;
         l.assign (n, 0); r.assign (n, 0); mask = n - 1; fadeLen = (int) (rate * 0.06); sh.prepare (rate); reset();
     }
-    void reset() { std::fill (l.begin(), l.end(), 0.f); std::fill (r.begin(), r.end(), 0.f); w = 0; fade = 0; tA = tB = 1; sh.reset(); hp.reset(); lp.reset(); lp2.reset(); driftPh = 0; }
+    void reset() { std::fill (l.begin(), l.end(), 0.f); std::fill (r.begin(), r.end(), 0.f); w = 0; fade = 0; tA = tB = 1; fresh = true; stepMix = 0; kind = 0; sh.reset(); hp.reset(); lp.reset(); lp2.reset(); driftPh = 0; }
     void setTime (double seconds, bool snap)
     {
         const int t = std::min (mask - 64, std::max ((int) (sr * 0.03), (int) (seconds * sr + 0.5)));
@@ -122,11 +122,13 @@ struct Echo {
     {
         rd (0, yl, yr);
         float fl = yl, fr = yr;
-        if (stepKind) {
+        if (fresh) { fresh = false; kind = stepKind; stepMix = kind ? 1.f : 0.f; }
+        if (kind != stepKind) { stepMix -= 1.f / (0.02f * (float) sr); if (stepMix <= 0 || kind == 0) { stepMix = 0; kind = stepKind; sh.reset(); } } else if (kind && stepMix < 1) stepMix = std::min (1.f, stepMix + 1.f / (0.02f * (float) sr));
+        if (kind) {
             static const double RT[6] = { 1.0, 2.0, 0.5, 1.4983070768766815, 0.6674199270850172, 1.0 };
-            double ratio = RT[stepKind];
-            if (stepKind == 5) { driftPh += 0.37 / sr; if (driftPh > 1) driftPh -= 1; ratio = 1.0 + 0.0055 * (double) fsin1 ((float) driftPh) + 0.0021; }
-            float a, b; rd ((int) sh.nominal, a, b); sh.process (a, b, ratio, fl, fr);
+            double ratio = RT[kind];
+            if (kind == 5) { driftPh += 0.37 / sr; if (driftPh > 1) driftPh -= 1; ratio = 1.0 + 0.0055 * (double) fsin1 ((float) driftPh) + 0.0021; }
+            float a, b; rd ((int) sh.nominal, a, b); sh.process (a, b, ratio, fl, fr); if (stepMix < 1) { fl = yl + (fl - yl) * stepMix; fr = yr + (fr - yr) * stepMix; }
         }
         const float cl = fl + (fr - fl) * cross, cr = fr + (fl - fr) * cross;
         const float mid = 0.7071f * (inL + inR);
@@ -146,11 +148,11 @@ struct Echo {
 struct Space {
     static constexpr int N = 16;
     std::vector<float> line, ap; std::vector<float> dif[2], pre[2];
-    int lm = 0, am = 0, dm = 0, pm = 0, w = 0, preLen = 0;
-    int LA[N], LB[N], AL[N]; int fade = 0, fadeLen = 1; float sizeNow = -1, sizeB = -1;
+    int lm = 0, am = 0, dm = 0, pm = 0, w = 0, preLen = 0, preB = 0, preFade = 0;
+    int LA[N], LB[N], AL[N], AB[N], DA_[12], DB_[12]; float normNow = -1; int fade = 0, fadeLen = 1; float sizeNow = -1, sizeB = -1;
     alignas (16) float z[N], gLo[N], hHi[N]; float apg = 0.55f, dampA = 0.3f, norm = 1;
     alignas (16) float c[8], s[8], dc[8], ds[8]; double ang[8]; int tick = 0;
-    double sr = 48000, difK = 1; Shifter oct; Biquad2 inHp, octLp;
+    double sr = 48000, difK = 1; Shifter oct; bool octOn = false; Biquad2 inHp, octLp;
     void prepare (double rate)
     {
         sr = rate;
@@ -178,39 +180,43 @@ struct Space {
     }
     void set (float size, float decay, float tone, float preMs)
     {
-        preLen = (int) (preMs * 0.001 * sr);
+        const int want = (int) (preMs * 0.001 * sr); if (sizeNow < 0) { preLen = preB = want; preFade = 0; } else if (preFade == 0 && want != preLen) { preB = want; preFade = fadeLen / 4; }
+        static const int DL[12] = { 67, 109, 191, 283, 419, 587, 73, 113, 179, 307, 397, 557 };
+        const bool first = sizeNow < 0; const auto dl = [&] (int i, float z) { return (int) (DL[i] * (sr / 48000.0 * (0.60 + 1.0 * z))); };
+        const auto al = [&] (int i, float z) { return std::min (am - 1, (int) (sr * 0.001 * (3.1 + 1.13 * ((i * 7) % 16)) * (0.35 + 0.75 * z)) | 1); };
+        if (first) { for (int i = 0; i < N; ++i) AL[i] = AB[i] = al (i, size); for (int i = 0; i < 12; ++i) DA_[i] = DB_[i] = dl (i, size); }
         if (sizeNow < 0) { sizeNow = size; for (int i = 0; i < N; ++i) LA[i] = LB[i] = len (i, size, sr); }
-        else if (fade == 0 && std::fabs (size - sizeNow) > 0.004f) { sizeB = size; for (int i = 0; i < N; ++i) LB[i] = len (i, size, sr); fade = fadeLen; }
-        const float sz = fade ? sizeB : sizeNow;
+        else if (fade == 0 && std::fabs (size - sizeNow) > 0.004f) { sizeB = size; for (int i = 0; i < N; ++i) { LB[i] = len (i, size, sr); AB[i] = al (i, size); } for (int i = 0; i < 12; ++i) DB_[i] = dl (i, size); fade = fadeLen; }
         apg = 0.62f * std::min (1.f, 0.35f + decay * 0.9f);
         const double hiT = decay * (0.10 + 0.85 * tone); double e = 0;
         for (int i = 0; i < N; ++i) {
-            AL[i] = std::min (am - 1, (int) (sr * 0.001 * (3.1 + 1.13 * ((i * 7) % 16)) * (0.35 + 0.75 * sz)) | 1);
-            const double t = (fade ? LB[i] : LA[i]) + AL[i];
+            const double t = fade ? LB[i] + AB[i] : LA[i] + AL[i];
             const double lo = std::pow (10.0, -3.0 * t / (decay * sr)), hi = std::pow (10.0, -3.0 * t / (hiT * sr));
             gLo[i] = (float) lo; hHi[i] = (float) (hi / lo); e += lo * lo;
         }
         //  a long room keeps more of what it is given; half of that is taken back
-        norm = (float) (1.15 * std::pow (std::max (1e-6, 1.0 - e / N), 0.42));
+        norm = (float) (1.15 * std::pow (std::max (1e-6, 1.0 - e / N), 0.42)); if (first) normNow = norm;
     }
-    inline float apf (std::vector<float>& b, int k, int L, float g, float x)
+    inline float apf (std::vector<float>& b, int k, int L, int L2, float fg, float g, float x)
     {
         float* p = b.data() + (size_t) k * (dm + 1);
-        const float d = p[(w - L) & dm], v = x - g * d; p[w & dm] = v; return d + g * v;
+        float d = p[(w - L) & dm]; if (fade) d = d * fg + (1 - fg) * p[(w - L2) & dm]; const float v = x - g * d; p[w & dm] = v; return d + g * v;
     }
     inline void process (float inL, float inR, float shim, float& yl, float& yr)
     {
         inL = inHp.tick (0, inL); inR = inHp.tick (1, inR);
-        if (shim > 0.0005f) {
+        if (shim <= 0.0005f) octOn = false;
+        else {
+            if (! octOn) { octOn = true; oct.reset(); octLp.reset(); }          // what it still holds is from the last time it was on
             //  the octave is made from what goes in, not inside the loop: nothing to run away
             float a, b; oct.process (octLp.tick (0, inL), octLp.tick (1, inR), 2.0, a, b);
             inL = inL * (1 - 0.6f * shim) + shim * 1.1f * a; inR = inR * (1 - 0.6f * shim) + shim * 1.1f * b;
         }
         pre[0][w & pm] = inL; pre[1][w & pm] = inR;
-        float a = pre[0][(w - preLen) & pm], b = pre[1][(w - preLen) & pm];
-        const double k = sr / 48000.0 * (0.60 + 1.0 * (fade ? sizeB : sizeNow)); if (fade == 0 || w == 0) difK = k;
-        static const int DL[12] = { 67, 109, 191, 283, 419, 587, 73, 113, 179, 307, 397, 557 };
-        for (int i = 0; i < 6; ++i) { a = apf (dif[0], i, (int) (DL[i] * difK), 0.68f, a); b = apf (dif[1], i, (int) (DL[i + 6] * difK), 0.68f, b); }
+        float a = pre[0][(w - preLen) & pm], b = pre[1][(w - preLen) & pm]; normNow += (norm - normNow) * 0.002f; if (std::fabs (norm - normNow) < 1e-6f) normNow = norm;
+        if (preFade) { const float h = (float) preFade / (float) (fadeLen / 4); a = a * h + (1 - h) * pre[0][(w - preB) & pm]; b = b * h + (1 - h) * pre[1][(w - preB) & pm]; if (--preFade == 0) preLen = preB; }
+        const float fg = fade ? (float) fade / (float) fadeLen : 1.f;
+        for (int i = 0; i < 6; ++i) { a = apf (dif[0], i, DA_[i], DB_[i], fg, 0.68f, a); b = apf (dif[1], i, DA_[i + 6], DB_[i + 6], fg, 0.68f, b); }
 
         if ((tick++ & 31) == 0)
             for (int i = 0; i < 8; ++i) {
@@ -222,14 +228,13 @@ struct Space {
             }
 
         alignas (16) float x[N];
-        const float fg = fade ? (float) fade / (float) fadeLen : 1.f;
         for (int i = 0; i < N; ++i) {
             float v = line[(size_t) ((w - LA[i]) & lm) * N + i];
             if (fade) v = v * fg + (1 - fg) * line[(size_t) ((w - LB[i]) & lm) * N + i];
             x[i] = v;
         }
         alignas (16) float dd[N];
-        for (int i = 0; i < N; ++i) dd[i] = ap[(size_t) ((w - AL[i]) & am) * N + i];
+        for (int i = 0; i < N; ++i) { dd[i] = ap[(size_t) ((w - AL[i]) & am) * N + i]; if (fade) dd[i] = dd[i] * fg + (1 - fg) * ap[(size_t) ((w - AB[i]) & am) * N + i]; }
         float* apw = &ap[(size_t) (w & am) * N];
         const V4 G = v1 (apg), DA = v1 (dampA);
         V4 q[4];
@@ -250,8 +255,8 @@ struct Space {
         //  out, before the matrix: two orthogonal sign patterns
         const V4 m0 = _mm_setr_ps (1, -1, 1, -1), m1 = _mm_setr_ps (1, 1, -1, -1);
         //  and the front chains directly, so that a vast room answers at once
-        yl = 0.22f * a + norm * hsum (add (mul (m0, add (q[0], q[2])), mul (m1, sub (q[1], q[3]))));
-        yr = 0.22f * b + norm * hsum (add (mul (m1, add (q[0], q[2])), mul (m0, sub (q[3], q[1]))));
+        yl = 0.22f * a + normNow * hsum (add (mul (m0, add (q[0], q[2])), mul (m1, sub (q[1], q[3]))));
+        yr = 0.22f * b + normNow * hsum (add (mul (m1, add (q[0], q[2])), mul (m0, sub (q[3], q[1]))));
 
         V4 a0 = add (q[0], q[1]), a1 = sub (q[0], q[1]), a2 = add (q[2], q[3]), a3 = sub (q[2], q[3]);
         q[0] = add (a0, a2); q[1] = add (a1, a3); q[2] = sub (a0, a2); q[3] = sub (a1, a3);
@@ -264,7 +269,7 @@ struct Space {
         _mm_storeu_ps (lw + 8,  sub (mul (sub (a0, a2), qt), in));
         _mm_storeu_ps (lw + 12, mad (sub (a1, a3), qt, in));
         ++w;
-        if (fade && --fade == 0) { for (int i = 0; i < N; ++i) LA[i] = LB[i]; sizeNow = sizeB; }
+        if (fade && --fade == 0) { for (int i = 0; i < N; ++i) { LA[i] = LB[i]; AL[i] = AB[i]; } for (int i = 0; i < 12; ++i) DA_[i] = DB_[i]; sizeNow = sizeB; }
     }
 };
 
@@ -282,7 +287,7 @@ struct Rift {
     struct Run {
         int state = 0;                        // 0 free, 1 taking, 2 sounding
         int owner = 0, got = 0, tries = 0, pos = 0, k = 0; uint32_t seed = 1; double line = 0, total = 1; float level = 0, kill = 1, killStep = 0, even = 0;
-        std::vector<float> in, xr, xi, tail, out; float z[2][2] = {};
+        std::vector<float> in, xr, xi, tail, out; float z[2][2] = {}; double grid = 1;
     };
     Run run[RUNS]; int B = 2048, N = 4096; std::vector<float> hr, hi, cs, sn, wr, wi; std::vector<int> rev; double sr = 48000;
     void fft (float* re, float* im, bool inv) const

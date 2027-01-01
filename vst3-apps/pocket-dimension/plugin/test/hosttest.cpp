@@ -21,8 +21,8 @@ static const char* ID (int i) { return pd::specs()[i].id; }
 
 struct Head : juce::AudioPlayHead
 {
-    double bpm = 120, ppq = 0; bool rolling = true;
-    juce::Optional<PositionInfo> getPosition() const override { PositionInfo p; p.setBpm (bpm); p.setPpqPosition (ppq); p.setIsPlaying (rolling); p.setTimeSignature (TimeSignature { 4, 4 }); return p; }
+    double bpm = 120, ppq = 0; bool rolling = true; int num = 4, den = 4;
+    juce::Optional<PositionInfo> getPosition() const override { PositionInfo p; p.setBpm (bpm); p.setPpqPosition (ppq); p.setIsPlaying (rolling); p.setTimeSignature (TimeSignature { num, den }); const double bar = 4.0 * num / den; p.setPpqPositionOfLastBarStart (std::floor (ppq / bar) * bar); return p; }
 };
 
 static std::unique_ptr<Proc> make (int bs = 256)
@@ -62,6 +62,15 @@ static bool sameSound (Proc& a, Proc& b, juce::String& which)
 }
 //  curves, seeds and kept keys, without the values
 static juce::String inside (Proc& p) { juce::StringArray k; for (auto& w : juce::StringArray::fromTokens (juce::String (p.engine().saveState()), " ", "")) if (w.contains ("curve=") || w.startsWith ("seed=") || w.startsWith ("blood=") || w.startsWith ("keep=")) k.add (w); return k.joinIntoString (" "); }
+//  where a controller at v puts a control: 64 is the middle of one with two sides, written down here by hand
+static float placeOf (const juce::String& id, int v)
+{
+    const int i = pd::findParam (id.toRawUTF8()); float mid = -1;
+    if (i >= 0 && pd::specs()[i].kind != pd::Kind::Choice && pd::specs()[i].lo == -pd::specs()[i].hi) mid = 0.5f;
+    for (auto* q : { "travel", "throwall", "vlev", "stone" }) if (id == q) mid = 0.5f;
+    if (id == "bsize") mid = 0.4f;
+    return mid < 0 ? (float) v / 127.f : v <= 64 ? mid * (float) v / 64.f : mid + (1 - mid) * (float) (v - 64) / 63.f;
+}
 static void allOff (Proc& p) { p.handleUiMessage (msg ({ { "k", "allOff" } })); }
 static float apart (const Buf& a, const Buf& b) { float d = 0; for (int c = 0; c < 2; ++c) for (int i = 0; i < juce::jmin (a.getNumSamples(), b.getNumSamples()); ++i) d = juce::jmax (d, std::abs (a.getSample (c, i) - b.getSample (c, i))); return d; }
 
@@ -338,7 +347,7 @@ int main (int argc, char** argv)
             for (int v : { 0, 64, 127, 0, 127 })
             {
                 got.erase ("hostParam"); got.erase ("macros"); const float was = q->isBoolean() ? std::round (q->getValue()) : q->getValue(); play (*p, 512, 256, { { 0, cc (30, v, 1 + (i + v) % 16) } }); p->timerCallback(); if (fault == 11 && i == 7) q->setValueNotifyingHost (0.3f);
-                const bool sw = q->isBoolean(); const float want = sw ? (v > 63 ? 1.f : 0.f) : q->convertTo0to1 (q->convertFrom0to1 ((float) v / 127.f)), now = sw ? std::round (q->getValue()) : q->getValue();   // a switch keeps the controller's place, and is on from 64
+                const bool sw = q->isBoolean(); const float want = sw ? (v > 63 ? 1.f : 0.f) : q->convertTo0to1 (q->convertFrom0to1 (placeOf (id, v))), now = sw ? std::round (q->getValue()) : q->getValue();   // a switch keeps the controller's place, and is on from 64
                 ok (std::abs (now - want) < 1e-5f, "at " + juce::String (v) + " it stands at " + juce::String (now) + ", not " + juce::String (want));
                 if (v != 64) ok (now == (v ? 1.f : 0.f), "it does not reach its end: " + juce::String (now));
                 if (now != was) { const auto e = mac ? got["macros"][i - NP] : got["hostParam"].getProperty (id, {}); ok (! e.isVoid() && std::abs ((float) e - q->convertFrom0to1 (now)) < 1e-3f * juce::jmax (1.f, std::abs ((float) e)), "the panel hears " + e.toString()); }
@@ -420,7 +429,7 @@ int main (int argc, char** argv)
             for (int v : vs) for (int part = 0; part < 8; ++part)
             {   //  a controller at the head of a block counts from the next one on; the rack's macros at once
                 std::vector<Ev> ev; if (part == 0) ev.push_back ({ 0, juce::MidiMessage::controllerEvent (1, 74, v) });
-                if (part == (mac ? 0 : 1)) q->setValueNotifyingHost ((float) v / 127.f); if (fault == 15 && id == "volume" && part == 4) q->setValueNotifyingHost (0.77f);
+                if (part == (mac ? 0 : 1)) q->setValueNotifyingHost (placeOf (id, v)); if (fault == 15 && id == "volume" && part == 4) q->setValueNotifyingHost (0.77f);
                 x = play (*a, 256, 256, ev); y = play (*b, 256, 256);
                 for (int c = 0; c < 2; ++c) for (int k = 0; k < 256; ++k) { d = juce::jmax (d, std::abs (x.getSample (c, k) - y.getSample (c, k))); moved = juce::jmax (moved, std::abs (x.getSample (c, k))); }
             }
@@ -434,6 +443,43 @@ int main (int argc, char** argv)
             const float m = peak (play (*p, 200, 200, ev), 0, 200); fine = std::isfinite (m) && m <= 1.f; if (r.nextInt (200) == 0) p->loadFactory (r.nextInt ((int) bank.size())); p->timerCallback();
         }
         CHECK (fine, "wild learning and turning went out of bounds");
+    }
+
+    say ("what the check of 270101.1 found: typed in the host's list, names on disk, signatures, the family taken back");
+    {
+        auto p = make(); int bad = 0, n = 0;
+        for (int i = 0; i < NP; ++i)
+        {
+            auto* q = p->apvts.getParameter (ID (i)); if (q->isBoolean()) continue;
+            for (float a : { 0.f, 0.11f, 0.4f, 0.64f, 0.9f, 1.f }) for (float now : { 0.f, 1.f })
+            { const float v = q->convertTo0to1 (q->convertFrom0to1 (a)); const auto t = q->getText (v, 64); q->setValueNotifyingHost (now); const auto back = q->getText (q->getValueForText (t), 64); ++n; if (back != t && ++bad < 6) std::printf ("     %s: '%s' typed back gives '%s'\n", ID (i), t.toRawUTF8(), back.toRawUTF8()); }
+        }
+        CHECK (bad == 0, juce::String (bad) + " of " + juce::String (n) + " texts are misread in the host's list");
+        struct T { const char* id; const char* t; const char* want; } ts[] = { { "travel", "50 %", "50 %" }, { "travel", "50", "50 %" }, { "fcut", "1.2 kHz", "1.20 kHz" }, { "len", "250 ms", "250 ms" }, { "len", "1,5 s", "1.50 s" }, { "stretch", "x4", "x4.0" }, { "pamt", "-7", "-7.0 st" }, { "volume", "off", "OFF" }, { "bwfx_macro1", "50 %", "50 %" }, { "bwfx_macro4", "25", "25 %" }, { "land", "2 BARS", "2 BARS" }, { "voices", "3", "3" } };
+        for (auto& t : ts) { auto* q = p->apvts.getParameter (t.id); const auto g = q->getText (q->getValueForText (t.t), 64); CHECK (g == t.want, juce::String (t.id) + ": '" + t.t + "' typed in the host gives " + g); }
+    }
+    {
+        auto p = make(); p->patchFolderOverride = tmp.getChildFile ("names"); p->patchFolder(); auto names = [&] { juce::StringArray a; for (auto& f : p->userSoundFiles()) a.add (juce::JSON::parse (p->patchFolder().getChildFile (f).loadFileAsString())["name"].toString()); a.sort (true); return a.joinIntoString (","); };
+        p->loadFactory (3); CHECK (p->saveUserSound ("Dust 1"), "not saved"); p->loadFactory (4); CHECK (p->saveUserSound ("Dust #1"), "not saved"); CHECK (names() == "Dust #1,Dust 1", "two names that ask for one file: " + names());
+        p->loadFactory (5); p->saveUserSound ("Dust #1"); p->saveUserSound ("dust 1"); CHECK (p->userSoundFiles().size() == 2 && names() == "Dust #1,dust 1", "replacing by name: " + names()); CHECK (p->saveUserSound ("#/?") && p->userSoundFiles().size() == 3, "a name of signs only is not kept");
+        p->patchFolder().getChildFile ("Mine.json").replaceWithText ("not a sound"); p->saveUserSound ("Mine"); CHECK (p->patchFolder().getChildFile ("Mine.json").loadFileAsString() == "not a sound" && p->userSoundFiles().size() == 5, "a file that is not ours was written over");
+        juce::String file; for (auto& f : p->userSoundFiles()) if (juce::JSON::parse (p->patchFolder().getChildFile (f).loadFileAsString())["name"].toString() == "Dust #1") file = f; CHECK (p->loadUserSound (file) && p->currentSoundName() == "Dust #1", "the right one is not loaded back");
+    }
+    {
+        for (auto sig : { std::pair<int, int> { 7, 8 }, { 5, 8 }, { 9, 8 }, { 6, 8 }, { 4, 4 }, { 3, 4 } }) for (double at : { 0.4, 1.6 })
+        {
+            auto p = make(); Head h; h.num = sig.first; h.den = sig.second; h.ppq = at; p->setPlayHead (&h); p->loadFactory (0); for (auto& kv : { std::pair<const char*, float> { "land", 2.f }, { "hold", 0.f }, { "lensync", 0.f }, { "len", 0.1f }, { "stretch", 1.f }, { "end", 0.002f }, { "rift", 0.f } }) p->setParamById (kv.first, kv.second, false);
+            p->setParamById ("keys", 1, false); play (*p, 1024, 64, {}, &h); h.ppq = at; double end = 0; play (*p, 64, 64, { { 0, on (60) } }, &h); for (int k = 0; k < 9000 && (k < 4 || p->engine().activeVoices()); ++k) { play (*p, 32, 32, {}, &h); end = h.ppq; }
+            const double bar = 4.0 * sig.first / sig.second; CHECK (std::abs (end - bar) < 0.01, juce::String (sig.first) + "/" + juce::String (sig.second) + " from " + juce::String (at) + ": LAND BAR ends at " + juce::String (end, 3) + ", the bar at " + juce::String (bar)); p->setPlayHead (nullptr);
+        }
+    }
+    {
+        auto p = make(); std::map<juce::String, juce::var> last; p->emitToUi = [&] (const juce::String& k, const juce::var& v) { last[k] = v; }; p->handleUiMessage (msg ({ { "k", "ready" } })); p->handleUiMessage (msg ({ { "k", "keep" }, { "n", 64 }, { "on", true } })); p->timerCallback();
+        const auto was = last["ways"]["family"].toString(), in = inside (*p); p->handleUiMessage (msg ({ { "k", "newBlood" } })); p->handleUiMessage (msg ({ { "k", "keep" }, { "n", 64 }, { "on", false } })); p->handleUiMessage (msg ({ { "k", "keep" }, { "n", 70 }, { "on", true } })); p->timerCallback(); CHECK (inside (*p) != in && last["ways"]["family"].toString() != was, "a new family is not told");
+        p->handleUiMessage (msg ({ { "k", "family" }, { "v", was } })); p->timerCallback(); CHECK (inside (*p) == in && was.isNotEmpty() && last["ways"]["family"].toString() == was && last["ways"]["kept"].size() == 1, "NEW BLOOD and KEEP cannot be taken back");
+        //  ninety changes of sound, and all the way back
+        for (int i = 0; i < 90; ++i) { p->handleUiMessage (msg ({ { "k", "factory" }, { "i", 1 + i } })); p->setParamById ("shape1", (float) i, false); } const int end = (int) last["heard"]["at"]; bool all = end == 90; for (int i = 89; i > 0; --i) { p->handleUiMessage (msg ({ { "k", "goTo" }, { "i", i } })); all = all && p->currentSoundName() == bank[(size_t) i].name && std::abs (val (*p, "shape1") - (float) (i - 1)) < 1e-3f; } CHECK (all, "ninety changes of sound do not all come back");
+        last.erase ("heard"); p->handleUiMessage (msg ({ { "k", "goTo" }, { "i", -5 } })); CHECK (! last["heard"].isVoid(), "a place that does not exist gets no answer"); p->emitToUi = nullptr;
     }
 
     say ("sounds of your own: save, load, the player's volume left alone, delete to a folder");
