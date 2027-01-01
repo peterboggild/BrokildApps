@@ -32,6 +32,8 @@ namespace
                     return resource (BinaryData::dance_js, BinaryData::dance_jsSize, "application/javascript");
                 if (path == "/light.js")
                     return resource (BinaryData::light_js, BinaryData::light_jsSize, "application/javascript");
+                if (path == "/mutate.js")
+                    return resource (BinaryData::mutate_js, BinaryData::mutate_jsSize, "application/javascript");
                 if (path == "/lang.js")
                     return resource (BinaryData::panellang_js, BinaryData::panellang_jsSize, "application/javascript");
                 if (path == "/da.js")

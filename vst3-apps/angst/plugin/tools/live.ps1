@@ -4,7 +4,7 @@
 #   -Load measures what the panel costs (test/loadcheck.js), at -Width n if given.
 #   -Memory measures what it holds in memory (test/memcheck.js), with one window and with three.
 #   -Editor opens and closes the plug-in's own window twelve times and then three at once instead (anhost editor).
-param([int]$Port = 9267, [string]$Shot = "", [switch]$Editor, [switch]$Load, [switch]$Memory, [switch]$Wander, [int]$Width = 0,
+param([int]$Port = 9267, [string]$Shot = "", [switch]$Editor, [switch]$Load, [switch]$Memory, [string]$Js = "", [switch]$Wander, [int]$Width = 0,
       [string]$Build = "C:\Users\peter\b\_build\Angst\r2\plugin", [string]$Exe = "$Build\Angst_artefacts\Release\Standalone\Angst.exe")
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using System.Text;
@@ -62,6 +62,7 @@ if (-not $Editor) { Write-Output "standalone $id on its own desktop, $muted audi
 if ($Editor) { }
 elseif ($Load -and $muted -gt 0) { & node "$PSScriptRoot\..\test\loadcheck.js" $Port $id; $code = $LASTEXITCODE }
 elseif ($Wander -and $muted -gt 0) { & node "$PSScriptRoot\..\test\wandercheck.js" $Port; $code = $LASTEXITCODE }
+elseif ($Js -and $muted -gt 0) { & node $Js $Port $Shot; $code = $LASTEXITCODE }
 elseif ($Memory -and $muted -gt 0) {
   $job = Start-Process node -ArgumentList "`"$PSScriptRoot\..\test\memcheck.js`"", $Port, $id, "`"$dir`"" -NoNewWindow -PassThru; $null = $job.Handle; $more = @()
   while (-not $job.HasExited) { Start-Sleep -Milliseconds 400; if ($more.Count -eq 0 -and (Test-Path "$dir\more.txt")) { foreach ($k in 1, 2) { $m = [Away]::Start($Exe, $dir, ""); if ($m -gt 0) { $more += $m; for ($q = 0; $q -lt 40 -and [Away]::Mute($m) -eq 0; $q++) { Start-Sleep -Milliseconds 250 } } } } }

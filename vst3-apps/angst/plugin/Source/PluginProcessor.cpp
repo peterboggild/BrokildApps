@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "Breeder.h"
 #include "PluginEditor.h"
 #include "BinaryData.h"
 #include "bwfx_juce.h"
@@ -118,6 +119,7 @@ AngstAudioProcessor::AngstAudioProcessor()
     //  a new instance opens on a sound, not on a table of defaults
     applyValues (factoryValues (DEFAULT_PRESET));
     describeFactory (DEFAULT_PRESET);
+    setUpTree();
     startTimerHz (30);
 }
 
@@ -440,6 +442,27 @@ juce::File AngstAudioProcessor::patchFolder()
     return brokild::housePatchFolder ("Angst");
 }
 
+/*  MUTATE: the sound in the tree is a whole sound, as SAVE writes it, rack and all; the kids differ in its values  */
+void AngstAudioProcessor::setUpTree()
+{
+    tree.breeder = std::make_shared<an::Breeder>();
+    tree.take = [this] { return soundJson (sound.name); };
+    tree.load = [this] (const juce::var& v) { applySoundJson (v); };
+    tree.read = [this] (const juce::var& v)
+    {
+        mutate::Sound s; for (int i = 0; i < NUM_PARAMS; ++i) s.v.push_back (SPECS[i].def);
+        if (auto* q = v.getProperty ("params", juce::var()).getDynamicObject()) for (auto& kv : q->getProperties()) if (const int i = ids.indexOf (kv.name.toString()); i >= 0) s.v[(size_t) i] = (float) (double) kv.value;
+        return s;
+    };
+    tree.write = [this] (const mutate::Sound& s, const juce::var& parent)
+    {
+        auto v = parent.clone(); auto* pv = new juce::DynamicObject();
+        for (int i = 0; i < NUM_PARAMS; ++i) if ((SPECS[i].flags & F_NOSTORE) == 0) pv->setProperty (ids[i], s.v[(size_t) i]);
+        v.getDynamicObject()->setProperty ("params", juce::var (pv)); return v;
+    };
+    tree.emit = [this] (const juce::var& v) { if (emitToUi) emitToUi ("mutate", v); };
+}
+
 juce::var AngstAudioProcessor::soundJson (const juce::String& name)
 {
     auto* o = new juce::DynamicObject();
@@ -562,6 +585,7 @@ void AngstAudioProcessor::setStateInformation (const void* data, int size)
 {
     auto xml = getXmlFromBinary (data, size);
     if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
+    tree.drop();
     const auto rack = xml->getStringAttribute ("bwfx");
     midiLearn.fromString (xml->getStringAttribute ("ccmap"), learnIds);
     const auto kind = xml->getStringAttribute ("soundKind", "factory"), name = xml->getStringAttribute ("soundName"), file = xml->getStringAttribute ("soundFile");
@@ -793,6 +817,7 @@ void AngstAudioProcessor::timerCallback()
     if (! isNonRealtime()) { rackMorph.tick (morphTo.on ? raw[(size_t) p_morph]->load() : 0.f); if (tickCount % 2 == 0) bwfxRack.service(); }
     if (! emitToUi) return;
     if (! uiHasState.load()) { if (tickCount % 5 == 0) emitInitialState(); return; }
+    tree.tick();
     emitParamEcho();
     emitMeter();
     emitStill();
@@ -808,6 +833,7 @@ void AngstAudioProcessor::uiMidiMessage (juce::MidiMessage m)
 
 void AngstAudioProcessor::uiClosed()
 {
+    tree.cancel();                          // nothing was kept
     for (int n : uiNotes) uiMidiMessage (juce::MidiMessage::noteOff (1, n));
     uiNotes.clear();
     if (uiAttack) { setParamById ("attack", 0.f, false); if (auto* p = apvts.getParameter ("attack")) p->endChangeGesture(); }
@@ -854,6 +880,8 @@ void AngstAudioProcessor::handleUiMessage (const juce::var& msg)
     }
     //  another sound is chosen: it is heard as it is.  The one MORPH goes to stays
     if (k == "factory" || k == "userLoad") setParamById ("morph", 0.f, false);
+    if (tree.handle (k, *o)) return;
+    if (k == "factory" || k == "userLoad" || k == "restore") tree.drop();
     if (k == "morphTo")
     {
         if (str ("kind") == "factory") setMorphToFactory ((int) num ("i", 0)); else if (str ("kind") == "user") setMorphToUser (str ("file")); else clearMorphTo();

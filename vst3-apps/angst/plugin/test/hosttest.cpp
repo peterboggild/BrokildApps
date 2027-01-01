@@ -103,6 +103,8 @@ struct Reopen : juce::Timer
 /*  anhost keep <folder> / opened <folder>: projects and own sounds written by one version and opened by another.  Built
     against an older version's sources, "keep" writes the 63 sounds and 57 edited ones as a host saves them, and each as a
     sound of one's own, with every value and two seconds of sound; "opened" loads them here and compares.             */
+static void allOffNow (Proc& p) { p.handleUiMessage (msg ({ { "k", "allOff" } })); }
+#include "../../../shared/test/mutatehost.h"
 static int projects (const juce::File& dir, bool write)
 {
     dir.createDirectory(); int bad = 0, own = 0; float worst = 0; const int N = 120, F = an::numPresets();
@@ -136,6 +138,11 @@ static int projects (const juce::File& dir, bool write)
 
 int main (int argc, char** argv)
 {
+    if (argc > 1 && juce::String (argv[1]) == "mutate")
+    {
+        juce::ScopedJuceInitialiser_GUI gui; tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("mutate-test", ""); mutateTest ({ 0, 17, 40 }, 33); tmp.deleteRecursively();
+        std::printf ("\n%d checks, %d failed - %s\n", checks, fails, fails ? "FAILURES" : "ALL CLEAR"); return fails ? 1 : 0;
+    }
     if (argc > 2 && (juce::String (argv[1]) == "keep" || juce::String (argv[1]) == "opened"))
     {
         juce::ScopedJuceInitialiser_GUI gui; const juce::File d (argv[2]); tmp = d.getChildFile ("tmp"); return projects (d, juce::String (argv[1]) == "keep");
@@ -611,6 +618,7 @@ int main (int argc, char** argv)
         juce::MemoryBlock old; auto plain = make(); plain->getStateInformation (old); both[0]->setStateInformation (old.getData(), (int) old.getSize()); CHECK (both[0]->morphToName().isEmpty(), "a project without a goal keeps the one before");
     }
 
+    mutateTest ({ 0, 17, 40 }, 33);
     say ("the rack is there and is heard");
     {
         auto p = make(), q = make(); p->bwfxRack.setEnabled (0, true); play (*p, 9600, 256); play (*q, 9600, 256); const Buf a = play (*p, 24000, 256, { { 0, on (33) } }), b = play (*q, 24000, 256, { { 0, on (33) } });

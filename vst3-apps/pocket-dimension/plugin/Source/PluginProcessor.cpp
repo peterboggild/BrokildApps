@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "Breeder.h"
 #include "PluginEditor.h"
 #include "BinaryData.h"
 #include "bwfx_juce.h"
@@ -107,6 +108,7 @@ PocketAudioProcessor::PocketAudioProcessor()
 
     applyFactory (0);                                   // a new instance opens on a sound, not on a table of defaults
     heard.push_back (soundJson (sound.name));
+    setUpTree();
     startTimerHz (30);
 }
 
@@ -327,6 +329,7 @@ void PocketAudioProcessor::changeSound (int index)
 void PocketAudioProcessor::syncSound()
 {
     if (autoCount.load() == autoDone || turn.load() == 1 || turn.load() == 2) return;
+    tree.drop();                                        // the host chose another sound
     if (! autoRun) leave();                             // mine is still the engine of the sound before
     {
         const juce::SpinLock::ScopedLockType sl (swapLock);
@@ -487,6 +490,24 @@ juce::File PocketAudioProcessor::patchFolder()
     return brokild::housePatchFolder ("Pocket Dimension");
 }
 
+/*  MUTATE: a sound of the tree is a whole sound, as the list of those heard has it; the kids differ in its values, its drawn
+    curves and its insides.  One that is kept gets a place among those heard, so UNDO goes back to the one before.    */
+void PocketAudioProcessor::setUpTree()
+{
+    tree.breeder = std::make_shared<pd::Breeder>();
+    tree.take = [this] { syncSound(); return soundJson (sound.name); };
+    tree.load = [this] (const juce::var& v) { syncSound(); applySoundJson (v); emitSound(); };
+    tree.read = [] (const juce::var& v) { auto e = std::make_unique<pd::Engine>(); e->loadState (v.getProperty ("sound", juce::var ("PkDm1")).toString().toStdString()); return pd::Breeder::sound (*e); };
+    tree.write = [] (const mutate::Sound& s, const juce::var& parent)
+    {
+        auto words = juce::StringArray::fromTokens (juce::String (pd::Breeder::state (s)), " ", "");
+        for (int i = words.size(); --i >= 0;) if (words[i].startsWith ("volume=")) words.remove (i);
+        auto v = parent.clone(); v.getDynamicObject()->setProperty ("sound", words.joinIntoString (" ")); return v;
+    };
+    tree.kept = [this] (const juce::var& before, const juce::var&) { if (! heard.empty()) heard[(size_t) heardAt] = before; arrive(); emitSound(); };
+    tree.emit = [this] (const juce::var& v) { if (emitToUi) emitToUi ("mutate", v); };
+}
+
 juce::String PocketAudioProcessor::engineText()
 {
     if (turn.load() == 1 || turn.load() == 2 || live.load() == mine) giveValuesTo (*mine);
@@ -621,6 +642,7 @@ void PocketAudioProcessor::setStateInformation (const void* data, int size)
 {
     auto xml = getXmlFromBinary (data, size);
     if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
+    tree.drop();
     const auto rack = xml->getStringAttribute ("bwfx"), own = xml->getStringAttribute ("engine");
     midiLearn.fromString (xml->getStringAttribute ("ccmap"), learnIds);
     bendRange = juce::jlimit (0.f, 48.f, (float) xml->getDoubleAttribute ("bend", 12.0));
@@ -854,6 +876,7 @@ void PocketAudioProcessor::timerCallback()
     if (tickCount % 2 == 0) bwfxRack.service();
     if (! emitToUi) return;
     if (! uiHasState.load()) { if (tickCount % 5 == 0) emitInitialState(); return; }
+    tree.tick();
     emitParamEcho();
     emitWays();
     emitMeter();
@@ -869,6 +892,7 @@ void PocketAudioProcessor::uiMidiMessage (juce::MidiMessage m)
 
 void PocketAudioProcessor::uiClosed()
 {
+    tree.cancel();                          // nothing was kept
     for (int n : uiNotes) uiMidiMessage (juce::MidiMessage::noteOff (1, n));
     uiNotes.clear();
     midiLearn.learnIdx = -1;
@@ -925,6 +949,8 @@ void PocketAudioProcessor::handleUiMessage (const juce::var& msg)
 
     if (k == "family")   { mine->setFamily (str ("v").toStdString()); waysMoved = extrasMoved = true; return; }           // UNDO of the two above
 
+    if (tree.handle (k, *o)) return;
+    if (k == "goTo" || k == "factory" || k == "userLoad") tree.drop();
     if (k == "factory") { loadFactory ((int) num ("i", 0)); return; }
     if (k == "userLoad")   { loadUserSound (str ("file")); return; }
     if (k == "userSave")   { saveUserSound (str ("name")); return; }

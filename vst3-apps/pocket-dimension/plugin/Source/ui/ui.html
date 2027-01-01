@@ -105,6 +105,10 @@ canvas{display:block;position:absolute;left:0;top:0;pointer-events:none}
 
 /* what lies on top */
 .over{position:absolute;background:rgb(var(--k-overlay));border:1px solid rgb(var(--k-thread) / .34);border-radius:5px;box-shadow:0 14px 40px rgb(var(--k-shade) / .75);z-index:30}
+/* MUTATE: patches joined by stitches */
+#mutate{z-index:29} #mutate .mu-t{position:absolute;left:22px;top:18px;font-size:15px;letter-spacing:.14em;color:rgb(var(--k-thread))} #mutate .mu-bar{position:absolute;right:16px;top:11px;display:flex;gap:6px}
+#mutate .mu-bar .keyc{position:relative;height:30px;padding:0 15px} #mutate canvas{position:absolute;pointer-events:none} #mutate button.mu-p,#mutate button.mu-b{background:none;border:0;cursor:pointer;outline:none;border-radius:4px}
+#mutate .mu-n.here:hover canvas{filter:brightness(1.18)} #mutate button:focus-visible{outline:1.5px solid rgb(var(--k-lamp));outline-offset:-1px}
 #menu{padding:5px 0;min-width:150px;font-size:14px;max-height:900px;z-index:60}
 #menu div{padding:6px 18px 6px 14px;line-height:1.1;cursor:pointer;color:rgb(var(--k-text));white-space:nowrap}
 #menu div:hover{background:rgb(var(--k-lamp) / .16)}
@@ -135,7 +139,7 @@ canvas{display:block;position:absolute;left:0;top:0;pointer-events:none}
 #settings p b{font-weight:400;color:rgb(var(--k-value))}
 </style>
 <script src="skins.js"></script>
-<script src="lang.js"></script><script src="da.js"></script>
+<script src="lang.js"></script><script src="da.js"></script><script src="mutate.js"></script>
 <script src="fractal.js"></script><script src="dance.js"></script><script src="light.js"></script>
 </head>
 <body>
@@ -177,7 +181,8 @@ const GEO = {
 
   "pocket":         [34, 78, 1332, 352],
   "tabs":           [44, 440, 700, 26],
-  "note":           [560, 441, 400, 16],
+  "note":           [560, 441, 386, 16],
+  "mutate":         [954, 436, 80, 26],
   "undo":           [1040, 436, 62, 26],
   "redo":           [1108, 436, 62, 26],
   "build":          [1256, 444, 100, 12],
@@ -467,6 +472,7 @@ function heard (id, v) {
 }
 
 /* ---- undo ---- */
+let MU = null;                                          // the window of MUTATE
 const UNDO = { back: [], fwd: [] };
 let touch = null;
 function grab (id) { if (touch) letGo(); touch = { id, was: S.v[id] }; NB.send({ k: "g", id, on: true }); }
@@ -483,7 +489,7 @@ function step (from, to, key) {
   to.push(e); undoKeys();
 }
 const once_ = (id, v) => { NB.send({ k: "g", id, on: true }); move(id, v); NB.send({ k: "g", id, on: false }); };
-const undo = () => { letGo(); step(UNDO.back, UNDO.fwd, "a"); }, redo = () => { letGo(); step(UNDO.fwd, UNDO.back, "b"); };
+const undo = () => { letGo(); if (MU && MU.open) { MU.key({ code: "KeyZ", ctrlKey: true }); return; } step(UNDO.back, UNDO.fwd, "a"); }, redo = () => { letGo(); step(UNDO.fwd, UNDO.back, "b"); };
 
 /* ================================================================== controls */
 const A0 = -135, A1 = 135;
@@ -586,7 +592,7 @@ function typeIn (id) {
 }
 
 /* ---- hints: beside the control, never over it ---- */
-const HINTS = {
+const HINTS = { ...MUTATE_HINTS,
   "back": ["PREVIOUS SOUND", "One up in the list of sounds; hold it to run through them. The left arrow key does the same."], "forward": ["NEXT SOUND", "One down in the list of sounds; hold it to run through them. The right arrow key does the same."],
   "new": ["NEW", "Another sound of the same group, each once before any comes again."], "sound": ["SOUNDS", "Opens all sounds by group. The arrow keys then step through them, SPACE plays the last key again."],
   "save": ["SAVE", "Saves what you hear, with its ways, its family and its effects, as a sound of your own."], "gear": ["SETTINGS", "Hints, size of the window, range of the pitch wheel, and the keys of the computer."],
@@ -872,7 +878,7 @@ function octave (d) { [...KB.down.keys()].forEach(noteOff); KB.base = clamp(KB.b
 const CODES = ["KeyA", "KeyW", "KeyS", "KeyE", "KeyD", "KeyF", "KeyT", "KeyG", "KeyY", "KeyH", "KeyU", "KeyJ", "KeyK", "KeyO", "KeyL", "KeyP", "Semicolon", "Quote"];
 const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "") && e.target.type !== "range";
 addEventListener("keydown", e => {
-  if (typing(e)) return;
+  if (typing(e)) return; if (MU && ! $("menu") && MU.key(e)) { e.preventDefault(); return; }
   if (e.ctrlKey || e.metaKey) { if (e.code === "KeyZ") { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.code === "KeyY") { e.preventDefault(); redo(); } return; }
   if (e.altKey) return; const open = ! $("chart").hidden;
   if (e.code === "Escape") { if (S.learn) NB.send({ k: "learn", id: S.learn, on: false }); if ($("menu")) closeMenu(); else { hideHint(); if (open) chart(false); settings(false); } return; }
@@ -881,7 +887,7 @@ addEventListener("keydown", e => {
   if (/^Arrow(Left|Right)$/.test(e.code) && ! (e.target.matches && e.target.matches("input,.ctl"))) { e.preventDefault(); if (! e.repeat) flipOn(e.code === "ArrowRight" ? 1 : -1); return; }
   const i = CODES.indexOf(e.code); if (i >= 0) { e.preventDefault(); if (! e.repeat) noteOn(e.code, KB.base + 24 + i, .85); } else if (e.code === "KeyZ" && ! e.repeat) octave(-1); else if (e.code === "KeyX" && ! e.repeat) octave(1);
 });
-addEventListener("keyup", e => { if (/^Arrow/.test(e.code)) flipOff(); if (e.code === "Space" && ! typing(e)) e.preventDefault(); noteOff(e.code === "Space" ? "space" : e.code); });
+addEventListener("keyup", e => { if (/^Arrow/.test(e.code)) flipOff(); if (MU && MU.keyUp(e)) { e.preventDefault(); return; } if (e.code === "Space" && ! typing(e)) e.preventDefault(); noteOff(e.code === "Space" ? "space" : e.code); });
 function releaseAll () { flipOff(); [...KB.down.keys()].forEach(noteOff); if (drag.pitch) { drag.pitch = false; M.bend = 0; NB.send({ k: "bend", v: 0 }); drawWheels(); } drag.mod = false; letGo(); }
 addEventListener("blur", releaseAll); document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
 const drag = { pitch: false, mod: false }; let capP = null, capM = null;
@@ -940,6 +946,7 @@ function stepChart (code) {
   if (code === "ArrowDown") t = a[(i + 1) % a.length]; else if (code === "ArrowUp") t = a[(i - 1 + a.length) % a.length]; else { const g = groups[(groups.indexOf(s.group) + (code === "ArrowRight" ? 1 : groups.length - 1)) % groups.length], o = a.filter(q => q.group === g); t = o[Math.min(r, o.length - 1)]; } choose(t);
 }
 function chart (on, save) {
+  if (on && MU && MU.open) { if (save) MU.keep(); else MU.toggle(); }      // SAVE saves the one that is heard; the list is about other sounds
   $("chart").hidden = ! on; hideHint(); if (! on) { document.activeElement && document.activeElement.blur && document.activeElement.blur(); return; } settings(false);
   NB.send({ k: "userScan" }); fillChart(); const i = $("saveName"); i.value = S.sound.kind === "user" ? S.sound.name : save ? S.sound.name + " 2" : ""; saveKey(); if (save) { i.focus(); i.select(); }
 }
@@ -978,6 +985,18 @@ const key = (name, text, f) => { const b = document.createElement("button"); b.c
 //  how wide an element is with its text in the panel's language, which is put in a moment later
 const shownWidth = e => { const n = [...e.childNodes].find(x => x.nodeType === 3), t = n.nodeValue; n.nodeValue = PanelLang.tr(t); const w = e.offsetWidth; n.nodeValue = t; return w; };
 const arrow = d => `<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"><path d="${d < 0 ? "M8.500 2L3 6l5.500 4z" : "M3.500 2L9 6l-5.500 4z"}"/></svg>`;
+/* ================================================================== MUTATE: the looks of its window (shared/mutate.js has the rest) */
+function buildMutate () {
+  const bars = (c, x, y, w, h, s, col) => { c.fillStyle = col; const n = s.length, d = w / n; for (let i = 0; i < n; ++i) { const k = Math.max(.8, s[i] * h); c.fillRect(x + i * d, y - k / 2, Math.max(.8, d * .62), k); } };
+  const tri = (c, x, y, r, col) => { c.beginPath(); c.moveTo(x - r * .7, y - r); c.lineTo(x + r, y); c.lineTo(x - r * .7, y + r); c.closePath(); c.fillStyle = col; c.fill(); };
+  MU = MutateWindow({ deck, canvas, send: m => NB.send(m), on: (e, f) => NB.on(e, f), menu: (x, y, l) => menu(x, y, l), noteOn, noteOff, hush: () => hideHint(), cls: "over", box: [34, 70, 1332, 754], head: 54, note: () => KB.last, button: (bar, text, f, hint) => { const b = document.createElement("button"); b.className = "keyc pic"; b.textContent = text; b.dataset.h = hint; b.style.backgroundImage = "var(--g-patch)"; b.onclick = f; bar.appendChild(b); return b; },
+    opened () { chart(false); settings(false); closeMenu(); hideHint(); if (window.BWFX && BWFX.isOpen()) BWFX.close(); }, closed () { closeMenu(); hideHint(); },
+    wires (c, w, h, L) { L.forEach((q, n) => { const [x, y] = q.a, [X, Y] = q.b, p = []; for (let i = 0; i <= 24; ++i) { const t = i / 24, e = t * t * (3 - 2 * t); p.push([x + 3 + (X - x - 6) * t, y + (Y - y) * e]); } c.globalAlpha = q.on ? 1 : .42; stitches(c, p, { t: q.on ? 2 : 1.5, len: 6, gap: 3, seed: 40 + n, flat: 1 }); c.globalAlpha = 1; }); },
+    node (c, w, h, q) { if (! q.here && ! q.wait) { c.fillStyle = ink("thread", .22); c.beginPath(); c.arc(w / 2, h / 2, 1.5, 0, 7); c.fill(); return; }
+      c.globalAlpha = q.here ? 1 : .4; patch(c, w, h, q.sel); c.globalAlpha = 1; if (! q.here) return; if (q.on && ! q.sel) { rr(c, 1.2, 1.2, w - 2.4, h - 3.8, 3.4); c.strokeStyle = ink("thread", .7); c.lineWidth = 1; c.stroke(); }
+      const y = h / 2 - 1; tri(c, q.play / 2 + 1, y, Math.min(6, h * .2), q.sel ? ink("onText") : ink("thread")); bars(c, q.play + 2, y, w - q.play - 11, h * .66, q.shape, q.sel ? ink("onText", .85) : ink("thread", q.on ? .85 : .55)); }
+  });
+}
 function build () {
   layDrawer(); const gr = put(el("part", deck), GEO.ground); gr.id = "ground"; gr.dataset.pic = "ground"; gr.dataset.layer = "plate";
   //  the collar
@@ -998,7 +1017,7 @@ function build () {
   S.ctl.zip = { el: z, show () { mouth = mouthOf(); mouthNo++; depthClip(); z.style.left = mouth.xs - 27 + "px"; z.style.top = upper(mouth.xs) - 21 + "px"; zv.textContent = shown("zip"); sc.go(); lc.go(); oc.go(); } }; wire(z, "zip", zv);
   //  tabs
   let tx = GEO.tabs[0]; for (const [t, name] of [["play", "PLAY"], ["engine", "ENGINE"], ["space", "ECHO &amp; SPACE"], ["keys", "KEYS"], ["more", "MORE"]]) { if (t !== "play" && ! TABS[t]) continue; const b = document.createElement("button"); b.className = "tab"; b.innerHTML = name + "<i></i>"; b.dataset.h = "tab-" + t; b.dataset.tab = t; b.style.cssText = `left:${tx}px;top:${GEO.tabs[1]}px`; deck.appendChild(b); tx += shownWidth(b) + 34; b.onclick = () => tab(S.tab === t ? "play" : t); }
-  key("undo", "UNDO", undo); key("redo", "REDO", redo); const nt = put(el("", deck), GEO.note); nt.id = "note"; const bd = put(el("", deck, S.build), GEO.build); bd.id = "build";
+  key("undo", "UNDO", undo); key("redo", "REDO", redo); key("mutate", "MUTATE", () => { letGo(); MU.toggle(); }).id = "mutateKey"; buildMutate(); const nt = put(el("", deck), GEO.note); nt.id = "note"; const bd = put(el("", deck, S.build), GEO.build); bd.id = "build";
   const pane = {}; for (const t of ["play", ...Object.keys(TABS)]) { pane[t] = el("pane", deck); pane[t].dataset.pane = t; }
   //  PLAY: the ways, the front
   let wx = GEO.ways[0]; WAYS.forEach((w, i) => { const b = document.createElement("button"); b.className = "wayk"; b.innerHTML = "<b></b>" + w.name; b.dataset.way = i; b.dataset.h = "way-" + i; b.style.cssText = `left:${wx}px;top:${GEO.ways[1]}px`; pane.play.appendChild(b); wx += shownWidth(b) + 30; b.onclick = () => pickWay(i); });

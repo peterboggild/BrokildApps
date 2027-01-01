@@ -4,7 +4,7 @@ project(Angst VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus that day's build number.
 # Re-run cmake -S . -B <dir> after bumping or it does not take.
-set(AN_BUILD_ID "270101.4")
+set(AN_BUILD_ID "270101.5")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -68,6 +68,7 @@ juce_add_binary_data(AngstAssets
         Source/ui/marks/name.png
         Source/ui/da.js
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/panel-lang.js"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/mutate.js"
         "${BWFX_DIR}/ui/bwfx-rack.js"
         ${AN_DECALS})
 

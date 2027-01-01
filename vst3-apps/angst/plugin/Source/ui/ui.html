@@ -163,6 +163,11 @@ input.txt:focus{border-color:var(--cold)}
 .changing .opt{box-shadow:none!important} .changing .grp{border-top-color:transparent}
 .changing .nm,.changing .vl,.changing .tab,.changing .opt,.changing .keyc,.changing .grp,.changing .t,.changing .dv,.changing .word,.changing .sub,.changing #snd *{transition:none}
 .turn .nm,.turn .vl,.turn .t,.turn .tab,.turn .depth,.turn .grp,.turn #note,.turn #build,.turn #snd *{color:rgb(var(--k-bright))!important}
+/* ---- MUTATE: wells in the plate, joined by engraved lines ---- */
+#mutate{position:absolute;background:var(--sheet);border:1px solid var(--edge);border-radius:3px;box-shadow:0 24px 60px rgb(var(--k-shade) / 0.80);z-index:41}
+#mutate .mu-t{position:absolute;left:20px;top:17px;font-size:14px;letter-spacing:.2em;color:var(--bone)} #mutate .mu-bar{position:absolute;right:14px;top:10px;display:flex;gap:6px}
+#mutate canvas{position:absolute;pointer-events:none} #mutate button.mu-p,#mutate button.mu-b{background:none;border:0;cursor:pointer;outline:none;border-radius:3px}
+#mutate .mu-n.here:hover canvas{filter:brightness(1.3)} #mutate button:focus-visible{outline:1.5px solid rgb(var(--k-value) / 0.80);outline-offset:-1px}
 /* ---- the settings ---- */
 #settings{position:absolute;background:var(--sheet);border:1px solid var(--edge);border-radius:3px;box-shadow:0 24px 60px rgb(var(--k-shade) / 0.80);z-index:42}
 #settings .lab,#settings .say{position:absolute;line-height:1.3;white-space:nowrap}
@@ -178,7 +183,7 @@ input.txt:focus{border-color:var(--cold)}
 .sld{position:absolute;-webkit-appearance:none;appearance:none;background:none;cursor:pointer;margin:0}
 .sld::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:rgb(var(--k-well));box-shadow:0 1px 0 rgb(var(--k-light) / .13)}
 .sld::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:18px;margin-top:-6.5px;border-radius:2px;border:0;background:linear-gradient(90deg,rgb(var(--k-whlLow)),rgb(var(--k-whlMid)) 42%,rgb(var(--k-pointer)) 42% 58%,rgb(var(--k-whlMid)) 58%,rgb(var(--k-whlLow)));box-shadow:0 2px 5px rgb(var(--k-shade) / .6)}
-.sld[disabled]{opacity:.4;cursor:default}
+.sld.idle{opacity:.55}
 .look:focus-visible,.tickb:focus-visible,.sld:focus-visible{outline:1.5px solid rgb(var(--k-value) / 0.80);outline-offset:4px;border-radius:3px}
 /* ---- a small window: fewer words, larger ones.  Values come when the hand does ---- */
 .small .sml .vl,.small .mid .vl,.small .depth .dv,.small .depth::before,.small #build{opacity:0}
@@ -197,7 +202,7 @@ html[lang=da] #deck #all-off,html[lang=da] #deck #undo,html[lang=da] #deck #redo
 <body>
 <div id="deck"></div>
 <script src="skins.js"></script>
-<script src="lang.js"></script><script src="da.js"></script>
+<script src="lang.js"></script><script src="da.js"></script><script src="mutate.js"></script>
 <script>
 "use strict";
 /* ================================================================== the bridge */
@@ -243,7 +248,8 @@ const GEO = {
   "panic":          [44, 474, 1312, 178],
   "attack":         [1082, 482, 274, 158],
   "tabs":           [44, 664, 700, 26],
-  "notice":         [700, 670, 340, 16],
+  "notice":         [700, 670, 326, 16],
+  "mutate":         [1036, 663, 82, 26],
   "undo":           [1124, 663, 62, 26],
   "redo":           [1192, 663, 62, 26],
   "build":          [1276, 670, 80, 14],
@@ -592,6 +598,7 @@ function heard (id, v) {
 }
 
 /* ---- undo ---- */
+let MU = null;                                          // the window of MUTATE
 const UNDO = { back: [], fwd: [], n: 0 };
 let touch = null;
 function grab (id) { if (touch) letGo(); touch = { id, was: S.v[id] }; NB.send({ k: "g", id, on: true }); }
@@ -617,7 +624,7 @@ function step (from, to, key, tagTo) {
   else { NB.send({ k: "restore", from: e[key], to: e[tagTo] }); say(key === "a" ? "Back to the sound before" : "Forward to the sound after"); }
   to.push(e); undoKeys();
 }
-const undo = () => { letGo(); step(UNDO.back, UNDO.fwd, "a", "b"); }, redo = () => { letGo(); step(UNDO.fwd, UNDO.back, "b", "a"); };
+const undo = () => { letGo(); if (MU && MU.open) { MU.key({ code: "KeyZ", ctrlKey: true }); return; } step(UNDO.back, UNDO.fwd, "a", "b"); }, redo = () => { letGo(); step(UNDO.fwd, UNDO.back, "b", "a"); };
 function loadSound (msg) {
   letGo(); const n = ++UNDO.n, e = { a: "a" + n, b: "b" + n };
   NB.send({ k: "keep", to: e.a }); push(e); NB.send(msg);
@@ -792,7 +799,7 @@ function typeIn (id) {
 }
 
 /* ---- hints: beside the control, never over it ---- */
-const HINTS = {
+const HINTS = { ...MUTATE_HINTS,
   "sound-prev": ["PREVIOUS SOUND", "Loads the sound before this one."], "sound-next": ["NEXT SOUND", "Loads the sound after this one."],
   "sound-name": ["SOUNDS", "Opens the list of all sounds, the factory's and your own."], "sound-save": ["SAVE", "Saves what you hear, with its effects, as a sound of your own."],
   "bwfx": ["BROKILD WORLD FX", "The effects rack after the instrument; it is saved with the sound."], "all-off": ["ALL OFF", "Stops every note and lets go of the pedal, the wheels and ATTACK."],
@@ -994,13 +1001,13 @@ function paintKeys (c, w, h, mode) {
   for (let i = 0; i < KB.cnt - 1; ++i) { const b = BLACK[i % 7]; if (b === undefined) continue; const n = KB.base + Math.floor(i / 7) * 12 + b; if (only && ! on(n) && ! on(whole(i)) && ! on(whole(i + 1))) continue; wear((i + 1) * kw, () => c.drawImage(picImg[on(n) ? "key-black-down" : "key-black"], (i + 1) * kw - 10.5, 0, 21, BKH)); }
   if (! only) { c.fillStyle = grad(c, 0, 0, 0, 9, [0, ink("shade", .75 * plateDark())], [1, ink("shade", 0)]); c.fillRect(0, 0, w, 9); }
 }
-function noteOn (who, n, vel) { if (n < 0 || n > 127) return; const o = KB.down.get(who); if (o === n) return; if (o !== undefined) noteOff(who); KB.down.set(who, n); NB.send({ k: "n", n, on: true, vel }); drawKeys(); }
+function noteOn (who, n, vel) { if (n < 0 || n > 127) return; const o = KB.down.get(who); if (o === n) return; if (o !== undefined) noteOff(who); KB.down.set(who, n); KB.last = [n, vel]; NB.send({ k: "n", n, on: true, vel }); drawKeys(); }
 function noteOff (who) { const n = KB.down.get(who); if (n === undefined) return; KB.down.delete(who); if (! [...KB.down.values()].includes(n)) NB.send({ k: "n", n, on: false }); drawKeys(); }
 function octave (d) { [...KB.down.keys()].forEach(noteOff); KB.base = clamp(KB.base + d * 12, 0, 72); drawKeys(); Skins.dirty(); say("Keys from " + NOTE(KB.base)); }
 const CODES = ["KeyA", "KeyW", "KeyS", "KeyE", "KeyD", "KeyF", "KeyT", "KeyG", "KeyY", "KeyH", "KeyU", "KeyJ", "KeyK", "KeyO", "KeyL", "KeyP", "Semicolon", "Quote"];
 const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "") && e.target.type !== "range";
 addEventListener("keydown", e => {
-  if (typing(e)) return;
+  if (typing(e)) return; if (MU && ! $("menu") && MU.key(e)) { e.preventDefault(); return; }
   if (e.ctrlKey || e.metaKey) { if (e.code === "KeyZ") { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.code === "KeyY") { e.preventDefault(); redo(); } return; }
   if (e.altKey) return;
   if (e.code === "Escape") { if (S.learn) NB.send({ k: "learn", id: S.learn, on: false }); closeMenu(); hideHint(); if (! $("chart").hidden) chart(false); if (! $("settings").hidden) settings(false); return; }
@@ -1008,7 +1015,7 @@ addEventListener("keydown", e => {
   if (i >= 0) { e.preventDefault(); if (! e.repeat) noteOn(e.code, KB.base + 12 + i, .8); }
   else if (e.code === "KeyZ" && ! e.repeat) octave(-1); else if (e.code === "KeyX" && ! e.repeat) octave(1);
 });
-addEventListener("keyup", e => noteOff(e.code));
+addEventListener("keyup", e => { if (MU && MU.keyUp(e)) { e.preventDefault(); return; } noteOff(e.code); });
 function releaseAll () { [...KB.down.keys()].forEach(noteOff); if (holdAttack.on) holdAttack(false); if (drag.pitch) { drag.pitch = false; M.bend = 0; NB.send({ k: "bend", v: 0 }); drawWheels(); } drag.mod = false; letGo(); }
 addEventListener("blur", releaseAll);
 document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
@@ -1071,6 +1078,7 @@ function fillChart () {
 }
 const about = s => { $("chart").querySelector("p").textContent = s.about || ""; };
 function chart (on, save) {
+  if (on && MU && MU.open) { if (save) MU.keep(); else MU.toggle(); }      // SAVE saves the one that is heard; the list is about other sounds
   if (! on) S.pick = false; $("chart").hidden = ! on; hideHint(); if (on && ! $("settings").hidden) settings(false); if (! on) { document.activeElement && document.activeElement.blur && document.activeElement.blur(); return; }
   NB.send({ k: "userScan" }); fillChart(); const i = $("saveName"); i.value = S.sound.kind === "user" ? S.sound.name : save ? S.sound.name + " 2" : ""; saveKey(); if (save) { i.focus(); i.select(); }
 }
@@ -1084,6 +1092,18 @@ let fitT = 0;
 function sharpen () { const s = scl * (devicePixelRatio || 1); if (Math.abs(s - SC) < .001 && picImg["key-white"]) return; SC = s; fonts(); Skins.repaint(); }
 addEventListener("resize", () => { fit(); clearTimeout(fitT); fitT = setTimeout(sharpen, 120); });
 
+/* ================================================================== MUTATE: the looks of its window (shared/mutate.js has the rest) */
+function buildMutate () {
+  let step = null; const bars = (c, x, y, w, h, s, col) => { c.fillStyle = col; const n = s.length, d = w / n; for (let i = 0; i < n; ++i) { const k = Math.max(.8, s[i] * h); c.fillRect(x + i * d, y - k / 2, Math.max(.8, d * .62), k); } };
+  const tri = (c, x, y, r, col) => { c.beginPath(); c.moveTo(x - r * .7, y - r); c.lineTo(x + r, y); c.lineTo(x - r * .7, y + r); c.closePath(); c.fillStyle = col; c.fill(); };
+  MU = MutateWindow({ deck, canvas, send: m => NB.send(m), on: (e, f) => NB.on(e, f), menu: (x, y, l) => menu(x, y, l), noteOn, noteOff, hush: () => hideHint(), box: [44, 78, 1312, 578], head: 50, note: () => [...(KB.last || [33, .8])], button: (bar, text, f, hint) => { const b = document.createElement("button"); b.className = "keyc sm pic flow"; b.textContent = text; b.dataset.h = hint; b.style.backgroundImage = "var(--g-key-up)"; b.onclick = f; bar.appendChild(b); return b; },
+    opened () { chart(false); settings(false); closeMenu(); hideHint(); if (window.BWFX && BWFX.isOpen()) BWFX.close(); tab("keys"); }, closed (kept) { closeMenu(); hideHint(); if (kept && step) push(step); step = null; },
+    wires (c, w, h, L) { for (const q of L) { const [x, y] = q.a, [X, Y] = q.b, m = (x + X) / 2; for (const [o, col, t] of [[1, ink("light", .10), 1], [0, q.on ? ink("value", .95) : ink("value", .30), q.on ? 1.6 : 1]]) { c.beginPath(); c.moveTo(x, y + o); c.lineTo(m - 7, y + o); c.lineTo(m + 7, Y + o); c.lineTo(X, Y + o); c.strokeStyle = col; c.lineWidth = t; c.stroke(); } } },
+    node (c, w, h, q) { if (! q.here && ! q.wait) { c.fillStyle = ink("value", .16); c.beginPath(); c.arc(w / 2, h / 2, 1.3, 0, 7); c.fill(); return; }
+      rr(c, .5, .5, w - 1, h - 1, 3); c.fillStyle = q.sel ? grad(c, 0, 0, 0, h, [0, ink("pickTop")], [1, ink("pickLow")]) : ink("well"); c.globalAlpha = q.here ? 1 : .5; c.fill(); c.globalAlpha = 1; c.strokeStyle = q.sel ? ink("value") : ink("value", q.on ? .5 : q.here ? .2 : .12); c.lineWidth = q.sel ? 1.4 : 1; c.stroke(); if (! q.here) return;
+      tri(c, q.play / 2 + 1, h / 2, Math.min(5.5, h * .2), q.sel ? ink("faceOn") : ink("value")); bars(c, q.play + 2, h / 2, w - q.play - 10, h * .72, q.shape, q.sel ? ink("faceOn", .9) : ink("value", q.on ? .75 : .5)); }
+  }); const t = MU.toggle; MU.toggle = () => { letGo(); if (! MU.open) { const n = ++UNDO.n; step = { a: "a" + n, b: "b" + n }; NB.send({ k: "keep", to: step.a }); } t(); };
+}
 const key = (name, text, f, id) => { const b = document.createElement("button"); b.className = "keyc sm pic"; b.innerHTML = text; b.id = id || name; b.dataset.h = name; b.style.backgroundImage = "var(--g-key-up)"; b.onclick = f; put(b, GEO[name]); deck.appendChild(b); return b; };
 function build () {
   layDrawer();
@@ -1129,7 +1149,7 @@ function build () {
   draws.push(() => { nr.style.opacity = M.att; red.style.opacity = M.att; ab.classList.toggle("lit", M.att > .5); $("keys").style.filter = M.att > 0 ? `brightness(${1 - .5 * M.att})` : ""; });
   //  tabs, undo, hints
   let tx = GEO.tabs[0]; for (const [t, name] of [["keys", "KEYBOARD"], ["osc", "OSCILLATORS"], ["shape", "SHAPE"], ["motion", "MOTION"], ["end", "END"], ["more", "MORE"]]) { if (t !== "keys" && ! TABS[t]) continue; const b = document.createElement("button"); b.className = "tab"; b.innerHTML = PanelLang.tr(name) + "<i></i>"; b.dataset.raw = 1; b.dataset.h = "tab-" + t; b.dataset.tab = t; b.style.cssText = `left:${tx}px;top:${GEO.tabs[1]}px;height:26px;padding-bottom:7px`; deck.appendChild(b); tx += b.offsetWidth + 30; b.onclick = () => tab(S.tab === t ? "keys" : t); }
-  key("undo", "UNDO", undo); key("redo", "REDO", redo);
+  key("undo", "UNDO", undo); key("redo", "REDO", redo); key("mutate", "MUTATE", () => MU.toggle(), "mutateKey"); buildMutate();
   const nt = put(el("", deck), GEO.notice); nt.id = "note"; const bd = el("t", deck, S.build); bd.id = "build"; put(bd, GEO.build); bd.style.cssText += "font-size:12px;letter-spacing:.06em;color:var(--dim);text-align:right";
   //  the stage: keys, or one of the drawer's tabs
   const pane = {}; for (const t of ["keys", ...Object.keys(TABS)]) { pane[t] = el("pane", deck); pane[t].dataset.pane = t; }

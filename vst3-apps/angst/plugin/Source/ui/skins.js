@@ -368,7 +368,7 @@ const Skins = (() => {
 
   me.load = text => { let o = {}; try { o = JSON.parse(text || "{}") || {}; } catch (e) {} for (const k in DEFAULTS) if (k in o) P[k] = o[k];
     P.part = Array.isArray(P.part) ? P.part.filter(n => SKINS[n]) : SKIN_LIST.slice(); P.every = clamp(+P.every || 4, 1, 30); P.secs = clamp(+P.secs || 20, 3, 120); P.at = Math.min(Date.now(), +P.at || 0); if (! SKINS[P.skin]) P.skin = "black"; cur = target = P.skin; SKIN = SKINS[cur]; draw(); wearing(cur); };
-  function draw () { next = null; const can = (P.part.length > 1 ? P.part : ["black"].concat(P.part)).filter(n => n !== target); if (! P.wander || ! can.length) return; bag = bag.filter(n => can.includes(n)); if (! bag.length) bag = can.slice(); next = bag.splice(Math.random() * bag.length | 0, 1)[0]; }
+  function draw () { next = null; const can = P.part.filter(n => n !== target); if (! P.wander || ! can.length) return; bag = bag.filter(n => can.includes(n)); if (! bag.length) bag = can.slice(); next = bag.splice(Math.random() * bag.length | 0, 1)[0]; }
 
   /* ---- the page's own parts, one after another ---- */
   const plate = o => { o.plate = true; return o; };
@@ -438,10 +438,10 @@ const Skins = (() => {
   const due = () => { const min = me.minute || 60000, all = P.every * min; return Math.max(Math.min(all, min / 3), all - (P.at ? Date.now() - P.at : 0)); };      // not in the first moments after the window opens
   me.start = () => { arm(); if (! P.at) { const t = Date.now(); setTimeout(() => { if (! P.at) { P.at = t; save(); arm(); } }, 30000); } document.addEventListener("visibilitychange", arm); REDUCED.addEventListener("change", () => { if (me.onArrive) me.onArrive(cur); }); };
 
-  //  with one skin ticked it goes to and fro between that one and black (draw, above); switched on with nothing to go to,
-  //  every skin takes part; and the first change comes soon, so that it is seen to work
+  //  only those that are ticked: with one it goes there and stays, with two it goes to and fro.  Switched on with none ticked,
+  //  all take part; and the first change comes soon, so that it is seen to work
   me.pref = o => { const was = P.wander; for (const k in o) if (k in DEFAULTS) P[k] = o[k];
-    if (! was && P.wander) { if (! P.part.some(n => n !== "black")) o.part = P.part = SKIN_LIST.slice(); P.at = Date.now() - 31 * 60000; } P.every = clamp(P.every, 1, 30); P.secs = clamp(P.secs, 3, 120); save(); if ("wander" in o || "part" in o) { draw(); if (C.a) me.cracked.go(); } if ("cracks" in o && ! cracksOn() && C.a) { C.a = 0; C.net = null; me.cracked.go(); }
+    if (! was && P.wander) { if (! P.part.length) o.part = P.part = SKIN_LIST.slice(); P.at = Date.now() - 31 * 60000; } P.every = clamp(P.every, 1, 30); P.secs = clamp(P.secs, 3, 120); save(); if ("wander" in o || "part" in o) { draw(); if (C.a) me.cracked.go(); } if ("cracks" in o && ! cracksOn() && C.a) { C.a = 0; C.net = null; me.cracked.go(); }
     if (was && ! P.wander) me.to("black"); arm(); heal(); if (me.onArrive) me.onArrive(cur); };
   me.calm = () => { for (const k of ["wander", "slow", "cracks"]) P[k] = false; next = null; C.a = 0; C.net = null; me.cracked.go(); clearTimeout(wanderT); clearTimeout(healT); save(); if (target !== "black" || ch) me.to("black", true); if (me.onArrive) me.onArrive("black"); };
   me.isCalm = () => ! P.wander && ! slow() && ! cracksOn();
@@ -472,11 +472,11 @@ function buildSettings () {
   const bar = (x, h, lo, hi, st, get, set, text) => { const i = document.createElement("input"); i.type = "range"; i.className = "sld"; i.min = lo; i.max = hi; i.step = st; i.dataset.h = h; i.setAttribute("aria-label", h); at_(i, x, 268, 170, 18); S1.appendChild(i); const v = word(S1, "say", "", x, 292); i.oninput = () => { v.textContent = text(+i.value); }; i.onchange = () => { set(+i.value); i.blur(); }; U.push(() => { if (document.activeElement !== i) i.value = get(); v.textContent = text(+i.value); }); return i; };
   const sw = (x, t, h, get, set) => { word(S1, "lab", t, x, 232); const b = at_(flow(S1, "", () => set(! get()), h), x + 118, 224, 52, 28); U.push(() => { lit(b, get()); b.textContent = get() ? "ON" : "OFF"; }); return b; };
   const ln = at_(el("cut", S1), 28, 208, 916, 1);
-  sw(28, "WANDER", "set-wander", () => Skins.P.wander, v => Skins.pref({ wander: v })); const b1 = bar(28, "set-every", 1, 30, 1, () => Skins.P.every, v => Skins.pref({ every: v }), v => v + " min");
-  sw(262, "SLOW CHANGE", "set-slow", Skins.slow, v => Skins.pref({ slow: v })); const b2 = bar(262, "set-secs", 3, 120, 1, () => Skins.P.secs, v => Skins.pref({ secs: v }), v => v < 60 ? v + " s" : Math.floor(v / 60) + " min" + (v % 60 ? " " + v % 60 + " s" : ""));
+  sw(28, "WANDER", "set-wander", () => Skins.P.wander, v => Skins.pref({ wander: v })); const b1 = bar(28, "set-every", 1, 30, 1, () => Skins.P.every, v => Skins.pref(Skins.P.wander ? { every: v } : { every: v, wander: true }), v => v + " min");
+  sw(262, "SLOW CHANGE", "set-slow", Skins.slow, v => Skins.pref({ slow: v })); const b2 = bar(262, "set-secs", 3, 120, 1, () => Skins.P.secs, v => Skins.pref(Skins.slow() ? { secs: v } : { secs: v, slow: true }), v => v < 60 ? v + " s" : Math.floor(v / 60) + " min" + (v % 60 ? " " + v % 60 + " s" : ""));
   sw(496, "CRACKS", "set-cracks", Skins.cracksOn, v => Skins.pref({ cracks: v })); 
   const cb = at_(flow(S1, "CALM", () => Skins.calm(), "set-calm"), 772, 224, 172, 28);
-  U.push(() => { lit(cb, Skins.isCalm()); b1.disabled = ! Skins.P.wander; b2.disabled = ! Skins.slow(); for (const n of SKIN_LIST) { card[n][0].classList.toggle("on", n === Skins.target); card[n][1].classList.toggle("on", Skins.P.part.includes(n)); card[n][1].setAttribute("aria-pressed", Skins.P.part.includes(n)); } });
+  U.push(() => { lit(cb, Skins.isCalm()); b1.classList.toggle("idle", ! Skins.P.wander); b2.classList.toggle("idle", ! Skins.slow()); for (const n of SKIN_LIST) { card[n][0].classList.toggle("on", n === Skins.target); card[n][1].classList.toggle("on", Skins.P.part.includes(n)); card[n][1].setAttribute("aria-pressed", Skins.P.part.includes(n)); } });
   /* ---- window ---- */
   const S2 = page.window; word(S2, "lab", "HINTS", 28, 24); const hb = at_(flow(S2, "", () => { S.hints = ! S.hints; Skins.pref({ hints: S.hints }); hideHint(); }, "set-hints"), 146, 16, 52, 28); U.push(() => { lit(hb, S.hints); hb.textContent = S.hints ? "ON" : "OFF"; });
   word(S2, "lab", "SIZE", 28, 72); const sz = [60, 80, 100, 125, 150, 200].map((v, i) => [v, at_(flow(S2, v + " %", () => NB.send({ k: "size", w: Math.round(W * v / 100) }), "set-size"), 146 + i * 72, 64, 66, 28)]); U.push(() => sz.forEach(([v, b]) => lit(b, Math.abs(innerWidth / W * 100 - v) < 1.5)));

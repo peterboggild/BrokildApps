@@ -26,3 +26,4 @@ an_tool(anrender render.cpp)    # the demo phrases
 an_tool(anpanel  paneldata.cpp) # the panel test page's data, from the engine
 an_tool(anranges ranges.cpp)   # the faults and ranges of the check of 261231.4
 an_tool(aninert  inert.cpp)    # which controls do nothing, in how many of the sounds
+an_tool(anmutate mutate.cpp)   # MUTATE measured over all sounds

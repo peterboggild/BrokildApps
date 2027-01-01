@@ -23,3 +23,6 @@ if(MSVC)
     target_compile_options(pdbreak PRIVATE /fp:precise /O2 /utf-8)
     target_link_options(pdbreak PRIVATE /STACK:33554432)
 endif()
+# MUTATE measured over all sounds
+add_executable(pdmutate mutate.cpp)
+target_link_libraries(pdmutate pdengine)

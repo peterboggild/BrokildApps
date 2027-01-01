@@ -2,7 +2,7 @@
     A page that stops the mouse for its own knobs easily stops it for its sliders too; setting .value does not show that. */
 'use strict';
 module.exports = async (p, within) => {
-  const list = await p.evaluate(w => [...document.querySelectorAll(w + ' input[type=range]')].filter(e => e.offsetParent && ! e.disabled).map((e, i) => { e.dataset.slideTest = i; const r = e.getBoundingClientRect(); return [i, r.left, r.top + r.height / 2, r.width, +e.value, +e.min, +e.max]; }).filter(r => r[3] > 20 && r[2] < innerHeight), within);
+  const list = await p.evaluate(w => [...document.querySelectorAll(w + ' input[type=range]')].filter(e => e.offsetParent).map((e, i) => { e.dataset.slideTest = i; const r = e.getBoundingClientRect(); return [i, r.left, r.top + r.height / 2, r.width, +e.value, +e.min, +e.max]; }).filter(r => r[3] > 20 && r[2] < innerHeight), within);
   const stuck = [];
   for (const [i, x, y, w, v, lo, hi] of list) {
     const f = (v - lo) / (hi - lo || 1), to = x + w * (f > .5 ? .2 : .8);

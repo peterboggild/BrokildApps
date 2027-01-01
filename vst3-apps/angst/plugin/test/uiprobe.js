@@ -6,7 +6,7 @@
 
     The table, its texts and the meter frames come from the engine (anpanel), not from this file.                 */
 const { open, data: ENGINE, wait } = require('./panelpage.js'), fs = require('fs'), os = require('os'), path = require('path');
-const SECTIONS = ['morph', 'skin', 'contrast', 'focus', 'still', 'boot', 'table', 'texts', 'meanings', 'layout', 'hints', 'moves', 'receives', 'type', 'learn', 'manners', 'keys', 'calm', 'again', 'pictures', 'change', 'rest', 'wander', 'prefs', 'fallback', 'cracks', 'settings', 'idle'];
+const SECTIONS = ['morph', 'skin', 'contrast', 'focus', 'still', 'boot', 'table', 'texts', 'meanings', 'layout', 'hints', 'moves', 'receives', 'type', 'learn', 'manners', 'keys', 'calm', 'again', 'pictures', 'change', 'rest', 'wander', 'prefs', 'fallback', 'cracks', 'settings', 'idle', 'mutate'];
 
 //  the lowest contrast of any of these texts against what is really behind it, and whose it is
 async function contrastOf (p, go, q) {
@@ -36,7 +36,7 @@ async function run (only, patch, quiet, table) {
     check(! e.length, 'JavaScript errors: ' + e[0]); check(! o.failed.length, 'requests failed: ' + o.failed[0]);
     check(s.some(m => m.k === 'hello') && s.some(m => m.k === 'ready'), 'hello and ready were not both sent');
     const loud = s.filter(m => ['p', 'factory', 'userLoad', 'userSave', 'g', 'restore'].includes(m.k)); check(! loud.length, 'opening the panel sent ' + JSON.stringify(loud[0]));
-    check(await ev(() => document.getElementById('build').textContent === '270101.4'), 'the build id is not shown'); }
+    check(await ev(() => document.getElementById('build').textContent === '270101.5'), 'the build id is not shown'); }
 
   if (want('contrast')) { say('every name and value stands out from what is behind it, at rest and while ATTACK is held');
     //  measured on the picture itself: the text's box is photographed with and without the text
@@ -279,7 +279,7 @@ async function run (only, patch, quiet, table) {
     await side({ prefs: JSON.stringify(Object.assign(quietly({ wander: true, slow: false, every: 4 }), { at: Date.now() - ago * 60000 })) }, async go => { const d = await go(() => { const t = window.setTimeout; let d = 0; window.setTimeout = (f, ms, ...a) => { if (ms > 1000) d = ms; return t(f, ms, ...a); }; document.dispatchEvent(new Event('visibilitychange')); window.setTimeout = t; return d; }); check(soon ? d >= 19000 && d <= 31000 : d > 200000 && d <= 230000, 'opened ' + ago + ' minutes after the last change, the next comes after ' + Math.round(d / 1000) + ' s'); });
   if (want('wander')) await side({ prefs: quietly({ wander: false, slow: false, every: 4, part: ['red'] }) }, async go => {
     const due = await go(() => { const t = window.setTimeout; let d = 0; window.setTimeout = (f, ms, ...a) => { if (ms > 1000) d = ms; return t(f, ms, ...a); }; __AN.Skins.pref({ wander: true }); window.setTimeout = t; return d; }); check(due >= 15000 && due <= 21000, 'switched on, WANDER shows nothing for ' + Math.round(due / 1000) + ' s');
-    await go(() => { __AN.Skins.minute = 300; window.__seen = []; let l = ''; setInterval(() => { const c = __AN.Skins.cur; if (c !== l) __seen.push(l = c); }, 15); __AN.Skins.pref({ every: 1 }); }); await wait(2600); const s = await go(() => __seen.slice()); check(s.length > 4 && s.every(n => n === 'red' || n === 'black'), 'with one skin ticked it stops: ' + s);
+    await go(() => { __AN.Skins.minute = 300; window.__seen = []; let l = ''; setInterval(() => { const c = __AN.Skins.cur; if (c !== l) __seen.push(l = c); }, 15); __AN.Skins.pref({ every: 1 }); }); await wait(2600); const s = await go(() => __seen.slice()); check(s.join() === 'black,red', 'with only red ticked it does not go there and stay: ' + s); await go(() => { __seen.length = 0; __AN.Skins.pref({ part: ['red', 'green'] }); }); await wait(2600); const t = await go(() => __seen.slice()); check(t.length > 4 && t.every((n, i) => n === ['green', 'red'][i % 2]), 'with two ticked it does not go between them: ' + t);
     await go(() => { __AN.Skins.pref({ wander: false }); __AN.Skins.pref({ part: [] }); __AN.Skins.pref({ wander: true }); }); check(await go(() => __AN.Skins.P.part.length) === 5, 'switched on with no skin ticked it has nowhere to go'); });
   if (want('wander')) { say('wandering: all in turn, none twice, none that was not ticked; off goes back to black; a skin chosen by hand stays');
     await side({ prefs: quietly({ wander: true, slow: false, every: 1, part: ['black', 'red', 'green', 'bone'] }) }, async (go, p) => { await go(() => { __AN.Skins.minute = 400; window.__seen = []; let l = ''; __AN.Skins.pref({ every: 1 }); setInterval(() => { const c = __AN.Skins.cur; if (c !== l) __seen.push(l = c); }, 15); }); await wait(6000); const s = await go(() => __seen.slice());
@@ -301,6 +301,8 @@ async function run (only, patch, quiet, table) {
       const bad = await go(() => { const K = __AN.Skins, B = []; let n = 0; for (let k = 0; k < 60; ++k) { K.C.net = null; K.crack(1); const Q = K.C.net.points(1); n += Q.length; const R = [...document.querySelectorAll('.dial [data-pic$=body],[data-id]:not(.dial),.nm,.vl,.depth,.keyc,.tab,.t,#display,#snd .n,#snd .a,#meter,#build,#wordmark,.pane [data-id],#keys')].filter(e => e.offsetParent && ! e.closest('.over')).map(e => [e, e.getBoundingClientRect()]); for (const c of K.C.net.P) c.pts.forEach(([x1, y1], i) => { const [x0, y0] = c.pts[Math.max(0, i - 1)]; if (Math.hypot(x1 - x0, y1 - y0) > 45) B.push('a jump at ' + (x0 | 0) + ',' + (y0 | 0)); for (const f of [.25, .5, .75, 1]) Q.push([x0 + (x1 - x0) * f, y0 + (y1 - y0) * f]); }); for (const [x, y] of Q) for (const [e, r] of R) if (e.matches('[data-pic]') ? Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) < r.width / 2 + 7 : x > r.left && x < r.right && y > r.top && y < r.bottom) B.push((e.dataset.id || e.id || e.textContent) + ' at ' + (x | 0) + ',' + (y | 0)); } return [B.length, B[0], n]; }); check(bad[2] > 600 && ! bad[0], bad[0] + ' crack points in a control or a word, first: ' + bad[1]);
       await go(() => __AN.Skins.to('red')); await wait(500); check(await go(() => __AN.Skins.changing), 'no change'); check(await done(p, 'red'), 'the change over cracks does not finish'); check(await go(() => __AN.Skins.C.a === 0), 'the new skin is cracked'); await go(() => { __AN.Skins.minute = 60; __AN.Skins.crack(.3); __AN.Skins.C.loud = 0; }); await wait(1800); check(await go(() => __AN.Skins.C.a === 0), 'they do not heal'); await go(() => { __AN.Skins.crack(.5); __AN.Skins.pref({ cracks: false }); }); check(await go(() => __AN.Skins.C.a === 0), 'turned off, they stay'); }); }
 
+  if (want('mutate')) { say('MUTATE: the tree, playing, the menu, the keys, UNDO, CANCEL and KEEP');
+    await side({ prefs: quietly({ slow: false }) }, async (go, p) => { await require('../../../shared/test/mutate.js')({ pg: p, check, wait, name: '__AN' }); }); }
   if (want('idle')) { say('what cannot be heard now is dark, says why, and brings what it needs; the sliders of the rack hear the mouse');
     await side({ prefs: quietly({ slow: false }) }, async (go, p) => {
       const set = m => go(m => { __N.fire('hostParam', m); }, m), dim = id => go(id => document.querySelector(`[data-id="${id}"]`).classList.contains('dim'), id), note = id => go(id => __AN.nowNote(id), id), val = id => go(id => __AN.S.v[id], id), on = async id => { await go(t => __AN.tab(t), TABOF[id] || 'keys'); await wait(120); };
@@ -317,6 +319,8 @@ async function run (only, patch, quiet, table) {
       await go(() => { __sent.length = 0; }); await opt('lfo1_range', 1); const s = await go(() => __sent.filter(m => m.k === 'p').map(m => m.id + '=' + m.v)); check(await val('lfo1_sync') === 0 && await val('lfo1_range') === 1 && ! await dim('lfo1_range'), 'RANGE chosen with SYNC on is not heard'); check(s.length === 2, 'RANGE sent ' + s); await go(() => __AN.undo()); check(await val('lfo1_sync') === 5 && await val('lfo1_range') === 0, 'one UNDO does not put SYNC back');
       await set({ lfo1_sync: 0, lfo1_amt: -.3 }); await wait(650); await go(() => __AN.once('lfo1_target', 2)); check(Math.abs(await val('lfo1_amt') + .3) < 1e-6, 'a TARGET changes an AMOUNT that was there');
       await go(() => { BWFX.open(); }); await wait(400); const g = await require('../../../shared/test/slide.js')(p, '.bwfx-win'); check(g.seen > 3 && ! g.stuck, 'rack sliders a mouse cannot move: ' + JSON.stringify(g)); }); }
+  if (want('settings')) await side({ prefs: quietly({ wander: false, slow: false, every: 4, secs: 20, part: ['red'] }) }, async (go, p) => {       // as somebody had it: both off.  A slider that is moved switches on what it is for
+    await p.click('#gear'); await wait(900); const g = await require('../../../shared/test/slide.js')(p, '#settings'); const P = await go(() => [__AN.Skins.P.wander, __AN.Skins.slow(), __AN.Skins.P.every, __AN.Skins.P.secs]); check(g.seen === 2 && ! g.stuck, 'with WANDER and SLOW CHANGE off: ' + JSON.stringify(g)); check(P[0] && P[1] && P[2] !== 4 && P[3] !== 20, 'moving the sliders gives ' + P); });
   if (want('settings')) { say('the settings: five true pictures, every choice works, nothing overlaps, in every skin');
     await side({ prefs: quietly({ slow: false }) }, async (go, p) => { await p.click('#gear'); await wait(1900); check(await go(() => ! document.getElementById('settings').hidden), 'the gear opens nothing');
       const f = await go(() => [...document.querySelectorAll('.look .face')].map(c => { const d = c.getContext('2d').getImageData(8, 8, 60, 6).data; let s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; ++k) s[k] += d[i + k] / (d.length / 4); return s.map(Math.round); })); let near = 999; f.forEach((a, i) => f.slice(i + 1).forEach(b => near = Math.min(near, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])))); check(f.length === 5 && near > 20, 'the five pictures are not five: ' + JSON.stringify(f));
@@ -391,7 +395,8 @@ const BREAK = [
   ['idle', 'RANGE leaves SYNC on', [['also(L + "sync", 0);', '']]],
   ['idle', 'UNDO takes only half back', [['if (e.also) {', 'if (false) {']]],
   ['idle', 'nothing is said', [['if (why) say(why);', '']]],
-  ['wander', 'one skin ticked, and it stops there', [['(P.part.length > 1 ? P.part : ["black"].concat(P.part))', 'P.part']]],
+  ['settings', 'a slider that is locked', [['b1.classList.toggle("idle", ! Skins.P.wander);', 'b1.disabled = ! Skins.P.wander;']]],
+  ['wander', 'a skin that is not ticked comes too', [['const can = P.part.filter(', 'const can = P.part.concat("black").filter(']]],
   ['wander', 'switched on, nothing is seen for minutes', [[' P.at = Date.now() - 31 * 60000; }', ' }']]],
   ['wander', 'the clock starts over with every opening', [['all - (P.at ? Date.now() - P.at : 0)', 'all']]],
   ['prefs', 'the choices are not stored', [['NB.send({ k: "prefs", v: JSON.stringify(P) })', 'NB.send({ k: "prefs" })']]],

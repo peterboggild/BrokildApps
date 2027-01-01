@@ -26,6 +26,8 @@ namespace
                     return resource (BinaryData::ui_html, BinaryData::ui_htmlSize, "text/html");
                 if (path == "/skins.js")
                     return resource (BinaryData::skins_js, BinaryData::skins_jsSize, "application/javascript");
+                if (path == "/mutate.js")
+                    return resource (BinaryData::mutate_js, BinaryData::mutate_jsSize, "application/javascript");
                 if (path == "/lang.js")
                     return resource (BinaryData::panellang_js, BinaryData::panellang_jsSize, "application/javascript");
                 if (path == "/da.js")

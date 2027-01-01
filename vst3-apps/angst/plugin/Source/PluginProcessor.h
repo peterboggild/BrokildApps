@@ -7,6 +7,7 @@
 #include "StillShape.h"
 #include "bwfx.h"
 #include "../../../shared/MidiLearn.h"
+#include "../../../shared/MutateTree.h"
 #include "../../../shared/SoundMorph.h"
 
 /*  The processor owns the instrument; the page is a view onto it.
@@ -70,6 +71,8 @@ public:
     juce::StringArray ids;
     juce::StringArray learnIds;                     // the same, then the rack's five macros: all that MIDI can learn
 
+    MutateTree tree;                                // MUTATE: the kids of the loaded sound
+
     //  MORPH: the sound it goes to.  It belongs to the project, not to a sound; empty: there is none, and MORPH does nothing
     void setMorphTo (const juce::var& soundJson, const juce::String& kind, int index, const juce::String& name, const juce::String& group, const juce::String& file);
     void setMorphToFactory (int index);
@@ -88,6 +91,7 @@ private:
     struct MorphTo { bool on = false; std::array<float, an::NUM_PARAMS> v {}; };
     float morphed (const MorphTo&, int i, float t) const;       // one value on the way
     juce::var factoryJson (int index) const;
+    void setUpTree();
     void handMorphTo();                 // the message thread's -> the audio thread
     void emitMorph();
 

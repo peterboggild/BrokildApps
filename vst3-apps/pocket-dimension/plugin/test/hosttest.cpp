@@ -117,6 +117,8 @@ struct Reopen : juce::Timer
 /*  pdhost keep <folder> / opened <folder>: projects written by one version and opened by another.  Built against an older
     version's sources, "keep" writes the 100 sounds and 20 edited ones as a host saves them, with every value and two seconds
     of sound; "opened" loads them here and compares.                                                                */
+static void allOffNow (Proc& p) { p.handleUiMessage (msg ({ { "k", "allOff" } })); }
+#include "../../../shared/test/mutatehost.h"
 static int projects (const juce::File& dir, bool write)
 {
     dir.createDirectory(); int bad = 0; float worst = 0;
@@ -142,6 +144,11 @@ static int projects (const juce::File& dir, bool write)
 
 int main (int argc, char** argv)
 {
+    if (argc > 1 && juce::String (argv[1]) == "mutate")
+    {
+        juce::ScopedJuceInitialiser_GUI gui; tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("mutate-test", ""); mutateTest ({ 0, 33, 71 }, 60); tmp.deleteRecursively();
+        std::printf ("\n%d checks, %d failed - %s\n", checks, fails, fails ? "FAILURES" : "ALL CLEAR"); return fails ? 1 : 0;
+    }
     if (argc > 2 && (juce::String (argv[1]) == "keep" || juce::String (argv[1]) == "opened"))
     {
         juce::ScopedJuceInitialiser_GUI gui; const juce::File d (argv[2]); tmp = d.getChildFile ("tmp"); return projects (d, juce::String (argv[1]) == "keep");
@@ -622,6 +629,7 @@ int main (int argc, char** argv)
         CHECK (go.load(), "SOUND: the panel and the host change sounds at the same time, and nothing breaks"); go = false; th.join();
         p->loadFactory (9); play (*p, 4800, 128); p->timerCallback(); auto w = make(); w->loadFactory (9); juce::String x; CHECK (sameSound (*p, *w, x), "SOUND: and afterwards it is right: " + x);
     }
+    mutateTest ({ 0, 33, 71 }, 60);
     say ("the rack is there and is heard");
     {
         auto p = make(), q = make(); p->bwfxRack.setEnabled (0, true); play (*p, 9600, 256); play (*q, 9600, 256); const Buf a = play (*p, 24000, 256, { { 0, on (60) } }), b = play (*q, 24000, 256, { { 0, on (60) } });

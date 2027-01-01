@@ -7,6 +7,7 @@
 #pragma warning (pop)
 #include "bwfx.h"
 #include "../../../shared/MidiLearn.h"
+#include "../../../shared/MutateTree.h"
 
 /*  The processor owns the instrument; the page is a view onto it.
 
@@ -76,6 +77,7 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     bwfx::Rack bwfxRack;
     MidiLearn midiLearn;
+    MutateTree tree;                                // MUTATE: the kids of the present sound
     juce::StringArray ids;
     juce::StringArray learnIds;                     // the same, then the rack's five macros: all that MIDI can learn
 
@@ -96,6 +98,7 @@ private:
     void applyFactory (int index);
     void describeFactory (int index);
 
+    void setUpTree();
     juce::String engineText();          // everything the present sound is, in the engine's own line
     juce::var  soundJson (const juce::String& name);
     void       applySoundJson (const juce::var&);

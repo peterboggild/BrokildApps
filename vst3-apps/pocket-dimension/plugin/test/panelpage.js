@@ -46,7 +46,7 @@ async function open (opt = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pocket-ui-'));
   const UI = opt.ui || path.join(ROOT, 'Source/ui');
   const srv = http.createServer((q, r) => {
-    const u = q.url.split('?')[0], f = u === '/' ? path.join(UI, 'ui.html') : u === '/skins.js' ? path.join(UI, 'skins.js') : u === '/light.js' ? path.join(UI, 'light.js') : u === '/fractal.js' || u === '/dance.js' ? path.join(UI, u.slice(1)) : u.startsWith('/books/') ? path.join(UI, 'books', path.basename(u)) : u === '/lang.js' ? path.resolve(ROOT, '../../shared/panel-lang.js') : u === '/da.js' ? path.join(ROOT, 'Source/ui/da.js') : u === '/bwfx-rack.js' ? path.resolve(ROOT, '../../../BrokildWorldFX/ui/bwfx-rack.js')
+    const u = q.url.split('?')[0], f = u === '/' ? path.join(UI, 'ui.html') : u === '/skins.js' ? path.join(UI, 'skins.js') : u === '/light.js' ? path.join(UI, 'light.js') : u === '/fractal.js' || u === '/dance.js' ? path.join(UI, u.slice(1)) : u.startsWith('/books/') ? path.join(UI, 'books', path.basename(u)) : u === '/mutate.js' ? path.resolve(ROOT, '../../shared/mutate.js') : u === '/lang.js' ? path.resolve(ROOT, '../../shared/panel-lang.js') : u === '/da.js' ? path.join(ROOT, 'Source/ui/da.js') : u === '/bwfx-rack.js' ? path.resolve(ROOT, '../../../BrokildWorldFX/ui/bwfx-rack.js')
       : u.startsWith('/decals/') && opt.decals ? path.join(opt.decals, path.basename(u)) : null;
     if (! f || ! fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
     r.writeHead(200, { 'content-type': u === '/' ? 'text/html' : u.endsWith('.js') ? 'application/javascript' : 'image/png' }); let body = fs.readFileSync(f);
