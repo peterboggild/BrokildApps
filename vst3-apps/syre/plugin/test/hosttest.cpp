@@ -147,6 +147,25 @@ int main (int argc, char** argv)
         auto p = make(); std::unique_ptr<juce::AudioProcessorEditor> ed (p->createEditorIfNeeded()); juce::File (argv[2]).deleteFile(); { juce::FileOutputStream s { juce::File (argv[2]) }; juce::PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds()), s); }
         const bool empty = ed->getNumChildComponents() <= 1; p->editorBeingDeleted (ed.get()); ed.reset(); tmp.deleteRecursively(); std::printf (empty ? "no WebView2: the window says what is missing\n" : "FAIL  a browser was made\n"); return empty ? 0 : 1;
     }
+    //  syhost morph <file.wav> <from> <to>: eight bars at 128, MORPH up over the middle four, to listen to
+    if (argc > 4 && juce::String (argv[1]) == "morph")
+    {
+        juce::ScopedJuceInitialiser_GUI gui; tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("syre-morph", "");
+        auto find = [] (const char* w) { for (int k = 0; k < sy::numSounds(); ++k) if (juce::String (sy::factorySound (k).name) == w) return k; std::printf ("no sound %s\n", w); return 0; };
+        {
+            auto p = make(); p->setNonRealtime (true); Head h; h.bpm = 128; p->setPlayHead (&h); p->loadFactory (find (argv[3])); p->setMorphToFactory (find (argv[4])); int n[16]; for (int i = 0; i < 16; ++i) n[i] = sy::DEMO_RIFF[i].note;
+            const int st = (int) (SR * 60 / 128 / 4), total = st * 16 * 8; Buf out (2, total + 48000), b (2, 256); out.clear();
+            for (int at = 0; at < total + 48000; at += 256)
+            {
+                const int len = juce::jmin (256, total + 48000 - at); b.setSize (2, len, false, false, true); juce::MidiBuffer mb;
+                for (int i = 0; i < len; ++i) { const int k = at + i, s = k / st; if (k >= total) continue; const int key = n[s % 16]; if (key < 0) continue; if (k % st == 0) mb.addEvent (on (key, s % 4 == 0 ? 0.95f : 0.65f), i); if (k % st == st * 9 / 10) mb.addEvent (off (key), i); }
+                p->setParamById ("morph", juce::jlimit (0.f, 1.f, ((float) at / total - 0.25f) * 2.f), false); h.ppq = at / SR * 128 / 60; p->processBlock (b, mb); for (int c = 0; c < 2; ++c) out.copyFrom (c, at, b, c, 0, len);
+            }
+            p->setPlayHead (nullptr); juce::File f (argv[2]); f.deleteFile(); juce::WavAudioFormat w; std::unique_ptr<juce::AudioFormatWriter> wr (w.createWriterFor (new juce::FileOutputStream (f), SR, 2, 24, {}, 0)); wr->writeFromAudioSampleBuffer (out, 0, out.getNumSamples());
+            std::printf ("%s -> %s: peak %.2f\n", argv[3], argv[4], out.getMagnitude (0, out.getNumSamples()));
+        }
+        tmp.deleteRecursively(); return 0;
+    }
     if (argc > 2 && juce::String (argv[1]) == "break") fault = juce::String (argv[2]).getIntValue();
     juce::ScopedJuceInitialiser_GUI gui;
     tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("syre-host", "");
@@ -595,6 +614,74 @@ int main (int argc, char** argv)
         }
         std::printf ("     loudest sample %.3f\n", top); CHECK (ok && top <= 1.0f, "it went out of bounds: " + juce::String (top));
         p->handleUiMessage (msg ({ { "k", "allOff" } })); p->loadFactory (OLD (0)); play (*p, (int) SR * 8, 512); CHECK (peak (play (*p, 4800, 512), 0, 4800) == 0.f, "it does not fall silent"); p->setPlayHead (nullptr);
+    }
+
+    say ("MORPH: at 0 the sound itself to the last bit, at 100 % exactly the other one, in between every control on its way");
+    {
+        const int F = sy::numSounds(); float worst0 = 0, worst1 = 0; int nothing = 0;
+        for (int a = 0; a < F; a += 7)
+        {
+            const int b = (a * 5 + 11) % F; if (a == b) continue;
+            auto p = make(), q = make(), r = make(); p->loadFactory (a); q->loadFactory (a); r->loadFactory (b);
+            p->setMorphToFactory (b); for (auto* x : { p.get(), q.get(), r.get() }) x->prepareToPlay (SR, 256);
+            const Buf A0 = play (*p, 48000, 256, line (8)), A1 = play (*q, 48000, 256, line (8)), B1 = play (*r, 48000, 256, line (8));
+            auto d = [] (const Buf& x, const Buf& y) { float m = 0; for (int c = 0; c < 2; ++c) for (int i = 0; i < x.getNumSamples(); ++i) m = juce::jmax (m, std::abs (x.getSample (c, i) - y.getSample (c, i))); return m; };
+            worst0 = juce::jmax (worst0, d (A0, A1));
+            auto s = make(); s->loadFactory (a); s->setMorphToFactory (b); s->setParamById ("morph", fault == 30 ? 0.97f : 1.f, false); s->prepareToPlay (SR, 256);
+            const Buf M = play (*s, 48000, 256, line (8)); worst1 = juce::jmax (worst1, d (M, B1));
+            auto h = make(); h->loadFactory (a); h->setMorphToFactory (b); h->setParamById ("morph", 0.5f, false); h->prepareToPlay (SR, 256); const Buf H = play (*h, 48000, 256, line (8));
+            if (d (H, A1) < 0.001f || d (H, B1) < 0.001f) ++nothing;
+            const auto v = h->heardValues();
+            for (int i = 0; i < sy::NUM_PARAMS; ++i)
+            {
+                if (sy::spec (i).flags & sy::F_NOSTORE) continue;
+                const float x = val (*q, sy::spec (i).id), y = val (*r, sy::spec (i).id), g = v[(size_t) i];
+                if (sy::spec (i).kind == sy::K_CHOICE || sy::spec (i).kind == sy::K_INT || sy::spec (i).kind == sy::K_SEMI) CHECK (std::abs (g - x) < 1e-4f || std::abs (g - y) < 1e-4f, juce::String ("a choice between two: ") + sy::spec (i).id);
+                else CHECK (std::abs (2.f * sy::valueToNorm (i, g) - sy::valueToNorm (i, x) - sy::valueToNorm (i, y)) < 2e-3f, juce::String ("not half way: ") + sy::spec (i).id);
+            }
+        }
+        std::printf ("     away from the sound itself at 0: %g, from the other at 100 %%: %g\n", worst0, worst1);
+        CHECK (worst0 == 0.f, "a sound to go to changes the sound at 0"); CHECK (worst1 < 2e-4f, "at 100 % it is not the other sound"); CHECK (nothing == 0, juce::String (nothing) + " pairs sound like one end half way");
+    }
+
+    say ("MORPH: a jump of the host's makes no step; nothing chosen, nothing happens; another sound starts at 0; offline twice the same");
+    {
+        //  the sharpest bend of the wave: a step would stand out against what either sound does by itself
+        auto sharp = [] (const Buf& x, int from, int n) { float m = 0; for (int i = from + 1; i < from + n - 1; ++i) m = juce::jmax (m, std::abs (x.getSample (0, i + 1) - 2 * x.getSample (0, i) + x.getSample (0, i - 1))); return m; };
+        float worst = 0; const int F = sy::numSounds();
+        for (int a = 2; a < F; a += 9)
+        {
+            const int b = (a * 3 + 17) % F; if (a == b) continue; auto p = make(); p->loadFactory (a); p->setMorphToFactory (b);
+            const Buf x = play (*p, 48000, 256, { { 0, on (33) } }); p->setParamById ("morph", 1.f, false); const Buf y = play (*p, 48000, 256);
+            auto q = make(); q->loadFactory (b); const Buf z = play (*q, 48000, 256, { { 0, on (33) } });
+            const float own = juce::jmax (sharp (x, 0, 48000), juce::jmax (sharp (z, 0, 48000), sharp (y, 12000, 36000))), at = sharp (y, 0, 6000); worst = juce::jmax (worst, at / juce::jmax (own, 1e-3f));
+        }
+        std::printf ("     sharpest bend at a jump from 0 to 100 %%: %.2f of what the sounds have themselves\n", worst); CHECK (worst < 1.6f, "a jump of MORPH is a step: " + juce::String (worst));
+        auto p = make(), q = make(); p->loadFactory (5); q->loadFactory (5); p->setParamById ("morph", 0.8f, false); p->prepareToPlay (SR, 256); q->prepareToPlay (SR, 256);
+        const Buf x = play (*p, 24000, 256, { { 0, on (33) } }), y = play (*q, 24000, 256, { { 0, on (33) } }); float d = 0; for (int i = 0; i < 24000; ++i) d = juce::jmax (d, std::abs (x.getSample (0, i) - y.getSample (0, i))); CHECK (d == 0.f, "MORPH without a sound to go to does something");
+        p->handleUiMessage (msg ({ { "k", "morphTo" }, { "kind", "factory" }, { "i", 9 } })); CHECK (p->morphToName() == sy::factorySound (9).name, "the panel cannot choose"); p->handleUiMessage (msg ({ { "k", "factory" }, { "i", 3 } }));
+        CHECK (val (*p, "morph") == 0.f && p->morphToName() == sy::factorySound (9).name, "another sound does not start at 0, or the sound to go to is lost");
+        p->handleUiMessage (msg ({ { "k", "morphTo" }, { "kind", "none" } })); CHECK (p->morphToName().isEmpty(), "NO SOUND does not take it away");
+    }
+
+    say ("MORPH: the other sound is saved whole with the project, its file may be gone; the rack goes along and the loaded sound's own is kept");
+    {
+        auto p = make(); p->loadFactory (4); p->setParamById ("cutoff", 0.777f, false); p->bwfxRack.setEnabled (0, true); p->bwfxRack.setParam (0, 0, p->bwfxRack.getParam (0, 0)); p->saveUserSound ("MORPH GOAL"); const auto goal = p->heardValues();
+        juce::MemoryBlock mb;
+        {
+            auto q = make(); q->loadFactory (1); q->bwfxRack.setEnabled (1, true); const auto own = juce::String (q->bwfxRack.toJson()); CHECK (q->setMorphToUser ("MORPH GOAL.json"), "a sound of one's own cannot be chosen");
+            q->setNonRealtime (true); q->prepareToPlay (SR, 256); q->setParamById ("morph", 1.f, false); q->prepareToPlay (SR, 256); play (*q, 9600, 256);
+            CHECK (q->bwfxRack.getEnabled (0) && ! q->bwfxRack.getEnabled (1), "at 100 % the rack is not the other sound's");
+            q->setParamById ("morph", 0.5f, false); play (*q, 9600, 256); CHECK (q->bwfxRack.getEnabled (0) && q->bwfxRack.getEnabled (1), "half way the racks are not both there");
+            q->getStateInformation (mb); q->setParamById ("morph", 0.f, false); play (*q, 9600, 256); CHECK (juce::String (q->bwfxRack.toJson()) == own, "back at 0 the rack is not the sound's own again");
+        }
+        p->deleteUserSound ("MORPH GOAL.json");
+        std::unique_ptr<Proc> both[2]; Buf out[2];
+        for (int k = 0; k < 2; ++k) { auto& q = both[k]; q = make(); q->setNonRealtime (true); q->setStateInformation (mb.getData(), (int) mb.getSize()); q->prepareToPlay (SR, 256); CHECK (q->morphToName() == "MORPH GOAL" && std::abs (val (*q, "morph") - 0.5f) < 1e-5f, "the project lost where MORPH goes"); 
+            out[k] = play (*q, 48000, 256, { { 0, on (33) } }); CHECK (peak (out[k], 0, 48000) > 0.001f, "nothing is heard"); }
+        float d = 0; for (int i = 0; i < 48000; ++i) d = juce::jmax (d, std::abs (out[0].getSample (0, i) - out[1].getSample (0, i))); CHECK (d < 1e-5f, "offline twice is not the same: " + juce::String (d));
+        both[0]->setParamById ("morph", 1.f, false); const auto v = both[0]->heardValues(); for (int i = 0; i < sy::NUM_PARAMS; ++i) if (! (sy::spec (i).flags & sy::F_NOSTORE)) CHECK (std::abs (v[(size_t) i] - goal[(size_t) i]) <= 1e-4f * juce::jmax (1.f, std::abs (goal[(size_t) i])), juce::String ("the saved goal differs: ") + sy::spec (i).id);
+        juce::MemoryBlock old; auto plain = make(); plain->getStateInformation (old); both[0]->setStateInformation (old.getData(), (int) old.getSize()); CHECK (both[0]->morphToName().isEmpty(), "a project without a goal keeps the one before");
     }
 
     say ("the rack is there and is heard, and RESTART follows the host's bars");

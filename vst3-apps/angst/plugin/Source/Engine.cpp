@@ -318,6 +318,8 @@ struct DriveCh {
         buf = b;
         if (buf) std::memset (buf, 0, sizeof (float) * FBN);
     }
+    //  another curve from here on: what was remembered of the old one's integral would come out as a spike
+    void turned (int kind) { xp = xp2 = 0.0; Fp2 = 0.0; Fp = kind == 0 ? std::log (std::cosh (0.38)) : kind == 2 ? -1.0 : 0.0; }
 };
 
 struct ChanState {
@@ -530,6 +532,7 @@ struct Voice {
 
     float  flP = 0, flC = 0, flD = 0, flPh = 0;         // FLINCH draws for this note
     float  chokeV = 1.f, chokeG = 1.f; bool chokeOn = true;
+    int    kindNow = 0; float kindFade = 1.f;          // the drive kind in use; another one comes in through a short dip of the drive
     float  chokeLvl = 0.f;
     double tremPh = 0.0;
     float  dissA = 0.f, dissB = 0.f;                    // wander phases
@@ -1016,7 +1019,16 @@ void Voice::tick (EngineImpl& E, float dt)
     E.meter.cutoffHz = fc;
 
     // ---------------- drive
-    const int   kind = (int) std::lround (S[p_drive_kind]);
+    //  The kinds have nothing in common to glide along, so the drive steps back for some milliseconds, changes, and returns
+    const int   kindTo = (int) std::lround (S[p_drive_kind]);
+    if (fresh) { kindNow = kindTo; kindFade = 1.f; }
+    else if (kindNow != kindTo)
+    {
+        if (kindFade <= 0.f || (cur[C_WET1] <= 0.f && cur[C_WET2] <= 0.f)) { kindNow = kindTo; kindFade = 0.f; for (auto& c : ch) { c.pre.turned (kindNow); c.post.turned (kindNow); } }
+        else kindFade = std::max (0.f, kindFade - dt / 0.003f);
+    }
+    else if (kindFade < 1.f) kindFade = std::min (1.f, kindFade + dt / 0.004f);
+    const int   kind = kindNow;
     const int   pos  = (int) std::lround (S[p_drive_pos]);
     const float d    = E.gDirt;
     const float d1 = (pos == 0) ? d : (pos == 2 ? d * 0.65f : 0.f);
@@ -1024,9 +1036,9 @@ void Voice::tick (EngineImpl& E, float dt)
     const float fbv = E.gFb;
     const float fbA = fbv * fbv * 3.2f;          // loop gain: a comb below about 55 %, a ring near it, a howl above
     const float dl = clampf ((float) (fsOS / (fUp * std::pow (2.0, (double) E.gFbTone * 4.0))), 2.f, (float) (FBN - 4));
-    tg[C_G1] = driveGain (kind, d1); tg[C_WET1] = (pos == 1) ? 0.f : clampf (d1 * (kind >= 3 ? 4.f : 10.f), 0.f, 1.f);
+    tg[C_G1] = driveGain (kind, d1); tg[C_WET1] = kindFade * ((pos == 1) ? 0.f : clampf (d1 * (kind >= 3 ? 4.f : 10.f), 0.f, 1.f));
     tg[C_MK1] = E.makeup (kind, d1, fbv); tg[C_FB1] = fbA; tg[C_DL1] = dl;
-    tg[C_G2] = driveGain (kind, d2); tg[C_WET2] = (pos == 0) ? 0.f : clampf (d2 * (kind >= 3 ? 4.f : 10.f), 0.f, 1.f);
+    tg[C_G2] = driveGain (kind, d2); tg[C_WET2] = kindFade * ((pos == 0) ? 0.f : clampf (d2 * (kind >= 3 ? 4.f : 10.f), 0.f, 1.f));
     tg[C_MK2] = E.makeup (kind, d2, fbv); tg[C_FB2] = fbA; tg[C_DL2] = dl;
 
     // ---------------- BITE, MENACE's dark formant, CRACK
@@ -1113,7 +1125,7 @@ void Voice::render (EngineImpl& E, int n, float* core, float* upL, float* upR)
     const int   xType[3] = { (int) std::lround (S[p_aux1_wave]), (int) std::lround (S[p_aux2_wave]), (int) std::lround (S[p_aux3_wave]) };
     const int   xRole[3] = { (int) std::lround (S[p_aux1_role]), (int) std::lround (S[p_aux2_role]), (int) std::lround (S[p_aux3_role]) };
     const int   ftype = (int) std::lround (S[p_filt_type]);
-    const int   kind  = (int) std::lround (S[p_drive_kind]);
+    const int   kind  = kindNow;
     const int   dpos  = (int) std::lround (S[p_drive_pos]);
     const float dirt  = E.gDirt;
     const float fUpHz = (float) (dcur[D_A] * E.fsOS);

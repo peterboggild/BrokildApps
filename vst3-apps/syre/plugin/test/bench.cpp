@@ -179,6 +179,7 @@ static void controlChecks()
     double least = 0; std::string which; int nHost = 0; std::set<std::string> ids; bool tableOk = true;
     for (int i = 0; i < NUM_PARAMS; ++i) {
         const Spec& s = spec (i); if (s.flags & F_STAGE) ++nHost; tableOk = tableOk && ids.insert (s.id).second && s.hint && std::strlen (s.hint) > 10 && s.def >= s.lo && s.def <= s.hi && ! formatValue (i, s.def).empty();
+        if (i == p_morph) continue;                  // (the wrapper's: syhost)
         std::vector<float> y[2];
         for (int h = 0; h < 2; ++h) { Engine* e = fresh(); if (i == p_accdecay || i == p_accent) e->setParamValue (p_decay, 317.f);
             //  a busy setting, so that every control has something to act on

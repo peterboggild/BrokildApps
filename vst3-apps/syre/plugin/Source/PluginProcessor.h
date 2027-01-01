@@ -6,6 +6,7 @@
 #include "Sounds.h"
 #include "bwfx.h"
 #include "../../../shared/MidiLearn.h"
+#include "../../../shared/SoundMorph.h"
 
 /*  The processor owns the instrument; the page is a view onto it.
 
@@ -81,9 +82,18 @@ public:
     sy::Engine engine;
     juce::AudioProcessorValueTreeState apvts;
     bwfx::Rack bwfxRack;
+    soundmorph::RackMorph rackMorph { bwfxRack };   // all that reads or writes the sound's own rack goes through this
     MidiLearn midiLearn;
     juce::StringArray ids;
     int laneLocks = 0;                  // a bit per lane: its seed is kept by the die and by lane sets
+
+    //  MORPH: the sound it goes to.  It belongs to the project, not to a sound; empty: there is none, and MORPH does nothing
+    void setMorphTo (const juce::var& soundJson, const juce::String& kind, int index, const juce::String& name, const juce::String& group, const juce::String& file);
+    void setMorphToFactory (int index);
+    bool setMorphToUser (const juce::String& fileName);
+    void clearMorphTo();
+    juce::String morphToName() const { return morphSound.name; }
+    std::vector<float> heardValues() const;         // every value as it sounds now: the loaded sound's, on its way
 
     std::atomic<bool> uiHasState { false };
     std::function<void (const juce::String&, const juce::var&)> emitToUi;
@@ -93,6 +103,12 @@ public:
     static juce::String hostName (int paramIndex);
 
 private:
+    struct MorphTo { bool on = false; std::array<float, sy::NUM_PARAMS> v {}; float gain = 1.f; sy::LaneData lanes[sy::NUM_LANES]; };
+    float morphed (const MorphTo&, int i, float t) const;       // one value on the way
+    juce::var factoryJson (int index) const;
+    void handMorphTo();                 // the message thread's -> the audio thread
+    void emitMorph();
+
     struct Sound { juce::String kind { "factory" }, name, group, about, file; int index = 0; };
 
     void beginChange();                 // a new sound is being written: the audio thread fades out and waits
@@ -127,7 +143,13 @@ private:
     std::vector<std::atomic<float>*> raw;
     std::vector<float> lastSent, loaded;
     juce::String loadedLanes;
-    Sound sound;
+    Sound sound, morphSound;
+    juce::var morphJson;                // that sound whole, as a sound file holds it
+    MorphTo morphTo, morphNew, morphPlays;          // the message thread's, handed over, the audio thread's
+    juce::SpinLock morphLock;
+    std::atomic<bool> morphDirty { false };
+    float morphNow = 0.f;               // where the sound has it: MORPH itself, moved without a step
+    sy::LaneData ownLanes[sy::NUM_LANES]; bool theirLanes = false, morphFresh = false; float trimNow = 1.f;      // the audio thread's
     juce::String laneSetName;
     float trimDb = 0.f;
     std::atomic<float> trimGain { 1.f };

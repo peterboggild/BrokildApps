@@ -204,7 +204,7 @@ const GEO = {
   "oct-down":       [1244, 890, 53, 26],
   "oct-up":         [1303, 890, 53, 26],
   "chart":          [34, 464, 1332, 362],
-  "settings":       [886, 60, 420, 412]
+  "settings":       [886, 60, 420, 278]
 };
 const WAYS = [
   { name: "PITCH",  shp: "pshp", amt: "pamt", bend: "pbend" }, { name: "COLOUR", shp: "cshp", amt: "camt", bend: "cbend" },
@@ -944,8 +944,8 @@ function buildSettings () {
   say_("PITCH WHEEL", 106); keys_("set-bend", 98, [["2", 2], ["7", 7], ["12", 12], ["24", 24]], () => S.bend, v => { S.bend = v; NB.send({ k: "bendRange", v }); });
   say_("PICTURE", 144); keys_("set-picture", 136, [["LIVE", "live"], ["BOOK", "book"]], () => S.picture, v => { S.picture = v; keepPrefs(); pictureWay(); });
   say_("SUPER 8", 182); keys_("set-film", 174, [["ON", true], ["OFF", false]], () => S.film, v => { S.film = v; keepPrefs(); });
-  const p = document.createElement("p"); p.style.cssText = "left:22px;top:226px;width:376px"; p.innerHTML = "<b>SPACE</b> plays the last key again. <b>A</b> to <b>L</b> are white keys, <b>W E T Y U O</b> black ones; <b>Z</b> and <b>X</b> change octave.<br>Hold <b>Shift</b> for fine moves. The mouse wheel turns what it is over. Double-click a knob for its default, its value to type one.<br><b>Right-click</b> any control for MIDI learn."; s.appendChild(p);
-  const b = document.createElement("button"); b.className = "keyc pic"; b.textContent = "CLOSE"; b.dataset.h = "set-close"; b.style.backgroundImage = "var(--g-patch)"; put(b, [326, 366, 72, 28]); b.onclick = () => settings(false); s.appendChild(b); const slow = el("lbl", s, ""); slow.style.cssText = "left:22px;top:374px;color:rgb(var(--k-text2))"; slow.id = "slow"; s.show = () => { K_.forEach(f => f()); slow.textContent = Light.slow && S.picture === "live" ? "LIVE is too slow on this graphics card: BOOK is shown" : ""; };
+  
+  const b = document.createElement("button"); b.className = "keyc pic"; b.textContent = "CLOSE"; b.dataset.h = "set-close"; b.style.backgroundImage = "var(--g-patch)"; put(b, [326, 232, 72, 28]); b.onclick = () => settings(false); s.appendChild(b); const slow = el("lbl", s, ""); slow.style.cssText = "left:22px;top:240px;color:rgb(var(--k-text2))"; slow.id = "slow"; s.show = () => { K_.forEach(f => f()); slow.textContent = Light.slow && S.picture === "live" ? "LIVE is too slow on this graphics card: BOOK is shown" : ""; };
 }
 
 /* ================================================================== the name: satin stitch, one row of thread beside the other */

@@ -63,6 +63,9 @@ canvas{display:block;position:absolute;left:0;top:0;pointer-events:none}
 .btn:active{filter:brightness(.85);transform:translateY(.5px)}
 .btn.lit{color:rgb(var(--k-lit));box-shadow:0 0 0 1px rgb(var(--k-shade)),inset 0 0 0 1px rgb(var(--k-brass) / .55),inset 0 0 12px rgb(var(--k-lit) / .16),0 2px 3px rgb(var(--k-dark) / .45)}
 .btn[disabled]{color:rgb(var(--k-soft) / .5);cursor:default;filter:none}
+#morphTo{justify-content:flex-start;overflow:hidden;letter-spacing:.05em;padding:0 9px;display:block;text-align:left;text-overflow:ellipsis}
+#mlb{font-size:12px;letter-spacing:.12em;color:rgb(var(--k-bone))}
+.dial .way{stroke:rgb(var(--k-hover));stroke-width:3.5;display:none}
 .btn.flow{position:relative;height:28px;padding:0 13px;flex:none}
 .btn.red{color:rgb(var(--k-warn))}
 .sw{cursor:pointer}
@@ -207,6 +210,7 @@ const W = 1400, H = 900, LANE_H = 41, CELL = 24, TAIL_W = 198;
 const GEO = {
   "plate":        [0, 0, 1400, 900],
   "mark":         [26, 9, 46, 56],         "word": [84, 20],
+  "morph":        [247, 37],               "morphTo": [274, 34, 134, 26],
   "snd":          [420, 12, 470, 50],
   "demo":         [912, 21, 118, 32],      "undo": [1046, 21, 62, 32], "redo": [1114, 21, 62, 32],
   "hints":        [1192, 21, 68, 32],      "gear": [1266, 21, 104, 32],
@@ -306,7 +310,9 @@ function lanesText () { return "syre-lanes 1\n" + LN.map((d, l) => LANES[l] + " 
 /* ======================================================================== values: one way in, one way out */
 let grabbed = null;
 function grab (id) { if (grabbed && grabbed.id === id) return; letGo(); grabbed = { id, from: S.v[id] }; NB.send({ k: "g", id, on: true }); const e = ctlOf(id); if (e) e.classList.add("on"); }
-function move (id, v) { const p = S.P[id]; if (! p || ! isFinite(v)) return; v = clamp(stepped(p) ? Math.round(v) : v, p.lo, p.hi); if (v === S.v[id]) return; S.v[id] = v; NB.send({ k: "p", id, v }); paint(id); }
+function move (id, v) { const p = S.P[id]; if (! p || ! isFinite(v)) return; v = clamp(stepped(p) ? Math.round(v) : v, p.lo, p.hi); if (v === S.v[id]) return;
+  if (id === "morph") { if (! (S.morph && S.morph.on)) say("Choose the sound MORPH goes to first"); } else if (S.morph && S.morph.on && S.v.morph > .995 && id in S.morph.v) say("MORPH is at 100 %: this is heard when it goes down");
+  S.v[id] = v; NB.send({ k: "p", id, v }); paint(id); }
 function letGo () { if (! grabbed) return; const g = grabbed; grabbed = null; NB.send({ k: "g", id: g.id, on: false }); const e = ctlOf(g.id); if (e) e.classList.remove("on");
   if (g.from !== S.v[g.id]) push({ t: "p", id: g.id, a: g.from, b: S.v[g.id] }); }
 function once (id, v) { grab(id); move(id, v); letGo(); }
@@ -328,6 +334,13 @@ function laneEdit (f) { laneGrab(); f(); sendLanes(); lanesChanged(); }
 
 /* ======================================================================== controls */
 const CTL = {};
+/* ---- MORPH: where each knob is on the way to the other sound, by the plug-in's own rule (SoundMorph.h) ---- */
+const turnAt = id => { let h = 2166136261; for (let i = 0; i < id.length; ++i) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0; return .15 + .7 * ((h >>> 7) % 1000) / 999; };
+function onWay (id) { const o = S.morph, t = S.v.morph || 0, p = S.P[id]; if (! o || ! o.on || t <= 0 || ! p || ! (id in o.v)) return null;      // 0..1 on the knob's scale, or null where it is its own
+  const a = toNorm(id, S.v[id]), b = toNorm(id, o.v[id]); if (Math.abs(a - b) < 1e-5) return null; return stepped(p) ? (t < turnAt(id) ? null : b) : a + (b - a) * t; }
+function paintWay (id) { const c = CTL[id]; if (! c || ! c.way) return; const w = id === "morph" ? null : onWay(id); c.way.style.display = w == null ? "none" : "block"; if (w != null) c.way.setAttribute("transform", "rotate(" + (-135 + 270 * w) + " 50 50)"); }
+function showMorph () { const o = S.morph, on = !! (o && o.on), b = $("morphTo"), t = S.v.morph || 0; if (! b) return; b.textContent = on ? "TO " + o.name : "CHOOSE SOUND"; S.order.forEach(paintWay);
+  const e = $("laneWho"); if (e) { const theirs = on && t >= .5; e.textContent = theirs ? o.name : ""; e.style.color = theirs ? "rgb(var(--k-value))" : ""; } }
 const ctlOf = id => CTL[id] && CTL[id].e;
 const ARC = (r, a0, a1) => { const p = a => [50 + r * Math.sin(a * Math.PI / 180), 50 - r * Math.cos(a * Math.PI / 180)]; const s = p(a0), e = p(a1); return "M" + s[0].toFixed(2) + " " + s[1].toFixed(2) + "A" + r + " " + r + " 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + e[0].toFixed(2) + " " + e[1].toFixed(2); };
 const SIZES = { L: { d: 84, cap: 62, sw: 5 }, M: { d: 56, cap: 40, sw: 5.5 }, S: { d: 36, cap: 25, sw: 7 }, T: { d: 28, cap: 19, sw: 8 } };
@@ -336,12 +349,12 @@ function dial (id, cx, cy, size, parent, opt) { const p = S.P[id], z = SIZES[siz
   const e = el("ctl dial " + size, parent); e.dataset.id = id; e.tabIndex = 0; put(e, [cx - z.d / 2, cy - z.d / 2, z.d, z.d]);
   const bi = p.lo < 0 && p.kind !== K.DB, dc = decal("cap-" + size);
   e.innerHTML = '<svg viewBox="0 0 100 100"><path class="trk" stroke-width="' + z.sw + '" d="' + ARC(45, -135, 135) + '"/><path class="val" pathLength="100" stroke-width="' + z.sw + '" d="' + ARC(45, -135, 135) + '"/>'
-    + (o.live ? '<path class="live" pathLength="100" stroke-width="2.4" d="' + ARC(52.5, -135, 135) + '"/>' : "") + (bi ? '<line class="tick" x1="50" y1="-1" x2="50" y2="3"/>' : "") + '</svg>'
+    + (o.live ? '<path class="live" pathLength="100" stroke-width="2.4" d="' + ARC(52.5, -135, 135) + '"/>' : "") + (bi ? '<line class="tick" x1="50" y1="-1" x2="50" y2="3"/>' : "") + '<line class="way" x1="50" y1="0" x2="50" y2="11"/></svg>'
     + '<div class="cap' + (dc ? " decal" : "") + '" style="left:' + (z.d - z.cap) / 2 + 'px;top:' + (z.d - z.cap) / 2 + 'px;width:' + z.cap + 'px;height:' + z.cap + 'px' + (dc ? ";background-image:url(" + dc + ")" : "") + '"><div class="ptr"></div></div>'
     + (o.noName ? "" : '<div class="nm" style="top:' + (z.d + (size === "L" ? 6 : 5)) + 'px">' + (o.name || p.name) + '</div>') + '<div class="vl"></div>';
   const vl = e.querySelector(".vl");
   if (size === "T") { vl.style.left = (z.d + 5) + "px"; vl.style.top = (z.d / 2 - 6) + "px"; } else if (o.noName) { vl.style.left = (z.d + 6) + "px"; vl.style.top = (z.d / 2 - 6) + "px"; vl.style.transform = "none"; } else vl.style.top = (z.d + (size === "L" ? 25 : 22)) + "px";
-  CTL[id] = { e, kind: "dial", bi, val: e.querySelector(".val"), ptr: e.querySelector(".ptr"), vl, live: e.querySelector(".live") };
+  CTL[id] = { e, kind: "dial", bi, val: e.querySelector(".val"), ptr: e.querySelector(".ptr"), vl, live: e.querySelector(".live"), way: e.querySelector(".way") };
   let y0 = 0, n0 = 0, sh = false;
   e.addEventListener("pointerdown", ev => { if (ev.button !== 0) return; hideHint(); e.setPointerCapture(ev.pointerId); y0 = ev.clientY; n0 = toNorm(id, S.v[id]); sh = ev.shiftKey; grab(id); });
   e.addEventListener("pointermove", ev => { if (! grabbed || grabbed.id !== id || ! e.hasPointerCapture(ev.pointerId)) return;
@@ -383,13 +396,13 @@ function picker (id, r, parent, opt) { const p = S.P[id], o = opt || {}, e = el(
   common(e, id); return e; }
 function paint (id) { const c = CTL[id], v = S.v[id]; if (! c) { after(id); return; } const n = toNorm(id, v);
   if (c.kind === "dial") { if (c.bi) { const a = Math.min(n, .5), b = Math.abs(n - .5); c.val.setAttribute("stroke-dasharray", "0 " + (a * 100) + " " + (b * 100) + " 200"); } else c.val.setAttribute("stroke-dasharray", (n * 100) + " 200");
-    c.ptr.style.transform = "rotate(" + (-135 + 270 * n) + "deg)"; c.vl.textContent = fmt(id, v); }
+    c.ptr.style.transform = "rotate(" + (-135 + 270 * n) + "deg)"; c.vl.textContent = fmt(id, v); paintWay(id); }
   else if (c.kind === "lever") { const on = v > .5; c.lev.style.left = (on ? c.on : 2) + "px"; c.o.textContent = c.texts ? c.texts[on ? 1 : 0] : fmt(id, v); c.e.classList.toggle("ison", on); }
   else c.win.textContent = fmt(id, v);
   after(id); }
 //  what else follows a value
 const ACID_IDS = ["carry", "grudge", "reply", "drain", "after", "drive", "engine", "beyond", "room"];
-function after (id) {
+function after (id) { if (id === "morph") showMorph();
   if (id === "plain") { document.body.classList.toggle("plain", S.v.plain > .5); const pl = $("plainlamp"); if (pl) pl.style.opacity = S.v.plain > .5 ? 1 : 0; acidSoon(); }
   if (id === "drain") document.documentElement.style.setProperty("--lamp", (1 - .7 * S.v.drain).toFixed(3));
   if (/^l._(amt|wild)$/.test(id)) { const l = LID.indexOf(id.slice(0, 2)); if (LN.length) { drawStrip(l); if (S.open != null) { drawEd(); drawPlan(); } } acidSoon(); }
@@ -745,32 +758,36 @@ function say (t, stay) { const n = $("notice"); if (! n) return; n.textContent =
 function ccName (c) { return c === 64 ? "the pedal" : c === 1 ? "the wheel" : c === 0 || c === 32 ? "bank select" : c === 6 || c === 38 || (c >= 98 && c <= 101) ? "kept for parameter numbers" : c >= 120 ? "a channel message" : ""; }
 function paintSound () { const s = S.sound, e = $("snd"); if (! e) return; e.querySelector(".g").textContent = s.group || ""; e.querySelector(".n").textContent = s.name || ""; e.querySelector(".e").textContent = S.edited ? "changed" : ""; e.querySelector(".ls").textContent = s.laneSet ? "lanes: " + s.laneSet : ""; if ($("chart") && ! $("chart").hidden) chart(true); }
 function nextSound (d) { const s = S.sound; if (s.kind === "factory") swap({ k: "factory", i: (s.index + d + S.factory.length) % S.factory.length }); else swap({ k: "factory", i: d > 0 ? 0 : S.factory.length - 1 }); }
-function chart (on) { let c = $("chart"); if (! on) { if (c) c.hidden = true; return; } const old = c && ! c.hidden, keep = old ? [(c.querySelector(".col") || {}).scrollTop, ($("saveName") || {}).value, (c.querySelector(".col.sets") || {}).scrollTop] : null; if (! keep) closeOver();
+function pickMorph () { const c = $("chart"), on = ! (S.pick && c && ! c.hidden); closeOver(); if (on) { chart(true, true); } }
+function chart (on, pick) { let c = $("chart"); if (pick != null || ! c || c.hidden) S.pick = !! pick; if (! on) { if (c) c.hidden = true; return; } const old = c && ! c.hidden, keep = old ? [(c.querySelector(".col") || {}).scrollTop, ($("saveName") || {}).value, (c.querySelector(".col.sets") || {}).scrollTop] : null; if (! keep) closeOver();
   const typing = old && document.activeElement === $("saveName") ? [$("saveName").selectionStart, $("saveName").selectionEnd] : null;      // a name being typed keeps the keyboard when the list is drawn again
   if (! c) { c = el("over"); c.id = "chart"; put(c, GEO.chart); } c.hidden = false;
-  const r = GEO.chart; c.innerHTML = '<h3 class="ser">SOUNDS</h3>';
+  const r = GEO.chart; c.innerHTML = '<h3 class="ser">' + (S.pick ? "MORPH GOES TO  ·  PICK A SOUND" : "SOUNDS") + '</h3>';
+  const mt = S.pick && S.morph && S.morph.on ? S.morph : null, isCur = (kind, key) => S.pick ? !! mt && mt.kind === kind && (kind === "factory" ? mt.index : mt.file) === key : S.sound.kind === kind && (kind === "factory" ? S.sound.index : S.sound.file) === key,
+        take = m => { if (! S.pick) { swap(m); return; } closeOver(); NB.send(m.k === "factory" ? { k: "morphTo", kind: "factory", i: m.i } : { k: "morphTo", kind: "user", file: m.file }); };
   put(button("chartx", null, "CLOSE", closeOver, null, null, c), [r[2] - 92, 12, 76, 28]);
   /* one column for each group, every factory sound seen at once; what a sound does is read in the strip below */
   const strip = el("desc", c); put(strip, [20, 348, r[2] - 40, 48]);
-  const cur = S.sound.kind === "factory" ? S.factory[S.sound.index] : null, tell = (n, t, g) => { strip.innerHTML = "<b></b><i></i><span></span>"; strip.children[0].textContent = n || ""; strip.children[1].textContent = g || ""; strip.children[2].textContent = t || ""; },
-        rest = () => cur ? tell(cur.name, cur.about, cur.group) : tell(S.sound.name, S.sound.kind === "user" ? "A sound of your own." : "", S.sound.kind === "user" ? "YOURS" : "");
+  const cur = S.pick ? (mt && mt.kind === "factory" ? S.factory[mt.index] : null) : S.sound.kind === "factory" ? S.factory[S.sound.index] : null, tell = (n, t, g) => { strip.innerHTML = "<b></b><i></i><span></span>"; strip.children[0].textContent = n || ""; strip.children[1].textContent = g || ""; strip.children[2].textContent = t || ""; },
+        rest = () => cur ? tell(cur.name, cur.about, cur.group) : S.pick ? tell(mt ? mt.name : "", mt ? "A sound of your own." : "", mt ? "YOURS" : "") : tell(S.sound.name, S.sound.kind === "user" ? "A sound of your own." : "", S.sound.kind === "user" ? "YOURS" : "");
   const groups = []; S.factory.forEach((f, i) => { let g = groups.find(x => x.name === f.group); if (! g) groups.push(g = { name: f.group, its: [] }); g.its.push([f, i]); });
   const cw = (r[2] - 40) / Math.max(6, groups.length);
   groups.forEach((g, n) => { const box = el("gcol", c); put(box, [20 + n * cw, 48, cw - 8, 296]); el("grp", box).textContent = g.name;
-    g.its.forEach(([f, i]) => { const it = el("it c" + (S.sound.kind === "factory" && S.sound.index === i ? " cur" : ""), box); it.dataset.sound = i; it.textContent = f.name; it.onclick = () => swap({ k: "factory", i }); it.onpointerenter = () => tell(f.name, f.about, f.group); it.onpointerleave = rest; }); });
+    g.its.forEach(([f, i]) => { const it = el("it c" + (isCur("factory", i) ? " cur" : ""), box); it.dataset.sound = i; it.textContent = f.name; it.onclick = () => take({ k: "factory", i }); it.onpointerenter = () => tell(f.name, f.about, f.group); it.onpointerleave = rest; }); });
   rest();
   const h2 = (t, x) => { const h = el("ser", c, "h3"); h.textContent = t; h.style.left = x + "px"; h.style.top = "404px"; };
-  h2("YOURS", 20); h2("LANE SETS", 420); h2("KEEP", 880);
+  h2("YOURS", 20); if (! S.pick) { h2("LANE SETS", 420); h2("KEEP", 880); }
   const a = el("col two", c); put(a, [20, 438, 380, r[3] - 452]);
   if (! S.user.length) { const n = el("it", a); n.style.cursor = "default"; n.innerHTML = "<small>None yet. A sound of your own holds every setting and the lanes. They are kept in Documents\\Brokild patches\\Syre.</small>"; a.classList.remove("two"); }
-  S.user.forEach(u => { const it = el("it c" + (S.sound.kind === "user" && S.sound.file === u.file ? " cur" : ""), a); it.dataset.user = u.file; it.textContent = u.name; it.onclick = () => swap({ k: "userLoad", file: u.file }); it.onpointerenter = () => tell(u.name, "A sound of your own.", "YOURS"); it.onpointerleave = rest; const d = el("del", it); d.textContent = "DELETE"; d.onclick = e => { e.stopPropagation(); NB.send({ k: "userDelete", file: u.file }); }; });
+  S.user.forEach(u => { const it = el("it c" + (isCur("user", u.file) ? " cur" : ""), a); it.dataset.user = u.file; it.textContent = u.name; it.onclick = () => take({ k: "userLoad", file: u.file }); it.onpointerenter = () => tell(u.name, "A sound of your own.", "YOURS"); it.onpointerleave = rest; const d = el("del", it); d.textContent = "DELETE"; d.onclick = e => { e.stopPropagation(); NB.send({ k: "userDelete", file: u.file }); }; });
+  if (S.pick) { const nb = button("noMorph", [r[2] - 220, 12, 116, 28], "NO SOUND", () => { closeOver(); NB.send({ k: "morphTo", kind: "none" }); }, null, null, c); nb.disabled = ! mt; return; }
   const b = el("col two sets", c); put(b, [420, 438, 440, r[3] - 452]);
   S.laneSets.forEach((f, i) => { const it = el("it c" + (S.sound.laneSet === f.name ? " cur" : ""), b); it.dataset.set = i; it.textContent = f.name; it.onclick = () => swap({ k: "laneSet", i }); it.onpointerenter = () => tell(f.name, f.about, "LANE SET"); it.onpointerleave = rest; });
   S.userSets.forEach(u => { const it = el("it c" + (S.sound.laneSet === u.name ? " cur" : ""), b); it.dataset.userset = u.file; it.textContent = u.name; it.onclick = () => swap({ k: "laneSetLoad", file: u.file }); it.onpointerenter = () => tell(u.name, "A lane set of your own.", "LANE SET"); it.onpointerleave = rest; const d = el("del", it); d.textContent = "DELETE"; d.onclick = e => { e.stopPropagation(); NB.send({ k: "laneSetDelete", file: u.file }); }; });
-  const k = el("abs", c); put(k, [880, 438, 340, r[3] - 452]); k.innerHTML = '<div class="txt">A <b>sound</b> holds every setting and the lanes. A <b>lane set</b> holds only the lanes: their steps, lengths, seeds, amounts and WILD, and RESTART. Loading one leaves the sound as it is.</div>';
-  const f = el("field", k, "input"); f.id = "saveName"; put(f, [0, 112, 340]); f.maxLength = 40; f.placeholder = "a name"; f.value = keep && keep[1] != null ? keep[1] : (S.sound.kind === "user" ? S.sound.name : ""); f.addEventListener("keydown", e => e.stopPropagation());
-  button("saveSound", [0, 154, 164, 32], "SAVE SOUND", () => { if (f.value.trim()) NB.send({ k: "userSave", name: f.value.trim() }); else say("Give it a name first"); }, null, null, k);
-  button("saveSet", [176, 154, 164, 32], "SAVE LANE SET", () => { if (f.value.trim()) NB.send({ k: "laneSetSave", name: f.value.trim() }); else say("Give it a name first"); }, null, null, k);
+  const k = el("abs", c); put(k, [880, 438, 340, r[3] - 452]);
+  const f = el("field", k, "input"); f.id = "saveName"; put(f, [0, 0, 340]); f.maxLength = 40; f.placeholder = "a name"; f.value = keep && keep[1] != null ? keep[1] : (S.sound.kind === "user" ? S.sound.name : ""); f.addEventListener("keydown", e => e.stopPropagation());
+  button("saveSound", [0, 42, 164, 32], "SAVE SOUND", () => { if (f.value.trim()) NB.send({ k: "userSave", name: f.value.trim() }); else say("Give it a name first"); }, "SAVE SOUND", "Keeps every setting and the lanes as a sound of your own.", k);
+  button("saveSet", [176, 42, 164, 32], "SAVE LANE SET", () => { if (f.value.trim()) NB.send({ k: "laneSetSave", name: f.value.trim() }); else say("Give it a name first"); }, "SAVE LANE SET", "Keeps only the lanes: their steps, lengths, seeds, amounts and WILD, and RESTART. Loading one leaves the sound as it is.", k);
   if (keep) { a.scrollTop = keep[0] || 0; b.scrollTop = keep[2] || 0; }
   if (typing) { f.focus(); try { f.setSelectionRange(typing[0], typing[1]); } catch (e) {} } }
 
@@ -783,13 +800,16 @@ function setHints (on) { S.hints = on; NB.send({ k: "prefs", v: JSON.stringify({
 /* ======================================================================== building the panel */
 function build () {
   canvas("plate", GEO.plate); drawPlate();
-  for (const [t, x, y] of TITLES) { const e = el("title ser"); put(e, [x, y]); e.textContent = t; }
+  for (const [t, x, y] of TITLES) { const e = el("title ser"); put(e, [x, y]); e.textContent = t; if (t === "NOTE LANES") { hinted(e, "lanesTitle", t, "Each note moves every lane one step on, each lane over its own length. Past half way, MORPH plays the other sound's lanes; its name stands here then."); } }
   const park = el("abs"); park.id = "park"; park.hidden = true;
   //  header
   canvas("mark", GEO.mark); drawMark(); const wd = el("ser"); wd.id = "word"; put(wd, GEO.word); wd.textContent = "SYRE";
   const snd = el(""); snd.id = "snd"; snd.tabIndex = 0; put(snd, GEO.snd); snd.innerHTML = '<div class="ar" style="left:0">&#9664;</div><div class="g"></div><div class="n"></div><div class="e"></div><div class="ls"></div><div class="ar" style="right:0">&#9654;</div>';
   snd.onclick = e => { e.stopPropagation(); $("chart") && ! $("chart").hidden ? closeOver() : chart(true); }; snd.children[0].onclick = e => { e.stopPropagation(); nextSound(-1); }; snd.children[5].onclick = e => { e.stopPropagation(); nextSound(1); };
   hinted(snd.children[0], "sndPrev", "THE SOUND BEFORE", "Steps to the factory sound before this one. Undo brings the present one back as it was."); hinted(snd.children[5], "sndNext", "THE NEXT SOUND", "Steps to the next factory sound. Undo brings the present one back as it was.");
+  dial("morph", GEO.morph[0], GEO.morph[1], "S", null, { noName: true }); { const v = CTL.morph.vl; v.style.left = "auto"; v.style.right = "-142px"; v.style.top = "-5px"; }
+  const ml = el("lbl"); ml.id = "mlb"; put(ml, [276, 14]); ml.textContent = "MORPH";
+  button("morphTo", GEO.morphTo, "CHOOSE SOUND", pickMorph, "THE SOUND MORPH GOES TO", "Opens the list: pick a factory sound or one of your own. The sound that is loaded stays. Nothing chosen: MORPH does nothing.").classList.add("opener");
   hinted(snd, "snd", "SOUNDS AND LANE SETS", "Click for the list: 62 sounds in six groups, eight lane sets, and your own. The arrows step through the sounds.");
   button("demo", GEO.demo, "", () => { setDemo(! S.demo); NB.send({ k: "demo", on: S.demo }); }, "DEMO RIFF", "Plays a riff of sixteen notes so that a sound can be heard without a clip. It is never sent to the host.");
   button("undo", GEO.undo, "UNDO", undo, "UNDO", "Takes back the last move, lane edit or change of sound. Ctrl+Z."); button("redo", GEO.redo, "REDO", redo, "REDO", "Does it again. Ctrl+Y.");
@@ -800,12 +820,11 @@ function build () {
   const [px, py, pp] = GEO["dials-plain"]; ["wave", "cutoff", "reso", "envmod", "decay", "accent"].forEach((id, i) => dial(id, px + i * pp, py, "L", null, { live: id === "cutoff" }));
   dial("tune", GEO.tune[0], GEO.tune[1], "M");
   const lamp = el("lampdot", ctlOf("accent")); lamp.style.right = "-3px"; lamp.style.top = "-1px"; el("", lamp, "i").id = "acclamp";
-  const pr = GEO.plain, pl = lever("plain", pr, null, { name: false, y0: 30, big: true, texts: ["OFF  ·  ALL OF IT", "ON  ·  PLAIN ONLY"] });
+  const pr = GEO.plain, pl = lever("plain", pr, null, { name: false, y0: 30, big: true, texts: ["OFF", "ON"] });
   const pt = el("title ser", pl); put(pt, [0, 2]); pt.textContent = "PLAIN"; pt.style.fontSize = "15px"; const pd = el("lampdot", pl); put(pd, [76, 6]); el("", pd, "i").id = "plainlamp";
-  const pn = el("lbl", pl); put(pn, [0, 78, pr[2]]); pn.style.cssText += ";white-space:normal;line-height:1.4;letter-spacing:.03em"; pn.textContent = "On: the lanes, the drives, the other filters, the placing and the five extras stand aside. No setting is lost.";
   //  lanes
   const lh = GEO.lanes, tx = lh[0] + lh[2] - TAIL_W, hd = el("abs"); hd.id = "laneHead"; put(hd, [0, 0, 0, 0]);
-  for (const [t, x] of [["AMOUNT", tx + 2], ["WILD", tx + 74], ["SEED", tx + 150], ["EACH NOTE MOVES EVERY LANE ONE STEP ON", lh[0] + 160]]) { const e = el("lbl", hd); put(e, [x, lh[1] - 17]); e.textContent = t; }
+  for (const [t, x] of [["AMOUNT", tx + 2], ["WILD", tx + 74], ["SEED", tx + 150], ["", lh[0] + 160]]) { const e = el("lbl", hd); put(e, [x, lh[1] - 17]); e.textContent = t; if (! t) e.id = "laneWho"; }
   buildLanes(); picker("restart", [lh[0] + 108 + CELL * 32 + 14 - 232, lh[1] - 23, 232, 20], hd); { const c = CTL.restart; c.e.querySelector(".nm").style.top = "6px"; c.win.style.cssText = "top:0;left:74px;height:20px;font-size:12px"; }
   //  the crest
   canvas("crest", GEO.crest); drawCrest(); canvas("acid", GEO.crest);
@@ -838,7 +857,7 @@ function build () {
       if (p.kind === K.CHOICE && p.ch.length === 2) { lever(id, [dx + 8, dy + 4, 180, 70], dr, { under: true }); dx += 200; } else if (p.kind === K.CHOICE) { picker(id, [dx + 8, dy + 8, 170, 46], dr); dx += 200; } else { dial(id, dx + 56, dy + 30, "M", dr); dx += 150; } });
     dy += 122; }
   //  settings
-  const sp = el("over"); sp.id = "setpop"; sp.hidden = true; put(sp, GEO.setpop); sp.innerHTML = '<h3 class="ser">SETTINGS</h3><div class="lbl" style="left:20px;top:54px">HINTS BESIDE THE CONTROLS</div><div class="lbl" style="left:20px;top:114px">SIZE OF THE WINDOW, PER CENT</div><div class="lbl" style="left:20px;top:170px;letter-spacing:.03em">or drag the corner of the window</div><div class="lbl" id="build" style="left:20px;top:206px;letter-spacing:.05em"></div>';
+  const sp = el("over"); sp.id = "setpop"; sp.hidden = true; put(sp, GEO.setpop); sp.innerHTML = '<h3 class="ser">SETTINGS</h3><div class="lbl" style="left:20px;top:54px">HINTS BESIDE THE CONTROLS</div><div class="lbl" style="left:20px;top:114px">SIZE OF THE WINDOW, PER CENT</div><div class="lbl" id="build" style="left:20px;top:206px;letter-spacing:.05em"></div>';
   button("hintsOn", [20, 72, 86, 28], "SHOWN", () => setHints(! S.hints), null, null, sp);
   [.6, .8, 1, 1.25, 1.5, 2].forEach((k, i) => { const b = button("size" + Math.round(k * 100), [20 + i * 53, 132, 48, 28], Math.round(k * 100) + "", () => NB.send({ k: "size", w: Math.round(W * k) }), "SIZE " + Math.round(k * 100) + " %", "Makes the window this large; everything keeps its proportions. The size is remembered.", sp); b.dataset.size = k; });
   //  how to mark notes from a clip
@@ -866,6 +885,7 @@ NB.on("initialState", st => {
   NB.send({ k: "ready" }); });
 NB.on("hostParam", o => { for (const id in o) if (S.P[id] && ! (grabbed && grabbed.id === id)) { S.v[id] = o[id]; paint(id); } });
 NB.on("sound", s => { S.sound = s; S.edited = !! s.edited; paintSound(); });
+NB.on("morph", o => { S.morph = o; if (S.built) showMorph(); });
 NB.on("edited", e => { S.edited = !! e; paintSound(); });
 NB.on("lanes", o => { LN = parseLanes(o.text); S.locks = o.locks | 0; laneBefore = null; lanesChanged(); paintLocks(); });
 NB.on("userSounds", a => { S.user = a || []; if ($("chart") && ! $("chart").hidden) chart(true); });
@@ -880,7 +900,7 @@ NB.on("ccmap", d => { S.ccmap = (d && d.map) || {}; S.learn = (d && d.learn) || 
 NB.on("bwfx", st => { try { BWFX.onState(st); } catch (e) {} });
 { const s = document.createElement("script"); s.src = "bwfx-rack.js"; s.onload = () => { try { BWFX.attach({ send: m => NB.send(Object.assign({ k: "bwfx" }, m)) }); } catch (e) {} }; document.head.appendChild(s); }
 dress(); fit();
-window.__SY = { S, M, CTL, GEO, PIC, LIVE_PICS, SKINS, UNDO, ED, PLAN, KB, STRIP, LANES, LID, PATTERNS, get LN () { return LN; }, fmt, parse, toNorm, fromNorm, rnd, stepNow, placeOf, lanesText, parseLanes, move, once, grab, letGo, undo, redo, openLane, closeOver, chart, drawer, settings, help, rpop, showHint, hideHint, hintOf, menu, typed, acidLevel, applyPattern, edGeom, allOff, roll, setHints, onMeter };
+window.__SY = { ways: () => S.order.filter(i => onWay(i) != null), S, M, CTL, GEO, PIC, LIVE_PICS, SKINS, UNDO, ED, PLAN, KB, STRIP, LANES, LID, PATTERNS, get LN () { return LN; }, fmt, parse, toNorm, fromNorm, rnd, stepNow, placeOf, lanesText, parseLanes, move, once, grab, letGo, undo, redo, openLane, closeOver, chart, drawer, settings, help, rpop, showHint, hideHint, hintOf, menu, typed, acidLevel, applyPattern, edGeom, allOff, roll, setHints, onMeter };
 NB.send({ k: "hello" });
 </script>
 </body>

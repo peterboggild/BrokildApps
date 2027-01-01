@@ -116,11 +116,14 @@ SyreAudioProcessor::~SyreAudioProcessor() { stopTimer(); }
 
 void SyreAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    { const juce::SpinLock::ScopedLockType l (morphLock); if (morphDirty.exchange (false)) morphPlays = morphNew; }
+    morphNow = morphPlays.on ? raw[(size_t) p_morph]->load() : 0.f;
     rate = sampleRate;
     maxBlock = juce::jmax (16, samplesPerBlock);
     engine.prepare (sampleRate);                        // (it comes back with its own defaults)
-    for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, raw[(size_t) i]->load());
-    for (int l = 0; l < NUM_LANES; ++l) engine.lane (l) = codec.lane (l);
+    for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, morphed (morphPlays, i, morphNow));
+    theirLanes = morphPlays.on && morphNow >= 0.5f;
+    for (int l = 0; l < NUM_LANES; ++l) { ownLanes[l] = codec.lane (l); engine.lane (l) = theirLanes ? morphPlays.lanes[l] : ownLanes[l]; }
     laneDirty = false;
     setLatencySamples (engine.latency());
     bwfxRack.prepare (sampleRate, maxBlock);
@@ -149,10 +152,22 @@ void SyreAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     /*  A new sound: fade out on the old one, take every value and the lanes over at once while silent, fade in.  Until
         then the engine keeps what it had, so nothing of the new sound is heard on the old one's tail.               */
     const int ch = change.load (std::memory_order_acquire);
+    //  MORPH moves in about 15 ms whatever moves it, so a jump of the host's is not a step in the sound
+    if (morphDirty.load (std::memory_order_acquire) && (ch == 0 || (ch == 2 && fade <= 0.f)))
+    {
+        const juce::SpinLock::ScopedTryLockType l (morphLock);
+        if (l.isLocked()) { morphPlays = morphNew; morphFresh = true; morphDirty.store (false, std::memory_order_release); }
+    }
+    {
+        const float to = morphPlays.on ? raw[(size_t) p_morph]->load() : 0.f;
+        morphNow += (to - morphNow) * (ch != 0 ? 1.f : 1.f - std::exp (-(float) n / (float) (rate * 0.015)));
+        if (std::abs (to - morphNow) < 2.0e-4f) morphNow = to;
+    }
+    if (isNonRealtime()) { rackMorph.tick (morphNow); bwfxRack.service(); }       // a file being made: in step with the sound, not with a clock on the wall
     bool takeLanes = false;
     if (ch == 2 && fade <= 0.f)
     {
-        for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, raw[(size_t) i]->load());
+        for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, morphed (morphPlays, i, morphNow));
         takeLanes = true;
         engine.restartLanes();
         engine.snap();                                  // a new sound begins at its values: nothing glides in
@@ -161,7 +176,7 @@ void SyreAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     }
     else if (ch == 0)
     {
-        for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, raw[(size_t) i]->load());
+        for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, morphed (morphPlays, i, morphNow));
         takeLanes = true;
     }
     if (takeLanes && laneDirty.load (std::memory_order_acquire))
@@ -169,10 +184,17 @@ void SyreAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         const juce::SpinLock::ScopedTryLockType lock (laneLock);
         if (lock.isLocked())
         {
-            for (int l = 0; l < NUM_LANES; ++l) engine.lane (l) = lanePending[l];
+            for (int l = 0; l < NUM_LANES; ++l) { ownLanes[l] = lanePending[l]; if (! theirLanes) engine.lane (l) = ownLanes[l]; }
             laneDirty.store (false, std::memory_order_release);
         }
     }
+    //  the lanes cannot glide either: half way the other sound's take over, on the step where the notes are
+    if (const bool theirs = morphPlays.on && morphNow >= 0.5f; takeLanes && (theirs != theirLanes || (theirs && morphFresh)))
+    {
+        theirLanes = theirs;
+        for (int l = 0; l < NUM_LANES; ++l) engine.lane (l) = theirs ? morphPlays.lanes[l] : ownLanes[l];
+    }
+    if (takeLanes) morphFresh = false;
 
     if (wantAllOff.exchange (false)) engine.allNotesOff();
 
@@ -229,7 +251,9 @@ void SyreAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     else
         engine.setTransport (bpm, ppq, rolling);
 
-    const float trim = trimGain.load (std::memory_order_relaxed);
+    const float own = trimGain.load (std::memory_order_relaxed), trim = morphNow > 0.f ? own * std::pow (morphPlays.gain / own, morphNow) : own;
+    const float trimWas = morphNow > 0.f && ch == 0 ? trimNow : trim, trimStep = (trim - trimWas) / (float) n;
+    trimNow = trim;
     int pos = 0;
     auto render = [&] (int until)
     {
@@ -256,11 +280,11 @@ void SyreAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     }
     render (n);
     //  the sound's own level.  Above 0 dB the engine's ceiling (0.85, rounding to 1) is put behind it again.
-    if (trim != 1.f)
+    if (trim != 1.f || trimStep != 0.f)
         for (float* x : { L, R })
             for (int i = 0; i < n; ++i)
             {
-                x[i] *= trim;
+                x[i] *= trimStep != 0.f ? trimWas + trimStep * (float) (i + 1) : trim;
                 const float a = std::abs (x[i]);
                 if (trim > 1.f && a > 0.85f) x[i] = (x[i] < 0 ? -1.f : 1.f) * (0.85f + 0.15f * std::tanh ((a - 0.85f) / 0.15f));
             }
@@ -340,6 +364,101 @@ void SyreAudioProcessor::applyValues (const std::vector<float>& v)
     loaded = currentValues();
 }
 
+//============================================================================== MORPH
+float SyreAudioProcessor::morphed (const MorphTo& to, int i, float t) const
+{
+    const float a = raw[(size_t) i]->load();
+    const auto& s = spec (i);
+    if (! to.on || t <= 0.f || (s.flags & F_NOSTORE)) return a;
+    const float b = to.v[(size_t) i];
+    if (t >= 1.f || a == b) return b;
+    if (s.kind == K_CHOICE || s.kind == K_INT || s.kind == K_SEMI) return t < soundmorph::turnAt (s.id) ? a : b;
+    const float x = valueToNorm (i, a);
+    return normToValue (i, x + (valueToNorm (i, b) - x) * t);
+}
+
+std::vector<float> SyreAudioProcessor::heardValues() const
+{
+    std::vector<float> v; const float t = raw[(size_t) p_morph]->load();
+    for (int i = 0; i < NUM_PARAMS; ++i) v.push_back (morphed (morphTo, i, t));
+    return v;
+}
+
+juce::var SyreAudioProcessor::factoryJson (int index) const
+{
+    auto* o = new juce::DynamicObject(); auto* pv = new juce::DynamicObject();
+    const auto v = factoryValues (index);
+    for (int i = 0; i < NUM_PARAMS; ++i) if ((spec (i).flags & F_NOSTORE) == 0) pv->setProperty (ids[i], v[(size_t) i]);
+    o->setProperty ("params", juce::var (pv));
+    o->setProperty ("lanes", juce::String (factorySound (index).lanes));
+    o->setProperty ("trim", factorySound (index).trimDb);
+    return juce::var (o);
+}
+
+void SyreAudioProcessor::setMorphTo (const juce::var& v, const juce::String& kind, int index, const juce::String& name, const juce::String& group, const juce::String& file)
+{
+    morphJson = v; morphTo.on = true;
+    for (int i = 0; i < NUM_PARAMS; ++i) morphTo.v[(size_t) i] = spec (i).def;         // as a sound file is read: what it does not name is at its default
+    if (auto* o = v.getProperty ("params", juce::var()).getDynamicObject())
+        for (auto& kv : o->getProperties())
+            if (const int i = ids.indexOf (kv.name.toString()); i >= 0 && std::isfinite ((double) kv.value)) morphTo.v[(size_t) i] = normToValue (i, valueToNorm (i, (float) (double) kv.value));
+    {
+        const auto now = codec.getState();
+        codec.setState (defaultLanes); codec.setState (v.getProperty ("lanes", juce::var ("")).toString().toStdString());
+        for (int l = 0; l < NUM_LANES; ++l) morphTo.lanes[l] = codec.lane (l);
+        codec.setState (defaultLanes); codec.setState (now);
+        const float db = (float) (double) v.getProperty ("trim", 0.0);
+        morphTo.gain = std::pow (10.f, (std::isfinite (db) ? juce::jlimit (TRIM_LO, TRIM_HI, db) : 0.f) / 20.f);
+    }
+    rackMorph.setTarget (v.getProperty ("bwfx", juce::var ("")).toString());
+    morphSound = {}; morphSound.kind = kind; morphSound.index = index; morphSound.name = name; morphSound.group = group; morphSound.file = file;
+    handMorphTo(); emitMorph();
+}
+
+void SyreAudioProcessor::setMorphToFactory (int index)
+{
+    index = juce::jlimit (0, numSounds() - 1, index);
+    setMorphTo (factoryJson (index), "factory", index, factorySound (index).name, factorySound (index).group, {});
+}
+
+bool SyreAudioProcessor::setMorphToUser (const juce::String& fileName)
+{
+    const auto f = patchFolder().getChildFile (juce::File::createLegalFileName (fileName));
+    const auto v = juce::JSON::parse (f.loadFileAsString());
+    if (! v.isObject() || v.getProperty ("app", "").toString() != APP) { notice ("That file is not a Syre sound"); return false; }
+    setMorphTo (v, "user", 0, v.getProperty ("name", f.getFileNameWithoutExtension()).toString(), "YOURS", f.getFileName());
+    return true;
+}
+
+void SyreAudioProcessor::clearMorphTo()
+{
+    morphTo.on = false; morphJson = juce::var(); morphSound = {}; morphSound.kind = "none";
+    rackMorph.setTarget ({});
+    handMorphTo(); emitMorph();
+}
+
+//  A new sound to go to is a jump while MORPH is up: through the same fade as a change of sound
+void SyreAudioProcessor::handMorphTo()
+{
+    const bool heard = raw[(size_t) p_morph]->load() > 0.f;
+    if (heard) beginChange();
+    { const juce::SpinLock::ScopedLockType l (morphLock); morphNew = morphTo; morphDirty.store (true, std::memory_order_release); }
+    if (heard) endChange();
+}
+
+//  the page draws where each knob is on the way, by the same rule
+void SyreAudioProcessor::emitMorph()
+{
+    if (! emitToUi) return;
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("on", morphTo.on); o->setProperty ("kind", morphSound.kind); o->setProperty ("index", morphSound.index);
+    o->setProperty ("name", morphSound.name); o->setProperty ("group", morphSound.group); o->setProperty ("file", morphSound.file);
+    auto* v = new juce::DynamicObject();
+    if (morphTo.on) for (int i = 0; i < NUM_PARAMS; ++i) if ((spec (i).flags & F_NOSTORE) == 0) v->setProperty (ids[i], morphTo.v[(size_t) i]);
+    o->setProperty ("v", juce::var (v));
+    emitToUi ("morph", juce::var (o));
+}
+
 void SyreAudioProcessor::beginChange() { change.store (1, std::memory_order_release); }
 void SyreAudioProcessor::endChange()   { change.store (2, std::memory_order_release); }
 
@@ -388,7 +507,7 @@ void SyreAudioProcessor::loadFactory (int index)
     pushLanes();
     loadedLanes = codec.getState(); lanesEdited = false;
     setTrim (factorySound (index).trimDb);
-    bwfxRack.fromJson ("");                             // a sound brings its own rack; a factory sound has none
+    rackMorph.setOwn ("");                             // a sound brings its own rack; a factory sound has none
     endChange();
     describeFactory (index);
     emitSound();
@@ -435,7 +554,7 @@ juce::var SyreAudioProcessor::soundJson (const juce::String& name)
     o->setProperty ("params", juce::var (pv));
     o->setProperty ("lanes", juce::String (codec.getState()));
     o->setProperty ("trim", trimDb);
-    o->setProperty ("bwfx", juce::String (bwfxRack.toJson()));
+    o->setProperty ("bwfx", rackMorph.own());
     return juce::var (o);
 }
 
@@ -457,7 +576,7 @@ void SyreAudioProcessor::applySoundJson (const juce::var& v)
     pushLanes();
     loadedLanes = codec.getState(); lanesEdited = false;
     setTrim ((float) (double) v.getProperty ("trim", 0.0));
-    bwfxRack.fromJson (v.getProperty ("bwfx", juce::var ("")).toString().toStdString());
+    rackMorph.setOwn (v.getProperty ("bwfx", juce::var ("")).toString());
     endChange();
     laneSetName = {};
     emitLanes();
@@ -617,8 +736,14 @@ void SyreAudioProcessor::getStateInformation (juce::MemoryBlock& dest)
         xml->setAttribute ("laneLocks", laneLocks);
         xml->setAttribute ("laneSet", laneSetName);
         xml->setAttribute ("trim", (double) trimDb);
-        xml->setAttribute ("bwfx", juce::String (bwfxRack.toJson()));
+        xml->setAttribute ("bwfx", rackMorph.own());
         xml->setAttribute ("ccmap", midiLearn.toString (ids));
+        if (morphTo.on)
+        {
+            xml->setAttribute ("morphKind", morphSound.kind); xml->setAttribute ("morphIndex", morphSound.index); xml->setAttribute ("morphName", morphSound.name);
+            xml->setAttribute ("morphGroup", morphSound.group); xml->setAttribute ("morphFile", morphSound.file);
+            xml->setAttribute ("morphSound", juce::JSON::toString (morphJson, true));       // whole: its file may be gone by then
+        }
         xml->setAttribute ("soundKind", sound.kind);
         xml->setAttribute ("soundIndex", sound.index);
         xml->setAttribute ("soundName", sound.name);
@@ -639,6 +764,9 @@ void SyreAudioProcessor::setStateInformation (const void* data, int size)
     const auto set = xml->getStringAttribute ("laneSet");
     const float trim = (float) xml->getDoubleAttribute ("trim", 0.0);
     laneLocks = xml->getIntAttribute ("laneLocks", 0);
+    const auto mKind = xml->getStringAttribute ("morphKind"), mName = xml->getStringAttribute ("morphName"), mGroup = xml->getStringAttribute ("morphGroup"), mFile = xml->getStringAttribute ("morphFile");
+    const auto mSound = juce::JSON::parse (xml->getStringAttribute ("morphSound")); const int mIndex = xml->getIntAttribute ("morphIndex", 0);
+    for (auto* a : { "morphKind", "morphIndex", "morphName", "morphGroup", "morphFile", "morphSound" }) xml->removeAttribute (a);
     for (auto* a : { "lanes", "laneLocks", "laneSet", "trim", "bwfx", "ccmap", "soundKind", "soundIndex", "soundName", "soundFile", "build" }) xml->removeAttribute (a);
 
     //  a project from before a parameter existed gets its default, not whatever was there
@@ -654,7 +782,8 @@ void SyreAudioProcessor::setStateInformation (const void* data, int size)
     codec.setState (defaultLanes); codec.setState (lanes.toStdString());
     pushLanes();
     setTrim (trim);
-    bwfxRack.fromJson (rack.toStdString());
+    rackMorph.setOwn (rack);
+    if (mSound.isObject()) setMorphTo (mSound, mKind, mIndex, mName, mGroup, mFile); else clearMorphTo();
     endChange();
 
     loaded = currentValues(); loadedLanes = codec.getState(); lanesEdited = false;
@@ -679,7 +808,7 @@ juce::AudioProcessorEditor* SyreAudioProcessor::createEditor() { return new Syre
 
 //==============================================================================
 void SyreAudioProcessor::notice (const juce::String& m) { if (emitToUi) emitToUi ("notice", m); }
-void SyreAudioProcessor::emitBwfx() { if (emitToUi) emitToUi ("bwfx", bwfx_juce::stateVar (bwfxRack)); }
+void SyreAudioProcessor::emitBwfx() { if (emitToUi) rackMorph.edit ([this] { emitToUi ("bwfx", bwfx_juce::stateVar (bwfxRack)); }); }
 
 void SyreAudioProcessor::emitLanes()
 {
@@ -776,6 +905,7 @@ void SyreAudioProcessor::emitInitialState()
     }
     o->setProperty ("decals", dec);
     emitToUi ("initialState", juce::var (o));
+    emitMorph();
     emitSound();
     emitBwfx();
     emitUserList();
@@ -826,7 +956,7 @@ void SyreAudioProcessor::emitMeter()
 void SyreAudioProcessor::timerCallback()
 {
     ++tickCount;
-    if (tickCount % 2 == 0) bwfxRack.service();
+    if (! isNonRealtime()) { rackMorph.tick (morphTo.on ? raw[(size_t) p_morph]->load() : 0.f); if (tickCount % 2 == 0) bwfxRack.service(); }
     if (! emitToUi) return;
     if (! uiHasState.load()) { if (tickCount % 5 == 0) emitInitialState(); return; }
     emitParamEcho();
@@ -881,6 +1011,13 @@ void SyreAudioProcessor::handleUiMessage (const juce::var& msg)
     if (k == "demo")   { setDemo ((bool) o->getProperty ("on")); return; }
     if (k == "lanes")  { if (str ("text").length() < 20000) setLanesText (str ("text"), true); return; }
     if (k == "locks")  { laneLocks = (int) num ("v", 0) & ((1 << NUM_LANES) - 1); return; }
+    //  another sound is chosen: it is heard as it is.  The one MORPH goes to stays
+    if (k == "factory" || k == "userLoad") setParamById ("morph", 0.f, false);
+    if (k == "morphTo")
+    {
+        if (str ("kind") == "factory") setMorphToFactory ((int) num ("i", 0)); else if (str ("kind") == "user") setMorphToUser (str ("file")); else clearMorphTo();
+        return;
+    }
     if (k == "factory") { loadFactory ((int) num ("i", 0)); return; }
     if (k == "userLoad")   { loadUserSound (str ("file")); return; }
     if (k == "userSave")   { saveUserSound (str ("name")); return; }
@@ -920,7 +1057,7 @@ void SyreAudioProcessor::handleUiMessage (const juce::var& msg)
         emitSound();
         return;
     }
-    if (k == "bwfx") { if (bwfx_juce::handleMessage (bwfxRack, apvts, msg)) emitBwfx(); return; }
+    if (k == "bwfx") { bool tell = false; rackMorph.edit ([&] { tell = bwfx_juce::handleMessage (bwfxRack, apvts, msg); }); if (tell) emitBwfx(); return; }
 }
 
 //==============================================================================

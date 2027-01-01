@@ -17,7 +17,7 @@ const STUB = d => {
   window.__OLD = ['FIRST PRESSING', 'HOLLOW CROWN', 'ETCHED', 'AQUA REGIA', 'UNDERCROFT', 'LEAD ROOF', 'PROCESSION', 'SEVEN AGAINST FIVE', 'COURT ECHO', 'HERALD', 'TARNISH', 'LAST CHARGE'].map(n => d.factory.findIndex(f => f.name === n));   // the first twelve by their old numbers
   let N = null;
   N = window.__N = { fire, v: null, lanes: d.factory[0].lanes, kept: {}, snd: null, user: [{ name: 'CELLAR', file: 'CELLAR.json' }], sets: [{ name: 'MY ROUND', file: 'MY ROUND.json' }], scene: null,
-    init () { fire('initialState', { build: '270101.1', prefs: window.__prefs || '', params: d.params.map(p => Object.assign({}, p, { v: N.v[p.id] })), factory: d.factory.map(f => ({ name: f.name, group: f.group, about: f.about })),
+    init () { fire('initialState', { build: '270101.2', prefs: window.__prefs || '', params: d.params.map(p => Object.assign({}, p, { v: N.v[p.id] })), factory: d.factory.map(f => ({ name: f.name, group: f.group, about: f.about })),
         laneSets: d.laneSets.map(f => ({ name: f.name, about: f.about })), laneNames: d.laneNames, lanes: N.lanes, locks: 0, demo: false, decals: window.__decals || [] });
       fire('sound', N.snd); fire('userSounds', N.user); fire('userLaneSets', N.sets); fire('ccmap', { map: {}, learn: '' }); },
     sound (i) { const f = d.factory[i]; N.snd = { kind: 'factory', index: i, name: f.name, group: f.group, about: f.about, file: '', laneSet: '', edited: false, loaded: d.params.map(p => N.v[p.id]) }; fire('sound', N.snd); },
@@ -29,6 +29,7 @@ const STUB = d => {
     addEventListener (n, f) { (H[n] = H[n] || []).push(f); },
     emitEvent (n, m) { if (n !== 'sy') __errors.push('wrong channel ' + n); __sent.push(m);
       if (m.k === 'hello') setTimeout(() => N.init(), 5);
+      if (m.k === 'morphTo') { const f = m.kind === 'factory' ? d.factory[m.i] : null; fire('morph', { on: m.kind !== 'none', kind: m.kind, index: m.i || 0, file: m.file || '', name: f ? f.name : (m.file || '').replace('.json', ''), group: f ? f.group : 'YOURS', v: m.kind === 'none' ? {} : f ? Object.fromEntries(Object.entries(vals(m.i)).filter(([k]) => ! ['morph', 'volume', 'bend_range', 'attack'].includes(k))) : { cutoff: 900 } }); }
       if (m.k === 'p') N.v[m.id] = m.v;
       if (m.k === 'lanes') N.lanes = m.text;
       if (m.k === 'keep') N.kept[m.to] = { v: Object.assign({}, N.v), lanes: N.lanes, snd: N.snd };

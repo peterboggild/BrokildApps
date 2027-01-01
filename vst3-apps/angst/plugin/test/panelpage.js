@@ -17,7 +17,7 @@ const STUB = d => {
   const fire = (n, v) => (H[n] || []).forEach(f => { try { f(v); } catch (e) { __errors.push(n + ': ' + e.stack); } });
   const vals = i => { const v = {}; d.params.forEach(p => v[p.id] = p.def); Object.assign(v, d.factory[i].v); v.trim = d.factory[i].trim; return v; };
   const N = window.__N = { fire, v: vals(0), user: [{ name: 'BASEMENT', file: 'BASEMENT.json' }, { name: 'THIRD FLOOR', file: 'THIRD FLOOR.json' }], scene: null, silent: false,
-    init (decals) { fire('initialState', { build: '270101.1', prefs: window.__prefs || '', stages: d.stages, params: d.params.map(p => Object.assign({}, p, { v: N.v[p.id] })), factory: d.factory.map(f => ({ name: f.name, group: f.group, about: f.about })), decals: decals || [] });
+    init (decals) { fire('initialState', { build: '270101.2', prefs: window.__prefs || '', stages: d.stages, params: d.params.map(p => Object.assign({}, p, { v: N.v[p.id] })), factory: d.factory.map(f => ({ name: f.name, group: f.group, about: f.about })), decals: decals || [] });
       N.sound(0); fire('userSounds', N.user); fire('still', d.still[0]); fire('ccmap', { map: {}, learn: '' }); },
     sound (i) { const f = d.factory[i]; fire('sound', { kind: 'factory', index: i, name: f.name, group: f.group, about: f.about, file: '', edited: false, loaded: d.params.map(p => N.v[p.id]) }); },
     idle () { fire('meter', { pk: 0, core: 0, up: 0, drv: 0, env: 0, fe: 0, cut: 900, glue: 0, clip: 0, att: 0, note: -1, bend: 0, wheel: 0, panic: [0,0,0,0,0,0,0,0,0], live: [0,0,0,0,0,0,0,0,0] }); },
@@ -27,6 +27,7 @@ const STUB = d => {
     addEventListener (n, f) { (H[n] = H[n] || []).push(f); },
     emitEvent (n, m) { if (n !== 'an') __errors.push('wrong channel ' + n); __sent.push(m);
       if (m.k === 'hello') setTimeout(() => N.init(window.__decals), 5);
+      if (m.k === 'morphTo') { const f = m.kind === 'factory' ? d.factory[m.i] : null; fire('morph', { on: m.kind !== 'none', kind: m.kind, index: m.i || 0, file: m.file || '', name: f ? f.name : (m.file || '').replace('.json', ''), group: f ? f.group : 'YOURS', v: m.kind === 'none' ? {} : f ? Object.fromEntries(Object.entries(vals(m.i)).filter(([k]) => ! ['morph', 'volume', 'bend_range', 'attack'].includes(k))) : { cutoff: 900 } }); }
       if (m.k === 'p') N.v[m.id] = m.v;
       if (m.k === 'factory') { N.v = Object.assign({}, vals(m.i), { volume: N.v.volume, bend_range: N.v.bend_range }); fire('hostParam', N.v); N.sound(m.i); }
     } } };

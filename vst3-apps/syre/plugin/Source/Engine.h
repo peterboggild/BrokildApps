@@ -64,7 +64,8 @@ enum Flag { F_STAGE = 1 /* offered to the host */, F_NOSTORE = 2 /* the player's
   X(replies,  "REPLIES",     "EXTRAS", K_INT, 1.f, 4.f, 1.f, nullptr, 0,       "How many times each note is answered.") \
   X(replygap, "REPLY WHEN",  "EXTRAS", K_CHOICE, 0.f, 1.f, 0.f, "IN THE GAPS|ALWAYS", 0, "IN THE GAPS: a reply is left out when a played note is sounding.") \
   X(drain,    "BATTERY DRAIN","EXTRAS", K_PCT, 0.f, 1.f, 0.f, nullptr, F_STAGE, "As the battery runs down it misremembers accents, octaves and lane steps, the same way each time.") \
-  X(after,    "AFTERIMAGE",  "EXTRAS", K_PCT, 0.f, 1.f, 0.f, nullptr, F_STAGE, "When a note begins, the last note's filter goes on ringing underneath for a moment.")
+  X(after,    "AFTERIMAGE",  "EXTRAS", K_PCT, 0.f, 1.f, 0.f, nullptr, F_STAGE, "When a note begins, the last note's filter goes on ringing underneath for a moment.") \
+  X(morph,    "MORPH",       "PLAY",  K_PCT, 0.f, 1.f, 0.f, nullptr, F_STAGE | F_NOSTORE, "How far the sound has gone towards the one beside it: every knob glides there, choices change over on the way one by one, the lanes half way. At 0 % the loaded sound plays as it is.")
 
 enum Param {
 #define X(id, name, group, kind, lo, hi, def, choices, flags, hint) p_##id,

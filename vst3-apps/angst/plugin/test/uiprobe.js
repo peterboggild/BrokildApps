@@ -6,7 +6,7 @@
 
     The table, its texts and the meter frames come from the engine (anpanel), not from this file.                 */
 const { open, data: ENGINE, wait } = require('./panelpage.js'), fs = require('fs'), os = require('os'), path = require('path');
-const SECTIONS = ['skin', 'contrast', 'focus', 'still', 'boot', 'table', 'texts', 'meanings', 'layout', 'hints', 'moves', 'receives', 'type', 'learn', 'manners', 'keys', 'calm', 'again', 'pictures', 'change', 'rest', 'wander', 'prefs', 'fallback', 'cracks', 'settings'];
+const SECTIONS = ['morph', 'skin', 'contrast', 'focus', 'still', 'boot', 'table', 'texts', 'meanings', 'layout', 'hints', 'moves', 'receives', 'type', 'learn', 'manners', 'keys', 'calm', 'again', 'pictures', 'change', 'rest', 'wander', 'prefs', 'fallback', 'cracks', 'settings'];
 
 //  the lowest contrast of any of these texts against what is really behind it, and whose it is
 async function contrastOf (p, go, q) {
@@ -36,7 +36,7 @@ async function run (only, patch, quiet, table) {
     check(! e.length, 'JavaScript errors: ' + e[0]); check(! o.failed.length, 'requests failed: ' + o.failed[0]);
     check(s.some(m => m.k === 'hello') && s.some(m => m.k === 'ready'), 'hello and ready were not both sent');
     const loud = s.filter(m => ['p', 'factory', 'userLoad', 'userSave', 'g', 'restore'].includes(m.k)); check(! loud.length, 'opening the panel sent ' + JSON.stringify(loud[0]));
-    check(await ev(() => document.getElementById('build').textContent === '270101.1'), 'the build id is not shown'); }
+    check(await ev(() => document.getElementById('build').textContent === '270101.2'), 'the build id is not shown'); }
 
   if (want('contrast')) { say('every name and value stands out from what is behind it, at rest and while ATTACK is held');
     //  measured on the picture itself: the text's box is photographed with and without the text
@@ -200,6 +200,15 @@ async function run (only, patch, quiet, table) {
         else if (p.id.startsWith('pd_')) ok = e.querySelector('.dv').textContent + ' %' === t; else { const a = /rotate\(([-\d.]+)/.exec(e.querySelector('[data-pic$=pointer]').style.transform); ok = e.querySelector('.vl').textContent === (/_rate$|^b_pitch$/.test(p.id) ? __AN.nowText(p.id) : t) && Math.abs(+a[1] - (-135 + 270 * __AN.toNorm(p, p.fmt[n][1]))) < .5; } if (! ok) B.push(p.id); } return B; }, [data.params, n]);
       check(! bad.length, bad.length + ' controls did not follow, first: ' + bad[0]); }
     await ev(() => { __N.v = Object.assign({}, __AN.S.v); __N.fire('hostParam', { attack: 0 }); }); }
+
+  if (want('morph')) { say('MORPH: its own list, the sound that is loaded stays, marks on the knobs, NO SOUND');
+    await sent(); const was = await ev(() => __AN.S.sound.name); await ev(() => document.getElementById('morphTo').click()); await wait(60);
+    await ev(() => [...document.querySelectorAll('#chart .s')][5].click()); await wait(60); let s = await sent();
+    check(s.some(m => m.k === 'morphTo' && m.kind === 'factory' && m.i === 5) && ! s.some(m => m.k === 'factory' || m.k === 'keep'), 'picking sends ' + JSON.stringify(s.slice(0, 3)));
+    check(await ev(w => __AN.S.sound.name === w && document.getElementById('chart').hidden && /^TO /.test(document.getElementById('morphTo').textContent), was), 'the loaded sound changed, the list stays, or the button does not say where');
+    await ev(() => __AN.once('morph', .5)); await wait(60); check(await ev(() => __AN.ways().length > 3), 'no marks on the knobs'); await ev(() => __AN.once('morph', 0)); await wait(60); check(await ev(() => __AN.ways().length === 0), 'marks at 0');
+    await ev(() => document.getElementById('morphTo').click()); await wait(60); await ev(() => document.getElementById('noMorph').click()); await wait(60); s = await sent(); check(s.some(m => m.k === 'morphTo' && m.kind === 'none') && await ev(() => document.getElementById('morphTo').textContent === 'CHOOSE SOUND'), 'NO SOUND does not take it away');
+    await ev(() => document.getElementById('snd').click()); await wait(60); check(await ev(() => ! document.getElementById('chart').hidden && ! __AN.S.pick), 'the ordinary list opens as the one for MORPH'); await ev(() => __AN.chart(false)); }
 
   if (want('manners')) { say('old echoes, undo, fine, wheel, double-click, typing, the menu');
     await ev(() => __AN.tab('keys')); await wait(520); await sent(); await ev(() => { __N.fire('hostParam', { bite: .3 }); }); await wait(520);

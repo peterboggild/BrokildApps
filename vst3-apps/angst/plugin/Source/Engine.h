@@ -229,7 +229,10 @@ enum Flag {
   X(calm,     "CALM",     "ATTACK", K_SEC, 0.005f, 12.f, 0.8f, nullptr, F_STAGE,                                                  \
     "How long it takes to pass after the button is let go.")                                                               \
   X(core_too, "CORE TOO", "ATTACK", K_ONOFF, 0.f, 1.f, 0.f, nullptr, 0,                                                     \
-    "Lets the PANIC knobs reach the core as well; off, the bass stays solid whatever happens above it.")
+    "Lets the PANIC knobs reach the core as well; off, the bass stays solid whatever happens above it.")    \
+  /* ---- the way to a second sound: the plug-in does it, the engine is only handed the values ---- */ \
+  X(morph, "MORPH", "PLAY", K_PCT, 0.f, 1.f, 0.f, nullptr, F_STAGE | F_NOSTORE, \
+    "How far the sound has gone towards the one beside it: every knob glides there, choices change over on the way one by one. At 0 % the loaded sound plays as it is.")
 
 enum P {
 #define X(id, name, group, kind, lo, hi, def, choices, flags, hint) p_##id,

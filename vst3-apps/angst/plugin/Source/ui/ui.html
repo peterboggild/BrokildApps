@@ -34,6 +34,11 @@ canvas{display:block;position:absolute;left:0;top:0;pointer-events:none}
 .sml .vl{font-size:12.5px}
 #deck [data-id=volume] .nm{font-size:12.5px;letter-spacing:.02em;left:52px;transform:none;top:4px!important}
 #deck [data-id=volume] .vl{left:auto;right:-113px;letter-spacing:0;transform:none;top:4px!important}
+#deck [data-id=morph] .nm{font-size:12.5px;letter-spacing:.02em;left:52px;transform:none;top:0!important}
+#deck [data-id=morph] .vl{left:auto;right:-138px;letter-spacing:0;transform:none;top:0!important}
+#morphTo{letter-spacing:.03em;overflow:hidden;justify-content:flex-start;text-align:left;padding:0 9px;white-space:nowrap;text-overflow:ellipsis;display:block}
+#chart.pick .foot label,#chart.pick .foot input,#chart.pick #saveSound,#chart.pick #delSound,#chart:not(.pick) #noMorph,#chart:not(.pick) #pickSay{display:none}
+#pickSay{font-size:12.5px;letter-spacing:.1em;color:rgb(var(--k-value));white-space:nowrap}
 .dial .hov{position:absolute;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .16s;background:radial-gradient(circle at 42% 26%,rgb(var(--k-light) / .17),rgb(var(--k-light) / .05) 60%,transparent 72%)}
 .dial:hover .hov,.dial.on .hov{opacity:1}
 .ctl:hover>.nm,.ctl.on>.nm{color:rgb(var(--k-hoverText))}
@@ -209,8 +214,9 @@ const W = 1400, H = 980;
 const GEO = {
   "panel-ground":   [0, 0, 1400, 980],
   "wordmark":       [36, 14, 230, 48],
-  "sound-prev":     [372, 18, 30, 32],
-  "sound-name":     [408, 14, 512, 50],
+  "morph":          [270, 14, 42, 42],   "morphTo": [320, 32, 132, 24],
+  "sound-prev":     [464, 18, 30, 32],
+  "sound-name":     [498, 14, 424, 50],
   "sound-next":     [926, 18, 30, 32],
   "sound-save":     [960, 20, 60, 28],
   "gear":           [1024, 20, 28, 28],
@@ -552,6 +558,8 @@ function move (id, v) {
   v = isStep(p) ? Math.floor(clamp(v, p.lo, p.hi) + .5) : clamp(v, p.lo, p.hi);
   if (v === S.v[id]) return;
   S.own[id] = performance.now(); delete S.late[id];
+  if (id === "morph") { if (! (S.morph && S.morph.on)) say("Choose the sound MORPH goes to first"); }
+  else if (S.morph && S.morph.on && S.v.morph > .995 && id in S.morph.v) say("MORPH is at 100 %: this is heard when it goes down");
   store(id, v); NB.send({ k: "p", id, v });
 }
 function heard (id, v) {
@@ -591,7 +599,14 @@ const after = (ids, f) => ids.forEach(i => (AFTER[i] = AFTER[i] || []).push(f));
 const A0 = -135, A1 = 135;
 const LIVE = { cutoff: null, dirt: null };              // where the sound has it right now, from the meter
 
-function scale (c, w, r0, r1, n, lit, live, p, extra) {
+/* ---- MORPH: where each knob is on the way to the other sound, by the plug-in's own rule (SoundMorph.h) ---- */
+const turnAt = id => { let h = 2166136261; for (let i = 0; i < id.length; ++i) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0; return .15 + .7 * ((h >>> 7) % 1000) / 999; };
+function onWay (id) {                                   // 0..1 on the knob's scale, or null where it is its own
+  const o = S.morph, t = S.v.morph || 0, p = S.P[id]; if (! o || ! o.on || t <= 0 || ! p || ! (id in o.v)) return null;
+  const a = toNorm(p, S.v[id]), b = toNorm(p, o.v[id]); if (Math.abs(a - b) < 1e-5) return null;
+  return isStep(p) ? (t < turnAt(id) ? null : b) : a + (b - a) * t;
+}
+function scale (c, w, r0, r1, n, lit, live, p, extra, way) {
   const m = w / 2, v = lit;
   for (let i = 0; i <= n; ++i) {
     const t = i / n, a = (A0 + t * (A1 - A0) - 90) * Math.PI / 180, major = i % (n / 10) === 0;
@@ -605,6 +620,10 @@ function scale (c, w, r0, r1, n, lit, live, p, extra) {
     const a = (A0 + live * (A1 - A0) - 90) * Math.PI / 180; c.fillStyle = ink("value");
     c.beginPath(); c.arc(m + Math.cos(a) * (r1 + 3.4), m + Math.sin(a) * (r1 + 3.4), 2.1, 0, 7); c.fill();
   }
+  if (way !== null && way !== undefined) {              // a fine line across the ring: where MORPH has it
+    const a = (A0 + way * (A1 - A0) - 90) * Math.PI / 180; c.strokeStyle = ink("bright"); c.lineWidth = 2;
+    c.beginPath(); c.moveTo(m + Math.cos(a) * (r0 - 1), m + Math.sin(a) * (r0 - 1)); c.lineTo(m + Math.cos(a) * (r1 + 1.5), m + Math.sin(a) * (r1 + 1.5)); c.stroke();
+  }
   if (extra) extra(c, m);
 }
 //  kind: big | mid | sml.  The scale ring is drawn, the body and pointer are pictures.
@@ -613,7 +632,7 @@ function dial (id, size, parent) {
   const g = GEO[id], p = S.P[id], [pc, bw, , n] = DIAL[size], w = g[2], k = w / { big: 104, mid: 70, sml: 46 }[size];
   const d = put(el("ctl dial " + size, parent), g); d.dataset.id = id; d.tabIndex = 0;
   const b = bw * k, o = (w - b) / 2;
-  const cv = canvas(d, -10, -10, w + 20, w + 20, c => { c.translate(10, 10); scale(c, w, b / 2 + 2.5 * k, w / 2 - .5, n, toNorm(p, S.v[id]), LIVE[id] === undefined ? null : LIVE[id], p, EXTRA[id] && ((c, m) => EXTRA[id](c, m, b / 2))); });
+  const cv = canvas(d, -10, -10, w + 20, w + 20, c => { c.translate(10, 10); scale(c, w, b / 2 + 2.5 * k, w / 2 - .5, n, toNorm(p, S.v[id]), LIVE[id] === undefined ? null : LIVE[id], p, EXTRA[id] && ((c, m) => EXTRA[id](c, m, b / 2)), onWay(id)); });
   pic(pc + "-body", d, o, o, b, b); const ptr = pic(pc + "-pointer", d, o, o, b, b), hv = el("hov", d); put(hv, [o + b * .1, o + b * .1, b * .8, b * .8]);
   const ty = w + (size === "big" ? 6 : 5);
   const nm = el("nm", d, p.short || p.name); nm.style.top = ty + "px";
@@ -748,7 +767,7 @@ const HINTS = {
   "sound-name": ["SOUNDS", "Opens the list of all sounds, the factory's and your own."], "sound-save": ["SAVE", "Saves what you hear, with its effects, as a sound of your own."],
   "bwfx": ["BROKILD WORLD FX", "The effects rack after the instrument; it is saved with the sound."], "all-off": ["ALL OFF", "Stops every note and lets go of the pedal, the wheels and ATTACK."],
   "meter": ["OUTPUT", "The loudest moment of the output, in dB below full scale. Red means the rack pushed it over."],
-  "undo": ["UNDO", "Takes back the last move, or the last change of sound. Ctrl+Z."], "redo": ["REDO", "Does it again. Ctrl+Y."], "gear": ["SETTINGS", "Skins, how they change, hints and the size of the window. They are yours, not the sound's."],
+  "morphTo": ["THE SOUND MORPH GOES TO", "Opens the list: pick a factory sound or one of your own. The sound that is loaded stays. Nothing chosen: MORPH does nothing."], "undo": ["UNDO", "Takes back the last move, or the last change of sound. Ctrl+Z."], "redo": ["REDO", "Does it again. Ctrl+Y."], "gear": ["SETTINGS", "Skins, how they change, hints and the size of the window. They are yours, not the sound's."],
   "set-skins": ["SKINS", "How the panel looks and how it changes."], "set-window": ["WINDOW", "Hints and size."], "set-close": ["CLOSE", "Closes the settings. Escape does the same."],
   "set-look": ["SKIN", "Changes to this skin now, in the way it always arrives."], "set-part": ["TAKES PART", "Whether WANDER may choose this skin."],
   "set-wander": ["WANDER", "Changes the skin by itself now and then, while the window is open. Off goes back to BLACK."], "set-every": ["HOW OFTEN", "Minutes from one change to the next."],
@@ -997,23 +1016,32 @@ function holdAttack (on) {
 /* ================================================================== sounds */
 const same = s => s.kind === S.sound.kind && (s.kind === "factory" ? s.i === S.sound.index : s.file === S.sound.file);
 const allSounds = () => S.factory.map((f, i) => ({ kind: "factory", i, ...f })).concat(S.user.map(u => ({ kind: "user", group: "YOURS", about: "Your own sound.", ...u })));
-function choose (s) { loadSound(s.kind === "factory" ? { k: "factory", i: s.i } : { k: "userLoad", file: s.file }); }
+function choose (s) {
+  if (S.pick) { NB.send(s.kind === "factory" ? { k: "morphTo", kind: "factory", i: s.i } : { k: "morphTo", kind: "user", file: s.file }); chart(false); return; }
+  loadSound(s.kind === "factory" ? { k: "factory", i: s.i } : { k: "userLoad", file: s.file }); }
 function nextSound (d) { const a = allSounds(), i = a.findIndex(same); choose(a[(Math.max(0, i) + d + a.length) % a.length]); }
 function showSound () {
   const s = S.sound, n = $("snd"); if (! n) return;
   n.querySelector(".g").textContent = s.group || ""; n.querySelector(".n").textContent = s.name || ""; n.querySelector(".a").textContent = s.about || "";
   n.querySelector(".e").textContent = s.edited ? "changed" : ""; if (! $("chart").hidden) fillChart();
 }
+function showMorph () {
+  const o = S.morph, b = $("morphTo"); if (! b || ! S.list) return; b.textContent = o && o.on ? "TO " + o.name : "CHOOSE SOUND";
+  if ($("chart") && ! $("chart").hidden) fillChart(); S.list.forEach(id => { const c = S.ctl[id]; if (c && c.ring) c.ring(); });
+}
+const picked = s => S.pick ? !! (S.morph && S.morph.on && s.kind === S.morph.kind && (s.kind === "factory" ? s.i === S.morph.index : s.file === S.morph.file)) : same(s);
+function pickMorph () { const on = ! (S.pick && ! $("chart").hidden); chart(false); if (on) { S.pick = true; chart(true); } }
 function fillChart () {
+  $("chart").classList.toggle("pick", !! S.pick); $("noMorph").disabled = ! (S.morph && S.morph.on);
   const c = $("chart"), a = allSounds(), groups = [...new Set(S.factory.map(f => f.group))].concat("YOURS"), cw = 1272 / groups.length; c.querySelectorAll(".col").forEach(x => x.remove());
   groups.forEach((g, gi) => { const col = el("col" + (g === "YOURS" ? " yours" : ""), c); col.style.cssText = `left:${22 + gi * cw}px;width:${cw - 6}px;` + (g === "YOURS" ? "height:292px" : ""); const h = document.createElement("h4"); h.textContent = g; col.appendChild(h);
-    a.filter(s => s.group === g).forEach(s => { const d = el("s" + (same(s) ? " now" : ""), col); d.textContent = s.name; d.tabIndex = 0; d.onkeydown = e => { if (e.key === "Enter") choose(s); }; d.onclick = () => choose(s); d.onpointerenter = () => about(s); });
+    a.filter(s => s.group === g).forEach(s => { const d = el("s" + (picked(s) ? " now" : ""), col); d.textContent = s.name; d.tabIndex = 0; d.onkeydown = e => { if (e.key === "Enter") choose(s); }; d.onclick = () => choose(s); d.onpointerenter = () => about(s); });
     if (g === "YOURS" && ! S.user.length) { const d = el("s", col); d.textContent = "none yet"; d.style.cssText = "color:var(--dim);pointer-events:none"; } });
-  $("delSound").disabled = S.sound.kind !== "user"; about(S.sound);
+  $("delSound").disabled = S.sound.kind !== "user"; about(S.pick ? S.factory[S.morph && S.morph.on && S.morph.kind === "factory" ? S.morph.index : -1] || {} : S.sound);
 }
 const about = s => { $("chart").querySelector("p").textContent = s.about || ""; };
 function chart (on, save) {
-  $("chart").hidden = ! on; hideHint(); if (on && ! $("settings").hidden) settings(false); if (! on) { document.activeElement && document.activeElement.blur && document.activeElement.blur(); return; }
+  if (! on) S.pick = false; $("chart").hidden = ! on; hideHint(); if (on && ! $("settings").hidden) settings(false); if (! on) { document.activeElement && document.activeElement.blur && document.activeElement.blur(); return; }
   NB.send({ k: "userScan" }); fillChart(); const i = $("saveName"); i.value = S.sound.kind === "user" ? S.sound.name : save ? S.sound.name + " 2" : ""; saveKey(); if (save) { i.focus(); i.select(); }
 }
 function saveKey () { const n = $("saveName").value.trim().slice(0, 40).toLowerCase(), b = $("saveSound"); b.disabled = ! n; b.textContent = S.user.some(u => u.name.toLowerCase() === n) ? "REPLACE" : "SAVE"; }
@@ -1047,6 +1075,8 @@ function build () {
   //  the eight, the choices
   ["hit", "weight", "bite", "dirt", "cutoff", "res", "length", "menace"].forEach(id => dial(id, "big")); keysOf("drive_kind", 3); keysOf("filt_type", 2);
   dial("volume", "sml");
+  dial("morph", "sml"); key("morphTo", "CHOOSE SOUND", pickMorph); showMorph();
+  after(["morph"], () => S.list.forEach(id => { const c = S.ctl[id]; if (c && c.ring && id !== "morph") c.ring(); }));
   //  the display
   const D = put(el("part", deck), GEO.display); D.id = "display"; D.dataset.h = "display"; pic("display-bezel", D, 0, 0, 656, 368); const dc = canvas(D, 0, 0, 656, 368, drawDisplay); pic("display-gloss", D, 0, 0, 656, 368); draws.push(() => dc.go());
   //  PANIC ATTACK
@@ -1083,8 +1113,8 @@ function build () {
   for (const n of [1, 2]) { const L = "lfo" + n + "_"; after([L + "sync"], () => ["rate", "range"].forEach(q => S.ctl[L + q] && S.ctl[L + q].el.classList.toggle("dim", S.v[L + "sync"] !== 0))); after([L + "sync", L + "range"], () => S.ctl[L + "rate"].show()); }
   if (S.P.b_beat) after(["b_beat"], () => S.ctl.b_pitch.show());
   //  what lies on top
-  const ch = put(el("", deck, '<div class="foot"><p></p><label for="saveName">SAVE AS</label><input class="txt" id="saveName" maxlength="40" placeholder="Name of your sound" spellcheck="false" style="width:220px"><button class="keyc sm pic flow" id="saveSound">SAVE</button><button class="keyc sm pic flow" id="delSound">DELETE</button><button class="keyc sm pic flow" id="closeChart">CLOSE</button></div>'), [44, 80, 1312, 380]); ch.id = "chart"; ch.className = "over"; ch.hidden = true; buildSettings();
-  ch.querySelectorAll(".flow").forEach(b => b.style.backgroundImage = "var(--g-key-up)"); $("saveName").oninput = saveKey; $("saveName").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") save(); if (e.key === "Escape") chart(false); }; $("saveSound").onclick = save; $("closeChart").onclick = () => chart(false);
+  const ch = put(el("", deck, '<div class="foot"><span id="pickSay">MORPH GOES TO:</span><p></p><button class="keyc sm pic flow" id="noMorph">NO SOUND</button><label for="saveName">SAVE AS</label><input class="txt" id="saveName" maxlength="40" placeholder="Name of your sound" spellcheck="false" style="width:220px"><button class="keyc sm pic flow" id="saveSound">SAVE</button><button class="keyc sm pic flow" id="delSound">DELETE</button><button class="keyc sm pic flow" id="closeChart">CLOSE</button></div>'), [44, 80, 1312, 380]); ch.id = "chart"; ch.className = "over"; ch.hidden = true; buildSettings();
+  ch.querySelectorAll(".flow").forEach(b => b.style.backgroundImage = "var(--g-key-up)"); $("saveName").oninput = saveKey; $("saveName").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") save(); if (e.key === "Escape") chart(false); }; $("saveSound").onclick = save; $("closeChart").onclick = () => chart(false); $("noMorph").onclick = () => { NB.send({ k: "morphTo", kind: "none" }); chart(false); };
   $("delSound").onclick = () => { const b = $("delSound"); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = "DELETE"; NB.send({ k: "userDelete", file: S.sound.file }); } else { b.dataset.sure = 1; b.textContent = "SURE?"; setTimeout(() => { delete b.dataset.sure; b.textContent = "DELETE"; }, 2500); } };
   const hh = el("over", deck); hh.id = "hint"; S.hints = Skins.P.hints; undoKeys(); tab("keys"); draws.push(drawWheels);
   let kn = -2; draws.push(() => { const n = M.sounding && M.t ? M.t.note : -1; if (n !== kn) { kn = n; drawKeys(); } });
@@ -1103,6 +1133,7 @@ NB.on("initialState", st => {
 NB.on("hostParam", o => { for (const id in o) heard(id, o[id]); if (! running) wake(); });
 NB.on("texts", o => { for (const id in o) if (S.P[id]) { S.text[id] = o[id]; const c = S.ctl[id]; if (c) c.show(); } });
 NB.on("sound", s => { S.sound = s; S.loaded = s.loaded; showSound(); });
+NB.on("morph", o => { S.morph = o; if (S.built) showMorph(); });
 NB.on("edited", e => { S.sound.edited = !! e; showSound(); });
 NB.on("userSounds", a => { S.user = a || []; if (S.built && ! $("chart").hidden) { fillChart(); saveKey(); } });
 NB.on("notice", t => { if (S.built) say(String(t)); });
@@ -1124,7 +1155,7 @@ NB.on("bwfx", st => { S.rack = st; try { BWFX.onState(st); } catch (e) {} });
 document.addEventListener("pointerdown", e => { if (typing(e)) return; const a = document.activeElement; if (a && a !== document.body) a.blur(); }, true);
 document.addEventListener("mousedown", e => { if (! typing(e)) e.preventDefault(); });
 document.addEventListener("contextmenu", e => { if (! typing(e)) e.preventDefault(); });
-window.__AN = { SKINS, PICS, Skins, settings: on => settings(on), portrait, bake, arrival, dress, wordmark, S, M, UNDO, KB, GEO, PIC, TABS, fmt, parse, typed, nowText, nowNote, toNorm, fromNorm, move, once, tab, chart, showHint, hideHint, hintOf, undo, redo, menu: ctlMenu, running: () => running, deck };
+window.__AN = { ways: () => S.list.filter(i => onWay(i) != null), SKINS, PICS, Skins, settings: on => settings(on), portrait, bake, arrival, dress, wordmark, S, M, UNDO, KB, GEO, PIC, TABS, fmt, parse, typed, nowText, nowNote, toNorm, fromNorm, move, once, tab, chart, showHint, hideHint, hintOf, undo, redo, menu: ctlMenu, running: () => running, deck };
 NB.send({ k: "hello" });
 </script>
 </body>

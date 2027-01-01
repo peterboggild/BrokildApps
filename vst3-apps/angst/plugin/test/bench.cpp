@@ -422,7 +422,7 @@ static void testEveryParam ()
     Transport tr; tr.on = true; tr.bpm = 126;
     struct Row { int p; double d; };
     std::vector<Row> rows;
-    for (int p = 0; p < NUM_PARAMS; ++p) {
+    for (int p = 0; p < NUM_PARAMS; ++p) { if (p == p_morph) continue;         // (the wrapper's: anhost)
         const Spec& s = SPECS[p];
         Audio out[2];
         for (int side = 0; side < 2; ++side) {
