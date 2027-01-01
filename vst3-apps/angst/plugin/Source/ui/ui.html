@@ -670,7 +670,7 @@ function wire (d, id, vl) {
       if (moved) move(id, fromNorm(p, n0 + dy / (fine ? 2200 : 220)));
     });
     const up = () => { if (d.classList.contains("on")) { d.classList.remove("on"); letGo(); } };
-    d.addEventListener("pointerup", e => { if (e.button !== 0) return; up(); if (onVl && ! moved) typeIn(id); }); d.addEventListener("pointercancel", up); d.addEventListener("lostpointercapture", up);
+    d.addEventListener("pointerup", e => { const mine = e.button === 0 && d.classList.contains("on"); up(); if (mine && onVl && ! moved) typeIn(id); }   /* not the red mark's, which lies in the knob */); d.addEventListener("pointercancel", up); d.addEventListener("lostpointercapture", up);
     d.addEventListener("dblclick", e => { if (e.target === vl) typeIn(id); else if (! onVl) reset(id); });
   }
   d.addEventListener("keydown", e => {                 // the arrows move what has the ring
