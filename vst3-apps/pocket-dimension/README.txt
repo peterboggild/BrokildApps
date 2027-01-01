@@ -1,4 +1,4 @@
-POCKET DIMENSION  -  build 270101.1
+POCKET DIMENSION  -  build 270101.2
 Brokild  -  a synthesiser for abstract effects and textures
 Windows 64-bit, VST3 and standalone
 
