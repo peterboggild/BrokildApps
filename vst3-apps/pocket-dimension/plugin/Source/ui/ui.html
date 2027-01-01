@@ -398,17 +398,18 @@ function canvas (parent, x, y, w, h, draw) {
 }
 
 /* ================================================================== values: the engine's own laws */
-const K = { LIN: 0, LOG: 1, INT: 2, CHOICE: 3 };
+const K = { LIN: 0, LOG: 1, INT: 2, CHOICE: 3, SQUARE: 4 };
 const S = { P: {}, list: [], v: {}, loaded: null, own: {}, late: {}, text: {}, factory: [], user: [], sound: {}, heard: {}, ways: null, kept: new Set(), way: 0, ctl: {}, cc: {}, learn: "", hints: true, bend: 12, tab: "play", built: false };
 const isStep = p => p.kind === K.INT || p.kind === K.CHOICE;
-const toNorm = (p, v) => { v = clamp(v, p.lo, p.hi); return p.kind === K.LOG ? Math.log(v / p.lo) / Math.log(p.hi / p.lo) : (v - p.lo) / (p.hi - p.lo); };
-const fromNorm = (p, n) => { n = clamp(n, 0, 1); const v = p.kind === K.LOG ? p.lo * Math.pow(p.hi / p.lo, n) : p.lo + n * (p.hi - p.lo); return isStep(p) ? Math.floor(v + .5) : v; };
+const toNorm = (p, v) => { v = clamp(v, p.lo, p.hi); if (p.kind === K.SQUARE) { const u = Math.sign(v) * Math.sqrt(Math.abs(v) / p.hi); return p.lo < 0 ? .5 + u / 2 : u; } return p.kind === K.LOG ? Math.log(v / p.lo) / Math.log(p.hi / p.lo) : (v - p.lo) / (p.hi - p.lo); };
+const fromNorm = (p, n) => { n = clamp(n, 0, 1); if (p.kind === K.SQUARE) { const u = p.lo < 0 ? 2 * n - 1 : n; return p.hi * u * Math.abs(u); } const v = p.kind === K.LOG ? p.lo * Math.pow(p.hi / p.lo, n) : p.lo + n * (p.hi - p.lo); return isStep(p) ? Math.floor(v + .5) : v; };
 const choices = p => (p.choices || "").split("|");
 //  as the engine's printf rounds: a value exactly between two goes to the even one
 const fix = (v, d) => { v = Math.fround(v); const m = v * Math.pow(10, d), f = Math.floor(m); return m - f === .5 ? ((f % 2 ? f + 1 : f) / Math.pow(10, d)).toFixed(d) : v.toFixed(d); };
 function fmt (p, v) {
   if (p.kind === K.CHOICE) return choices(p)[Math.round(v)] || "";
   if (p.kind === K.INT) return "" + Math.round(v);
+  if (p.id === "volume" && v <= p.lo) return "OFF";
   switch (p.unit) {
     case "s": { const f = Math.fround(v); return f < 1 ? (f < Math.fround(.01) ? fix(Math.fround(f * 1000), 1) : fix(Math.fround(f * 1000), 0)) + " ms" : fix(f, 2) + " s"; }
     case "Hz": return v >= 1000 ? fix(Math.fround(Math.fround(v) * Math.fround(.001)), 2) + " kHz" : fix(v, v < 100 ? 1 : 0) + " Hz";
@@ -417,13 +418,16 @@ function fmt (p, v) {
   }
   return fix(v, 1) + " " + p.unit;
 }
-function parse (p, s) {
+//  the same rule as readParam in Params.h: the unit that is written counts, without one it is the unit shown just now
+function parse (p, s, now = S.v[p.id]) {
   s = s.trim().toLowerCase().replace(",", ".");
+  if (p.id === "volume" && /^(off|-inf)/.test(s)) return p.lo;
   if (p.kind === K.CHOICE) { const i = choices(p).findIndex(c => c.toLowerCase().startsWith(s)); return s && i >= 0 ? i : null; }
   const m = /^x?\s*([+-]?\d*\.?\d+)\s*([a-z%]*)/.exec(s); if (! m) return null;
   let v = parseFloat(m[1]); const u = m[2];
-  if (p.unit === "Hz" && u[0] === "k") v *= 1000;
-  if (p.unit === "s" && u !== "s" && ! (u === "" && v < p.hi && /\./.test(m[1]))) v /= 1000;     // a bare number is milliseconds, "1.5" is seconds
+  if (p.unit === "Hz" && (u ? u[0] === "k" : now >= 1000)) v *= 1000;
+  if (p.unit === "s" && (u ? u[0] === "m" : now < 1)) v /= 1000;
+  if (p.unit === "ms" && u === "s") v *= 1000;
   return clamp(v, p.lo, p.hi);
 }
 //  what a hint adds when the control rests just now
@@ -470,7 +474,8 @@ function undoKeys () { $("undo").disabled = ! UNDO.back.length; $("redo").disabl
 function step (from, to, key) {
   const e = from.pop(); if (! e) return; const word = key === "a" ? "Undone: " : "Redone: ";
   if (e.way !== undefined) { if (e.way < 3) once_(WAYS[e.way].bend, e[key].bend); giveWay(e.way, e[key].pts); once_(WAYS[e.way].shp, e[key].shp); pickWay(e.way); say(word + WAYS[e.way].name + " drawn"); }
-  else if (e.sound) { NB.send({ k: "goTo", i: e[key] }); say(key === "a" ? "Back to the sound before" : "Forward to the sound after"); }
+  else if (e.family) { NB.send({ k: "family", v: e[key] }); say(word + e.family); }
+  else if (e.sound) { S.quiet = (S.quiet || 0) + 1; NB.send({ k: "goTo", i: e[key] }); say(key === "a" ? "Back to the sound before" : "Forward to the sound after"); }
   else { once_(e.id, e[key]); say(word + S.P[e.id].name); }
   to.push(e); undoKeys();
 }
@@ -513,32 +518,37 @@ function pickOf (id, parent, beside) {                  // a list behind one win
 }
 //  the table's own name without the group's, which stands above it: "ECHO TIME" under ECHO prints TIME
 function shortName (p) {
-  const own = { len: "LENGTH", stayb: "STAY TO", techo: "TO ECHO", tspace: "TO SPACE", twhen: "WHEN", bmix: "BODY", rcol: "COLOUR", pan: "PLACE", espace: "TO SPACE", gbody: "TO BODY", gosc: "BENDS", hpos: "HEAT PLACE", fkey: "FOLLOWS", bkey: "FOLLOWS", fsep: "NOTCHES", lensync: "LENGTH SYNC", faramt: "AWAY", front: "RISE", vlev: "LEVEL", vcol: "COLOUR", edge: "EDGE", life: "INNER LIFE", lrate: "RATE", cbetw: "BETWEEN", bmodes: "RESONANCES", trim: "SOUND LEVEL" };
+  const own = { len: "LENGTH", stayb: "STAY TO", techo: "TO ECHO", tspace: "TO SPACE", twhen: "WHEN", bmix: "BODY", rcol: "COLOUR", pan: "PLACE", espace: "TO SPACE", gbody: "TO BODY", gosc: "BENDS", hpos: "HEAT PLACE", fkey: "FOLLOWS", bkey: "FOLLOWS", fsep: "NOTCHES", lensync: "LENGTH SYNC", faramt: "AWAY", front: "FRONT", vlev: "LEVEL", vcol: "COLOUR", edge: "EDGE", life: "INNER LIFE", lrate: "RATE", cbetw: "BETWEEN", bmodes: "RESONANCES", trim: "SOUND LEVEL" };
   if (own[p.id]) return own[p.id]; if (/ > /.test(p.name)) return p.name.split(" > ")[1]; if (/^(PITCH|COLOUR|FILTER|PLACE) (AMOUNT|BEND)$/.test(p.name)) return p.name.split(" ")[1];
   if (p.name.startsWith(p.group + " ")) return p.name.slice(p.group.length + 1); return p.name.replace(/ [12]$/, p.group === "SOURCE" ? "" : "$&");
 }
 
 /* ---- hands ---- */
 function wire (d, id, vl) {
-  const p = S.P[id];
+  const p = S.P[id], list = d.matches(".choice,.pick,.shapes"); let onVal = [false, false];        // where the last two presses were: a captured pointer no longer says it
   d.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); ctlMenu(id, e); });
+  d.addEventListener("pointerdown", e => { if (e.button === 0) onVal = [onVal[1], !! vl && e.target === vl]; }, true);
   if (d.classList.contains("dial") || d.id === "zip") {
     const side = d.id === "zip"; let q0 = 0, n0 = 0, fine = false, moved = false; const pos = e => side ? e.clientX : -e.clientY;
     d.addEventListener("pointerdown", e => { if (e.button !== 0) return; e.preventDefault(); hideHint(); closeMenu(); try { d.setPointerCapture(e.pointerId); } catch (x) {} grab(id); q0 = pos(e); n0 = toNorm(p, S.v[id]); fine = e.shiftKey; moved = false; d.classList.add("on"); });
     d.addEventListener("pointermove", e => { if (! touch || touch.id !== id || ! d.classList.contains("on")) return; if (e.shiftKey !== fine) { fine = e.shiftKey; q0 = pos(e); n0 = toNorm(p, S.v[id]); }
-      const dq = (pos(e) - q0) / scl; if (Math.abs(dq) > 2) moved = true; if (moved) { let n = n0 + dq / (side ? (fine ? 7 * ZIP.span : ZIP.span) : fine ? 2200 : 220); if (side && ! fine && Math.abs(n - .5) < .012) n = .5; move(id, fromNorm(p, n)); } });
+      const dq = (pos(e) - q0) / scl; if (Math.abs(dq) > 2) moved = true; if (moved) { let n = n0 + dq / (side ? (fine ? 7 * ZIP.span : ZIP.span) : fine ? 2200 : 220); if (side && ! fine && Math.abs(n - .5) < .012) n = .5; const v = fromNorm(p, n); move(id, SEMI.has(id) && ! fine ? pure(id, Math.round(v)) : v); } });
     const up = () => { if (d.classList.contains("on")) { d.classList.remove("on"); letGo(); } }; for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) d.addEventListener(n, up);
   }
   d.addEventListener("keydown", e => { const k = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
-    if (k) { e.preventDefault(); e.stopPropagation(); spin(id, d.matches(".choice,.pick,.shapes") && /Up|Down/.test(e.key) ? -k : k, e.shiftKey); } else if (e.key === "Enter") { e.preventDefault(); if (d.open) d.open(); else if (vl) typeIn(id); } });
-  d.addEventListener("dblclick", e => { if (vl && e.target === vl) typeIn(id); else if (! d.matches(".choice,.pick,.shapes")) reset(id); });
-  d.addEventListener("wheel", e => { e.preventDefault(); spin(id, -Math.sign(e.deltaY || e.deltaX), e.shiftKey); }, { passive: false });
+    if (k) { e.preventDefault(); e.stopPropagation(); spin(id, list && /Up|Down/.test(e.key) ? -k : k, e.shiftKey); } else if (e.key === "Enter") { e.preventDefault(); if (d.open) d.open(); else if (vl) typeIn(id); } });
+  d.addEventListener("dblclick", e => { if (vl && onVal[0] && onVal[1]) typeIn(id); else if (! list) reset(id); });
+  d.addEventListener("wheel", e => { e.preventDefault(); spin(id, (list ? 1 : -1) * Math.sign(e.deltaY || e.deltaX), e.shiftKey); }, { passive: false });
 }
 const reset = id => { once(id, S.P[id].def); say(S.P[id].name + " back to its default"); };
+//  pitches go by semitones, with Shift by tenths.  A fifth and a fourth between the two sources are pure: a tempered one wanders with INNER LIFE
+const SEMI = new Set(["tune", "ratio2", "bsize"]);
+const pure = (id, n) => { const o = ((n % 12) + 12) % 12; return id !== "ratio2" ? n : o === 7 ? n + .01955 : o === 5 ? n - .01955 : n; };
+const semi = (id, dir, fine) => { const v = S.v[id]; return fine ? Math.round((v + dir * .1) * 1000) / 1000 : pure(id, dir > 0 ? Math.floor(v + .05) + 1 : Math.ceil(v - .05) - 1); };
 let spinT = 0;
 function spin (id, dir, fine) {
   if (! dir) return; const p = S.P[id]; if (! touch || touch.id !== id) grab(id);
-  move(id, isStep(p) ? S.v[id] + dir : fromNorm(p, toNorm(p, S.v[id]) + dir * (fine ? .002 : .02))); clearTimeout(spinT); spinT = setTimeout(letGo, 450);
+  move(id, isStep(p) ? S.v[id] + dir : SEMI.has(id) ? semi(id, dir, fine) : fromNorm(p, toNorm(p, S.v[id]) + dir * (fine ? .002 : .02))); clearTimeout(spinT); spinT = setTimeout(letGo, 450);
 }
 
 /* ---- menus, typing ---- */
@@ -568,7 +578,7 @@ function ctlMenu (id, e) {
 function typeIn (id) {
   const old = $("typein"); if (old) old.remove(); closeMenu(); hideHint();
   const r = at(S.ctl[id].el), i = document.createElement("input"); i.id = "typein"; i.className = "txt"; i.value = shown(id); i.style.left = clamp(r.x + r.w / 2 - 54, 6, W - 114) + "px"; i.style.top = clamp(r.y + r.h + 2, 6, H - 36) + "px"; deck.appendChild(i); i.focus(); i.select();
-  let done = false; const end = ok => { if (done) return; done = true; if (ok) { const v = parse(S.P[id], i.value); if (v === null) say("That is not a value for " + S.P[id].name); else once(id, v); } i.remove(); };
+  const first = i.value; let done = false; const end = ok => { if (done) return; done = true; if (ok && i.value !== first) { const v = parse(S.P[id], i.value); if (v === null) say("That is not a value for " + S.P[id].name); else once(id, v); } i.remove(); };
   i.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); }; i.onblur = () => end(true);
 }
 
@@ -578,7 +588,7 @@ const HINTS = {
   "new": ["NEW", "Another sound of the same group, each once before any comes again."], "sound": ["SOUNDS", "Opens all sounds by group. The arrow keys then step through them, SPACE plays the last key again."],
   "save": ["SAVE", "Saves what you hear, with its ways, its family and its effects, as a sound of your own."], "gear": ["SETTINGS", "Hints, size of the window, range of the pitch wheel, and the keys of the computer."],
   "bwfx": ["BROKILD WORLD FX", "The effects rack after the instrument; it is saved with the sound."], "all-off": ["ALL OFF", "Stops every event and lets go of the pedal and the wheels."],
-  "meter": ["OUTPUT", "The loudest moment of the output, in dB below full scale."], "undo": ["UNDO", "Takes back the last move, drawing or change of sound. Ctrl+Z."], "redo": ["REDO", "Does it again. Ctrl+Y."],
+  "meter": ["OUTPUT", "The loudest moment of the output, in dB below full scale."], "undo": ["UNDO", "Takes back the last move, drawing, KEEP, NEW BLOOD or change of sound. Ctrl+Z."], "redo": ["REDO", "Does it again. Ctrl+Y."],
   "opening": ["THE POCKET", "Every event you hear: across is its place, height its pitch, brightness its colour, size its level; far away it goes deeper. Each group of sounds has a light and a form of its own. A ring that comes out of the depth is the line of the song it lands on."],
   "graph": ["THE WAY", "From the start of an event on the left to where it arrives on the right. Draw on it, drag a point, click to add one, double-click a point to take it away. The points move along it while events sound."],
   "way-0": ["PITCH", "Shows and changes the way of the pitch."], "way-1": ["COLOUR", "Shows and changes the way of the colour."], "way-2": ["FILTER", "Shows and changes the way of the filter."], "way-3": ["PLACE", "Shows and changes the way across the stereo picture."],
@@ -888,14 +898,14 @@ function keyboard () {
   const q = GEO.pins, p = put(el("", deck), q); p.id = "pins"; p.dataset.h = "pins"; pinsC = canvas(p, 0, 0, q[2], q[3], paintPins);
   const over = e => { const x = (e.clientX - p.getBoundingClientRect().left) / scl; let b = -1, m = 9; if (family()) for (let n = KB.base; n < topKey(); ++n) { const l = Math.abs(pinX(n) - x); if (l < m) { m = l; b = n; } } return b; };
   p.addEventListener("pointermove", e => { const n = over(e); if (n !== S.pinOver) { S.pinOver = n; drawPins(); } }); p.addEventListener("pointerleave", () => { S.pinOver = -1; drawPins(); });
-  p.addEventListener("click", e => { const n = over(e); if (n < 0) return; const on = ! S.kept.has(n); if (on) S.kept.add(n); else S.kept.delete(n); NB.send({ k: "keep", n, on }); drawPins(); say(on ? NOTE(n) + " is kept as it sounds now" : NOTE(n) + " follows the family again"); });
+  p.addEventListener("click", e => { const n = over(e); if (n < 0) return; const on = ! S.kept.has(n); if (on) S.kept.add(n); else S.kept.delete(n); S.famAsk = "KEEP " + NOTE(n); NB.send({ k: "keep", n, on }); drawPins(); say(on ? NOTE(n) + " is kept as it sounds now" : NOTE(n) + " follows the family again"); });
 }
 
 /* ================================================================== sounds */
 const same = s => s.kind === S.sound.kind && (s.kind === "factory" ? s.i === S.sound.index : s.file === S.sound.file);
 const allSounds = () => S.factory.map((f, i) => ({ kind: "factory", i, ...f })).concat(S.user.map(u => ({ kind: "user", group: "YOURS", about: "Your own sound.", ...u })));
-function choose (s) { letGo(); S.asked = S.heard.at; NB.send(s.kind === "factory" ? { k: "factory", i: s.i } : { k: "userLoad", file: s.file }); }
-const go = d => { const i = S.heard.at + d; if (i < S.heard.from || i >= S.heard.from + S.heard.n) return; letGo(); S.asked = S.heard.at; NB.send({ k: "goTo", i }); };
+function choose (s) { letGo(); NB.send(s.kind === "factory" ? { k: "factory", i: s.i } : { k: "userLoad", file: s.file }); }
+const go = d => { const i = S.heard.at + d; if (i < S.heard.from || i >= S.heard.from + S.heard.n) return; letGo(); NB.send({ k: "goTo", i }); };
 const BAG = {};                                         // the sounds of each group in a shuffled order, each once
 function another () {
   const g = S.sound.group, a = allSounds().filter(s => s.group === g); if (a.length < 2) { say("There is no other sound in this group"); return; } const key = s => s.kind + (s.file || s.i);
@@ -911,7 +921,7 @@ function fillChart () {
   let cx = 22; groups.forEach((g, gi) => { const cw = size[gi] + free, col = el("col" + (g === "YOURS" ? " yours" : ""), c); col.style.cssText = `left:${cx}px;width:${cw - 4}px;` ; cx += cw; col.style.cssText += + (g === "YOURS" ? "height:264px" : ""); const h = document.createElement("h4"), [dim, word] = dimension(g); h.innerHTML = dim + "<br><i>" + (word || "&nbsp;") + "</i>"; col.appendChild(h);
     a.filter(s => s.group === g).forEach(s => { const d = el("s" + (same(s) ? " now" : ""), col); d.textContent = s.name; d.onclick = () => choose(s); d.onpointerenter = () => about(s); });
     if (g === "YOURS" && ! S.user.length) { const d = el("s", col); d.textContent = "none yet"; d.style.cssText = "color:rgb(var(--k-text3));pointer-events:none"; } });
-  $("delSound").disabled = S.sound.kind !== "user"; about(S.sound);
+  $("delSound").disabled = S.sound.kind !== "user" || ! S.user.some(u => u.file === S.sound.file); about(S.sound);
 }
 const about = s => { $("chart").querySelector("p").textContent = s.about || ""; };
 function stepChart (code) {
@@ -934,7 +944,7 @@ function buildSettings () {
   say_("PITCH WHEEL", 106); keys_("set-bend", 98, [["2", 2], ["7", 7], ["12", 12], ["24", 24]], () => S.bend, v => { S.bend = v; NB.send({ k: "bendRange", v }); });
   say_("PICTURE", 144); keys_("set-picture", 136, [["LIVE", "live"], ["BOOK", "book"]], () => S.picture, v => { S.picture = v; keepPrefs(); pictureWay(); });
   say_("SUPER 8", 182); keys_("set-film", 174, [["ON", true], ["OFF", false]], () => S.film, v => { S.film = v; keepPrefs(); });
-  const p = document.createElement("p"); p.style.cssText = "left:22px;top:226px;width:376px"; p.innerHTML = "<b>SPACE</b> plays the last key again. <b>A</b> to <b>L</b> are white keys, <b>W E T Y U O</b> black ones; <b>Z</b> and <b>X</b> change octave.<br>Hold <b>Shift</b> for fine moves. The mouse wheel turns what it is over. Double-click sets the default; on a value it lets you type.<br><b>Right-click</b> any control for MIDI learn."; s.appendChild(p);
+  const p = document.createElement("p"); p.style.cssText = "left:22px;top:226px;width:376px"; p.innerHTML = "<b>SPACE</b> plays the last key again. <b>A</b> to <b>L</b> are white keys, <b>W E T Y U O</b> black ones; <b>Z</b> and <b>X</b> change octave.<br>Hold <b>Shift</b> for fine moves. The mouse wheel turns what it is over. Double-click a knob for its default, its value to type one.<br><b>Right-click</b> any control for MIDI learn."; s.appendChild(p);
   const b = document.createElement("button"); b.className = "keyc pic"; b.textContent = "CLOSE"; b.dataset.h = "set-close"; b.style.backgroundImage = "var(--g-patch)"; put(b, [326, 366, 72, 28]); b.onclick = () => settings(false); s.appendChild(b); const slow = el("lbl", s, ""); slow.style.cssText = "left:22px;top:374px;color:rgb(var(--k-text2))"; slow.id = "slow"; s.show = () => { K_.forEach(f => f()); slow.textContent = Light.slow && S.picture === "live" ? "LIVE is too slow on this graphics card: BOOK is shown" : ""; };
 }
 
@@ -985,7 +995,7 @@ function build () {
   for (const t in TABS) for (const id of TABS[t]) { if (S.P[id].kind === K.CHOICE) pickOf(id, pane[t]); else dial(id, SIZE[id], pane[t]); }
   for (const id in RESTS) after(["lensync", "rsync", "hold", "keys", "fmode"], () => S.ctl[id] && S.ctl[id].el.classList.toggle("dim", !! RESTS[id]()));
   after(["hold", "staya", "stayb", "land"], showWays); after(["keys"], () => { drawPins(); drawKeys(); });
-  wheels(); keyboard(); key("new-blood", "NEW BLOOD", () => { NB.send({ k: "newBlood" }); }); after(["keys"], () => $("new-blood").disabled = ! family()); key("oct-down", "OCT " + "\u2013", () => octave(-1)); key("oct-up", "OCT +", () => octave(1));
+  wheels(); keyboard(); key("new-blood", "NEW BLOOD", () => { letGo(); S.famAsk = "NEW BLOOD"; NB.send({ k: "newBlood" }); }); after(["keys"], () => $("new-blood").disabled = ! family()); key("oct-down", "OCT " + "\u2013", () => octave(-1)); key("oct-up", "OCT +", () => octave(1));
   //  what lies on top
   const ch = put(el("over", deck, '<p></p><div class="foot"><label class="lbl" for="saveName" style="top:9px;height:auto">SAVE AS</label><input class="txt" id="saveName" maxlength="40" placeholder="Name of your sound" spellcheck="false" style="left:72px;width:230px"><button class="keyc pic" id="saveSound" style="left:310px;width:92px">SAVE</button><button class="keyc pic" id="delSound" style="left:410px;width:82px">DELETE</button><button class="keyc pic" id="closeChart" style="right:0;width:76px">CLOSE</button></div>'), GEO.chart); ch.id = "chart"; ch.hidden = true; ch.querySelectorAll("button").forEach(b => patchOf(b, 0));
   $("saveName").oninput = saveKey; $("saveName").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") save(); if (e.key === "Escape") chart(false); }; $("saveSound").onclick = save; $("closeChart").onclick = () => chart(false);
@@ -997,6 +1007,7 @@ function tab (t) { S.tab = t; hideHint(); closeMenu(); if ($("chart")) chart(fal
 
 /* ================================================================== what the plug-in says */
 NB.on("initialState", st => {
+  S.heard = {}; S.quiet = 0; if (S.built) { UNDO.back.length = UNDO.fwd.length = 0; undoKeys(); }
   decals = new Set(st.decals || []); S.build = st.build; S.factory = st.factory; S.bend = st.bend || 12; let prefs = {}; try { prefs = JSON.parse(st.prefs || "{}") || {}; } catch (e) {} S.hints = prefs.hints !== false; S.picture = prefs.picture === "book" ? "book" : "live"; S.film = prefs.film !== false;
   for (const p of st.params) { S.P[p.id] = p; S.v[p.id] = p.v; p.short = shortName(p); if (p.text !== undefined) S.text[p.id] = p.text; }
   S.list = st.params.map(p => p.id); S.own = {}; S.late = {}; if (! S.built) { fit(); mouth = mouthOf(); build(); S.built = true; }
@@ -1005,9 +1016,10 @@ NB.on("initialState", st => {
 NB.on("hostParam", o => { for (const id in o) heard(id, o[id]); });
 NB.on("texts", o => { for (const id in o) if (S.P[id]) { S.text[id] = o[id]; if (S.ctl[id]) S.ctl[id].text ? S.ctl[id].text() : textOf(id); } });
 const textOf = id => { const v = S.ctl[id].el.querySelector(".vl"); if (v) v.textContent = S.text[id]; };
-NB.on("ways", o => { S.ways = o.ways; S.kept = new Set(o.kept); if (S.built) { showWays(); drawPins(); } });
-NB.on("sound", s => { S.sound = s; S.loaded = s.loaded; showSound(); depthLight(s.look); fractalOf(s); });
-NB.on("heard", h => { S.heard = h; if (! S.built) return; $("back").disabled = h.at <= h.from; $("forward").disabled = h.at >= h.from + h.n - 1; if (S.asked !== undefined && S.asked !== h.at) push({ sound: 1, a: S.asked, b: h.at }); delete S.asked; });
+NB.on("ways", o => { if (S.famAsk && o.family !== undefined && o.family !== S.family) { push({ family: S.famAsk, a: S.family, b: o.family }); S.famAsk = ""; } S.family = o.family; S.ways = o.ways; S.kept = new Set(o.kept); if (S.built) { showWays(); drawPins(); } });
+NB.on("sound", s => { S.sound = s; S.loaded = s.loaded; S.famAsk = ""; showSound(); depthLight(s.look); fractalOf(s); });
+//  every change of sound that did not come from UNDO itself can be undone, however quickly they follow each other
+NB.on("heard", h => { const was = S.heard.at, mine = S.quiet > 0; if (mine) S.quiet--; S.heard = h; if (! S.built) return; $("back").disabled = h.at <= h.from; $("forward").disabled = h.at >= h.from + h.n - 1; if (! mine && was !== undefined && was !== h.at) push({ sound: 1, a: was, b: h.at }); });
 NB.on("edited", e => { S.sound.edited = !! e; showSound(); });
 NB.on("userSounds", a => { S.user = a || []; if (S.built && ! $("chart").hidden) { fillChart(); saveKey(); } });
 NB.on("notice", t => { if (S.built) say(String(t)); });

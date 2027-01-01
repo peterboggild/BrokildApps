@@ -134,7 +134,7 @@ private:
     std::atomic<bool> wantAllOff { false };
     std::atomic<float> bendNow { 0.f }, wheelNow { 0.f }, outPeak { 0.f };
     bool pedal = false;
-    std::atomic<double> songBpm { 120.0 }; std::atomic<bool> songRolls { false }; std::atomic<int> songBar { 4 };
+    std::atomic<double> songBpm { 120.0 }; std::atomic<bool> songRolls { false }; std::atomic<double> songBar { 4.0 }, songBarAt { 0.0 };
 
     bool meterIdle = false;
     struct Seen { int id = 0; double beat = 0; float t = 0; double end = 0; int sure = 0; };

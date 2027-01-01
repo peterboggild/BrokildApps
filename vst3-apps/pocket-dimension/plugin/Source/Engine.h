@@ -32,7 +32,7 @@ constexpr int MAX_MODES  = 24;
 enum CurveId { C_PITCH, C_COLOUR, C_FILTER, C_PLACE, NUM_CURVES };
 struct CurvePoint { float t, v; };        // t 0..1, v -1..1; 0 = where the event arrives
 
-struct Transport { double bpm = 120; double ppq = 0; bool playing = false; int beatsPerBar = 4; };
+struct Transport { double bpm = 120; double ppq = 0; bool playing = false; double beatsPerBar = 4, barAt = 0; };        // quarter notes; barAt: where a bar of this song begins
 
 //  What a panel needs to draw what is sounding.
 struct EventView { int id = 0, note = 0; bool held = false; float t = 0, pitch = 0, colour = 0, place = 0, away = 0, level = 0, thrown = 0; };
@@ -60,7 +60,7 @@ struct Voice {
     int id = 0, note = 60; float vel = 1; uint32_t seedKey = 1, seedHit = 1; Rng rng;
     long long age = 0;
     // the way
-    double t = 0, dtFree = 0; bool landing = false; double beatStart = 0, beatEnd = 0, tBase = 0; int stayDir = 1; bool stayDone = false;
+    double t = 0, dtFree = 0; bool landing = false; double beatStart = 0, beatEnd = 0, tBase = 0, grid = 1; int stayDir = 1; bool stayDone = false;
     double lenBeats = 0; double stayTo = 1; float staySpeed = 1; int stayN = 0;
     float time = 0, fade = 1, fadeStep = 0;
     int tickLeft = 0, tickNo = 0;
@@ -81,7 +81,7 @@ struct Voice {
     std::vector<float> comb, fcomb; int cw = 0; float combLp[2] = {}, bodyPrev[2] = {};
     // fold, filter, heat states (lanes 0,1 = left, right)
     alignas (16) float foldPrev[4], s1[4], s2[4], s3[4], s4[4], dcx[4], dcy[4], farZ[4];
-    int fmode = 0, hpos = 1; bool hot = false;
+    int fmode = 0, hpos = 1; bool hot = false; float hotMix = -1;         // -1 until the first sample
     alignas (16) float hx[4][4], hs[8][4]; int hw = 0;          // HEAT: driven input, and its stream at twice the inner rate
     std::vector<float> cl; bool clings = false; double clPh = 0;
     int riftRun = -1; float riftHalf = 0; int riftPhase = 0;
@@ -108,6 +108,8 @@ public:
     bool  loadValues (const char* text);
 
     //  FAMILY. Kept keys and the blood are state, not parameters. Any thread.
+    std::string family() const;                                 // the blood and the kept keys, in the words of the state
+    void     setFamily (const std::string&);
     void     newBlood();                                        // draws every key again that is not kept
     void     keep (int note, bool yes);                         // a kept key stays this relative, at the KINSHIP it was kept with
     bool     kept (int note) const { return pinned[note & 127].load() != 0; }
@@ -139,7 +141,7 @@ private:
     std::atomic<float> p[NUM_PARAMS]; float knob[NUM_PARAMS], cur[NUM_PARAMS + 8] = {}; /* smoothed; after the front controls */ std::atomic<bool> snap { true };
     CurveData curves[NUM_CURVES][2]; std::atomic<int> curveIx[NUM_CURVES];
     std::unique_ptr<Voice[]> v;
-    struct Pending { int note; float vel; } pend[32]; int nPend = 0;
+    struct Pending { int note; float vel; bool up; } pend[32]; int nPend = 0;
     std::atomic<uint32_t> soundSeed { 57 }, blood { 1 }, pinSeed[128]; std::atomic<int> pinned[128]; std::atomic<float> pinKin[128];
     Rift rift; std::vector<float> riftL, riftR;
     int nextId = 1; uint32_t hits = 0; bool pedal = false;
@@ -153,7 +155,8 @@ private:
     template <int A> float curveValT (int which, int shape, float bend, float t, uint32_t seed) const;
     void frontControls();
     void engineTick (bool first);
-    bool start (int note, float vel);
+    bool start (int note, float vel, bool up = false);
+    void release (Voice&);
     void relate (Voice&, uint32_t seed, float kin);
     float guess (const float* values, float keySt, uint32_t seed) const;
     void askRift (Voice&);
@@ -164,6 +167,7 @@ private:
     template <int A> void renderVoiceT (Voice&, float* out, int n);
     void setupBank (Voice&, int which, int copies);
     double linesBeats (int land) const;
+    double lineAfter (double from, double grid, double room) const;      // the first line with at least that much room before it
 };
 
 } // namespace pd

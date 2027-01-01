@@ -161,8 +161,7 @@ template <int A> void Engine::voiceTickT (Voice& x)
             const int ld = (int) c[P_land];
             if ((int) c[P_hold] == 1 && ld && tr.playing && ! x.stayDone && x.t < 1) {
                 x.stayDone = true;       // let go: the rest of the way is fitted to the next line
-                const double g = linesBeats (ld), left = (1 - x.t) * x.lenBeats; double e = std::ceil (beatEndTick / g + 1e-6) * g;
-                while (e - beatEndTick < 0.25 * left) e += g;
+                x.grid = linesBeats (ld); const double e = lineAfter (beatEndTick, x.grid, 0.25 * (1 - x.t) * x.lenBeats);
                 x.landing = true; x.tBase = x.t; x.beatStart = beatEndTick; x.beatEnd = e;
             }
         }
@@ -438,6 +437,8 @@ template <int A> void Engine::renderVoiceT (Voice& x, float* out, int n)
         auto on = [&] (int k) { return x.r[k] > 1e-6f || x.dr[k] > 1e-9f; };
         const bool grain = on (V::R_GLEV) || on (V::R_GOSC) || (body && on (V::R_GBODY));      // nobody hears it, so nobody makes it
         x.hot = hot;                                                    // once warm it stays in: leaving would step
+        if (x.hotMix < 0) x.hotMix = hot || PD_BRK (17) ? 1.f : 0.f;      // from its first sample it is simply there; later it comes in over 10 ms
+        const float hotStep = (float) (1.0 / (0.010 * osr));
         const float focus = c[P_gfocus] * 0.01f, wand = PD_BRK (9) ? 0.4f : c[P_gwand] * 0.01f;
         const float gkk = 1.9f * std::pow (1.f - focus, 1.5f) + 0.012f;
         auto inner = [&] (auto two) {
@@ -537,7 +538,8 @@ template <int A> void Engine::renderVoiceT (Voice& x, float* out, int n)
                 const V4 y2 = add (st (2), st (4)), y0 = add (n1, st (6));
                 return mul (sub (mad (st (3), v1 (0.5f), sub (mul (v1 (0.28125f), y2), mul (v1 (0.03125f), y0))), _mm_setr_ps (0.17716f, 0.17716f, 0, 0)), hn);
             };
-            if (hot && x.hpos == 0) y = heat (y);
+            auto warm = [&] (V4 q) { const V4 h = heat (q); if (x.hotMix >= 1.f) return h; x.hotMix = std::min (1.f, x.hotMix + hotStep); return mad (sub (h, q), v1 (x.hotMix), q); };
+            if (hot && x.hpos == 0) y = warm (y);
             const V4 g1 = v1 (r[V::R_G1]), g2 = v1 (r[V::R_G2]), k = v1 (r[V::R_K]);
             if (x.fmode == 0) {
                 const Svf a = svf (x.s1, x.s2, g1, v1 (1.45f), y), b = svf (x.s3, x.s4, g1, k, a.lp); y = b.lp;
@@ -557,7 +559,7 @@ template <int A> void Engine::renderVoiceT (Voice& x, float* out, int n)
                 cb[((x.cw + 1) & fmask) * 2] = wl / std::sqrt (1 + 0.1f * wl * wl); cb[((x.cw + 1) & fmask) * 2 + 1] = wr / std::sqrt (1 + 0.1f * wr * wr);
                 const float ng = 0.95f - 0.45f * fb; y = _mm_setr_ps (ng * wl, ng * wr, 0, 0);
             }
-            if (hot && x.hpos == 1) y = heat (y);
+            if (hot && x.hpos == 1) y = warm (y);
 
             // away, place, throw
             const V4 dx = _mm_load_ps (x.dcx), dy = mad (_mm_load_ps (x.dcy), v1 (dcR), sub (y, dx)); _mm_store_ps (x.dcx, y); _mm_store_ps (x.dcy, dy);

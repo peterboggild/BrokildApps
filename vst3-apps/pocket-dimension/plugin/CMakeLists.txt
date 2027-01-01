@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 project(PocketDimension VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus that day's build number.  Re-run cmake -S . -B <dir> after changing it.
-set(PD_BUILD_ID "270101.1")
+set(PD_BUILD_ID "270101.2")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

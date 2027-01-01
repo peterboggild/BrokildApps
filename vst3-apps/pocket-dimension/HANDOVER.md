@@ -3,8 +3,11 @@
 Design and engine: `POCKET-DIMENSION-DESIGN.md` at the root of the repository (section 14 for the engine's calls, 15 for the
 plug-in and panel, 16 for the ten dimensions). Panel parts and places: `plugin/docs/PANEL-PARTS.md`. Pictures: `plugin/docs/shots/` (on the PC, branch pocket-page; not in the published tree).
 
-**Version 270101.1**: 261231.3, the first one published, with MIDI learn for the rack's five macros and a word when a controller cannot be
-learnt. Look, sounds and movement are the same. The number stands in `CMakeLists.txt` (`PD_BUILD_ID`) and nowhere else in the
+**Version 270101.2**: 270101.1 with the faults of an independent check mended (branch `pocket-audit`, `plugin/test/audit/REPORT.md`) and
+some ranges set anew; what and why is in section 17 of the design. Look, movement, names and the hundred sounds at rest are the same:
+500 renderings (every sound on nine keys, at its own KINSHIP and at 100, at 44.1, 48 and 96 kHz, and with a song and LAND) are equal to
+270101.1's to the last bit. In the plug-in five sounds differ by rounding, 96 dB down (There and Back, Blunt Matter, Meeting Point,
+Gradual, Other Order), because BODY PITCH and SOUND LEVEL have other ends; `pdhost opened` therefore names them. The number stands in `CMakeLists.txt` (`PD_BUILD_ID`) and nowhere else in the
 sources; the panel shows it at the right, above the knobs.
 
 ## The zipper stays
@@ -25,12 +28,12 @@ Run what was built directly; if Windows refuses a program, build it again.
 ## Gates
 | command | what it proves |
 |---|---|
-| `pdtest` | the engine (95 checks); `pdbreak <n>` puts a fault in (16) |
-| `pdhost` | the real wrapper (4317 checks); `pdhost break <n>`, 0, 1, 2 and 9 to 16, must fail |
+| `pdtest` | the engine (118 checks); `pdbreak <n>` puts a fault in (26; 17 to 26 are found by its part `checked`) |
+| `pdhost` | the real wrapper (4353 checks; built against the sources of 270101.1 85 of them fail); `pdhost break <n>`, 0, 1, 2 and 9 to 16, must fail |
 | `pdvst3` (`plugin/test/vst3host`) | the built .vst3 in a VST3 host: all 129 controllers' targets on MIDI channels 1 and 16 (143 checks); `pdvst3 break` must fail |
-| `pdpanel > C:/Users/peter/b/_build/PocketDimension/panel-data.json` | makes the panel test's data; run it after any change of table or bank |
-| `node test/uiprobe.js` | the panel in headless Chrome (2230 checks); `--break` 42 faults, each must be found; `--coming` a changed table |
-| `powershell -File tools\live.ps1` | the real standalone on a desktop of its own, muted: page, bridge, bank, a played note (20) |
+| `pdpanel > .../panel-data.json` | makes the panel test's data (for 270101.2 in `_build/PocketDimension/r2`; the tests find it through `PDPANEL_DATA` and `PDGROUPS_DATA`); run it after any change of table or bank |
+| `node test/uiprobe.js` | the panel in headless Chrome (2422 checks); `--break` 53 faults, each must be found; `--coming` a changed table |
+| `powershell -File tools\live.ps1` | the real standalone on a desktop of its own, muted: page, bridge, bank, a played note, typing with a real mouse, UNDO (32) |
 | `... live.ps1 -Editor` | the plug-in's window opened twelve times over one processor, then three at once |
 | `... live.ps1 -Load` / `-Memory` | what the panel costs in processor and card / in memory |
 | `node test/dance.js check <folder>` | each dance against a real phrase: push, light, stop; one strip of pictures for each |
@@ -52,6 +55,12 @@ PANEL-PARTS.md. `POCKET_USER_DIR` moves sounds, settings and browser data to ano
 - A sound is the engine's own line of text without VOLUME, plus the rack. A project holds the parameters, the engine's curves,
   seeds and kept keys, the rack, the MIDI map, the range of the pitch wheel and the name.
 - What was heard is a list in the processor (`leave`, `arrive`, `goTo`): each sound is written down again as it is left.
+- **Values and places.** `toNorm` / `fromNorm` in `Params.h` and the same two in `ui.html` are the only laws; `Square` is fine near
+  nothing. What is typed is read by one rule, `readParam` (host) and `parse` (page): a written unit wins, a bare number is in the unit
+  shown. `fromCc` puts a controller at 64 on the middle of a control with two sides.
+- **Lines** (`Engine::lineAfter`): bars are counted from where the host says a bar begins, in quarter notes that need not be whole (7/8).
+  Being off a line by less than a thousandth of a beat counts as on it, or a loop would land one bar later every other round.
+- UNDO of NEW BLOOD and KEEP puts the engine's words for the family back (message `family`). Every `goTo` is answered by `heard`.
 - The meter gives no landing line, so the wrapper works it out from two looks at an event (`emitMeter`).
 - The page (`Source/ui/ui.html`) is a view: `GEO` places, `PIC` pictures, `skins.js` colours and materials. A parameter no tab
   claims appears under MORE. No frame is drawn when nothing sounds.

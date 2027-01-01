@@ -19,6 +19,15 @@ namespace
         "bmix", "bsize", "life", "loose", "cling", "rift", "elev", "slev",
     };
     const char* const APP = "pocket-dimension";
+
+    //  what is typed in the host's own list is read as it is typed on the panel
+    struct Typed : juce::AudioParameterFloat
+    {
+        Typed (int index, const juce::ParameterID& pid, const juce::String& name, juce::NormalisableRange<float> r, float def, const juce::AudioParameterFloatAttributes& a)
+            : juce::AudioParameterFloat (pid, name, r, def, a), i (index) {}
+        float getValueForText (const juce::String& t) const override { float v = get(); return readParam (i, t.toRawUTF8(), v, v) ? toNorm (i, v) : toNorm (i, get()); }
+        int i;
+    };
 }
 
 //==============================================================================
@@ -47,7 +56,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout PocketAudioProcessor::create
             juce::NormalisableRange<float> range (s.lo, s.hi,
                 [i] (float, float, float n) { return fromNorm (i, n); },
                 [i] (float, float, float v) { return toNorm (i, v); });
-            layout.add (std::make_unique<juce::AudioParameterFloat> (pid, s.name, range, s.def,
+            layout.add (std::make_unique<Typed> (i, pid, s.name, range, s.def,
                         juce::AudioParameterFloatAttributes().withAutomatable (s.stage)
                             .withStringFromValueFunction ([i] (float v, int) { return shown (i, v); })));
         }
@@ -142,11 +151,13 @@ void PocketAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
         {
             if (auto b = p->getBpm()) tr.bpm = *b;
             if (auto q = p->getPpqPosition()) { ppq = *q; tr.playing = p->getIsPlaying(); }
-            if (auto s = p->getTimeSignature()) tr.beatsPerBar = juce::jlimit (1, 16, (int) std::lround (4.0 * s->numerator / juce::jmax (1, s->denominator)));
+            if (auto s = p->getTimeSignature()) tr.beatsPerBar = juce::jlimit (0.25, 64.0, 4.0 * s->numerator / juce::jmax (1, s->denominator));
+            //  after a change of signature the bars no longer count from the start of the song
+            if (auto b = p->getPpqPositionOfLastBarStart()) if (ppq - *b > -0.01 && ppq - *b < tr.beatsPerBar + 0.01) tr.barAt = *b;
         }
     tr.ppq = ppq;
     e.setTransport (tr);                                // before the notes: a note asks where the line is when it starts
-    songBpm = tr.bpm; songRolls = tr.playing; songBar = tr.beatsPerBar;
+    songBpm = tr.bpm; songRolls = tr.playing; songBar = tr.beatsPerBar; songBarAt = tr.barAt;
     e.bend (bendNow.load() * bendRange.load());
     e.wheel (wheelNow.load());
 
@@ -167,7 +178,7 @@ void PocketAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
             const int cc = m.getControllerNumber();
             const float v = (float) m.getControllerValue() / 127.f;
             const int pi = midiLearn.onCc (cc, learnIds.size());
-            if (pi >= 0) { if (auto* prm = apvts.getParameter (learnIds[pi])) prm->setValueNotifyingHost (v); }
+            if (pi >= 0) { if (auto* prm = apvts.getParameter (learnIds[pi])) prm->setValueNotifyingHost (pi < NUM_PARAMS ? fromCc (pi, m.getControllerValue()) : v); }
             else if (cc == 1)  { wheelNow = v; e.wheel (v); }
             else if (cc == 64) { pedal = m.getControllerValue() >= 64; e.sustain (pedal); }
         }
@@ -296,7 +307,7 @@ void PocketAudioProcessor::arrive()
 bool PocketAudioProcessor::goTo (int place)
 {
     const int i = place - heardFrom;
-    if (i < 0 || i >= (int) heard.size() || i == heardAt) return false;
+    if (i < 0 || i >= (int) heard.size() || i == heardAt) { emitHeard(); return false; }
     leave();
     heardAt = i;
     applySoundJson (heard[(size_t) i]);
@@ -395,9 +406,18 @@ juce::StringArray PocketAudioProcessor::userSoundFiles()
 bool PocketAudioProcessor::saveUserSound (const juce::String& wanted)
 {
     const auto name = wanted.trim().substring (0, 40);
-    const auto legal = juce::File::createLegalFileName (name).trim();
-    if (legal.isEmpty()) { notice ("Give the sound a name first"); return false; }
-    const auto f = patchFolder().getChildFile (legal + ".json");
+    if (name.isEmpty()) { notice ("Give the sound a name first"); return false; }
+    //  a file name cannot hold every sign, so two names may ask for the same one: only the sound of this very name is replaced
+    const auto nameIn = [] (const juce::File& q) { const auto v = juce::JSON::parse (q.loadFileAsString()); return v.isObject() && v.getProperty ("app", "").toString() == APP ? v.getProperty ("name", q.getFileNameWithoutExtension()).toString() : juce::String(); };
+    juce::File f;
+    for (const auto& q : userSoundFiles()) if (const auto g = patchFolder().getChildFile (q); nameIn (g).trim().equalsIgnoreCase (name)) { f = g; break; }
+    if (f == juce::File())
+    {
+        auto legal = juce::File::createLegalFileName (name).trim().trimCharactersAtEnd (". ");
+        if (legal.isEmpty()) legal = "Sound";
+        f = patchFolder().getChildFile (legal + ".json");
+        for (int k = 2; f.exists(); ++k) f = patchFolder().getChildFile (legal + " (" + juce::String (k) + ").json");
+    }
     SoundInfo s; s.kind = "user"; s.name = name; s.group = "YOURS"; s.look = sound.look; s.file = f.getFileName(); s.about = "Your own sound.";
     std::swap (s, sound);
     auto v = soundJson (name);
@@ -631,7 +651,7 @@ void PocketAudioProcessor::emitWays()
         ways.add (juce::var (w));
     }
     for (int k = 0; k < 128; ++k) if (mine->kept (k)) kept.add (k);
-    o->setProperty ("ways", ways); o->setProperty ("kept", kept);
+    o->setProperty ("ways", ways); o->setProperty ("kept", kept); o->setProperty ("family", juce::String (mine->family()));
     emitToUi ("ways", juce::var (o));
 }
 
@@ -648,7 +668,8 @@ void PocketAudioProcessor::emitMeter()
     //  it was aimed at is the one nearest to that
     const double beat = e.beatNow(); const int land = (int) std::lround (raw[P_land]->load());
     static const double BARS[] = { 0, 0, 1, 2, 4, 8 };
-    const double grid = land == 1 ? 1.0 : BARS[land] * songBar.load();
+    const double bar = songBar.load(), grid = land == 1 ? 1.0 : BARS[land] * bar;
+    double first = land > 1 ? songBarAt.load() - std::floor (songBarAt.load() / bar + 1e-4) * bar : 0.0; if (first < 1e-3) first = 0.0;
     const bool aims = land > 0 && songRolls.load();
     std::vector<Seen> now;
     juce::Array<juce::var> ev;
@@ -661,7 +682,7 @@ void PocketAudioProcessor::emitMeter()
             s.end = q.end; s.sure = q.sure;
             if (v.t > q.t + 1e-5f && beat > q.beat + 1e-6 && v.t < 0.999f)
             {
-                const double end = beat + (1.0 - v.t) * (beat - q.beat) / (v.t - q.t), line = grid > 0 ? std::round (end / grid) * grid : end;
+                const double end = beat + (1.0 - v.t) * (beat - q.beat) / (v.t - q.t), line = grid > 0 ? first + std::round ((end - first) / grid) * grid : end;
                 const bool on = std::abs (end - line) < 0.05 + 0.15 * (end - beat);
                 s.sure = on ? (std::abs (line - q.end) < 1e-6 ? q.sure + 1 : 1) : 0; s.end = line;
             }
@@ -753,7 +774,9 @@ void PocketAudioProcessor::handleUiMessage (const juce::var& msg)
         return;
     }
     if (k == "keep")     { mine->keep (juce::jlimit (0, 127, (int) num ("n", 60)), (bool) o->getProperty ("on")); waysMoved = extrasMoved = true; return; }
-    if (k == "newBlood") { mine->newBlood(); extrasMoved = true; notice ("New relatives on every key that is not kept"); return; }
+    if (k == "newBlood") { mine->newBlood(); waysMoved = extrasMoved = true; notice ("New relatives on every key that is not kept"); return; }
+
+    if (k == "family")   { mine->setFamily (str ("v").toStdString()); waysMoved = extrasMoved = true; return; }           // UNDO of the two above
 
     if (k == "factory") { loadFactory ((int) num ("i", 0)); return; }
     if (k == "userLoad")   { loadUserSound (str ("file")); return; }
