@@ -61,6 +61,7 @@ async function run (only, patch, quiet, table) {
         if (w === 1400) { await M.click(b.x, b.y); await ev(() => document.getElementById('typein') && document.getElementById('typein').blur()); bad(await val(id) === v0, 'left by clicking elsewhere, it changed'); }
         await M.down({ clickCount: 1 }); await M.up({ clickCount: 1 }); await M.down({ clickCount: 2 }); await M.up({ clickCount: 2 }); bad(await open_() && await val(id) === v0, 'a double click on the number: ' + v0 + ' became ' + await val(id));
         if (await open_()) { await ev(() => document.getElementById('typein').select()); const t = [4, 5].includes(p.kind) ? (p.kind === 4 ? '35' : '50 ms') : p.kind === 6 ? '-5' : p.kind === 3 ? '2' : '12'; await K.type(t); await K.press('Enter'); const want = await ev((i, t) => __AN.typed(i, t), id, t); bad(Math.abs(await val(id) - want) < 1e-6, 'typed ' + t + ' gives ' + await val(id)); }
+        await M.click(b.x, b.y); await K.press('Escape'); await M.click(b.x, b.y, { button: 'right' }); bad(! await open_() && await ev(() => !! document.getElementById('menu')), 'a right click after a click on the number opens the field with the menu'); await K.press('Escape'); bad(await ev(() => ! document.getElementById('menu')), 'Escape leaves the menu open');
         if (! red) { await set(id, v0); const k = await mid(id, ' [data-pic$=-body]'); await M.move(b.x, b.y); await M.down(); await M.move(b.x, b.y - 30 * w / 1400, { steps: 3 }); await M.up(); bad(! await open_() && (await val(id) > v0 || v0 === p.hi), 'dragging by the number does not turn the knob'); await M.click(k.x, k.y); bad(! await open_(), 'a click on the knob opens the field'); await M.down({ clickCount: 2 }); await M.up({ clickCount: 2 }); bad(Math.abs(await val(id) - p.def) < 1e-6 * Math.max(1, Math.abs(p.def)), 'a double click on the knob gives ' + await val(id)); }
         if (fails.length === n0) ++ok; } }
     await pg.setViewport({ width: 1400, height: 980, deviceScaleFactor: 1 }); await wait(250); if (! quiet) console.log('     ' + ok + ' of ' + 3 * (knobs.length + depths.length) + ' numbers (' + knobs.length + ' knobs, ' + depths.length + ' red marks, three sizes)');
@@ -321,6 +322,7 @@ const BREAK = [
   ['moves', 'one control sends another\'s name', [['NB.send({ k: "p", id, v });', 'NB.send({ k: "p", id: id === "glue" ? "trim" : id, v });']]],
   ['receives', 'a pointer that does not turn', [['ptr.style.transform = `rotate(${A0 +', 'if (id !== "calm") ptr.style.transform = `rotate(${A0 +']]],
   ['type', 'a click on the number does nothing', [['if (onVl && ! moved) typeIn(id);', '']]],
+  ['type', 'a right click opens the field too', [['e => { if (e.button !== 0) return; up(); if (onVl', 'e => { up(); if (onVl']]],
   ['type', 'a double click on the number resets', [['else if (! onVl) reset(id);', 'else reset(id);']]],
   ['type', 'leaving the field writes the rounded value', [['if (ok && i.value.trim() !== was)', 'if (ok)']]],
   ['type', 'a red number resets', [['(fine ? 2200 : 220), 0, 1)), () => typeIn(id));', '(fine ? 2200 : 220), 0, 1)), () => reset(id));']]],
