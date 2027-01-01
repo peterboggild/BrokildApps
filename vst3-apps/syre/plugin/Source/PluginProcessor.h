@@ -7,10 +7,11 @@
 #include "bwfx.h"
 #include "../../../shared/MidiLearn.h"
 #include "../../../shared/SoundMorph.h"
+#include "../../../shared/SoundChoice.h"
 
 /*  The processor owns the instrument; the page is a view onto it.
 
-    Every parameter comes from the ONE table in Engine.h.  Those marked F_STAGE are offered to the host, with the rack's
+    Every parameter comes from the ONE table in Engine.h.  Those marked F_STAGE are offered to the host, with SOUND, the rack's
     five macros and JUCE's Bypass: Ableton Live shows nothing of a plug-in with more than 64.  The rest are saved,
     loaded and learnable by MIDI, but not automatable.
 
@@ -35,7 +36,7 @@ public:
     bool acceptsMidi() const override            { return true; }
     bool producesMidi() const override           { return false; }
     bool isMidiEffect() const override           { return false; }
-    double getTailLengthSeconds() const override { return engine.tailSeconds(); }     // a note and its room, and the replies still to come
+    double getTailLengthSeconds() const override { return engine().tailSeconds(); }     // a note and its room, and the replies still to come
 
     int getNumPrograms() override                { return 1; }
     int getCurrentProgram() override             { return 0; }
@@ -79,7 +80,7 @@ public:
     juce::File patchFolderOverride;
     juce::PropertiesFile& settings();
 
-    sy::Engine engine;
+    sy::Engine& engine() const { return *live.load(); }      // the one that holds the present sound
     juce::AudioProcessorValueTreeState apvts;
     bwfx::Rack bwfxRack;
     soundmorph::RackMorph rackMorph { bwfxRack };   // all that reads or writes the sound's own rack goes through this
@@ -104,7 +105,7 @@ public:
 
 private:
     struct MorphTo { bool on = false; std::array<float, sy::NUM_PARAMS> v {}; float gain = 1.f; sy::LaneData lanes[sy::NUM_LANES]; };
-    float morphed (const MorphTo&, int i, float t) const;       // one value on the way
+    float morphed (const MorphTo&, int i, float own, float t) const;       // one value on the way
     juce::var factoryJson (int index) const;
     void handMorphTo();                 // the message thread's -> the audio thread
     void emitMorph();
@@ -121,7 +122,18 @@ private:
     void setTrim (float db);
 
     juce::var  soundJson (const juce::String& name);
-    void       applySoundJson (const juce::var&);
+    void       applySoundJson (const juce::var&, int soundParam);
+
+    //  SOUND: 0 no factory sound (one of your own), then the factory's
+    void setSoundParam (int value);     // the panel chose: the parameter follows, and nothing is loaded for it
+    int  soundValue() const { return sound.kind == "factory" ? sound.index + 1 : 0; }
+    void followSound();                 // message thread: parameters, name and panel follow what the audio thread did
+    void fillChoice();
+    SoundChoice<sy::Engine, sy::NUM_PARAMS> choice;
+    sy::Engine two[2];
+    std::atomic<sy::Engine*> live { &two[0] };
+    struct Lanes { sy::LaneData l[sy::NUM_LANES]; float gain = 1.f; };
+    std::vector<Lanes> readyLanes;
     juce::var  laneSetJson (const juce::String& name);
     void       applyLaneSet (const juce::String& lanes, const std::vector<std::pair<juce::String, float>>& values);
     void emitInitialState();

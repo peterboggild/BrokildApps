@@ -70,6 +70,13 @@ static bool sameSound (Proc& a, Proc& b, juce::String& which)
     if (a.lanesText() != b.lanesText()) { which = "the lanes"; return false; }
     return true;
 }
+#include <functional>
+#include <thread>
+static const int SH_N = sy::numSounds(), SH_P = sy::NUM_PARAMS;
+static juce::String shName (int k) { return sy::factorySound (k).name; }
+static const char* shId (int i) { return sy::spec (i).id; }
+static float shHeard (Proc& p, int i) { return p.engine().paramValue (i); }
+#include "../../../shared/test/soundhost.h"
 //  a line of sixteenths with marker keys under some of them
 static std::vector<Ev> line (int count, int step = 6000)
 {
@@ -134,6 +141,11 @@ struct Reopen : juce::Timer
 
 int main (int argc, char** argv)
 {
+    if (argc > 1 && juce::String (argv[1]) == "sound")       // SOUND alone; with 40 or 41 a fault is put in, and it must then fail
+    {
+        juce::ScopedJuceInitialiser_GUI gui; if (argc > 2) fault = juce::String (argv[2]).getIntValue(); tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("sound-test", ""); soundHostTest(); tmp.deleteRecursively();
+        std::printf ("\n%d checks, %d failed - %s\n", checks, fails, fails ? "FAILURES" : "ALL CLEAR"); return fails ? 1 : 0;
+    }
     if (argc > 2 && juce::String (argv[1]) == "editor")
     {
         juce::ScopedJuceInitialiser_GUI gui; tmp = juce::File (argv[2]).getSiblingFile ("editor-test");
@@ -201,7 +213,7 @@ int main (int argc, char** argv)
             const bool want = (sy::spec (i).flags & sy::F_STAGE) != 0; stage += want;
             CHECK (offered.contains (Proc::hostName (i)) == (fault == 0 && i == 3 ? ! want : want), juce::String (sy::spec (i).name) + (want ? " is not offered" : " is offered"));
         }
-        CHECK (offered.size() == stage + 5 && all.size() == sy::NUM_PARAMS + 5, juce::String (offered.size()) + " offered for " + juce::String (stage) + " in the table and 5 macros");
+        CHECK (offered.size() == stage + 6 && all.size() == sy::NUM_PARAMS + 6 && offered.contains ("SOUND"), juce::String (offered.size()) + " offered for " + juce::String (stage) + " in the table, SOUND and 5 macros");
         for (int i = 1; i <= 5; ++i) CHECK (offered.contains ("BWFX MACRO " + juce::String (i)), "a rack macro is missing");
         const char* first[] = { "CUTOFF", "RESONANCE", "ENV MOD", "DECAY", "ACCENT", "WAVE", "TUNE", "DIRT" };
         CHECK (offered.contains ("ACCENT LANE") && offered.contains ("DISTANCE LANE") && offered.contains ("DISTANCE WILD"), "the lanes are not told from the knobs of the same name");
@@ -243,11 +255,11 @@ int main (int argc, char** argv)
         auto ev2 = ev; if (fault == 1) for (auto& e : ev2) if (e.m.isNoteOn() && e.m.getNoteNumber() >= 12) { e.at += 3; break; }
         const Buf a = play (*p, N, 333, ev2), b = bare (*p, N, ev, p->soundTrimDb());
         const float d = diff (a, b);
-        std::printf ("     greatest difference from the bare engine %.2e, peak %.3f, %ld lane steps for 12 notes (2 under HOLD)\n", d, peak (a, 0, N), (long) p->engine.meter().noteCount);
+        std::printf ("     greatest difference from the bare engine %.2e, peak %.3f, %ld lane steps for 12 notes (2 under HOLD)\n", d, peak (a, 0, N), (long) p->engine().meter().noteCount);
         CHECK (d < 1e-6f, "the plug-in does not sound like the engine: " + juce::String (d));
         CHECK (peak (a, 0, 500) == 0.f && peak (a, 500, 400) > 0.005f, "the first note did not start where it was put");
         CHECK (peak (a, 0, N) > 0.2f, "hardly any sound");
-        CHECK (p->engine.meter().noteCount == 10, "the marker keys moved the lanes, or HOLD LANES did not hold them: " + juce::String ((int) p->engine.meter().noteCount));
+        CHECK (p->engine().meter().noteCount == 10, "the marker keys moved the lanes, or HOLD LANES did not hold them: " + juce::String ((int) p->engine().meter().noteCount));
         auto q = make (64); q->loadFactory (OLD (7)); play (*q, 4800, 256); const Buf c = play (*q, N, 4096, ev);
         CHECK (diff (a, c) < 1e-6f || fault == 1, "blocks of 333 and blocks 64 times the announced size sound different: " + juce::String (diff (a, c)));
         //  and without the markers it is another sound: they did something
@@ -288,8 +300,8 @@ int main (int argc, char** argv)
         CHECK (low < 1e-4f, "it does not pass through silence: " + juce::String (low));
         CHECK (peak (b, 9600, 14400) > 0.02f, "the held note does not go on with the new sound");
         juce::String w; auto q = make(); q->loadFactory (OLD (2)); play (*q, 2400, 256); CHECK (sameSound (*p, *q, w), w + " differs after the change");
-        for (int i = 0; i < sy::NUM_PARAMS; ++i) CHECK (std::abs (p->engine.paramValue (i) - val (*p, sy::spec (i).id)) < 1e-5f, juce::String (sy::spec (i).id) + " never reached the engine");
-        for (int l = 0; l < sy::NUM_LANES; ++l) CHECK (p->engine.lane (l).len == q->engine.lane (l).len && p->engine.lane (l).seed == q->engine.lane (l).seed, "a lane never reached the engine");
+        for (int i = 0; i < sy::NUM_PARAMS; ++i) CHECK (std::abs (p->engine().paramValue (i) - val (*p, sy::spec (i).id)) < 1e-5f, juce::String (sy::spec (i).id) + " never reached the engine");
+        for (int l = 0; l < sy::NUM_LANES; ++l) CHECK (p->engine().lane (l).len == q->engine().lane (l).len && p->engine().lane (l).seed == q->engine().lane (l).seed, "a lane never reached the engine");
         //  and so for every one of the sounds, each changed to the next over a ringing note
         float worst = 0; juce::String at;
         for (int i = 0; i < sy::numSounds(); ++i) {
@@ -327,15 +339,15 @@ int main (int argc, char** argv)
         juce::MemoryBlock mb; p->getStateInformation (mb);
         auto q = make(); play (*q, 4800, 256); if (fault != 5) q->setStateInformation (mb.getData(), (int) mb.getSize()); play (*q, 4800, 256); juce::String w;
         CHECK (sameSound (*p, *q, w), w + " did not come back"); CHECK (q->lanesText().contains ("ACCENT 5 77 | 1 0 0 1 0") && q->lanesText().contains ("DISTANCE 9 4 | 0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 1") && q->lanesText().contains ("FILTER 2 3 | 2 4 | 0.5 -0.5 | 0.25 -1"), "the lanes came back as\n" + q->lanesText());
-        CHECK (q->laneLocks == 0x45, "the locks of the seeds"); CHECK (q->engine.lane (sy::L_DIST).len == 9 && q->engine.lane (sy::L_ACCENT).seed == 77 && q->engine.lane (sy::L_FILTER).c[1] == -1.f, "the lanes that came back never reached the engine");
+        CHECK (q->laneLocks == 0x45, "the locks of the seeds"); CHECK (q->engine().lane (sy::L_DIST).len == 9 && q->engine().lane (sy::L_ACCENT).seed == 77 && q->engine().lane (sy::L_FILTER).c[1] == -1.f, "the lanes that came back never reached the engine");
         CHECK (p->bwfxRack.toJson() == q->bwfxRack.toJson(), "the rack did not come back"); CHECK (q->bwfxRack.getEnabled (7) && std::abs (q->bwfxRack.getParam (7, 1) - 430.f) < 0.01f, "the ECHO in the rack");
         CHECK (q->midiLearn.toString (q->ids) == "21=cutoff,74=soft", "the MIDI map: " + q->midiLearn.toString (q->ids)); CHECK (q->currentSoundName() == sy::factorySound (OLD (8)).name, "the name: " + q->currentSoundName());
         CHECK (std::abs (q->apvts.getRawParameterValue ("bwfx_macro3")->load() - 0.35f) < 1e-4f, "a macro did not come back"); CHECK (q->soundTrimDb() == p->soundTrimDb(), "the sound's level");
-        for (int i = 0; i < sy::NUM_PARAMS; ++i) CHECK (std::abs (q->engine.paramValue (i) - val (*q, sy::spec (i).id)) < 1e-5f, juce::String (sy::spec (i).id) + " never reached the engine");
+        for (int i = 0; i < sy::NUM_PARAMS; ++i) CHECK (std::abs (q->engine().paramValue (i) - val (*q, sy::spec (i).id)) < 1e-5f, juce::String (sy::spec (i).id) + " never reached the engine");
         q->setStateInformation ("nonsense", 8); CHECK (sameSound (*p, *q, w), "a broken state changed " + w);
         //  the state is taken before the engine is prepared, as some hosts do
         auto z = std::make_unique<Proc>(); z->patchFolderOverride = tmp.getChildFile ("patches"); z->setStateInformation (mb.getData(), (int) mb.getSize()); z->setPlayConfigDetails (0, 2, SR, 256); z->prepareToPlay (SR, 256); play (*z, 512, 256);
-        CHECK (sameSound (*p, *z, w) && z->engine.lane (sy::L_DIST).len == 9, "a state given before prepareToPlay is lost: " + w);
+        CHECK (sameSound (*p, *z, w) && z->engine().lane (sy::L_DIST).len == 9, "a state given before prepareToPlay is lost: " + w);
     }
 
     say ("MIDI learn: the next controller binds, moves its parameter, and is kept from the pedal");
@@ -366,7 +378,7 @@ int main (int argc, char** argv)
                 const float before = val (*p, id); echo = juce::var(); play (*p, 512, 256, { { 3, cc (ch, fault == 9 && i == 17 ? c + 1 : c, v) } }); p->timerCallback();
                 const float want = prm->convertFrom0to1 (v == 64 && sy::spec (i).lo == -sy::spec (i).hi ? 0.5f : (float) v / 127.f), got = val (*p, id), tol = juce::jmax (1e-5f, 2e-6f * std::abs (want));
                 if (std::abs (got - want) > tol || (v == 0 && std::abs (got - sy::spec (i).lo) > tol) || (v == 127 && std::abs (got - sy::spec (i).hi) > tol)) { all = false; CHECK (false, juce::String (id) + ": controller at " + juce::String (v) + " gives " + juce::String (got) + ", not " + juce::String (want)); }
-                if (std::abs (p->engine.paramValue (i) - got) > tol) eng = false;
+                if (std::abs (p->engine().paramValue (i) - got) > tol) eng = false;
                 if (got != before && (! echo.hasProperty (id) || std::abs ((float) echo.getProperty (id, -99) - got) > juce::jmax (1e-4f, 1e-5f * std::abs (got)))) ech = false;
             }
             const bool b = p->midiLearn.map[(size_t) c].load() == i && (int) told.getProperty ("map", juce::var()).getProperty (id, -1) == c && told.getProperty ("learn", "x").toString().isEmpty();
@@ -517,7 +529,7 @@ int main (int argc, char** argv)
         for (auto& fl : s->userSoundFiles()) s->deleteUserSound (fl); s->patchFolder().getChildFile ("Deleted").deleteRecursively();
         //  the first note after a start or a change of sound begins where it is: no glide in from anywhere
         auto g = make(); g->loadFactory (OLD (0)); g->setParamById ("cutoff", 0.9f, false); g->setParamById ("volume", -20.f, false); g->loadFactory (OLD (5)); play (*g, 2400, 256); play (*g, 256, 256, { { 0, on (45) } });
-        CHECK (std::abs (g->engine.meter().pitch - 45.f) < 0.01f, "the first note glides in from " + juce::String (g->engine.meter().pitch, 2)); g->handleUiMessage (msg ({ { "k", "allOff" } }));
+        CHECK (std::abs (g->engine().meter().pitch - 45.f) < 0.01f, "the first note glides in from " + juce::String (g->engine().meter().pitch, 2)); g->handleUiMessage (msg ({ { "k", "allOff" } }));
     }
 
     say ("sounds of your own: parameters AND lanes; save, load, the player's volume left alone, delete to a folder");
@@ -583,7 +595,7 @@ int main (int argc, char** argv)
         p->handleUiMessage (msg ({ { "k", "p" }, { "id", "cutoff" }, { "v", std::numeric_limits<double>::quiet_NaN() } })); CHECK (std::abs (val (*p, "cutoff") - 0.5f) < 1e-5f, "a value that is no number was taken");
         //  the lanes from the panel: taken, not echoed; from a sound: told
         n.clear(); p->handleUiMessage (msg ({ { "k", "lanes" }, { "text", "syre-lanes 1\nSLIDE 3 8 | 1 0 1 | |\n" } })); CHECK (p->lanesText().contains ("SLIDE 3 8 | 1 0 1") && n["lanes"] == 0, "the panel's lanes were not taken, or were sent back to it");
-        play (*p, 512, 256); CHECK (p->engine.lane (sy::L_SLIDE).len == 3 && p->engine.lane (sy::L_SLIDE).a[2] == 1.f, "the panel's lanes never reached the engine");
+        play (*p, 512, 256); CHECK (p->engine().lane (sy::L_SLIDE).len == 3 && p->engine().lane (sy::L_SLIDE).a[2] == 1.f, "the panel's lanes never reached the engine");
         p->handleUiMessage (msg ({ { "k", "lanes" }, { "text", "rubbish" } })); CHECK (p->lanesText().contains ("SLIDE 3 8"), "rubbish was taken for lanes");
         p->handleUiMessage (msg ({ { "k", "keep" }, { "to", "a1" } })); p->handleUiMessage (msg ({ { "k", "factory" }, { "i", OLD (9) } })); CHECK (p->currentSoundName() == sy::factorySound (OLD (9)).name && n["lanes"] == 1 && lanesEv.getProperty ("text", "").toString() == p->lanesText(), "the sound was not changed, or its lanes not told");
         p->handleUiMessage (msg ({ { "k", "restore" }, { "from", "a1" }, { "to", "b1" } })); CHECK (p->currentSoundName() == sy::factorySound (OLD (0)).name && std::abs (val (*p, "cutoff") - 0.5f) < 1e-5f && p->lanesText().contains ("SLIDE 3 8 | 1 0 1"), "undo did not bring the changed sound and its lanes back"); p->handleUiMessage (msg ({ { "k", "restore" }, { "from", "b1" }, { "to", "a1" } })); CHECK (p->currentSoundName() == sy::factorySound (OLD (9)).name, "redo");
@@ -592,9 +604,9 @@ int main (int argc, char** argv)
         p->handleUiMessage (msg ({ { "k", "n" }, { "n", 33 }, { "on", true }, { "vel", 0.9 } })); n.clear(); play (*p, 12000, 256); p->timerCallback(); CHECK (n["meter"] == 1 && (int) meter.getProperty ("note", -1) == 33, "a note from the panel does not reach the meter");
         p->handleUiMessage (msg ({ { "k", "n" }, { "n", 33 }, { "on", false } })); play (*p, 48000, 256);
         //  the demo riff: heard, the host's MIDI untouched, and gone when it stops
-        p->handleUiMessage (msg ({ { "k", "demo" }, { "on", true } })); Buf b (2, 512); juce::MidiBuffer mb; float pk = 0; int evs = 0; long steps0 = p->engine.meter().noteCount;
+        p->handleUiMessage (msg ({ { "k", "demo" }, { "on", true } })); Buf b (2, 512); juce::MidiBuffer mb; float pk = 0; int evs = 0; long steps0 = p->engine().meter().noteCount;
         for (int i = 0; i < 200; ++i) { mb.clear(); p->processBlock (b, mb); pk = juce::jmax (pk, b.getMagnitude (0, 512)); evs += mb.getNumEvents(); }
-        CHECK (pk > 0.1f && evs == 0, "the demo riff: peak " + juce::String (pk) + ", " + juce::String (evs) + " events handed to the host"); CHECK (p->engine.meter().noteCount > steps0 || p->engine.meter().noteCount > 10, "the demo riff plays no notes"); CHECK (p->demoPlaying(), "the demo is not running");
+        CHECK (pk > 0.1f && evs == 0, "the demo riff: peak " + juce::String (pk) + ", " + juce::String (evs) + " events handed to the host"); CHECK (p->engine().meter().noteCount > steps0 || p->engine().meter().noteCount > 10, "the demo riff plays no notes"); CHECK (p->demoPlaying(), "the demo is not running");
         p->emitToUi = nullptr; p->uiClosed(); play (*p, (int) SR * 4, 256); CHECK (! p->demoPlaying() && peak (play (*p, 4800, 256), 0, 4800) == 0.f, "closing the panel left the demo or a note sounding");
     }
 
@@ -616,6 +628,7 @@ int main (int argc, char** argv)
         p->handleUiMessage (msg ({ { "k", "allOff" } })); p->loadFactory (OLD (0)); play (*p, (int) SR * 8, 512); CHECK (peak (play (*p, 4800, 512), 0, 4800) == 0.f, "it does not fall silent"); p->setPlayHead (nullptr);
     }
 
+    soundHostTest();
     say ("MORPH: at 0 the sound itself to the last bit, at 100 % exactly the other one, in between every control on its way");
     {
         const int F = sy::numSounds(); float worst0 = 0, worst1 = 0; int nothing = 0;
@@ -689,7 +702,7 @@ int main (int argc, char** argv)
         auto p = make(), q = make(); p->bwfxRack.setEnabled (0, true); play (*p, 9600, 256); play (*q, 9600, 256); const Buf a = play (*p, 24000, 256, { { 0, on (33) } }), b = play (*q, 24000, 256, { { 0, on (33) } });
         double d = 0, s = 0; for (int i = 0; i < 24000; ++i) { d += std::pow (a.getSample (0, i) - b.getSample (0, i), 2); s += std::pow (b.getSample (0, i), 2); } CHECK (d > 0.001 * s, "TUBE in the rack changes nothing");
         auto r = make(); Head h; r->setPlayHead (&h); r->setParamById ("restart", 2.f, false); r->setParamById ("la_amt", 1.f, false); long before = -1, after = -1; const int st = 6000;      // 120: a sixteenth is 6000 samples
-        for (int i = 0; i < 20; ++i) { Buf bb (2, st); juce::MidiBuffer m; m.addEvent (on (36), 0); m.addEvent (off (36), 3000); h.ppq = i * 0.25; r->processBlock (bb, m); if (i == 15) before = r->engine.meter().noteCount; if (i == 16) after = r->engine.meter().noteCount; }
+        for (int i = 0; i < 20; ++i) { Buf bb (2, st); juce::MidiBuffer m; m.addEvent (on (36), 0); m.addEvent (off (36), 3000); h.ppq = i * 0.25; r->processBlock (bb, m); if (i == 15) before = r->engine().meter().noteCount; if (i == 16) after = r->engine().meter().noteCount; }
         CHECK (before == 16 && after == 1, "RESTART every bar with the host: " + juce::String ((int) before) + " steps, then " + juce::String ((int) after)); r->setPlayHead (nullptr);
     }
     CHECK (house.exists() == houseWas, "the test touched the real patch folder");

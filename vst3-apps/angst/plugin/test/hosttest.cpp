@@ -58,6 +58,13 @@ static bool sameSound (Proc& a, Proc& b, juce::String& which)
         if (std::abs (an::valueToNorm (i, val (a, an::SPECS[i].id)) - an::valueToNorm (i, val (b, an::SPECS[i].id))) > 1e-4f) { which = an::SPECS[i].id; return false; }
     return true;
 }
+#include <functional>
+#include <thread>
+static const int SH_N = an::numPresets(), SH_P = an::NUM_PARAMS;
+static juce::String shName (int k) { return an::preset (k).name; }
+static const char* shId (int i) { return an::SPECS[i].id; }
+static float shHeard (Proc& p, int i) { return p.engine().getParamValue (i); }
+#include "../../../shared/test/soundhost.h"
 
 /*  anhost editor <file>: the real window opened, closed and opened again over one processor.  Run by tools/live.ps1
     -Editor on a desktop of its own, never directly: it opens a window.                                            */
@@ -138,6 +145,11 @@ static int projects (const juce::File& dir, bool write)
 
 int main (int argc, char** argv)
 {
+    if (argc > 1 && juce::String (argv[1]) == "sound")       // SOUND alone; with 40 or 41 a fault is put in, and it must then fail
+    {
+        juce::ScopedJuceInitialiser_GUI gui; if (argc > 2) fault = juce::String (argv[2]).getIntValue(); tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("sound-test", ""); soundHostTest(); tmp.deleteRecursively();
+        std::printf ("\n%d checks, %d failed - %s\n", checks, fails, fails ? "FAILURES" : "ALL CLEAR"); return fails ? 1 : 0;
+    }
     if (argc > 1 && juce::String (argv[1]) == "mutate")
     {
         juce::ScopedJuceInitialiser_GUI gui; tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("mutate-test", ""); mutateTest ({ 0, 17, 40 }, 33); tmp.deleteRecursively();
@@ -228,7 +240,7 @@ int main (int argc, char** argv)
             const bool want = (an::SPECS[i].flags & an::F_STAGE) != 0; stage += want;
             CHECK (offered.contains (an::SPECS[i].name) == want, juce::String (an::SPECS[i].name) + (want ? " is not offered" : " is offered"));
         }
-        CHECK (offered.size() == stage + 5 && all.size() == an::NUM_PARAMS + 5, juce::String (offered.size()) + " offered for " + juce::String (stage) + " in the table and 5 macros");
+        CHECK (offered.size() == stage + 6 && all.size() == an::NUM_PARAMS + 6 && offered.contains ("SOUND"), juce::String (offered.size()) + " offered for " + juce::String (stage) + " in the table, SOUND and 5 macros");
         for (int i = 1; i <= 5; ++i) CHECK (offered.contains ("BWFX MACRO " + juce::String (i)), "a rack macro is missing");
         const char* first[] = { "HIT", "WEIGHT", "BITE", "DIRT", "MENACE", "CUTOFF", "RESONANCE", "LENGTH", "ATTACK" };
         for (int i = 0; i < 9; ++i) CHECK (offered[i] == first[i], juce::String ("place ") + juce::String (i + 1) + " is " + offered[i]);
@@ -322,7 +334,7 @@ int main (int argc, char** argv)
         CHECK (sameSound (*p, *q, w), w + " did not come back"); CHECK (p->bwfxRack.toJson() == q->bwfxRack.toJson(), "the rack did not come back"); CHECK (q->bwfxRack.getEnabled (7) && std::abs (q->bwfxRack.getParam (7, 1) - 430.f) < 0.01f, "the ECHO in the rack");
         CHECK (q->midiLearn.toString (q->ids) == "21=cutoff,74=snap", "the MIDI map: " + q->midiLearn.toString (q->ids)); CHECK (q->currentSoundName() == an::preset (12).name, "the name: " + q->currentSoundName());
         CHECK (std::abs (q->apvts.getRawParameterValue ("bwfx_macro3")->load() - 0.35f) < 1e-4f, "a macro did not come back");
-        for (int i = 0; i < an::NUM_PARAMS; ++i) CHECK (std::abs (q->engine.getParamValue (i) - val (*q, an::SPECS[i].id)) < 1e-3f * juce::jmax (1.f, std::abs (val (*q, an::SPECS[i].id))), juce::String (an::SPECS[i].id) + " never reached the engine");
+        for (int i = 0; i < an::NUM_PARAMS; ++i) CHECK (std::abs (q->engine().getParamValue (i) - val (*q, an::SPECS[i].id)) < 1e-3f * juce::jmax (1.f, std::abs (val (*q, an::SPECS[i].id))), juce::String (an::SPECS[i].id) + " never reached the engine");
         q->setStateInformation ("nonsense", 8); CHECK (sameSound (*p, *q, w), "a broken state changed " + w);
     }
 
@@ -353,7 +365,7 @@ int main (int argc, char** argv)
                 if (v != 64) ok (now == (v ? 1.f : 0.f), "it does not reach its end: " + juce::String (now));
                 if (now != was) { const auto e = mac ? got["macros"][i - an::NUM_PARAMS] : got["hostParam"].getProperty (id, {}); ok (! e.isVoid() && std::abs ((float) e - q->convertFrom0to1 (now)) < 1e-3f * juce::jmax (1.f, std::abs ((float) e)), "the panel hears " + e.toString()); }
                 if (mac) ok (std::abs (p->bwfxRack.getMacro (i - an::NUM_PARAMS) - now) < 1e-5f, "the rack does not follow");
-                else ok (std::abs (p->engine.getParamValue (i) - val (*p, id.toRawUTF8())) < 1e-3f * juce::jmax (1.f, std::abs (val (*p, id.toRawUTF8()))), "the engine does not follow");
+                else ok (std::abs (p->engine().getParamValue (i) - val (*p, id.toRawUTF8())) < 1e-3f * juce::jmax (1.f, std::abs (val (*p, id.toRawUTF8()))), "the engine does not follow");
             }
             ok ((int) got["ccmap"].getProperty ("map", {}).getProperty (id, -1) == 30 && got["ccmap"].getProperty ("learn", "x").toString().isEmpty(), "the panel is not told its number");
             if (! mac && q->isDiscrete()) ++choices;
@@ -521,7 +533,7 @@ int main (int argc, char** argv)
         p->handleUiMessage (msg ({ { "k", "keep" }, { "to", "a1" } })); p->handleUiMessage (msg ({ { "k", "factory" }, { "i", 9 } })); CHECK (p->currentSoundName() == an::preset (9).name, "the sound was not changed");
         p->handleUiMessage (msg ({ { "k", "restore" }, { "from", "a1" }, { "to", "b1" } })); CHECK (p->currentSoundName() == an::preset (0).name && std::abs (val (*p, "cutoff") - 500.f) < 0.1f, "undo did not bring the changed sound back"); p->handleUiMessage (msg ({ { "k", "restore" }, { "from", "b1" }, { "to", "a1" } })); CHECK (p->currentSoundName() == an::preset (9).name, "redo");
         p->handleUiMessage (msg ({ { "k", "n" }, { "n", 33 }, { "on", true }, { "vel", 0.9 } })); p->handleUiMessage (msg ({ { "k", "g" }, { "id", "attack" }, { "on", true } })); p->handleUiMessage (msg ({ { "k", "p" }, { "id", "attack" }, { "v", 1.0 } }));
-        n.clear(); play (*p, 12000, 256); p->timerCallback(); CHECK (n["meter"] == 1, "a note from the panel does not reach the meter"); CHECK (p->engine.meter().attack > 0.2f, "ATTACK does not reach the engine");
+        n.clear(); play (*p, 12000, 256); p->timerCallback(); CHECK (n["meter"] == 1, "a note from the panel does not reach the meter"); CHECK (p->engine().meter().attack > 0.2f, "ATTACK does not reach the engine");
         p->emitToUi = nullptr; if (fault != 6) p->uiClosed(); play (*p, 256, 256); CHECK (val (*p, "attack") == 0.f, "closing the panel left ATTACK on"); play (*p, (int) SR * 12, 256); CHECK (peak (play (*p, 4800, 256), 0, 4800) == 0.f, "closing the panel left a note sounding");
     }
 
@@ -550,6 +562,7 @@ int main (int argc, char** argv)
         p->handleUiMessage (msg ({ { "k", "allOff" } })); p->loadFactory (0); play (*p, (int) SR * 10, 512); CHECK (peak (play (*p, 4800, 512), 0, 4800) == 0.f, "it does not fall silent"); p->setPlayHead (nullptr);
     }
 
+    soundHostTest();
     say ("MORPH: at 0 the sound itself to the last bit, at 100 % exactly the other one, in between every control on its way");
     {
         const int F = an::numPresets(); float worst0 = 0, worst1 = 0; int nothing = 0;

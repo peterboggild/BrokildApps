@@ -312,6 +312,8 @@ public:
     Engine& operator= (const Engine&) = delete;
 
     void prepare (double sampleRate, int maxBlock);   // allocates; call before anything else
+    void prepareLike (const Engine&);                  // the same without measuring again: a second engine beside a prepared one
+    void snap ();                                      // the values as set now are where it starts: nothing glides in (a clean engine, a new sound)
     void reset ();                                     // silence, all state back to the start (not the parameters)
     int  latency () const;                             // samples, constant for a sample rate
 
@@ -328,6 +330,7 @@ public:
     void pitchBend (float minus1to1);
     void modWheel (float zeroTo1);
     void sustain (bool down);
+    void letGo ();                                     // every key and the pedal up; the wheels stay
     void allNotesOff ();                               // also lets go of the pedal and the wheels (fleet rule)
 
     void setTransport (double bpm, double ppq, bool playing);   // once per block, before process

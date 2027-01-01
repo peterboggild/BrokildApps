@@ -144,6 +144,8 @@ public:
     void  sustain (bool down);
     void  snap() { snapNext = true; }                        // the next block starts at the values as set: no glide (a new sound)
     double tailSeconds() const;                             // how long it can go on sounding after the last key, as set now
+    void  letGo();                                          // every key and the pedal up; replies still to come come, the wheel stays
+    void  takeHands (const Engine& o) { std::copy (o.marker, o.marker + NUM_MARKERS, marker); pedal = o.pedal; bend = o.bend; }     // what is held now, but no note
     void  allNotesOff();                                    // also lets go of the pedal and centres the wheel
     void  setTransport (double bpm, double ppq, bool playing);
     void  process (float* L, float* R, int n);

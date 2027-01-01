@@ -4,7 +4,7 @@ project(Angst VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus that day's build number.
 # Re-run cmake -S . -B <dir> after bumping or it does not take.
-set(AN_BUILD_ID "270101.5")
+set(AN_BUILD_ID "270101.6")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

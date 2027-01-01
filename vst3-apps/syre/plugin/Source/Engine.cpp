@@ -394,6 +394,7 @@ void Engine::sustain (bool down)
     else if (pedalNote >= 0 && main.gate) { NoteFx fx = main.fx; startNote (main, main.note - (pedalNote - held[nHeld - 1]), main.accentOn, v[p_legato] > 0.5f, fx, main.anger); }   // the key still down sounds again, as when the upper of two keys is let go
     pedalNote = -1;
 }
+void Engine::letGo() { nHeld = 0; std::fill (marker, marker + NUM_MARKERS, false); pedal = pedalHolds = false; pedalNote = -1; gateOff(); }
 void Engine::allNotesOff() { nHeld = 0; std::fill (marker, marker + NUM_MARKERS, false); pedal = pedalHolds = false; bend = 0; gateOff(); rep.gate = false; for (auto& p : pend) p.used = true; nPend = 0; pedalNote = -1; }
 
 float Engine::decimate (const std::vector<float>& ring, int pos) const

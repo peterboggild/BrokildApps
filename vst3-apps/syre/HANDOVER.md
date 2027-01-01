@@ -14,7 +14,7 @@ any part can still be replaced by a picture (`plugin/docs/PANEL-PARTS.md`). Inst
 - **Folders**: sounds and lane sets of your own in `Documents\Brokild patches\Syre` (`Lane sets` inside it; deleted ones
   move to `Deleted`); settings (window size, hints) in `%APPDATA%\Brokild\Syre.settings`; the browser's own data in
   `%APPDATA%\Brokild\Syre`. Nothing is written beside the plug-in.
-- **Numbers**: 46 parameters; 30 of them offered to the host for automation, plus the rack's five macros and Bypass = 36
+- **Numbers**: 47 parameters; 31 of them offered to the host for automation, plus SOUND (shared/SoundChoice.h), the rack's five macros and Bypass = 38
   host parameters. 62 factory sounds in six groups: PLAIN 11, DIRTY 11, DEEP 11, WANDERING 10, ANSWERING 9, FALLING APART 10.
   8 factory lane sets. 8 drives (DIRT ENGINE), 4 filters. Lanes of 1 to 32 steps, each with its own length. The Brokild World
   FX rack (12 effects, 3 characters) behind the instrument.
@@ -43,7 +43,7 @@ any part can still be replaced by a picture (`plugin/docs/PANEL-PARTS.md`). Inst
 The build id is `SY_BUILD_ID` in CMakeLists.txt (configure again after changing it). VST3 and Standalone, code `Syre`.
 
 ## Wrapper (`PluginProcessor.*`)
-- The host sees the parameters marked `F_STAGE` (30), the five rack macros and Bypass: 36, of 62 at most. They come first in
+- The host sees the parameters marked `F_STAGE` (31), SOUND, the five rack macros and Bypass: 38, of 62 at most. They come first in
   the list, in banks of eight chosen for playing. The other 16 are saved and learnable by MIDI (right-click). In the host's
   list a lane's amount is called `ACCENT LANE`, `DIRT LANE` and so on, since ACCENT, DIRT and FILTER are also knobs.
 - Per block: the host's tempo and position first, then the block is cut at every MIDI event; notes and marker keys (0-11)

@@ -9,11 +9,12 @@
 #include "../../../shared/MidiLearn.h"
 #include "../../../shared/MutateTree.h"
 #include "../../../shared/SoundMorph.h"
+#include "../../../shared/SoundChoice.h"
 
 /*  The processor owns the instrument; the page is a view onto it.
 
-    Every parameter comes from the ONE table in Engine.h.  39 of them (F_STAGE) are offered to the host, with the
-    rack's five macros and JUCE's Bypass 45: Ableton Live shows nothing of a plug-in with more than 64.  The rest are
+    Every parameter comes from the ONE table in Engine.h.  42 of them (F_STAGE) are offered to the host, with
+    SOUND, the rack's five macros and JUCE's Bypass 49: Ableton Live shows nothing of a plug-in with more than 64.  The rest are
     saved, loaded and learnable by MIDI, but not automatable.                                                       */
 class AngstAudioProcessor : public juce::AudioProcessor,
                             private juce::Timer
@@ -63,7 +64,7 @@ public:
     juce::File patchFolderOverride;
     juce::PropertiesFile& settings();
 
-    an::Engine engine;
+    an::Engine& engine() const { return *live.load(); }      // the one that holds the present sound
     juce::AudioProcessorValueTreeState apvts;
     bwfx::Rack bwfxRack;
     soundmorph::RackMorph rackMorph { bwfxRack };   // all that reads or writes the sound's own rack goes through this
@@ -89,7 +90,7 @@ public:
 
 private:
     struct MorphTo { bool on = false; std::array<float, an::NUM_PARAMS> v {}; };
-    float morphed (const MorphTo&, int i, float t) const;       // one value on the way
+    float morphed (const MorphTo&, int i, float own, float t) const;       // one value on the way
     juce::var factoryJson (int index) const;
     void setUpTree();
     void handMorphTo();                 // the message thread's -> the audio thread
@@ -106,7 +107,16 @@ private:
     void describeUser (const juce::String& name, const juce::String& file);
 
     juce::var  soundJson (const juce::String& name);
-    void       applySoundJson (const juce::var&);
+    void       applySoundJson (const juce::var&, int soundParam);
+
+    //  SOUND: 0 no factory sound (one of your own), then the factory's
+    void setSoundParam (int value);     // the panel chose: the parameter follows, and nothing is loaded for it
+    int  soundValue() const { return sound.kind == "factory" ? sound.index + 1 : 0; }
+    void followSound();                 // message thread: parameters, name and panel follow what the audio thread did
+    void fillChoice();
+    SoundChoice<an::Engine, an::NUM_PARAMS> choice;
+    an::Engine two[2];
+    std::atomic<an::Engine*> live { &two[0] };
     void emitInitialState();
     void emitSound();
     void emitUserList();
@@ -140,6 +150,7 @@ private:
     int    maxBlock = 512;
 
     std::atomic<bool> wantAllOff { false };
+    bool pedal = false;
     std::atomic<float> bendNow { 0.f }, wheelNow { 0.f }, outPeak { 0.f }, clipPeak { 0.f };
     std::atomic<float> livePeak[an::NUM_PANIC];
 

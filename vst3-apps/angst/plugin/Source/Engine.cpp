@@ -684,6 +684,12 @@ struct EngineImpl {
         return lerpf (a, b, w);
     }
     void calibrate ();
+    void placeLines ()
+    {
+        float* m = fbMem.data();
+        for (auto& vv : v)
+            for (int c = 0; c < 2; ++c) { vv.ch[c].pre.buf = m; m += FBN; vv.ch[c].post.buf = m; m += FBN; vv.ch[c].comb = m; m += FBN; }
+    }
     void controlTick (float dt);
     void renderTick (int n, float* L, float* R);
     void postSample (float c, float ul, float ur, float& oL, float& oR);
@@ -2044,16 +2050,7 @@ void Engine::prepare (double sampleRate, int)
     e.bCore.assign ((size_t) e.TOS, 0.f); e.bL.assign ((size_t) e.TOS, 0.f); e.bR.assign ((size_t) e.TOS, 0.f);
 
     //  feedback and comb lines: 2 voices x 2 channels x (pre, post, comb)
-    e.fbMem.assign ((size_t) FBN * 12, 0.f);
-    {
-        float* m = e.fbMem.data();
-        for (int vi = 0; vi < 2; ++vi)
-            for (int c = 0; c < 2; ++c) {
-                e.v[vi].ch[c].pre.buf = m; m += FBN;
-                e.v[vi].ch[c].post.buf = m; m += FBN;
-                e.v[vi].ch[c].comb = m; m += FBN;
-            }
-    }
+    e.fbMem.assign ((size_t) FBN * 12, 0.f); e.placeLines();
     for (int k = 0; k < 3; ++k) { e.d1[k].design (6, 10.0); e.d2[k].design (20, 10.0); }
     for (int k = 0; k < 2; ++k) { e.cu[k].design (12, 7.5); e.cd[k].design (12, 7.5); }
     e.lat = (e.OS == 4 ? 22 : 5) + 23;
@@ -2092,6 +2089,21 @@ void Engine::prepare (double sampleRate, int)
     e.calibrate ();
     e.prepared = true;
     reset ();
+}
+
+void Engine::prepareLike (const Engine& o)
+{
+    *d = *o.d;
+    d->placeLines();
+    reset ();
+}
+
+void Engine::snap ()
+{
+    EngineImpl& e = *d;
+    e.smFresh = true; e.bendSm = e.bend; e.wheelSm = e.wheelV;
+    e.trimG = e.trimCur = std::pow (10.f, e.val[p_trim] / 20.f) * 0.62f;
+    e.volG = e.volCur = e.val[p_volume] <= VOLUME_OFF ? 0.f : std::pow (10.f, e.val[p_volume] / 20.f);
 }
 
 void Engine::reset ()
@@ -2220,11 +2232,15 @@ void Engine::sustain (bool down)
 
 void Engine::allNotesOff ()
 {
+    d->bend = 0.f; d->wheelV = 0.f;
+    letGo(); d->tickLeft = 0;                               // the pedal is a held control, not something to carry through a panic
+}
+void Engine::letGo ()
+{
     EngineImpl& e = *d;
-    e.nHeld = 0; e.pedal = false;          // the pedal is a held control, not something to carry through a panic
-    e.bend = 0.f; e.wheelV = 0.f;
+    if (e.nHeld > 0 || e.v[0].gate || e.v[1].gate) e.tickLeft = 0;      // nothing was held: what rings out is not touched
+    e.nHeld = 0; e.pedal = false;
     for (int i = 0; i < 2; ++i) e.v[i].gate = false;
-    e.tickLeft = 0;
 }
 
 void Engine::setTransport (double bpm, double ppq, bool playing)

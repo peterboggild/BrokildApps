@@ -12,7 +12,7 @@ tabs: KEYBOARD, OSCILLATORS, SHAPE, MOTION, END.
 | | |
 |---|---|
 | Parameters | 98, and the 5 macros of the effect rack |
-| Offered to the host | 48: 42 parameters, the 5 macros, Bypass. All 103 can be learnt by MIDI |
+| Offered to the host | 49: 42 parameters, SOUND (shared/SoundChoice.h), the 5 macros, Bypass. All 103 can be learnt by MIDI |
 | Factory sounds | 63: HARD 10, GROWL 10, REESE 6, SUB 6, METAL 6, DREAD 8, PANIC 9, NERVE 8. YOURS holds what is saved. The first is KNUCKLE |
 | Skins | BLACK, RED, GREEN, BONE, STEEL. With WANDER on (the way it comes) the panel changes slowly by itself; switching WANDER off goes back to BLACK, and any skin can then be chosen to stay. Loud playing cracks the paint; that too can be switched off |
 | Settings | SKINS (skin, wander, how often, which take part, slow, cracks), WINDOW (hints, size 60 to 200 %). Kept for all projects |
@@ -60,7 +60,7 @@ the plates and the manual.
 - A name saved again replaces the sound of that name; a name that only gives the same FILE name gets a file of its own (`AB (2).json`).
   A sound whose file is gone (deleted, or a project from elsewhere) is kind `none`: it sounds on, marked as changed, DELETE dark.
 - Undo keeps 130 whole sounds, the oldest goes first; the page keeps 60 steps each way.
-- The host sees the parameters marked `F_STAGE`, the five rack macros and Bypass (47 now, 62 at most: Ableton Live shows none
+- The host sees the parameters marked `F_STAGE`, the five rack macros and Bypass (49 with SOUND, 62 at most: Ableton Live shows none
   above 64). They come first in the list, in banks of eight chosen for playing. The rest are saved and learnable by MIDI.
 - Without a rack the output is the engine's, bit for bit. A change of sound fades out in 8 ms, takes all values at once in
   silence, and fades in.

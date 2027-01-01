@@ -90,6 +90,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout AngstAudioProcessor::createP
     //  the rest of what the host is offered, the rack's five macros (its whole host surface), then what it is not
     for (int i = 0; i < NUM_PARAMS; ++i)
         if (! done[(size_t) i] && (SPECS[i].flags & F_STAGE)) { add (i); done[(size_t) i] = true; }
+    juce::StringArray sounds { "YOUR OWN" };
+    for (int i = 0; i < numPresets(); ++i) sounds.add (preset (i).name);
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "sound", 1 }, "SOUND", sounds, DEFAULT_PRESET + 1));
     bwfx_juce::addMacroParameters (layout);
     for (int i = 0; i < NUM_PARAMS; ++i)
         if (! done[(size_t) i]) add (i);
@@ -117,7 +120,9 @@ AngstAudioProcessor::AngstAudioProcessor()
     if (dir.isNotEmpty()) patchFolderOverride = juce::File (dir).getChildFile ("patches");
 
     //  a new instance opens on a sound, not on a table of defaults
+    fillChoice();
     applyValues (factoryValues (DEFAULT_PRESET));
+    setSoundParam (DEFAULT_PRESET + 1);
     describeFactory (DEFAULT_PRESET);
     setUpTree();
     startTimerHz (30);
@@ -127,18 +132,23 @@ AngstAudioProcessor::~AngstAudioProcessor() { stopTimer(); }
 
 void AngstAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    followSound();
+    auto& engine = *live.load();
     { const juce::SpinLock::ScopedLockType l (morphLock); if (morphDirty.exchange (false)) morphPlays = morphNew; }
     morphNow = morphPlays.on ? raw[(size_t) p_morph]->load() : 0.f;
     rate = sampleRate;
     maxBlock = juce::jmax (16, samplesPerBlock);
-    for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, morphed (morphPlays, i, morphNow));
+    for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, morphed (morphPlays, i, raw[(size_t) i]->load(), morphNow));
     engine.prepare (sampleRate, maxBlock);
+    auto* second = &engine == &two[0] ? &two[1] : &two[0];
+    second->prepareLike (engine);
+    choice.prepare (sampleRate, maxBlock, second);
     setLatencySamples (engine.latency());
     bwfxRack.prepare (sampleRate, maxBlock);
     nerves.prepare (sampleRate);
     uiMidi.reset (sampleRate);
     uiMidiReady = true;
-    fade = 1.f; hush = 0;
+    fade = 1.f; hush = 0; pedal = false;
     if (change.load() == 2) change = 0;
 }
 
@@ -172,17 +182,42 @@ void AngstAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         if (std::abs (to - morphNow) < 2.0e-4f) morphNow = to;
     }
     if (isNonRealtime()) { rackMorph.tick (morphNow); bwfxRack.service(); }       // a file being made: in step with the sound, not with a clock on the wall
+    //  SOUND moved by the host: another engine takes over here, before this block's notes; the sound before rings out in the one that played
+    auto* playing = live.load(); bool jumped = false;
+    if (const int want = choice.now(); ch == 0 && want != choice.seen)
+    {
+        if (want == 0) choice.seen = 0;
+        else if (isNonRealtime() ? (choice.lock.enter(), true) : choice.lock.tryEnter())
+        {
+            if (int none = 0; change.compare_exchange_strong (none, 3))
+            {
+                playing = choice.change (playing, want - 1, raw, 1.f);
+                live = playing;
+                for (int i = 0; i < NUM_PARAMS; ++i) playing->setParamValue (i, morphed (morphPlays, i, choice.value (i, raw[(size_t) i]->load()), morphNow));
+                playing->pitchBend (bendNow.load()); playing->modWheel (wheelNow.load()); playing->sustain (pedal);
+                playing->snap();
+                choice.seen = want; jumped = true;
+                change = 0;
+            }
+            choice.lock.exit();
+        }
+    }
+    auto& engine = *playing;
     if (ch == 2 && fade <= 0.f)
     {
+        choice.taken();
         engine.loadPreset (DEFAULT_PRESET);             // its one use here: the next tick takes values without gliding
-        for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, morphed (morphPlays, i, morphNow));
+        for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, morphed (morphPlays, i, raw[(size_t) i]->load(), morphNow));
         change = 0;
         hush = (int) (rate * 0.012);
     }
-    else if (ch == 0)
-        for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, morphed (morphPlays, i, morphNow));
+    else if (ch == 0 && ! jumped)
+        for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, morphed (morphPlays, i, choice.value (i, raw[(size_t) i]->load()), morphNow));
+    auto* const old = choice.on ? choice.other : nullptr;
+    if (old) old->setParamValue (p_volume, raw[(size_t) p_volume]->load());
+    choice.begin (n);
 
-    if (wantAllOff.exchange (false)) { engine.allNotesOff(); bendNow = 0.f; wheelNow = 0.f; }
+    if (wantAllOff.exchange (false)) { if (old) old->allNotesOff(); pedal = false; engine.allNotesOff(); bendNow = 0.f; wheelNow = 0.f; }
 
     double bpm = 120.0, ppq = 0.0; bool rolling = false;
     if (auto* ph = getPlayHead())
@@ -192,6 +227,7 @@ void AngstAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             if (auto q = p->getPpqPosition()) { ppq = *q; rolling = p->getIsPlaying(); }
         }
     engine.setTransport (bpm, ppq, rolling);
+    if (old) old->setTransport (bpm, ppq, rolling);
 
     if (uiMidiReady) uiMidi.removeNextBlockOfMessages (midi, n);
 
@@ -199,6 +235,7 @@ void AngstAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     float clip = 0.f;
     auto render = [&] (int until)
     {
+        choice.render (pos, until);
         while (pos < until)
         {
             const int m = juce::jmin (until - pos, 256);
@@ -215,22 +252,23 @@ void AngstAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     {
         render (juce::jlimit (0, n, meta.samplePosition));
         const auto m = meta.getMessage();
-        if (m.isNoteOn())        engine.noteOn (m.getNoteNumber(), m.getFloatVelocity());
-        else if (m.isNoteOff())  engine.noteOff (m.getNoteNumber());
-        else if (m.isPitchWheel()) { const float b = juce::jlimit (-1.f, 1.f, ((float) m.getPitchWheelValue() - 8192.f) / 8191.f); bendNow = b; engine.pitchBend (b); midiLearn.refuse (128); }
-        else if (m.isAllNotesOff() || m.isAllSoundOff()) { engine.allNotesOff(); bendNow = 0.f; wheelNow = 0.f; midiLearn.refuse (m.getControllerNumber()); }
+        if (m.isNoteOn())        choice.noteOn(), engine.noteOn (m.getNoteNumber(), m.getFloatVelocity());
+        else if (m.isNoteOff())  { engine.noteOff (m.getNoteNumber()); if (old && choice.newNote) old->noteOff (m.getNoteNumber()); }
+        else if (m.isPitchWheel()) { const float b = juce::jlimit (-1.f, 1.f, ((float) m.getPitchWheelValue() - 8192.f) / 8191.f); bendNow = b; engine.pitchBend (b); if (old) old->pitchBend (b); midiLearn.refuse (128); }
+        else if (m.isAllNotesOff() || m.isAllSoundOff()) { if (old) old->allNotesOff(); pedal = false; engine.allNotesOff(); bendNow = 0.f; wheelNow = 0.f; midiLearn.refuse (m.getControllerNumber()); }
         else if (m.isController())
         {
             const int cc = m.getControllerNumber();
             const float v = (float) m.getControllerValue() / 127.f;
             const int pi = midiLearn.onCc (cc, learnIds.size());
             if (pi >= 0) { if (auto* prm = apvts.getParameter (learnIds[pi])) prm->setValueNotifyingHost (fromController (pi, m.getControllerValue())); }
-            else if (cc == 1)  { wheelNow = v; engine.modWheel (v); }
-            else if (cc == 64) engine.sustain (m.getControllerValue() >= 64);
+            else if (cc == 1)  { wheelNow = v; engine.modWheel (v); if (old) old->modWheel (v); }
+            else if (cc == 64) { pedal = m.getControllerValue() >= 64; engine.sustain (pedal); if (old) old->sustain (pedal); }
         }
         else if (m.isChannelPressure() || m.isAftertouch()) midiLearn.refuse (129);
     }
     render (n);
+    choice.add (L, R, n, rate, 1.5);
     if (clip > clipPeak.load()) clipPeak = clip;
 
     //  the shared rack, after the instrument
@@ -259,7 +297,7 @@ void AngstAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     for (int i = 0; i < n; ++i) pk = juce::jmax (pk, std::abs (L[i]), std::abs (R[i]));
     if (! std::isfinite (pk) || pk > 1.0e4f)            // nothing that is not a sound may reach a loudspeaker
     {
-        buffer.clear(); engine.reset(); bwfxRack.prepare (rate, maxBlock); pk = 0.f;
+        buffer.clear(); engine.reset(); choice.stop(); bwfxRack.prepare (rate, maxBlock); pk = 0.f;
     }
     if (pk > outPeak.load()) outPeak = pk;
 }
@@ -306,9 +344,8 @@ void AngstAudioProcessor::applyValues (const std::vector<float>& v)
 }
 
 //============================================================================== MORPH
-float AngstAudioProcessor::morphed (const MorphTo& to, int i, float t) const
+float AngstAudioProcessor::morphed (const MorphTo& to, int i, float a, float t) const
 {
-    const float a = raw[(size_t) i]->load();
     const auto& s = SPECS[i];
     if (! to.on || t <= 0.f || (s.flags & F_NOSTORE)) return a;
     const float b = to.v[(size_t) i];
@@ -321,7 +358,7 @@ float AngstAudioProcessor::morphed (const MorphTo& to, int i, float t) const
 std::vector<float> AngstAudioProcessor::heardValues() const
 {
     std::vector<float> v; const float t = raw[(size_t) p_morph]->load();
-    for (int i = 0; i < NUM_PARAMS; ++i) v.push_back (morphed (morphTo, i, t));
+    for (int i = 0; i < NUM_PARAMS; ++i) v.push_back (morphed (morphTo, i, raw[(size_t) i]->load(), t));
     return v;
 }
 
@@ -390,8 +427,51 @@ void AngstAudioProcessor::emitMorph()
     emitToUi ("morph", juce::var (o));
 }
 
-void AngstAudioProcessor::beginChange() { change.store (1, std::memory_order_release); }
-void AngstAudioProcessor::endChange()   { change.store (2, std::memory_order_release); }
+void AngstAudioProcessor::beginChange()
+{
+    for (;;)
+    {
+        int t = change.load();
+        if (t == 1 || (t != 3 && change.compare_exchange_strong (t, 1))) break;
+        juce::Thread::yield();                          // the audio thread is changing the sound just now
+    }
+    followSound();
+}
+void AngstAudioProcessor::endChange() { change.store (2, std::memory_order_release); }
+
+//============================================================================== SOUND
+void AngstAudioProcessor::setSoundParam (int value)
+{
+    choice.want = value;
+    if (auto* p = apvts.getParameter ("sound"); choice.now() != value) p->setValueNotifyingHost (p->convertTo0to1 ((float) value));
+}
+
+void AngstAudioProcessor::followSound()
+{
+    if (choice.count.load() == choice.done) return;
+    tree.drop();
+    {
+        const juce::SpinLock::ScopedLockType sl (choice.lock);
+        choice.done = choice.count.load();
+        const int index = choice.index.load();
+        describeFactory (index);
+        choice.want = index + 1;
+        const auto& r = choice.ready[(size_t) index];
+        //  quietly: told to the host as touches, they would end its automation of these parameters
+        for (int i = 0; i < NUM_PARAMS; ++i)
+        {
+            if (choice.players[(size_t) i]) continue;
+            loaded[(size_t) i] = r[(size_t) i];
+            if (! juce::exactlyEqual (raw[(size_t) i]->load(), choice.at[i].load())) continue;
+            auto* p = apvts.getParameter (ids[i]);
+            static_cast<juce::AudioProcessorParameter*> (p)->setValue (p->convertTo0to1 (r[(size_t) i]));
+            raw[(size_t) i]->store (r[(size_t) i]);
+            apvts.state.getChildWithProperty ("id", ids[i]).setProperty ("value", r[(size_t) i], nullptr);
+        }
+    }
+    emitSound();
+    updateHostDisplay (ChangeDetails().withProgramChanged (true));      // the host reads the values again
+}
 
 void AngstAudioProcessor::describeFactory (int index)
 {
@@ -410,11 +490,25 @@ void AngstAudioProcessor::describeUser (const juce::String& name, const juce::St
     wasEdited = ! there;
 }
 
+void AngstAudioProcessor::fillChoice()
+{
+    choice.param = apvts.getRawParameterValue ("sound");
+    for (int i = 0; i < NUM_PARAMS; ++i) choice.players[(size_t) i] = (SPECS[i].flags & F_NOSTORE) != 0;
+    for (int k = 0; k < numPresets(); ++k)
+    {
+        const auto v = factoryValues (k); std::array<float, NUM_PARAMS> r {};
+        for (int i = 0; i < NUM_PARAMS; ++i)            // as the parameter can hold it: the same to the last digit from the panel and from the host
+        { auto* p = apvts.getParameter (ids[i]); float x = v[(size_t) i]; for (int q = 0; q < 2; ++q) x = p->convertFrom0to1 (p->convertTo0to1 (x)); r[(size_t) i] = x; }
+        choice.ready.push_back (r);
+    }
+}
+
 void AngstAudioProcessor::loadFactory (int index)
 {
     index = juce::jlimit (0, numPresets() - 1, index);
     beginChange();
     applyValues (factoryValues (index));
+    setSoundParam (index + 1);
     rackMorph.setOwn ("");                             // a sound brings its own rack; a factory sound has none
     endChange();
     describeFactory (index);
@@ -447,7 +541,7 @@ void AngstAudioProcessor::setUpTree()
 {
     tree.breeder = std::make_shared<an::Breeder>();
     tree.take = [this] { return soundJson (sound.name); };
-    tree.load = [this] (const juce::var& v) { applySoundJson (v); };
+    tree.load = [this] (const juce::var& v) { applySoundJson (v, soundValue()); };
     tree.read = [this] (const juce::var& v)
     {
         mutate::Sound s; for (int i = 0; i < NUM_PARAMS; ++i) s.v.push_back (SPECS[i].def);
@@ -477,7 +571,7 @@ juce::var AngstAudioProcessor::soundJson (const juce::String& name)
     return juce::var (o);
 }
 
-void AngstAudioProcessor::applySoundJson (const juce::var& v)
+void AngstAudioProcessor::applySoundJson (const juce::var& v, int soundParam)
 {
     //  a sound written before a parameter existed leaves it at its default, not at whatever was there
     std::vector<float> d;
@@ -491,6 +585,7 @@ void AngstAudioProcessor::applySoundJson (const juce::var& v)
         }
     beginChange();
     applyValues (d);
+    setSoundParam (soundParam);
     rackMorph.setOwn (v.getProperty ("bwfx", juce::var ("")).toString());
     endChange();
     emitBwfx();
@@ -520,6 +615,7 @@ bool AngstAudioProcessor::saveUserSound (const juce::String& wanted)
     }
     if (f == juce::File()) f = patchFolder().getNonexistentChildFile (legal, ".json", true);
     if (! f.replaceWithText (juce::JSON::toString (soundJson (name), false))) { notice ("Could not write " + f.getFullPathName()); return false; }
+    followSound(); setSoundParam (0);
     sound = {}; sound.kind = "user"; sound.name = name; sound.group = "YOURS"; sound.file = f.getFileName(); sound.about = "Your own sound.";
     loaded = currentValues(); wasEdited = false;
     emitUserList(); emitSound();
@@ -532,7 +628,7 @@ bool AngstAudioProcessor::loadUserSound (const juce::String& fileName)
     const auto f = patchFolder().getChildFile (juce::File::createLegalFileName (fileName));
     const auto v = juce::JSON::parse (f.loadFileAsString());
     if (! v.isObject() || v.getProperty ("app", "").toString() != "angst") { notice ("That file is not an Angst sound"); return false; }
-    applySoundJson (v);
+    applySoundJson (v, 0);
     sound = {}; sound.kind = "user"; sound.name = v.getProperty ("name", f.getFileNameWithoutExtension()).toString();
     sound.group = "YOURS"; sound.file = f.getFileName(); sound.about = "Your own sound."; wasEdited = false;
     emitSound();
@@ -560,6 +656,7 @@ bool AngstAudioProcessor::deleteUserSound (const juce::String& fileName)
 //==============================================================================
 void AngstAudioProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
+    followSound();
     if (auto xml = apvts.copyState().createXml())
     {
         for (auto* c : xml->getChildIterator())         // a held button is not something to save
@@ -603,7 +700,17 @@ void AngstAudioProcessor::setStateInformation (const void* data, int size)
             c->setAttribute ("id", ids[i]); c->setAttribute ("value", SPECS[i].def);
         }
 
+    if (kind == "factory")
+    {
+        for (int i = 0; i < numPresets(); ++i) if (name == preset (i).name) index = i;     // the bank may have been re-ordered since
+        index = juce::jlimit (0, numPresets() - 1, index);
+    }
+    auto* which = xml->getChildByAttribute ("id", "sound");
+    if (which == nullptr) { which = xml->createNewChildElement ("PARAM"); which->setAttribute ("id", "sound"); }
+    which->setAttribute ("value", kind == "factory" ? index + 1 : 0);
+
     beginChange();
+    choice.want = kind == "factory" ? index + 1 : 0;
     apvts.replaceState (juce::ValueTree::fromXml (*xml));
     setParamById ("attack", 0.f, false);
     rackMorph.setOwn (rack);
@@ -759,7 +866,7 @@ void AngstAudioProcessor::emitParamEcho()
 
 void AngstAudioProcessor::emitMeter()
 {
-    const Meter& m = engine.meter();
+    const Meter& m = engine().meter();
     const float pk = outPeak.exchange (0.f), clip = clipPeak.exchange (0.f);
     float live[NUM_PANIC]; bool any = false;
     for (int k = 0; k < NUM_PANIC; ++k) { live[k] = livePeak[k].exchange (0.f); any = any || live[k] > 0.f; }
@@ -780,7 +887,7 @@ void AngstAudioProcessor::emitMeter()
     if (m.note >= 0 && pk > 1.0e-4f)
     {
         const float mt = raw[(size_t) p_morph]->load();
-        const double semis = m.note + 12.0 * std::lround (morphed (morphTo, p_octave, mt)) - 12.0 * std::lround (morphed (morphTo, p_core_oct, mt))
+        const double semis = m.note + 12.0 * std::lround (morphed (morphTo, p_octave, raw[(size_t) p_octave]->load(), mt)) - 12.0 * std::lround (morphed (morphTo, p_core_oct, raw[(size_t) p_core_oct]->load(), mt))
                            + bendNow.load() * raw[p_bend_range]->load();
         nerves.analyse (440.0 * std::pow (2.0, (semis - 69.0) / 12.0), raw[p_glide]->load() > 0.00501f ? 12.0 : 1.0, frame);
         if (frame.ok)
@@ -813,6 +920,7 @@ void AngstAudioProcessor::emitStill()
 
 void AngstAudioProcessor::timerCallback()
 {
+    if (change.load() == 0) followSound();
     ++tickCount;
     if (! isNonRealtime()) { rackMorph.tick (morphTo.on ? raw[(size_t) p_morph]->load() : 0.f); if (tickCount % 2 == 0) bwfxRack.service(); }
     if (! emitToUi) return;
@@ -846,6 +954,7 @@ void AngstAudioProcessor::handleUiMessage (const juce::var& msg)
 {
     auto* o = msg.getDynamicObject();
     if (o == nullptr) return;
+    if (change.load() == 0) followSound();
     const auto k = o->getProperty ("k").toString();
     const auto num = [o] (const char* id, double d) { return o->hasProperty (id) ? (double) o->getProperty (id) : d; };
     const auto str = [o] (const char* id) { return o->getProperty (id).toString(); };
@@ -911,7 +1020,7 @@ void AngstAudioProcessor::handleUiMessage (const juce::var& msg)
         }
         if (k == "keep") return;
         if (! have) { notice ("That step is no longer kept"); return; }
-        applySoundJson (v);
+        applySoundJson (v, v.getProperty ("kind", "").toString() == "factory" ? juce::jlimit (0, numPresets() - 1, (int) v.getProperty ("index", 0)) + 1 : 0);
         if (v.getProperty ("kind", "").toString() == "factory") describeFactory (juce::jlimit (0, numPresets() - 1, (int) v.getProperty ("index", 0)));
         else describeUser (v.getProperty ("name", "").toString(), v.getProperty ("file", "").toString());
         if (auto* a = v.getProperty ("loaded", juce::var()).getArray())
