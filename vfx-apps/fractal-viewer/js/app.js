@@ -1,5 +1,5 @@
 /* FractalViewer: the fractals, filters and effects of Syn, without the video editing. */
-import { shapeFace } from './shapes-more.js'; // first: it changes the list of shapes that the next line reads
+import { shapeFace, iterName } from './shapes-more.js'; // first: it changes the list of shapes that the next line reads
 import * as F from '../syn/js/fractal.js';
 import { EFFECTS, COLOUR, STARTERS, defOf, make, defaults, emptyLook, cleanLook, list, filtersOf, setFilters } from '../syn/js/effects.js';
 import { blank, stroke, keep, copyOf, pictureOf } from '../syn/js/area.js';
@@ -563,7 +563,7 @@ const PANELS = {
   Form() {
     const f = S.f, of = f.b && part === 'b' ? f.b : f;
     return [f.b ? seg([['a', 'A: ' + F.calledShape(f.shape)], ['b', 'B: ' + F.calledShape(f.b.shape)]], part, (v) => { part = v; panel(); }) : null,
-      ...F.shapeSliders(of).map((s) => dial(s.name + (s.unit ? ` (${s.unit})` : ''), s.value, s.lo, s.hi, (v) => F.setShape(of, s.key, v), num, s.whole)),
+      ...F.shapeSliders(of).map((s) => dial((s.key === 'iter' ? iterName(of.shape) : s.name) + (s.unit ? ` (${s.unit})` : ''), s.value, s.lo, s.hi, (v) => F.setShape(of, s.key, v), num, s.whole)),
       on(f, 'morph', 'Breathes by itself', 0, 1, pct),
       row(btn('Surprise me', () => { if (of === f) { const { b, ...a } = f; F.surprise(a); } else F.surprise(of); redo(); }), btn('As it was', () => { of.p = {}; of.iter = undefined; redo(); }))];
   },

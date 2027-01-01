@@ -12,24 +12,27 @@ const rad = (deg) => deg * Math.PI / 180;
 const GONE = ['skyline', 'turbine', 'pistons'];
 
 /* Hull detail, shared by all six: at four sizes, each a third of the one before, ribs are raised on the surface and trenches and pits cut into it.
-   q: the point, g: the distance to the smooth hull (both in q's measure), amt: how high and deep. */
+   q: the point, g: the distance to the smooth hull (both in q's measure), amt: how high and deep. spDetailN does it at n sizes. */
 const DETAIL = `
 float spCross(vec3 q) { vec3 e = abs(1.0 - 3.0 * abs(mod(q, 2.0) - 1.0)); return (min(max(e.x, e.y), min(max(e.y, e.z), max(e.z, e.x))) - 1.0) / 3.0; }
-float spDetail(vec3 q, float g, float amt) {
+float spDetailN(vec3 q, float g, float amt, int n) {
   if (amt <= 0.0) return g;
   if (g > amt) return g - 0.45 * amt;
   float sc = 1.0;
-  for (int k = 0; k < 4; k++) {
+  for (int k = 0; k < 9; k++) {
+    if (k >= n) break;
     float h = 0.3 * amt / sc;
     g = min(g, max(-spCross(q * sc + vec3(0.7, 0.3, 1.1)) / sc, g - h));
     g = max(g, min(spCross(q * sc) / sc, g + h));
     sc *= 3.0;
   }
   return g;
-}`;
+}
+float spDetail(vec3 q, float g, float amt) { return spDetailN(q, g, amt, 4); }`;
 
 const SPACE = [
   {
+    iterName: 'Generations of wheels',
     id: 'wheelStation', name: 'Wheel Station',
     blurb: 'A ring on spokes round a spindle, with a smaller wheel above and below it, and smaller ones again on theirs. The hull of every ring is cut through like a sponge.',
     size: 1.7, step: 0.6, iter: { min: 1, max: 7, def: 5 }, camera: { dist: 4.6, pitch: 24, yaw: 30 },
@@ -37,7 +40,7 @@ const SPACE = [
       P('spokes', 'Spokes', 2, 12, 1, 6),
       P('ring', 'Ring thickness', 0.04, 0.3, 0.002, 0.12, { calm: [0.09, 0.17] }),
       P('tall', 'Ring height', 0.4, 2.5, 0.01, 0.9, { calm: [0.7, 1.3] }),
-      P('detail', 'Detail', 0, 1, 0.005, 0.7, { calm: [0.45, 0.9], hint: 'Ribs on ribs and trenches in trenches, on every hull.' }),
+      P('detail', 'Ribs and trenches', 0, 1, 0.005, 0.7, { calm: [0.45, 0.9], hint: 'How high the ribs stand and how deep the trenches are cut, on every hull.' }),
       P('spin', 'Spin', -180, 180, 0.5, 0, { unit: '°', hint: 'Turns the wheels, each the other way from the one it sits on.' }),
       P('windows', 'Openings', 0, 1, 0.005, 0.72, { calm: [0.55, 0.85], hint: 'How much of the hull is cut away.' }),
       P('ratio', 'Shrink', 1.4, 3.5, 0.005, 1.9, { calm: [1.7, 2.3], hint: 'How much smaller the next wheels are.' }),
@@ -80,6 +83,7 @@ float fde(vec3 p, out vec4 trap, out float it) {
 }`
   },
   {
+    iterName: 'Generations of girders',
     id: 'solarArray', name: 'Solar Array',
     blurb: 'A girder with a girder across each end, and one across each end of those: a branching frame of modules and solar panels that fills space the further it goes.',
     size: 2.0, step: 0.7, iter: { min: 1, max: 9, def: 6 }, camera: { dist: 5.2, pitch: 28, yaw: 32 },
@@ -89,7 +93,7 @@ float fde(vec3 p, out vec4 trap, out float it) {
       P('panel', 'Panel width', 0, 0.6, 0.005, 0.22, { calm: [0.14, 0.32], hint: 'Zero leaves the bare frame.' }),
       P('span', 'Panel length', 0.1, 0.95, 0.005, 0.6, { calm: [0.45, 0.75] }),
       P('module', 'Modules', 0, 0.3, 0.002, 0.075, { calm: [0.05, 0.11] }),
-      P('detail', 'Detail', 0, 1, 0.005, 0.7, { calm: [0.45, 0.9], hint: 'Ribs on ribs and trenches in trenches, on every hull.' }),
+      P('detail', 'Ribs and trenches', 0, 1, 0.005, 0.7, { calm: [0.45, 0.9], hint: 'How high the ribs stand and how deep the trenches are cut, on every hull.' }),
       ...rot([0, 0, 0])
     ],
     pack: (v) => ({ p: [v.ratio, v.beam, v.panel, v.span, v.module, v.detail, 0, 0], rotA: [v.rotX, v.rotY, v.rotZ] }),
@@ -124,6 +128,7 @@ float fde(vec3 p, out vec4 trap, out float it) {
 }`
   },
   {
+    iterName: 'Generations of wedges',
     id: 'cruiser', name: 'Dagger Cruiser',
     blurb: 'A long wedge of a warship. On its deck stand three smaller wedges, on each of those three more: decks, towers and turrets all the way down.',
     size: 1.4, step: 0.7, iter: { min: 1, max: 8, def: 6 }, camera: { dist: 3.1, pitch: 30, yaw: 58, ty: 0.12 },
@@ -132,7 +137,7 @@ float fde(vec3 p, out vec4 trap, out float it) {
       P('wide', 'Width', 0.2, 1.2, 0.005, 0.62, { calm: [0.5, 0.78] }),
       P('thick', 'Thickness', 0.05, 0.6, 0.002, 0.17, { calm: [0.12, 0.25] }),
       P('engines', 'Engines', 0, 1, 0.005, 0.6, { calm: [0.4, 0.8] }),
-      P('detail', 'Detail', 0, 1, 0.005, 0.7, { calm: [0.45, 0.9], hint: 'Ribs on ribs and trenches in trenches, on every hull.' }),
+      P('detail', 'Ribs and trenches', 0, 1, 0.005, 0.7, { calm: [0.45, 0.9], hint: 'How high the ribs stand and how deep the trenches are cut, on every hull.' }),
       P('back', 'Towards the stern', -0.3, 0.9, 0.005, 0.36, { calm: [0.25, 0.5], hint: 'Where on the deck the smaller ones stand.' }),
       P('rise', 'Raised', -0.2, 0.4, 0.002, 0.19, { calm: [0.15, 0.23] }),
       P('apart', 'Apart', 0, 0.4, 0.002, 0.16, { calm: [0.11, 0.2] })
@@ -168,6 +173,7 @@ float fde(vec3 p, out vec4 trap, out float it) {
 }`
   },
   {
+    iterName: 'Generations of ships',
     id: 'fleet', name: 'Fleet',
     blurb: 'A ship leading four smaller ships, each leading four of its own: an armada in formation, laid out as a pyramid of pyramids.',
     size: 2.4, step: 0.75, iter: { min: 1, max: 8, def: 6 }, camera: { dist: 8, pitch: 28, yaw: 50, tx: -1.9 },
@@ -177,7 +183,7 @@ float fde(vec3 p, out vec4 trap, out float it) {
       P('back', 'Behind', 0.3, 3, 0.005, 1.55, { calm: [1.3, 1.9] }),
       P('side', 'To the side', 0, 2.5, 0.005, 1.0, { calm: [0.8, 1.3] }),
       P('stack', 'Above and below', 0, 1.5, 0.005, 0.4, { calm: [0.2, 0.6], hint: 'Zero keeps the whole fleet in one plane.' }),
-      P('detail', 'Detail', 0, 1, 0.005, 0.6, { calm: [0.4, 0.85], hint: 'Ribs on ribs and trenches in trenches, on every hull.' }),
+      P('detail', 'Ribs and trenches', 0, 1, 0.005, 0.6, { calm: [0.4, 0.85], hint: 'How high the ribs stand and how deep the trenches are cut, on every hull.' }),
       ...rot([0, 0, 0], [-10, 10])
     ],
     pack: (v) => ({ p: [v.ratio, v.wide, v.back, v.side, v.stack, v.detail, 0, 0], rotA: [v.rotX, v.rotY, v.rotZ] }),
@@ -207,10 +213,12 @@ float fde(vec3 p, out vec4 trap, out float it) {
 }`
   },
   {
+    iterName: 'Generations of dishes',
     id: 'battleMoon', name: 'Battle Moon',
     blurb: 'An armoured moon of a battle station: a great dish with a ring of smaller dishes round it and smaller ones round those, trenches beside trenches, and hull panels sunk in panels.',
     size: 1.2, step: 0.6, iter: { min: 1, max: 6, def: 4 }, camera: { dist: 3.3, pitch: 22, yaw: 80 },
     params: [
+      P('levels', 'Detail levels (Heavy)', 1, 7, 1, 3, { hint: 'From simple to super detailed: how many times panels, trenches and ribs come back smaller. Each step costs speed.' }),
       P('around', 'Dishes round a dish', 2, 10, 1, 5),
       P('dish', 'Dish', 0.1, 0.8, 0.002, 0.36, { calm: [0.28, 0.46], hint: 'How large the great dish is.' }),
       P('ratio', 'Shrink', 1.6, 5, 0.005, 2.6, { calm: [2.2, 3.2], hint: 'How much smaller the dishes round a dish are.' }),
@@ -218,12 +226,14 @@ float fde(vec3 p, out vec4 trap, out float it) {
       P('trench', 'Trench width', 0, 0.3, 0.001, 0.05, { calm: [0.035, 0.07] }),
       P('depth', 'Trench depth', 0, 0.2, 0.001, 0.09, { calm: [0.06, 0.12] }),
       P('panels', 'Panels', 0.12, 0.7, 0.002, 0.34, { calm: [0.26, 0.44], hint: 'A third is the classic carpet.' }),
-      P('detail', 'Detail', 0, 1, 0.005, 0.8, { calm: [0.5, 0.95], hint: 'Ribs on ribs and trenches in trenches, on every hull.' })
+      P('detail', 'Ribs and trenches', 0, 1, 0.005, 0.8, { calm: [0.5, 0.95], hint: 'How high the ribs stand and how deep the trenches are cut, on every hull.' })
     ],
-    pack: (v) => ({ p: [Math.round(v.around), v.dish, v.ratio, v.trench, v.depth, v.panels, v.detail, rad(v.place)] }),
+    // two whole numbers share the first place: there are only eight
+    pack: (v) => ({ p: [Math.round(v.around) + Math.round(v.levels) / 16, v.dish, v.ratio, v.trench, v.depth, v.panels, v.detail, rad(v.place)] }),
     glsl: `${DETAIL}
 float fde(vec3 p, out vec4 trap, out float it) {
-  float m = max(uP[0], 2.0), rr = uP[1], s = uP[2];
+  float m = max(floor(uP[0] + 0.01), 2.0), rr = uP[1], s = uP[2];
+  int lev = int(fract(uP[0] + 0.01) * 16.0 + 0.5);
   float r = length(p);
   it = 0.0; trap = vec4(abs(p), 1.0);
   if (r > 1.3) return r - 1.12;
@@ -232,17 +242,19 @@ float fde(vec3 p, out vec4 trap, out float it) {
   vec2 t = a.x >= a.y && a.x >= a.z ? n.yz / a.x : a.y >= a.z ? n.xz / a.y : n.xy / a.z;
   t = atan(t) * 1.2732395;
   float g = r - 1.0, sc = 1.0, lv = 0.0;
-  for (int k = 0; k < 3; k++) {
+  for (int k = 0; k < 8; k++) {
+    if (k >= lev) break;
     vec2 b = abs(t);
     float h = (max(b.x, b.y) - uP[5]) / sc;
     if (h < 0.0) lv = float(k + 1);
     g = max(g, min(-h * r * 0.55, g + 0.05 / sc));
     t = mod(t * 3.0 + 1.0, 2.0) - 1.0; sc *= 3.0;
   }
-  g = spDetail(p * 7.0, g * 7.0, uP[6]) / 7.0;
+  g = spDetailN(p * 7.0, g * 7.0, uP[6], lev + 1) / 7.0;
   // trenches round it: one at the equator, thinner ones either side, thinner again beside those
   float q = asin(clamp(n.y, -1.0, 1.0)) / 1.5707963; sc = 1.0;
-  for (int k = 0; k < 4; k++) {
+  for (int k = 0; k < 9; k++) {
+    if (k > lev) break;
     float h = (abs(q) - uP[3]) / sc;
     g = max(g, min(-h * r * 1.2, g + uP[4] / sc));
     q = mod(q * 3.0 + 1.0, 2.0) - 1.0; sc *= 3.0;
@@ -264,11 +276,12 @@ float fde(vec3 p, out vec4 trap, out float it) {
     z.xy = vec2(z.x * c1 - z.y * s1, z.x * s1 + z.y * c1);
     rr = nr;
   }
-  trap = vec4(abs(p) * (0.5 + 0.12 * lv), 0.1 + 0.11 * lv);
+  trap = vec4(abs(p) * (0.5 + 0.12 * min(lv, 9.0)), 0.1 + 0.11 * min(lv, 9.0));
   return g;
 }`
   },
   {
+    iterName: 'Generations of saucers',
     id: 'mothership', name: 'Mothership',
     blurb: 'A saucer with a ring of smaller saucers round its rim, each with a ring of its own. Every hull is divided into plates, and the plates into smaller plates.',
     size: 1.9, step: 0.6, iter: { min: 1, max: 6, def: 5 }, camera: { dist: 6.3, pitch: 34, yaw: 20 },
@@ -277,7 +290,7 @@ float fde(vec3 p, out vec4 trap, out float it) {
       P('ratio', 'Shrink', 2, 6, 0.005, 3.2, { calm: [2.8, 3.8], hint: 'How much smaller the saucers round the rim are.' }),
       P('thick', 'Thickness', 0.08, 0.7, 0.002, 0.22, { calm: [0.16, 0.32] }),
       P('dome', 'Dome', 0, 0.6, 0.002, 0.28, { calm: [0.2, 0.38] }),
-      P('detail', 'Detail', 0, 1, 0.005, 0.7, { calm: [0.45, 0.9], hint: 'Ribs on ribs and trenches in trenches, on every hull.' }),
+      P('detail', 'Ribs and trenches', 0, 1, 0.005, 0.7, { calm: [0.45, 0.9], hint: 'How high the ribs stand and how deep the trenches are cut, on every hull.' }),
       P('gap', 'Distance', 0, 1.2, 0.005, 0.35, { calm: [0.25, 0.5] }),
       P('lift', 'Lifted', -0.8, 0.8, 0.005, 0.12, { calm: [-0.1, 0.3] }),
       P('tilt', 'Tilt', -90, 90, 0.5, 14, { unit: '°', calm: [0, 30] })
@@ -332,6 +345,9 @@ if (!Formulas.CATEGORIES.some((c) => c.id === CAT.id)) {
   Formulas.resolveParams = (id, values) => Object.fromEntries(Formulas.get(id).params.map((p) => [p.key, Formulas.clampParam(p, values ? values[p.key] : undefined)]));
   Formulas.pack = (id, values) => { const f = Formulas.get(id), k = f.pack(Formulas.resolveParams(f.id, values)); return { p: k.p.map((x) => (Number.isFinite(x) ? x : 0)), rotA: Formulas.rotMat3(k.rotA), rotB: Formulas.rotMat3(k.rotB) }; };
 }
+
+/* What Syn calls Detail, how many times a shape repeats itself, has a name of its own on these: they have other sliders for detail. */
+export const iterName = (id) => mine[id]?.iterName || 'Detail';
 
 /* The colours a new shape is first shown in (the ready-made colours of Syn). */
 export const WORN = { wheelStation: 'nocturne', solarArray: 'deepsea', cruiser: 'rustteal', fleet: 'arctic', battleMoon: 'bunker', mothership: 'neon' };
