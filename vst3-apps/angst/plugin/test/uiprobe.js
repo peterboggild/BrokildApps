@@ -36,7 +36,7 @@ async function run (only, patch, quiet, table) {
     check(! e.length, 'JavaScript errors: ' + e[0]); check(! o.failed.length, 'requests failed: ' + o.failed[0]);
     check(s.some(m => m.k === 'hello') && s.some(m => m.k === 'ready'), 'hello and ready were not both sent');
     const loud = s.filter(m => ['p', 'factory', 'userLoad', 'userSave', 'g', 'restore'].includes(m.k)); check(! loud.length, 'opening the panel sent ' + JSON.stringify(loud[0]));
-    check(await ev(() => document.getElementById('build').textContent === '270101.5'), 'the build id is not shown'); }
+    check(await ev(() => document.getElementById('build').textContent === '270101.6'), 'the build id is not shown'); }
 
   if (want('contrast')) { say('every name and value stands out from what is behind it, at rest and while ATTACK is held');
     //  measured on the picture itself: the text's box is photographed with and without the text

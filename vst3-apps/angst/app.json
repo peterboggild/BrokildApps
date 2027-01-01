@@ -7,7 +7,7 @@
   "icon": "atom",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/angst.jpg",
-  "note": "Windows VST3 + standalone · build 270101.3 · manual included.",
+  "note": "Windows VST3 + standalone · build 270101.6 · manual included.",
   "tags": [
     "vst3",
     "synth"
@@ -16,8 +16,8 @@
     {
       "name": "Angst-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Angst-VST3-win64.zip",
-      "bytes": 7754324,
-      "sha256": "44100942a779cf71672321ee81754f2af3c98b86af71bdf15be82a2eef124d14"
+      "bytes": 7837397,
+      "sha256": "5bf7eda78319617834e8a21eaa4bf06548270ac406028896dafaf7dfd7281260"
     }
   ]
 }

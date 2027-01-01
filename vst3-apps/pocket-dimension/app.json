@@ -7,7 +7,7 @@
   "icon": "atom",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/pocket-dimension.jpg",
-  "note": "Windows VST3 + standalone · build 270101.3 · manual included.",
+  "note": "Windows VST3 + standalone · build 270101.6 · manual included.",
   "tags": [
     "vst3",
     "synth"
@@ -16,8 +16,8 @@
     {
       "name": "Pocket-Dimension-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Pocket-Dimension-VST3-win64.zip",
-      "bytes": 49882275,
-      "sha256": "546e9483323271edb3d1672b22403015e03caedb247d3cfa88e025a6469728bf"
+      "bytes": 49966304,
+      "sha256": "c416d0e2716f9ec086b06856ef4a0b90b29c4d45e6c45e18422834b9c8349556"
     }
   ]
 }

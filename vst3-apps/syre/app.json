@@ -7,7 +7,7 @@
   "icon": "atom",
   "cta": "Get the plugin →",
   "preview": "assets/app-previews/syre.jpg",
-  "note": "Windows VST3 + standalone · build 270101.3 · manual included.",
+  "note": "Windows VST3 + standalone · build 270101.4 · manual included.",
   "tags": [
     "vst3",
     "synth"
@@ -16,8 +16,8 @@
     {
       "name": "Syre-VST3-win64.zip",
       "url": "https://github.com/peterboggild/BrokildApps/releases/download/downloads/Syre-VST3-win64.zip",
-      "bytes": 7800570,
-      "sha256": "26d02292429a270563f2ddcb3c3a82ea0ce19d580767a8cadd62475387323f6a"
+      "bytes": 7815142,
+      "sha256": "c43d80f97f89a91b62e9ee205930ffa948dcb638b78b9add9f2d9479a90298b9"
     }
   ]
 }
