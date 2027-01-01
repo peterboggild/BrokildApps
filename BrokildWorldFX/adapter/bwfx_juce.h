@@ -186,6 +186,14 @@ inline const char* macroParamName (int i)
     return names[i < 0 ? 0 : (i >= bwfx::kMacros ? bwfx::kMacros - 1 : i)];
 }
 
+/*  What a player types in the host's own list: per cent, as it is shown, with
+    or without the sign ("50 %", "50", "12,5"). Without this JUCE reads the
+    bare number as 0..1, and "50 %" became 100 %. No number at all: 0. */
+inline float macroValueFromText (const juce::String& text)
+{
+    return juce::jlimit (0.0f, 1.0f, text.trim().replaceCharacter (',', '.').getFloatValue() / 100.0f);
+}
+
 /*  Every macro defaults to 0, which is the contract: zero means the patch
     exactly as saved. A fresh instance therefore sounds as it always did, and
     a host that never touches these lanes cannot change the sound. */
@@ -197,7 +205,8 @@ inline void addMacroParameters (Layout& layout)
             juce::ParameterID { macroParamId (i), 1 }, macroParamName (i),
             juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f,
             juce::AudioParameterFloatAttributes().withStringFromValueFunction (
-                [] (float v, int) { return juce::String ((int) std::lround (v * 100.0f)) + " %"; })));
+                [] (float v, int) { return juce::String ((int) std::lround (v * 100.0f)) + " %"; })
+                .withValueFromStringFunction ([] (const juce::String& t) { return macroValueFromText (t); })));
 }
 
 /*  Call once per processBlock, next to setBpm. Cheap: five atomic loads and
