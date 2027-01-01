@@ -1,0 +1,4 @@
+// node same.js old new: the factory sounds from both engines, difference against the sound itself (dB, loudest 20 ms of the difference / loudest 20 ms of the sound)
+const fs = require("fs"), [a, b] = process.argv.slice(2), N = require("C:/Users/peter/b/_build/Angst/audit/use.json").names; let bad = 0;
+for (const f of fs.readdirSync(a)) { const r = d => { const x = fs.readFileSync(d + "/" + f); return new Float32Array(x.buffer, x.byteOffset, x.length / 4); }, x = r(a), y = r(b); let D = 0, S = 0, at = 0; for (let i = 0; i + 960 <= x.length; i += 960) { let d = 0, s = 0; for (let j = i; j < i + 960; ++j) { d += (x[j] - y[j]) ** 2; s += x[j] ** 2; } if (d > D) { D = d; at = (i % (x.length / 2)) / 48000; } S = Math.max(S, s); } const db = D ? 10 * Math.log10(D / S) : -999; if (db > -60) { ++bad; console.log(N[parseInt(f)].padEnd(16), db.toFixed(1), "dB at", at.toFixed(2), "s"); } }
+console.log(bad, "of 63 differ by more than -60 dB");
