@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include <deque>
 #include "Engine.h"
 #include "NerveScope.h"
 #include "StillShape.h"
@@ -82,6 +83,7 @@ private:
     std::vector<float> currentValues() const;
     std::vector<float> factoryValues (int index) const;
     void describeFactory (int index);
+    void describeUser (const juce::String& name, const juce::String& file);
 
     juce::var  soundJson (const juce::String& name);
     void       applySoundJson (const juce::var&);
@@ -103,7 +105,7 @@ private:
     Sound sound;
     bool  wasEdited = false;
     int   tickCount = 0;
-    std::map<juce::String, juce::var> undoSounds;
+    std::deque<std::pair<juce::String, juce::var>> undoSounds;     // by the page's tag, oldest first
 
     //  the change of a sound, between the two threads: 0 nothing, 1 being written, 2 written
     std::atomic<int> change { 0 };

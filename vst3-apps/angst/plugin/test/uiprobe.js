@@ -6,7 +6,7 @@
 
     The table, its texts and the meter frames come from the engine (anpanel), not from this file.                 */
 const { open, data: ENGINE, wait } = require('./panelpage.js'), fs = require('fs'), os = require('os'), path = require('path');
-const SECTIONS = ['skin', 'contrast', 'focus', 'still', 'boot', 'table', 'texts', 'meanings', 'layout', 'hints', 'moves', 'receives', 'learn', 'manners', 'keys', 'calm', 'again', 'pictures', 'change', 'rest', 'wander', 'prefs', 'fallback', 'cracks', 'settings'];
+const SECTIONS = ['skin', 'contrast', 'focus', 'still', 'boot', 'table', 'texts', 'meanings', 'layout', 'hints', 'moves', 'receives', 'type', 'learn', 'manners', 'keys', 'calm', 'again', 'pictures', 'change', 'rest', 'wander', 'prefs', 'fallback', 'cracks', 'settings'];
 
 //  the lowest contrast of any of these texts against what is really behind it, and whose it is
 async function contrastOf (p, go, q) {
@@ -36,7 +36,7 @@ async function run (only, patch, quiet, table) {
     check(! e.length, 'JavaScript errors: ' + e[0]); check(! o.failed.length, 'requests failed: ' + o.failed[0]);
     check(s.some(m => m.k === 'hello') && s.some(m => m.k === 'ready'), 'hello and ready were not both sent');
     const loud = s.filter(m => ['p', 'factory', 'userLoad', 'userSave', 'g', 'restore'].includes(m.k)); check(! loud.length, 'opening the panel sent ' + JSON.stringify(loud[0]));
-    check(await ev(() => document.getElementById('build').textContent === '261231.4'), 'the build id is not shown'); }
+    check(await ev(() => document.getElementById('build').textContent === '270101.1'), 'the build id is not shown'); }
 
   if (want('contrast')) { say('every name and value stands out from what is behind it, at rest and while ATTACK is held');
     //  measured on the picture itself: the text's box is photographed with and without the text
@@ -49,6 +49,29 @@ async function run (only, patch, quiet, table) {
         check(! over, 'the dark of ATTACK lies over the controls'); check(bad[0] >= 4.5, skin + (held ? ', ATTACK held, ' : ', at rest, ') + t + ': contrast ' + bad[0].toFixed(2) + ' for ' + bad[1]); if (bad[0] < low) { low = bad[0]; who = bad[1]; } }
       if (! quiet) console.log('     ' + skin.padEnd(6) + 'lowest contrast ' + (held ? 'while ATTACK is held' : 'at rest') + ': ' + low.toFixed(2) + ' : 1 (' + who + ')'); }
     await ev(() => { __N.play(null); __AN.tab('keys'); __AN.Skins.to('black', true); }); await wait(300); }
+
+  if (want('type')) { say('a number is typed by clicking it, with one click or two, at three window sizes; the wheel goes the way of the arrows');
+    const M = pg.mouse, K = pg.keyboard, open_ = () => ev(() => !! document.getElementById('typein')), val = id => ev(i => __AN.S.v[i], id), set = (id, v) => ev((i, v) => __AN.once(i, v), id, v);
+    const mid = (id, q) => ev((i, q) => { const r = document.querySelector('[data-id="' + i + '"]' + q).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, id, q);
+    const knobs = data.params.filter(p => ! [2, 9].includes(p.kind) && ! p.id.startsWith('pd_')), depths = data.params.filter(p => p.id.startsWith('pd_')), lists = data.params.filter(p => p.kind === 2 || (p.kind === 9 && p.id !== 'attack')); let ok = 0;
+    for (const w of [1400, 840, 2800]) { await pg.setViewport({ width: w, height: Math.round(w * .7), deviceScaleFactor: 1 }); await wait(250);
+      for (const p of knobs.concat(depths)) { const id = p.id, red = id.startsWith('pd_'), n0 = fails.length, bad = (c, t) => check(c, id + ' at ' + w + ': ' + t); await goTo(id); await set(id, await ev(i => __AN.fromNorm(__AN.S.P[i], .37), id)); const v0 = await val(id), b = red ? await mid(id, ' .dv') : await mid(id, ' .vl'); await M.move(b.x, b.y); await sent();
+        await M.down(); await M.up(); bad(await open_(), 'one click on the number opens nothing'); bad(await val(id) === v0, 'the click changed it'); const undo0 = await ev(() => __AN.UNDO.back.length);
+        await K.press('Enter'); bad(! await open_() && await val(id) === v0 && ! (await sent()).some(m => m.k === 'p') && await ev(() => __AN.UNDO.back.length) === undo0, 'opened and left as it was, it changed or made an undo step');
+        if (w === 1400) { await M.click(b.x, b.y); await ev(() => document.getElementById('typein') && document.getElementById('typein').blur()); bad(await val(id) === v0, 'left by clicking elsewhere, it changed'); }
+        await M.down({ clickCount: 1 }); await M.up({ clickCount: 1 }); await M.down({ clickCount: 2 }); await M.up({ clickCount: 2 }); bad(await open_() && await val(id) === v0, 'a double click on the number: ' + v0 + ' became ' + await val(id));
+        if (await open_()) { await ev(() => document.getElementById('typein').select()); const t = [4, 5].includes(p.kind) ? (p.kind === 4 ? '35' : '50 ms') : p.kind === 6 ? '-5' : p.kind === 3 ? '2' : '12'; await K.type(t); await K.press('Enter'); const want = await ev((i, t) => __AN.typed(i, t), id, t); bad(Math.abs(await val(id) - want) < 1e-6, 'typed ' + t + ' gives ' + await val(id)); }
+        await M.click(b.x, b.y); await K.press('Escape'); await M.click(b.x, b.y, { button: 'right' }); bad(! await open_() && await ev(() => !! document.getElementById('menu')), 'a right click after a click on the number opens the field with the menu'); await K.press('Escape'); bad(await ev(() => ! document.getElementById('menu')), 'Escape leaves the menu open');
+        if (! red) { await set(id, v0); const k = await mid(id, ' [data-pic$=-body]'); await M.move(b.x, b.y); await M.down(); await M.move(b.x, b.y - 30 * w / 1400, { steps: 3 }); await M.up(); bad(! await open_() && (await val(id) > v0 || v0 === p.hi), 'dragging by the number does not turn the knob'); await M.click(k.x, k.y); bad(! await open_(), 'a click on the knob opens the field'); await M.down({ clickCount: 2 }); await M.up({ clickCount: 2 }); bad(Math.abs(await val(id) - p.def) < 1e-6 * Math.max(1, Math.abs(p.def)), 'a double click on the knob gives ' + await val(id)); }
+        if (red) { const k = id.replace('pd_', 'pa_'), n = await mid(k, ' .vl'); await M.click(n.x, n.y); await K.press('Escape'); const g = await ev(i => { const r = document.querySelector('.grip[data-for="' + i + '"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, id), c = await mid(k, ' [data-pic$=-body]'); await M.move(g.x, g.y); await M.down(); await M.move(c.x, c.y - 40 * w / 1400, { steps: 3 }); await M.up(); bad(! await open_() && Math.abs(await val(id) - .5) < .03, 'pulling the mark opens a field, or leaves it at ' + await val(id)); await K.press('Escape'); }
+        if (fails.length === n0) ++ok; } }
+    await pg.setViewport({ width: 1400, height: 980, deviceScaleFactor: 1 }); await wait(250); if (! quiet) console.log('     ' + ok + ' of ' + 3 * (knobs.length + depths.length) + ' numbers (' + knobs.length + ' knobs, ' + depths.length + ' red marks, three sizes)');
+    for (const p of lists) { const id = p.id, n = p.kind === 9 ? 2 : p.choices.split('|').length, a = Math.min(1, n - 2); await goTo(id); await set(id, a); const r = await rect(id); await M.move(r.x + Math.min(20, r.w / 2), r.y + r.h / 2); await wait(460); await M.wheel({ deltaY: 100 }); await wait(30); const down = await val(id); await wait(460); await set(id, a); await ev(i => document.querySelector('[data-id="' + i + '"]').focus(), id); await K.press('ArrowDown'); const arrow = await val(id); await wait(460); await set(id, a + 1); await M.wheel({ deltaY: -100 }); await wait(30); const up = await val(id); await wait(460);
+      check(down === a + 1 && up === a, id + ': the wheel down goes from ' + a + ' to ' + down + ', up from ' + (a + 1) + ' to ' + up); if (! p.choices || ! /\bchoice\b/.test(await ev(i => document.querySelector('[data-id="' + i + '"]').className, id))) check(arrow === down, id + ': the wheel down gives ' + down + ', the arrow down ' + arrow); }
+    if (data.params.some(p => p.id === 'glide')) { await set('glide', 0); await set('volume', -99); check(await ev(() => __AN.nowText('glide') === 'OFF' && __AN.nowText('volume') === 'OFF' && __AN.typed('volume', 'off') === -36 && Math.abs(__AN.typed('glide', 'off') - .005) < 1e-6), 'GLIDE and VOLUME are not OFF at the bottom'); await set('volume', 0); }
+    await set('amp_sustain', 1); check(/SUSTAIN is at 100/.test(await ev(() => __AN.nowNote('length'))), 'LENGTH does not say that SUSTAIN leaves it little to do'); await set('amp_sustain', .5); check(await ev(() => __AN.nowNote('length')) === '', 'LENGTH says so at any SUSTAIN');
+    await set('aux1_role', 3); check(/ROLE on SYNC/.test(await ev(() => __AN.nowNote('aux1_wave'))), 'AUX WAVE does not say that SYNC makes it idle'); await set('aux1_role', 0); check(await ev(() => __AN.nowNote('aux1_wave')) === '' && /LENGTH stretches/.test(await ev(() => __AN.S.P.amp_release.hint + __AN.S.P.fenv_decay.hint)) && /LADDER and SCREAM sing/.test(await ev(() => __AN.S.P.res.hint)), 'the hints of RELEASE, ENV DECAY or RESONANCE');
+    await ev(() => { __N.fire('hostParam', __N.v); __AN.tab('keys'); }); await sent(); }
 
   if (want('learn')) { say('MIDI learn: every control by a right click, waiting shown, its number shown, forgotten again; refusals said');
     await ev(() => { __N.fire('ccmap', { map: {}, learn: '' }); }); await sent(); const ids = data.params.map(p => p.id), macros = [1, 2, 3, 4, 5].map(i => 'bwfx_macro' + i), none = []; let done = 0;
@@ -299,6 +322,13 @@ const BREAK = [
   ['hints', 'a hint over its control', [['const right = [r.x + r.w + g, yy]', 'const right = [r.x, yy]']]],
   ['moves', 'one control sends another\'s name', [['NB.send({ k: "p", id, v });', 'NB.send({ k: "p", id: id === "glue" ? "trim" : id, v });']]],
   ['receives', 'a pointer that does not turn', [['ptr.style.transform = `rotate(${A0 +', 'if (id !== "calm") ptr.style.transform = `rotate(${A0 +']]],
+  ['type', 'a click on the number does nothing', [['if (mine && onVl && ! moved) typeIn(id);', '']]],
+  ['type', 'a right click opens the field too', [['const mine = e.button === 0 && d.classList.contains("on");', 'const mine = true;']]],
+  ['type', 'pulling a red mark opens the field of its knob', [['const mine = e.button === 0 && d.classList.contains("on");', 'const mine = e.button === 0;']]],
+  ['type', 'a double click on the number resets', [['else if (! onVl) reset(id);', 'else reset(id);']]],
+  ['type', 'leaving the field writes the rounded value', [['if (ok && i.value.trim() !== was)', 'if (ok)']]],
+  ['type', 'a red number resets', [['(fine ? 2200 : 220), 0, 1)), () => typeIn(id));', '(fine ? 2200 : 220), 0, 1)), () => reset(id));']]],
+  ['type', 'the wheel goes against the list', [['(d.matches(".dial,.depth") ? -1 : 1)', '-1']]],
   ['learn', 'one control without a menu', [['function ctlMenu (id, e) {', 'function ctlMenu (id, e) { if (id === "calm") return;']]],
   ['learn', 'one control arms its neighbour', [['() => NB.send({ k: "learn", id, on: S.learn !== id })', '() => NB.send({ k: "learn", id: id === "snap" ? "crack" : id, on: S.learn !== id })']]],
   ['learn', 'the rack has no MIDI learn', [['const c = e.target.closest && e.target.closest(".bwfx-mac");', 'const c = null;']]],
@@ -327,7 +357,7 @@ const BREAK = [
 module.exports = { coming };
 if (require.main === module) (async () => {
   if (process.argv[2] === '--break') { let bad = 0; const some = process.argv.slice(3); for (const [sec, what, patch] of BREAK) { if (some.length && ! some.includes(sec)) continue; let r; try { r = await run([sec], patch, true); } catch (e) { r = { fails: /nothing to break/.test(e.message) ? [] : ['threw ' + e.message.split('\n')[0]] }; } console.log((r.fails.length ? 'found   ' : 'MISSED  ') + sec + ': ' + what + (r.fails.length ? '  ->  ' + r.fails[0].slice(0, 130) : '')); if (! r.fails.length) ++bad; } console.log(bad ? bad + ' FAULTS WERE NOT FOUND' : 'EVERY FAULT WAS FOUND'); process.exit(bad ? 1 : 0); }
-  if (process.argv[2] === '--coming') { const r = await run(['boot', 'table', 'texts', 'meanings', 'layout', 'hints', 'moves', 'receives', 'learn'], null, false, coming()); console.log(`\n${r.checks} checks with the coming table, ${r.fails.length} failed - ${r.fails.length ? 'FAILURES' : 'ALL CLEAR'}`); process.exit(r.fails.length ? 1 : 0); }
+  if (process.argv[2] === '--coming') { const r = await run(['boot', 'table', 'texts', 'meanings', 'layout', 'hints', 'moves', 'receives', 'type', 'learn'], null, false, coming()); console.log(`\n${r.checks} checks with the coming table, ${r.fails.length} failed - ${r.fails.length ? 'FAILURES' : 'ALL CLEAR'}`); process.exit(r.fails.length ? 1 : 0); }
   const only = process.argv.slice(2).filter(a => SECTIONS.includes(a)), r = await run(only.length ? only : null);
   console.log(`\n${r.checks} checks, ${r.fails.length} failed - ${r.fails.length ? 'FAILURES' : 'ALL CLEAR'}`); process.exit(r.fails.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

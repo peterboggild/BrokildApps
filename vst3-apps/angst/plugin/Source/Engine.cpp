@@ -68,6 +68,8 @@ int findParam (const char* id)
     return -1;
 }
 
+static const float VOLUME_OFF = -35.99f;       // the lowest place of VOLUME is silence, not -36 dB
+
 void formatValue (int i, float v, char* out, int n)
 {
     const Spec& s = SPECS[i];
@@ -96,17 +98,60 @@ void formatValue (int i, float v, char* out, int n)
             else                 std::snprintf (out, (size_t) n, "%.2f Hz", v);
             break;
         case K_SEC:
-            if (i == p_glide && v <= 0.0011f) std::snprintf (out, (size_t) n, "OFF");
+            if (i == p_glide && v <= 0.00501f) std::snprintf (out, (size_t) n, "OFF");
             else if (v >= 1.f)    std::snprintf (out, (size_t) n, "%.2f s", v);
-            else if (v >= 0.01f)  std::snprintf (out, (size_t) n, "%.0f ms", v * 1000.f);
+            else if (v >= 0.00995f) std::snprintf (out, (size_t) n, "%.0f ms", v * 1000.f);
             else                  std::snprintf (out, (size_t) n, "%.1f ms", v * 1000.f);
             break;
-        case K_DB:   std::snprintf (out, (size_t) n, "%+.1f dB", v); break;
+        case K_DB:
+            if (i == p_volume && v <= VOLUME_OFF) std::snprintf (out, (size_t) n, "OFF");
+            else std::snprintf (out, (size_t) n, "%+.1f dB", v);
+            break;
         case K_ST:   std::snprintf (out, (size_t) n, "%.1f st", v); break;
         case K_CENT: std::snprintf (out, (size_t) n, "%+d ct", (int) std::lround (v)); break;
         case K_ONOFF: std::snprintf (out, (size_t) n, "%s", v >= 0.5f ? "ON" : "OFF"); break;
         default: out[0] = 0;
     }
+}
+
+//  What a player types, by the same law as the panel's number field (parse() in ui.html).
+bool textToValue (int i, const char* text, float& out)
+{
+    const Spec& s = SPECS[i];
+    char t[64]; int n = 0;
+    while (*text == ' ' || *text == '\t') ++text;
+    for (; *text && n < 63; ++text) { const char c = *text; t[n++] = c == ',' ? '.' : (c >= 'A' && c <= 'Z') ? (char) (c + 32) : c; }
+    while (n > 0 && t[n - 1] == ' ') --n;
+    t[n] = 0;
+    if (n == 0) return false;
+    if (s.kind == K_CHOICE || s.kind == K_ONOFF) {
+        const char* p = s.kind == K_ONOFF ? "OFF|ON" : s.choices;
+        int found = -1;
+        for (int k = 0; *p; ++k) {                      // the whole name first, else the first name that begins so
+            int m = 0; bool same = true;
+            while (p[m] && p[m] != '|') { const char c = (p[m] >= 'A' && p[m] <= 'Z') ? (char) (p[m] + 32) : p[m]; if (m < n && c != t[m]) same = false; ++m; }
+            if (same && m == n) { found = k; break; }
+            if (same && m > n && found < 0) found = k;
+            p += m; if (*p == '|') ++p;
+        }
+        if (found < 0) return false;
+        out = (float) found; return true;
+    }
+    if ((i == p_glide || i == p_volume) && (! std::strcmp (t, "off") || ! std::strncmp (t, "-inf", 4))) { out = s.lo; return true; }
+    if (! ((t[0] >= '0' && t[0] <= '9') || t[0] == '+' || t[0] == '-' || t[0] == '.')) return false;
+    //  by hand: a host may have set a locale in which strtod wants a comma
+    const char* q = t; double v = 0, place = 1; bool point = false, digit = false;
+    const bool minus = *q == '-'; if (*q == '-' || *q == '+') ++q;
+    for (; (*q >= '0' && *q <= '9') || (*q == '.' && ! point); ++q) { if (*q == '.') { point = true; continue; } digit = true; v = v * 10 + (*q - '0'); if (point) place *= 10; }
+    if (! digit) return false;
+    v /= place; if (minus) v = -v;
+    while (*q == ' ') ++q;
+    if (s.kind == K_PCT || s.kind == K_BIPOL) v /= 100.0;
+    if (s.kind == K_HZ && *q == 'k') v *= 1000.0;
+    if (s.kind == K_SEC && std::strcmp (q, "s") && ! (*q == 0 && point && v < s.hi)) v /= 1000.0;       // a bare number is milliseconds, "1.5" is seconds
+    if (s.kind == K_INT) v = std::floor (v + 0.5);
+    out = (float) std::min ((double) s.hi, std::max ((double) s.lo, v));
+    return true;
 }
 
 // =============================================================== small maths
@@ -510,6 +555,15 @@ struct Voice {
 // =============================================================== engine internals
 enum { T_OFF, T_CUT, T_RES, T_DIRT, T_FB, T_FBTONE, T_ASH, T_BSH, T_PITCH, T_X1, T_X2, T_X3, T_BITE, T_UPLVL, T_MENACE, T_COUNT };
 enum { PN_FLINCH, PN_CHOKE, PN_THROAT, PN_DISS, PN_TREMOR, PN_INTR, PN_TUNNEL, PN_SEIZ, PN_BLACK };
+/*  Two PANIC knobs reach their amount by a curve, so that every tenth of the knob does something: CHOKE by the square
+    root, TUNNEL so that it closes at 4 k^2 a second (the amount t closes at 1.25 t^2 + .08 t, and runs to nearly 2).
+    ATTACK's ramp moves the amount, not the knob.  panicKnob is the way back, for the panel's arc.                    */
+static float panicAmount (int i, float k)
+{
+    if (k <= 0.f) return 0.f;
+    return i == PN_CHOKE ? std::sqrt (k) : i == PN_TUNNEL ? (std::sqrt (0.0064f + 20.f * k * k) - 0.08f) / 2.5f : k;
+}
+static float panicKnob (int i, float a) { return i == PN_CHOKE ? a * a : i == PN_TUNNEL ? std::sqrt ((1.25f * a * a + 0.08f * a) / 4.f) : a; }
 enum { EV_NONE, EV_INTR, EV_SEIZ, EV_DROP, EV_TAPE };
 
 static const int   PANIC_BASE[NUM_PANIC]  = { p_pa_flinch, p_pa_choke, p_pa_throat, p_pa_dissociate, p_pa_tremor, p_pa_intrusive, p_pa_tunnel, p_pa_seizure, p_pa_blackout };
@@ -546,7 +600,7 @@ struct EngineImpl {
     float bend = 0.f, bendSm = 0.f, wheelV = 0.f, wheelSm = 0.f;
     Voice v[2];
     int   curV = 0;
-    double lastPitch = 60.0;
+    double lastPitch = 60.0; bool anyNote = false;
     uint32_t noteCounter = 0;
     int   tickLeft = 0, elapsed = 0;
     int   benchFlags = 0;
@@ -568,7 +622,7 @@ struct EngineImpl {
     //  oscillator B on the beat: the exact position of the next sample, counted in samples from a base
     double bBase = 0.0; long long bN = 0;
     double segCycle0 = 0.0, beatStep = 0.0; float beatModSt = 0.f;
-    double guard[2][6]; bool guardOn = false; double guardG = 0.0014;
+    double guard[2][6]; bool guardOn = false; float guardW = 0.f; double guardG = 0.0014;
     double lfoPh[2] = { 0, 0 };
     float  lfoRnd[2] = { 0, 0 };
     uint32_t lfoSeed[2] = { 11, 23 };
@@ -826,7 +880,7 @@ void Voice::tick (EngineImpl& E, float dt)
 
     // ---------------- pitch
     const float glide = S[p_glide];
-    if (glide <= 0.0011f) pitchCur = pitchTarget;
+    if (glide <= 0.00501f) pitchCur = pitchTarget;
     else pitchCur += (pitchTarget - pitchCur) * (1.0 - std::exp (-(double) dt * 3.0 / glide));
 
     const float velS = S[p_velocity];
@@ -948,7 +1002,7 @@ void Voice::tick (EngineImpl& E, float dt)
     fc = clampf (fc, 16.f, 19500.f);
     const int ftype = (int) std::lround (S[p_filt_type]);
     tg[C_G] = std::tan (PIf * std::min (fc, 0.45f * fsOS) / fsOS);
-    tg[C_RES] = E.gRes;
+    tg[C_RES] = ftype == 3 ? (std::pow (9.f, E.gRes) - 1.f) / 8.f : E.gRes;
     tg[C_COMB] = clampf (fsOS / clampf (fc, 24.f, 9000.f), 2.f, (float) (FBN - 4));
     tg[C_F2] = tg[C_G]; tg[C_F3] = tg[C_G];
     if (ftype == 3) {
@@ -970,9 +1024,9 @@ void Voice::tick (EngineImpl& E, float dt)
     const float fbv = E.gFb;
     const float fbA = fbv * fbv * 3.2f;          // loop gain: a comb below about 55 %, a ring near it, a howl above
     const float dl = clampf ((float) (fsOS / (fUp * std::pow (2.0, (double) E.gFbTone * 4.0))), 2.f, (float) (FBN - 4));
-    tg[C_G1] = driveGain (kind, d1); tg[C_WET1] = (pos == 1) ? 0.f : clampf (d1 * 10.f, 0.f, 1.f);
+    tg[C_G1] = driveGain (kind, d1); tg[C_WET1] = (pos == 1) ? 0.f : clampf (d1 * (kind >= 3 ? 4.f : 10.f), 0.f, 1.f);
     tg[C_MK1] = E.makeup (kind, d1, fbv); tg[C_FB1] = fbA; tg[C_DL1] = dl;
-    tg[C_G2] = driveGain (kind, d2); tg[C_WET2] = (pos == 0) ? 0.f : clampf (d2 * 10.f, 0.f, 1.f);
+    tg[C_G2] = driveGain (kind, d2); tg[C_WET2] = (pos == 0) ? 0.f : clampf (d2 * (kind >= 3 ? 4.f : 10.f), 0.f, 1.f);
     tg[C_MK2] = E.makeup (kind, d2, fbv); tg[C_FB2] = fbA; tg[C_DL2] = dl;
 
     // ---------------- BITE, MENACE's dark formant, CRACK
@@ -1084,7 +1138,7 @@ void Voice::render (EngineImpl& E, int n, float* core, float* upL, float* upR)
     double pitchMul = 1.0;
     const bool  menOn = (cur[C_T1] > 0.f || inc[C_T1] != 0.f || cur[C_T2] > 0.f || inc[C_T2] != 0.f);
     const bool  darkOn = (cur[C_DARK] > 0.f || inc[C_DARK] != 0.f);
-    const bool  biteOn = (cur[C_BITEPRE] > 0.f || inc[C_BITEPRE] != 0.f);
+    const bool  biteOn = (cur[C_BITEPRE] > 0.f || inc[C_BITEPRE] != 0.f) || (fast && (ft0 == T_BITE || ft1 == T_BITE));
     const bool  ptOn = (E.eff[PN_THROAT] > 0.f) || cur[C_PTMIX] > 0.f;
     const bool  crackOn = (cur[C_CRACK] > 1e-5f || inc[C_CRACK] != 0.f);
     const DriveConst& dc = E.dc;
@@ -1278,9 +1332,9 @@ void Voice::render (EngineImpl& E, int n, float* core, float* upL, float* upR)
             }
             res = clampf (res + fm[T_RES] * 0.7f, 0.f, 1.f);
             if (fm[T_DIRT] != 0.f) { const float dm = std::exp2 (fm[T_DIRT] * 4.f); p1.gain *= dm; p2.gain *= dm; }
-            if (fm[T_FB] != 0.f) { const float k = clampf (1.f + fm[T_FB] * 1.5f, 0.f, 3.f); p1.fb *= k; p2.fb *= k; }
+            if (fm[T_FB] != 0.f) { const float vv = clampf (std::sqrt (std::max (0.f, p1.fb) / 3.2f) + fm[T_FB] * 0.8f, 0.f, 1.f); p1.fb = p2.fb = vv * vv * 3.2f; }
             if (fm[T_FBTONE] != 0.f) { const float k = std::exp2 (-fm[T_FBTONE] * 2.8f); p1.delay = clampf (p1.delay * k, 2.f, (float) (FBN - 4)); p2.delay = clampf (p2.delay * k, 2.f, (float) (FBN - 4)); }
-            if (fm[T_BITE] != 0.f) { const float k = clampf (1.f + fm[T_BITE], 0.f, 2.f); bitePre *= k; bitePost *= k; }
+            if (fm[T_BITE] != 0.f) { const float vv = clampf (bitePre / 1.9f + fm[T_BITE] * 0.8f, 0.f, 1.f); bitePre = vv * 1.9f; bitePost = vv * 1.7f; }
             ampUp *= clampf (1.f + fm[T_UPLVL], 0.f, 2.f);
         }
 
@@ -1422,10 +1476,10 @@ void EngineImpl::controlTick (float dt)
     else if (att > want) att = std::max (want, att - dt / std::max (sm[p_calm], 0.002f));
     const bool noPanic = (benchFlags & Engine::B_NO_PANIC) != 0;
     for (int i = 0; i < NUM_PANIC; ++i) {
-        const float base = sm[PANIC_BASE[i]], dep = sm[PANIC_DEPTH[i]];
+        const float base = panicAmount (i, sm[PANIC_BASE[i]]), dep = panicAmount (i, sm[PANIC_DEPTH[i]]);
         float e = base + att * (dep - base);
         if (e < 1e-5f || noPanic) e = 0.f;
-        eff[i] = clampf (e, 0.f, 1.f);
+        eff[i] = clampf (e, 0.f, i == PN_TUNNEL ? 2.f : 1.f);
         live[i] *= 0.9f;
     }
 
@@ -1572,7 +1626,7 @@ void EngineImpl::controlTick (float dt)
         glueMk = std::pow (10.f, (gl * 5.5f) / 20.f);
     }
     trimG = std::pow (10.f, sm[p_trim] / 20.f) * 0.62f;
-    volG  = std::pow (10.f, sm[p_volume] / 20.f);
+    volG  = sm[p_volume] <= VOLUME_OFF ? 0.f : std::pow (10.f, sm[p_volume] / 20.f);
     live[PN_INTR] = std::max (live[PN_INTR], evType == EV_INTR ? altGain : 0.f);
     live[PN_SEIZ] = std::max (live[PN_SEIZ], evType == EV_SEIZ ? altGain : 0.f);
     live[PN_BLACK] = std::max (live[PN_BLACK], (evType == EV_DROP || evType == EV_TAPE) ? altGain : 0.f);
@@ -1584,7 +1638,7 @@ void EngineImpl::controlTick (float dt)
     }
 
     // ---------------- meters
-    for (int i = 0; i < NUM_PANIC; ++i) { meter.panic[i] = eff[i]; meter.panicLive[i] = clampf (live[i], 0.f, 1.f); }
+    for (int i = 0; i < NUM_PANIC; ++i) { meter.panic[i] = panicKnob (i, eff[i]); meter.panicLive[i] = clampf (live[i], 0.f, 1.f); }
     meter.outPeak = mOut; meter.core = mCore; meter.upper = mUp;
     mOut *= 0.97f; mCore *= 0.97f; mUp *= 0.97f;
     if (mCount > 0) { meter.outRms = (float) std::sqrt (mSq / mCount); mSq = 0.0; mCount = 0; }
@@ -1810,7 +1864,8 @@ void EngineImpl::postSample (float c, float ul, float ur, float& oL, float& oR)
         o[chn] = clampf (cd[chn].out(), -0.985f, 0.985f);
         //  B on the beat makes slow, lopsided pulses, and a clipper turns those into movement under 20 Hz: with BEAT on,
         //  a 36 dB/oct high-pass at 25 Hz stands at the very end.  Nothing down there may reach a loudspeaker.
-        if (guardOn) {
+        if (chn == 0) guardW = clampf (guardW + (guardOn ? 1.f : -1.f) / (0.01f * (float) sr), 0.f, 1.f);
+        {
             static const double RR[3] = { 0.9659258263, 0.7071067812, 0.2588190451 };
             double x = o[chn];
             for (int j = 0; j < 3; ++j) {
@@ -1821,7 +1876,7 @@ void EngineImpl::postSample (float c, float ul, float ur, float& oL, float& oR)
                 guard[chn][j * 2] = bp + g * hp; guard[chn][j * 2 + 1] = lp + g * bp;
                 x = hp;
             }
-            o[chn] = clampf ((float) x, -0.985f, 0.985f);
+            if (guardW > 0.f) o[chn] = clampf (guardW >= 1.f ? (float) x : o[chn] + guardW * ((float) x - o[chn]), -0.985f, 0.985f);
         }
     }
     volCur += (volG - volCur) * 0.002f;
@@ -1934,10 +1989,11 @@ void EngineImpl::trigger (int note, float vel, bool wasHeld)
 {
     Voice& old = v[curV];
     if (! v[0].active && ! v[1].active) xoSnap = true;
+    if (idle) guardW = std::lround (val[p_b_beat]) > 0 ? 1.f : 0.f;
     idle = false; quiet = 0;
     const bool resetPhases = val[p_hit] > 0.001f;
-    const bool glideOn = val[p_glide] > 0.0011f && ((int) std::lround (val[p_mode]) == 0 || wasHeld);
-    const double from = glideOn ? lastPitch : (double) note;
+    const bool glideOn = val[p_glide] > 0.00501f && ((int) std::lround (val[p_mode]) == 0 || wasHeld);
+    const double from = glideOn && anyNote ? lastPitch : (double) note; anyNote = true;
     Voice& other = v[curV ^ 1];
     const bool hard = (benchFlags & Engine::B_HARD_STEAL) != 0;
     if (old.active && (! resetPhases || other.active) && ! hard) {
@@ -2039,7 +2095,7 @@ void Engine::reset ()
     }
     e.curV = 0; e.nHeld = 0; e.pedal = false;
     e.bend = e.bendSm = 0.f; e.wheelV = e.wheelSm = 0.f;
-    e.lastPitch = 60.0; e.noteCounter = 0; e.tickLeft = 0; e.elapsed = 0;
+    e.lastPitch = 60.0; e.anyNote = false; e.noteCounter = 0; e.tickLeft = 0; e.elapsed = 0;
     e.ppq = 0.0; e.lastGrid = -1; e.playing = false;
     e.lfoPh[0] = e.lfoPh[1] = 0.0; e.lfoRnd[0] = e.lfoRnd[1] = 0.f; e.lfoSeed[0] = 11; e.lfoSeed[1] = 23;
     e.vibPh = e.menPh = 0.f; e.att = 0.f;

@@ -48,7 +48,7 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
     <h1>ANGST</h1>
     <div class="line" style="margin:3mm 0 3.5mm"></div>
     <p style="font-size:14pt;margin:0;color:var(--white)">A bass synthesiser for hard and dark sounds</p>
-    <p style="margin:2mm 0 0;color:var(--soft)">Manual. Windows VST3 instrument and standalone program, build <span data-build>261231.4</span></p>
+    <p style="margin:2mm 0 0;color:var(--soft)">Manual. Windows VST3 instrument and standalone program, build <span data-build>270101.1</span></p>
   </div>
   <div style="position:absolute;left:18mm;bottom:12mm"><img src="../../../img/panel.jpg" alt="" style="height:141mm;width:auto" /></div>
 </section>
@@ -127,7 +127,7 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
       <p>PANIC ATTACK, and the five drawers. On the right UNDO and REDO (Ctrl+Z, Ctrl+Y) and the number of the build.</p>
       <h3>Moving a control</h3>
       <p>Drag up and down. <b>Shift</b> makes it finer. The mouse wheel turns what it is over. Double-click a knob for its default,
-        click its number to type a value. Right-click for MIDI learn, the value of the sound, and the default.</p>
+        click its number to type a value, the red ones too. In a list the wheel goes the way of the arrow keys. Right-click for MIDI learn, the value of the sound, and the default.</p>
       <h3>Hints</h3><p style="margin:0">Rest the pointer on a control to read what it does. They can be switched off in the settings.</p>
     </div>
   </div>
@@ -154,7 +154,7 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
     <div><h3>Six drives</h3><p><b>TUBE</b> warm and uneven. <b>CLIP</b> square and buzzy. <b>FOLD</b> metallic. <b>RECTIFY</b> adds the octave. <b>CRUSH</b> digital;
       what it adds stays in tune. <b>AMP</b> a high-gain stack. FEEDBACK leads the drive back into itself, tuned by FB TONE: first a ring, then a howl.</p></div>
     <div><h3>Four filters</h3><p><b>LADDER</b> thick. <b>SCREAM</b> howls into its own distortion. <b>COMB</b> rings like metal; CUTOFF is then its pitch.
-      <b>THROAT</b> speaks vowels; CUTOFF is then the vowel. At the top of RESONANCE the filter sings by itself.</p></div>
+      <b>THROAT</b> speaks vowels; CUTOFF is then the vowel. At the top of RESONANCE, LADDER and SCREAM sing by themselves, and COMB rings on.</p></div>
     <div><h3>The front of the note</h3><p><b>HIT</b> is one knob for three things: the pitch starts high and falls onto the note (SNAP, SNAP TIME), the level is pushed
       for a moment, and there is a short crack of noise (CRACK). At 0 a note starts without any of them.</p></div>
   </div>
@@ -212,8 +212,8 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
   <div class="cols" style="margin-top:5mm;font-size:9.8pt;line-height:1.42">
     <div>
       <h3>Two envelopes</h3>
-      <p>The first shapes the loudness: ATTACK TIME, <b>LENGTH</b> (the large knob: how long the note takes to fall), SUSTAIN and RELEASE. LENGTH also stretches the release and the filter
-        envelope.</p>
+      <p>The first shapes the loudness: ATTACK TIME, <b>LENGTH</b> (the large knob: how long the note takes to fall), SUSTAIN and RELEASE. LENGTH also stretches RELEASE
+        and ENV DECAY: to a third of the time they show when it is short, to three times when it is long.</p>
       <p>The second opens or closes the filter by FILTER ENV, and can move one more thing, chosen under SECOND TARGET.</p>
     </div>
     <div>
@@ -224,7 +224,7 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
     </div>
     <div>
       <h3>End</h3>
-      <p>GLUE is a compressor over core and upper together. LEVEL belongs to the sound: how hard it goes into the compressor and the clipper. After them comes VOLUME, which is yours.</p>
+      <p>GLUE is a compressor over core and upper together. LEVEL belongs to the sound: how hard it goes into the compressor and the clipper. After them comes VOLUME, which is yours; all the way down it is off.</p>
       <h3>Playing</h3>
       <p style="margin:0">RETRIGGER strikes every note afresh. LEGATO glides between overlapping notes without a new front. GLIDE sets the time.</p>
     </div>
@@ -241,6 +241,7 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
         <li>Move a knob or fader on your controller. The control now follows it and shows its number.</li></ol>
       <p>To stop waiting, choose Stop MIDI learn or press Escape. To undo an assignment, right-click again and choose <b>Forget MIDI controller</b>.</p>
       <p style="margin:0">Every control can be learnt, and the five macros of the rack. A controller moves one control at a time: learnt a second time, it leaves the first.
+        On a control that goes to both sides of 0, such as FILTER ENV, the controller's 64 is exactly 0.
         The assignments are saved with the project and stay when you change sound.</p>
     </div>
     <div>

@@ -14,6 +14,22 @@ namespace
         return juce::String (juce::CharPointer_UTF8 (b));
     }
 
+    //  typed in the host's own list; what is no value at all gives the default, for the host wants an answer
+    float typed (int i, const juce::String& t)
+    {
+        float v = SPECS[i].def;
+        return textToValue (i, t.toRawUTF8(), v) ? v : SPECS[i].def;
+    }
+
+    /*  A controller's 0..127 over the knob's way. 127 steps have no middle, so a knob with the same way to both sides of 0
+        would never stand at 0: there 64 is the middle, and both halves reach their end.                                 */
+    float fromController (int i, int cc)
+    {
+        if (i < NUM_PARAMS && SPECS[i].kind != K_CHOICE && SPECS[i].lo == -SPECS[i].hi)
+            return cc <= 64 ? (float) cc / 128.f : 0.5f + (float) (cc - 64) / 126.f;
+        return (float) cc / 127.f;
+    }
+
     /*  The order the host lists them in.  A control surface takes the first eight by itself, so the banks are
         chosen for playing.  Appending is safe; a project finds its automation by the id, not by the place.     */
     const char* const BANKS[] = {
@@ -38,15 +54,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout AngstAudioProcessor::createP
             juce::StringArray names;
             names.addTokens (s.choices, "|", "");
             layout.add (std::make_unique<juce::AudioParameterChoice> (pid, s.name, names, (int) std::lround (s.def),
-                        juce::AudioParameterChoiceAttributes().withAutomatable (offered)));
+                        juce::AudioParameterChoiceAttributes().withAutomatable (offered)
+                            .withValueFromStringFunction ([i] (const juce::String& t) { return (int) std::lround (typed (i, t)); })));
         }
         else if (s.kind == K_ONOFF)
             layout.add (std::make_unique<juce::AudioParameterBool> (pid, s.name, s.def >= 0.5f,
-                        juce::AudioParameterBoolAttributes().withAutomatable (offered)));
+                        juce::AudioParameterBoolAttributes().withAutomatable (offered)
+                            .withValueFromStringFunction ([i] (const juce::String& t) { return typed (i, t) >= 0.5f; })));
         else if (s.kind == K_INT)
             layout.add (std::make_unique<juce::AudioParameterInt> (pid, s.name, (int) s.lo, (int) s.hi, (int) std::lround (s.def),
                         juce::AudioParameterIntAttributes().withAutomatable (offered)
-                            .withStringFromValueFunction ([i] (int v, int) { return shown (i, (float) v); })));
+                            .withStringFromValueFunction ([i] (int v, int) { return shown (i, (float) v); })
+                            .withValueFromStringFunction ([i] (const juce::String& t) { return (int) std::lround (typed (i, t)); })));
         else
         {
             //  the engine's own law, so 0..1 means the same to the host, to the panel and to the engine
@@ -55,7 +74,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout AngstAudioProcessor::createP
                 [i] (float, float, float v) { return valueToNorm (i, v); });
             layout.add (std::make_unique<juce::AudioParameterFloat> (pid, s.name, range, s.def,
                         juce::AudioParameterFloatAttributes().withAutomatable (offered)
-                            .withStringFromValueFunction ([i] (float v, int) { return shown (i, v); })));
+                            .withStringFromValueFunction ([i] (float v, int) { return shown (i, v); })
+                            .withValueFromStringFunction ([i] (const juce::String& t) { return typed (i, t); })));
         }
     };
 
@@ -188,7 +208,7 @@ void AngstAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             const int cc = m.getControllerNumber();
             const float v = (float) m.getControllerValue() / 127.f;
             const int pi = midiLearn.onCc (cc, learnIds.size());
-            if (pi >= 0) { if (auto* prm = apvts.getParameter (learnIds[pi])) prm->setValueNotifyingHost (v); }
+            if (pi >= 0) { if (auto* prm = apvts.getParameter (learnIds[pi])) prm->setValueNotifyingHost (fromController (pi, m.getControllerValue())); }
             else if (cc == 1)  { wheelNow = v; engine.modWheel (v); }
             else if (cc == 64) engine.sustain (m.getControllerValue() >= 64);
         }
@@ -280,6 +300,15 @@ void AngstAudioProcessor::describeFactory (int index)
     wasEdited = false;
 }
 
+//  a sound of one's own, in a project or an undo step: its file may be gone by now
+void AngstAudioProcessor::describeUser (const juce::String& name, const juce::String& file)
+{
+    const bool there = file.isNotEmpty() && patchFolder().getChildFile (juce::File::createLegalFileName (file)).existsAsFile();
+    sound = {}; sound.kind = there ? "user" : "none"; sound.name = name; sound.file = there ? file : juce::String();
+    sound.group = there ? "YOURS" : ""; sound.about = there ? "Your own sound." : "The file of this sound is not in your folder. What you hear is still here: SAVE keeps it.";
+    wasEdited = ! there;
+}
+
 void AngstAudioProcessor::loadFactory (int index)
 {
     index = juce::jlimit (0, numPresets() - 1, index);
@@ -358,7 +387,16 @@ bool AngstAudioProcessor::saveUserSound (const juce::String& wanted)
     const auto name = wanted.trim().substring (0, 40);
     const auto legal = juce::File::createLegalFileName (name).trim();
     if (legal.isEmpty()) { notice ("Give the sound a name first"); return false; }
-    const auto f = patchFolder().getChildFile (legal + ".json");
+    //  the sound of that name is replaced, whatever its file is called; a file that holds ANOTHER name ("A/B" and "AB" both
+    //  become AB.json) is never written over
+    juce::File f;
+    for (const auto& file : userSoundFiles())
+    {
+        const auto v = juce::JSON::parse (patchFolder().getChildFile (file).loadFileAsString());
+        if (v.isObject() && v.getProperty ("app", "").toString() == "angst"
+            && v.getProperty ("name", file.upToLastOccurrenceOf (".", false, false)).toString().equalsIgnoreCase (name)) { f = patchFolder().getChildFile (file); break; }
+    }
+    if (f == juce::File()) f = patchFolder().getNonexistentChildFile (legal, ".json", true);
     if (! f.replaceWithText (juce::JSON::toString (soundJson (name), false))) { notice ("Could not write " + f.getFullPathName()); return false; }
     sound = {}; sound.kind = "user"; sound.name = name; sound.group = "YOURS"; sound.file = f.getFileName(); sound.about = "Your own sound.";
     loaded = currentValues(); wasEdited = false;
@@ -388,6 +426,11 @@ bool AngstAudioProcessor::deleteUserSound (const juce::String& fileName)
     bin.createDirectory();
     const bool ok = f.moveFileTo (bin.getNonexistentChildFile (f.getFileNameWithoutExtension(), ".json", false));
     notice (ok ? "Moved to the Deleted folder" : "Could not move the file");
+    if (ok && sound.kind == "user" && sound.file.equalsIgnoreCase (f.getFileName()))
+    {   //  it goes on sounding, but it is no sound of the list any more
+        sound = {}; sound.kind = "none"; sound.name = "NOT SAVED"; sound.about = "Its file was deleted. What you hear is still here: SAVE keeps it.";
+        wasEdited = true; emitSound();
+    }
     emitUserList();
     return ok;
 }
@@ -443,7 +486,7 @@ void AngstAudioProcessor::setStateInformation (const void* data, int size)
         describeFactory (index);
         loaded = factoryValues (index);
     }
-    else { sound = {}; sound.kind = "user"; sound.name = name; sound.file = file; sound.group = "YOURS"; sound.about = "Your own sound."; }
+    else describeUser (name, file);
     uiHasState = false;                                 // the panel is told everything again
 }
 
@@ -561,7 +604,7 @@ void AngstAudioProcessor::emitParamEcho()
     for (int i = 0; i < bwfx::kMacros; ++i) { const float v = apvts.getRawParameterValue (bwfx_juce::macroParamId (i))->load(); if (std::abs (v - lastMacro[i]) > 1.0e-6f) { lastMacro[i] = v; macros = true; } }
     if (macros) { juce::Array<juce::var> a; for (float v : lastMacro) a.add (v); emitToUi ("macros", juce::var (a)); }
     juce::DynamicObject::Ptr o = new juce::DynamicObject();
-    int changed = 0; bool edited = false;
+    int changed = 0; bool edited = sound.kind == "none";
     for (int i = 0; i < NUM_PARAMS; ++i)
     {
         const float v = raw[(size_t) i]->load();
@@ -604,7 +647,7 @@ void AngstAudioProcessor::emitMeter()
     {
         const double semis = m.note + 12.0 * std::lround (raw[p_octave]->load()) - 12.0 * std::lround (raw[p_core_oct]->load())
                            + bendNow.load() * raw[p_bend_range]->load();
-        nerves.analyse (440.0 * std::pow (2.0, (semis - 69.0) / 12.0), raw[p_glide]->load() > 0.0011f ? 12.0 : 1.0, frame);
+        nerves.analyse (440.0 * std::pow (2.0, (semis - 69.0) / 12.0), raw[p_glide]->load() > 0.00501f ? 12.0 : 1.0, frame);
         if (frame.ok)
         {
             o->setProperty ("hz", frame.hz); o->setProperty ("amp", frame.amp);
@@ -712,14 +755,19 @@ void AngstAudioProcessor::handleUiMessage (const juce::var& msg)
         juce::Array<juce::var> was; for (auto v : loaded) was.add (v);
         s->setProperty ("loaded", was);
         const auto from = str ("from"), to = str ("to");
-        if (to.isNotEmpty()) { if (undoSounds.size() > 60) undoSounds.clear(); undoSounds[to] = now; }
+        const auto find = [this] (const juce::String& tag) { return std::find_if (undoSounds.begin(), undoSounds.end(), [&] (const auto& e) { return e.first == tag; }); };
+        juce::var v; const bool have = k == "restore" && find (from) != undoSounds.end(); if (have) v = find (from)->second;
+        if (to.isNotEmpty())                            // the page keeps 60 steps, each with a sound before and one after: the oldest goes
+        {
+            if (const auto was = find (to); was != undoSounds.end()) undoSounds.erase (was);
+            undoSounds.emplace_back (to, now);
+            while (undoSounds.size() > 130) undoSounds.pop_front();
+        }
         if (k == "keep") return;
-        const auto it = undoSounds.find (from);
-        if (it == undoSounds.end()) { notice ("That step is no longer kept"); return; }
-        const auto v = it->second;
+        if (! have) { notice ("That step is no longer kept"); return; }
         applySoundJson (v);
         if (v.getProperty ("kind", "").toString() == "factory") describeFactory (juce::jlimit (0, numPresets() - 1, (int) v.getProperty ("index", 0)));
-        else { sound = {}; sound.kind = "user"; sound.name = v.getProperty ("name", "").toString(); sound.file = v.getProperty ("file", "").toString(); sound.group = "YOURS"; sound.about = "Your own sound."; }
+        else describeUser (v.getProperty ("name", "").toString(), v.getProperty ("file", "").toString());
         if (auto* a = v.getProperty ("loaded", juce::var()).getArray())
             if (a->size() == NUM_PARAMS) for (int i = 0; i < NUM_PARAMS; ++i) loaded[(size_t) i] = (float) (double) (*a)[i];
         emitSound();

@@ -495,8 +495,8 @@ function fmt (p, v) {
     case K.CHOICE: case K.ONOFF: return choices(p)[lround(v)] || "";
     case K.INT: { const n = lround(v); return p.id === "uni_voices" ? "" + n : p.id === "octave" ? sgn(n) + " oct" : p.id === "bend_range" ? n + " st" : sgn(n) + " st"; }
     case K.HZ: return v >= 1000 ? (v / 1000).toFixed(2) + " kHz" : v >= 100 ? v.toFixed(0) + " Hz" : v >= 10 ? v.toFixed(1) + " Hz" : v.toFixed(2) + " Hz";
-    case K.SEC: return p.id === "glide" && v <= .0011 ? "OFF" : v >= 1 ? v.toFixed(2) + " s" : Math.fround(v) >= Math.fround(.01) ? (v * 1000).toFixed(0) + " ms" : (v * 1000).toFixed(1) + " ms";
-    case K.DB: return fx(v, 1) + " dB";
+    case K.SEC: return p.id === "glide" && v <= .00501 ? "OFF" : v >= 1 ? v.toFixed(2) + " s" : Math.fround(v) >= Math.fround(.00995) ? (v * 1000).toFixed(0) + " ms" : (v * 1000).toFixed(1) + " ms";
+    case K.DB: return p.id === "volume" && v <= -35.99 ? "OFF" : fx(v, 1) + " dB";
     case K.ST: return v.toFixed(1) + " st";
     case K.CENT: return sgn(lround(v)) + " ct";
   }
@@ -505,7 +505,7 @@ function fmt (p, v) {
 function parse (p, s) {
   s = s.trim().toLowerCase().replace(",", ".");
   if (p.kind === K.CHOICE || p.kind === K.ONOFF) { const i = choices(p).findIndex(c => c.toLowerCase().startsWith(s)); return s && i >= 0 ? i : null; }
-  if (p.id === "glide" && s === "off") return p.lo;
+  if ((p.id === "glide" || p.id === "volume") && /^(off|-inf)/.test(s)) return p.lo;
   const m = /^([+-]?\d*\.?\d+)\s*([a-z%]*)/.exec(s); if (! m) return null;
   let v = parseFloat(m[1]); const u = m[2];
   if (p.kind === K.PCT || p.kind === K.BIPOL) v /= 100;
@@ -534,6 +534,9 @@ function typed (id, s) {
 function nowNote (id) {
   const L = (/^(lfo\d_)(rate|range)$/.exec(id) || [])[1];
   if (L && S.v[L + "sync"]) return "No effect now: SYNC is on " + choices(S.P[L + "sync"])[S.v[L + "sync"]] + " and sets the speed. Choose FREE to use this.";
+  const x = (/^(aux\d_)wave$/.exec(id) || [])[1];
+  if (x && choices(S.P[x + "role"])[S.v[x + "role"]] === "SYNC") return "No effect now: with ROLE on SYNC only the pitch of this oscillator counts.";
+  if (id === "length" && S.v.amp_sustain > .975) return "SUSTAIN is at 100 %: the note does not fall, so LENGTH now only stretches RELEASE and ENV DECAY.";
   if (beats(id)) return "B BEAT is on: this now sets the speed of the clicks, x2 to x8 upwards, /2 to /8 downwards.";
   return "";
 }
@@ -654,9 +657,9 @@ function wire (d, id, vl) {
   const p = S.P[id];
   d.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); ctlMenu(id, e); });
   if (d.classList.contains("dial")) {
-    let y0 = 0, n0 = 0, fine = false, moved = false;
+    let y0 = 0, n0 = 0, fine = false, moved = false, onVl = false;      // the capture below sends click and dblclick to the dial, so the number is remembered here
     d.addEventListener("pointerdown", e => {
-      if (e.button !== 0) return; e.preventDefault(); hideHint(); closeMenu();
+      if (e.button !== 0) return; e.preventDefault(); hideHint(); closeMenu(); onVl = e.target === vl;
       try { d.setPointerCapture(e.pointerId); } catch (x) {}
       grab(id); y0 = e.clientY; n0 = toNorm(p, S.v[id]); fine = e.shiftKey; moved = false; d.classList.add("on");
     });
@@ -667,15 +670,16 @@ function wire (d, id, vl) {
       if (moved) move(id, fromNorm(p, n0 + dy / (fine ? 2200 : 220)));
     });
     const up = () => { if (d.classList.contains("on")) { d.classList.remove("on"); letGo(); } };
-    d.addEventListener("pointerup", up); d.addEventListener("pointercancel", up); d.addEventListener("lostpointercapture", up);
+    d.addEventListener("pointerup", e => { const mine = e.button === 0 && d.classList.contains("on"); up(); if (mine && onVl && ! moved) typeIn(id); }   /* not the red mark's, which lies in the knob */); d.addEventListener("pointercancel", up); d.addEventListener("lostpointercapture", up);
+    d.addEventListener("dblclick", e => { if (e.target === vl) typeIn(id); else if (! onVl) reset(id); });
   }
   d.addEventListener("keydown", e => {                 // the arrows move what has the ring
     const k = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
     if (k) { e.preventDefault(); spin(id, d.matches(".list,.pick") && /Up|Down/.test(e.key) ? -k : k, e.shiftKey); }
-    else if (e.key === "Enter") { e.preventDefault(); if (d.open) d.open(); else if (vl) typeIn(id); }
+    else if (e.key === "Enter") { e.preventDefault(); if (d.open) d.open(); else if (vl || d.matches(".depth")) typeIn(id); }
   });
-  d.addEventListener("dblclick", e => { if (vl && e.target === vl) typeIn(id); else if (! d.matches(".choice,.list,.pick")) reset(id); });
-  d.addEventListener("wheel", e => { e.preventDefault(); spin(id, -Math.sign(e.deltaY || e.deltaX), e.shiftKey); }, { passive: false });
+  //  up is more on a knob; in a list it is the entry above, as with the arrow keys
+  d.addEventListener("wheel", e => { e.preventDefault(); spin(id, (d.matches(".dial,.depth") ? -1 : 1) * Math.sign(e.deltaY || e.deltaX), e.shiftKey); }, { passive: false });
 }
 const reset = id => { once(id, S.P[id].def); say(S.P[id].name + " back to its default"); };
 let spinT = 0;
@@ -691,16 +695,16 @@ function depthOf (name, parent) {
   const id = "pd_" + name, g = GEO[id], d = put(el("ctl depth", parent), g), k = S.ctl["pa_" + name], m = GEO["pa_" + name][2] / 2; d.dataset.id = id; d.tabIndex = 0;
   const dv = el("dv", d), gp = el("grip", k.el); gp.dataset.for = id;
   S.ctl[id] = { el: d, show () { const v = S.v[id], a = (A0 + v * (A1 - A0) - 90) * Math.PI / 180; dv.textContent = lround(v * 100) + ""; d.classList.toggle("zero", ! (v > 0)); k.el.classList.toggle("reach", v > 0); gp.style.left = m + Math.cos(a) * (m + 3) + "px"; gp.style.top = m + Math.sin(a) * (m + 3) + "px"; k.ring(); } };
-  const hold = (h, start, go) => { let on = false, fine = false;
-    h.addEventListener("pointerdown", e => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); hideHint(); closeMenu(); try { h.setPointerCapture(e.pointerId); } catch (x) {} grab(id); on = true; fine = e.shiftKey; d.classList.add("on"); start(e); });
-    h.addEventListener("pointermove", e => { if (! on) return; if (e.shiftKey !== fine) { fine = e.shiftKey; start(e); } go(e, fine); });
-    const up = () => { if (on) { on = false; d.classList.remove("on"); letGo(); } }; for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) h.addEventListener(n, up); };
+  const hold = (h, start, go, tap) => { let on = false, fine = false, y = 0, moved = false;
+    h.addEventListener("pointerdown", e => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); hideHint(); closeMenu(); try { h.setPointerCapture(e.pointerId); } catch (x) {} grab(id); on = true; fine = e.shiftKey; y = e.clientY; moved = false; d.classList.add("on"); start(e); });
+    h.addEventListener("pointermove", e => { if (! on) return; if (e.shiftKey !== fine) { fine = e.shiftKey; start(e); } if (Math.abs(e.clientY - y) > 2 * scl) moved = true; if (moved || ! tap) go(e, fine); });
+    const up = () => { if (on) { on = false; d.classList.remove("on"); letGo(); } }; for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) h.addEventListener(n, up); if (tap) h.addEventListener("pointerup", e => { if (e.button === 0 && ! moved) tap(); }); };
   let y0, n0;
-  hold(d, e => { y0 = e.clientY; n0 = S.v[id]; }, (e, fine) => move(id, clamp(n0 + (y0 - e.clientY) / scl / (fine ? 2200 : 220), 0, 1)));
+  hold(d, e => { y0 = e.clientY; n0 = S.v[id]; }, (e, fine) => move(id, clamp(n0 + (y0 - e.clientY) / scl / (fine ? 2200 : 220), 0, 1)), () => typeIn(id));
   hold(gp, () => {}, e => { const r = k.el.getBoundingClientRect(); let a = Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180 / Math.PI; move(id, clamp((a - A0) / (A1 - A0), 0, 1)); });
   gp.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); ctlMenu(id, e); }); gp.addEventListener("dblclick", e => { e.stopPropagation(); reset(id); });
   gp.addEventListener("wheel", e => { e.preventDefault(); e.stopPropagation(); spin(id, -Math.sign(e.deltaY || e.deltaX), e.shiftKey); }, { passive: false });
-  wire(d, id); d.addEventListener("dblclick", () => {}); return d;
+  wire(d, id); return d;
 }
 
 /* ---- menus, typing ---- */
@@ -732,9 +736,9 @@ function ctlMenu (id, e) {
 }
 function typeIn (id) {
   const old = $("typein"); if (old) old.remove(); closeMenu(); hideHint();
-  const r = at(S.ctl[id].el), i = document.createElement("input"); i.id = "typein"; i.className = "txt"; i.value = shown(id);
+  const r = at(S.ctl[id].el), i = document.createElement("input"); i.id = "typein"; i.className = "txt"; i.value = shown(id); const was = i.value;
   i.style.left = clamp(r.x + r.w / 2 - 54, 6, W - 114) + "px"; i.style.top = clamp(r.y + r.h + 2, 6, H - 36) + "px"; deck.appendChild(i); i.focus(); i.select();
-  let done = false; const end = ok => { if (done) return; done = true; if (ok) { const v = typed(id, i.value); if (v === null) say("That is not a value for " + S.P[id].name); else once(id, v); } i.remove(); };
+  let done = false; const end = ok => { if (done) return; done = true; if (ok && i.value.trim() !== was) { const v = typed(id, i.value); if (v === null) say("That is not a value for " + S.P[id].name); else once(id, v); } i.remove(); };
   i.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); }; i.onblur = () => end(true);
 }
 
@@ -1012,7 +1016,7 @@ function chart (on, save) {
   $("chart").hidden = ! on; hideHint(); if (on && ! $("settings").hidden) settings(false); if (! on) { document.activeElement && document.activeElement.blur && document.activeElement.blur(); return; }
   NB.send({ k: "userScan" }); fillChart(); const i = $("saveName"); i.value = S.sound.kind === "user" ? S.sound.name : save ? S.sound.name + " 2" : ""; saveKey(); if (save) { i.focus(); i.select(); }
 }
-function saveKey () { const n = $("saveName").value.trim().toLowerCase(), b = $("saveSound"); b.disabled = ! n; b.textContent = S.user.some(u => u.name.toLowerCase() === n) ? "REPLACE" : "SAVE"; }
+function saveKey () { const n = $("saveName").value.trim().slice(0, 40).toLowerCase(), b = $("saveSound"); b.disabled = ! n; b.textContent = S.user.some(u => u.name.toLowerCase() === n) ? "REPLACE" : "SAVE"; }
 function save () { const n = $("saveName").value.trim(); if (! n) return; NB.send({ k: "userSave", name: n }); $("saveName").blur(); }
 
 /* ================================================================== putting it together */

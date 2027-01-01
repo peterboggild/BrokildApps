@@ -34,7 +34,7 @@ static const PresetValue S_KNUCKLE[] = {
     PV(drive_kind, TUBE), PV(drive_pos, POST), PV(drive_fb, 0.45), PV(fb_tone, 0.25),
     PV(snap, 14), PV(snap_time, 0.028), PV(crack, 0.35), PV(amp_sustain, 0.55), PV(amp_release, 0.07), PV(glue, 0.4),
     PV(lfo1_target, M_OFF),
-    PV(pd_flinch, 0.5), PV(pd_choke, 0.6), PV(pd_tremor, 0.45), PV(pd_seizure, 0.5),
+    PV(pd_flinch, 0.5), PV(pd_choke, 0.36), PV(pd_tremor, 0.45), PV(pd_seizure, 0.5),
 };
 static const PresetValue S_RIVET[] = {
     PV(hit, 0.5), PV(weight, 0.66), PV(bite, 0.6), PV(dirt, 0.6), PV(cutoff, 260), PV(res, 0.4), PV(length, 0.2),
@@ -50,7 +50,7 @@ static const PresetValue S_PISTON[] = {
     PV(fenv_amt, 0.5), PV(fenv_decay, 0.2), PV(drive_kind, RECT), PV(drive_pos, POST), PV(drive_fb, 0.4), PV(fb_tone, 0.5),
     PV(snap, 24), PV(snap_time, 0.02), PV(crack, 0.5), PV(amp_sustain, 0.2), PV(amp_release, 0.06), PV(lfo1_target, M_OFF),
     PV(menv_target, M_ASH), PV(menv_amt, 0.35),
-    PV(pd_choke, 0.7), PV(pd_tremor, 0.5), PV(pd_blackout, 0.5),
+    PV(pd_choke, 0.49), PV(pd_tremor, 0.5), PV(pd_blackout, 0.5),
 };
 static const PresetValue S_HAMMERFALL[] = {
     PV(hit, 1.0), PV(weight, 0.95), PV(bite, 0.45), PV(dirt, 0.7), PV(cutoff, 600), PV(res, 0.1), PV(length, 0.3),
@@ -65,7 +65,7 @@ static const PresetValue S_COLDSTEEL[] = {
     PV(uni_voices, 3), PV(uni_detune, 0.25), PV(width, 0.6),
     PV(filt_type, SCREAM), PV(fenv_amt, 0.4), PV(fenv_decay, 0.22), PV(fenv_sustain, 0.2),
     PV(drive_kind, CLIP), PV(drive_pos, POST), PV(amp_sustain, 0.6), PV(amp_release, 0.08), PV(lfo1_target, M_OFF),
-    PV(pd_throat, 0.6), PV(pd_dissociate, 0.5), PV(pd_tunnel, 0.6),
+    PV(pd_throat, 0.6), PV(pd_dissociate, 0.5), PV(pd_tunnel, 0.3528),
 };
 static const PresetValue S_GRINDHOUSE[] = {
     PV(hit, 0.35), PV(weight, 0.65), PV(bite, 0.5), PV(dirt, 0.75), PV(cutoff, 900), PV(res, 0.2), PV(length, 0.8),
@@ -73,14 +73,14 @@ static const PresetValue S_GRINDHOUSE[] = {
     PV(fenv_amt, 0.3), PV(fenv_decay, 0.4), PV(fenv_sustain, 0.3),
     PV(drive_kind, AMP), PV(drive_pos, POST), PV(drive_fb, 0.5), PV(fb_tone, 0.4),
     PV(amp_sustain, 0.8), PV(amp_release, 0.12), PV(lfo1_target, M_OFF),
-    PV(pd_choke, 0.75), PV(pd_tremor, 0.6), PV(pd_blackout, 0.4),
+    PV(pd_choke, 0.5625), PV(pd_tremor, 0.6), PV(pd_blackout, 0.4),
 };
 static const PresetValue S_JACKBOOT[] = {
     PV(hit, 0.55), PV(weight, 0.8), PV(bite, 0.55), PV(dirt, 0.6), PV(cutoff, 700), PV(res, 0.3), PV(length, 0.18),
     PV(core_shape, 0.8), PV(a_wave, PULSE), PV(a_shape, 0), PV(b_wave, PULSE), PV(b_shape, 0.4), PV(b_pitch, -12), PV(b_level, 0.5),
     PV(fenv_amt, 0.5), PV(fenv_decay, 0.12), PV(drive_kind, TUBE), PV(drive_pos, BOTH),
     PV(snap, 10), PV(snap_time, 0.02), PV(amp_sustain, 0.35), PV(amp_release, 0.05), PV(lfo1_target, M_OFF),
-    PV(pd_flinch, 0.7), PV(pd_seizure, 0.5), PV(pd_choke, 0.5),
+    PV(pd_flinch, 0.7), PV(pd_seizure, 0.5), PV(pd_choke, 0.25),
     PV(fenv_sustain, 0.3),
 };
 static const PresetValue S_WIRE[] = {
@@ -97,7 +97,7 @@ static const PresetValue S_OVERPRESSURE[] = {
     PV(lfo1_target, M_CUT), PV(lfo1_sync, N8), PV(lfo1_shape, L_DOWN), PV(lfo1_amt, 0.5),
     PV(lfo2_target, M_DIRT), PV(lfo2_sync, BAR1), PV(lfo2_shape, L_UP), PV(lfo2_amt, 0.3),
     PV(amp_sustain, 0.85), PV(amp_release, 0.08),
-    PV(pd_seizure, 0.6), PV(pd_blackout, 0.5), PV(pd_tunnel, 0.5),
+    PV(pd_seizure, 0.6), PV(pd_blackout, 0.5), PV(pd_tunnel, 0.2969),
 };
 static const PresetValue S_BULKHEAD[] = {
     PV(hit, 0.7), PV(weight, 0.7), PV(bite, 0.55), PV(dirt, 0.6), PV(cutoff, 320), PV(res, 0.25), PV(length, 0.25),
@@ -105,13 +105,13 @@ static const PresetValue S_BULKHEAD[] = {
     PV(aux3_wave, XMETAL), PV(aux3_int, 19), PV(aux3_level, 0.3), PV(aux3_role, MIX),
     PV(fenv_amt, 0.75), PV(fenv_decay, 0.11), PV(fenv_curve, 0.7), PV(drive_kind, AMP), PV(drive_pos, POST),
     PV(snap, 19), PV(snap_time, 0.02), PV(crack, 0.8), PV(amp_sustain, 0.25), PV(amp_release, 0.06), PV(lfo1_target, M_OFF),
-    PV(pd_flinch, 0.6), PV(pd_intrusive, 0.6), PV(pd_choke, 0.5),
+    PV(pd_flinch, 0.6), PV(pd_intrusive, 0.6), PV(pd_choke, 0.25),
     PV(fenv_sustain, 0.3),
 };
 
 // ======================================================================== GROWL: dubstep, neuro
 static const PresetValue S_THROATSINGER[] = {
-    PV(hit, 0.3), PV(weight, 0.7), PV(bite, 0.6), PV(dirt, 0.7), PV(cutoff, 1100), PV(res, 0.6), PV(length, 1.2),
+    PV(hit, 0.3), PV(weight, 0.7), PV(bite, 0.6), PV(dirt, 0.7), PV(cutoff, 1100), PV(res, 0.8), PV(length, 1.2),
     PV(a_wave, SAW), PV(b_wave, VOX), PV(b_shape, 0.4), PV(b_level, 0.6), PV(uni_voices, 3), PV(uni_detune, 0.2),
     PV(filt_type, THROAT), PV(fenv_amt, 0.1), PV(keyfollow, 0),
     PV(drive_kind, AMP), PV(drive_pos, POST), PV(drive_fb, 0.55), PV(fb_tone, 0.3),
@@ -120,11 +120,11 @@ static const PresetValue S_THROATSINGER[] = {
     PV(pd_throat, 0.7), PV(pd_tremor, 0.5), PV(pd_seizure, 0.5),
 };
 static const PresetValue S_YOI[] = {
-    PV(hit, 0.4), PV(weight, 0.7), PV(bite, 0.55), PV(dirt, 0.65), PV(cutoff, 5200), PV(res, 0.7), PV(length, 0.7),
+    PV(hit, 0.4), PV(weight, 0.7), PV(bite, 0.55), PV(dirt, 0.65), PV(cutoff, 5200), PV(res, 0.8588), PV(length, 0.7),
     PV(a_wave, SAW), PV(a_shape, 0), PV(b_wave, PULSE), PV(b_level, 0.5), PV(b_fine, 8),
     PV(filt_type, THROAT), PV(fenv_amt, -0.55), PV(fenv_decay, 0.3), PV(fenv_curve, 0.25), PV(fenv_attack, 0.03), PV(keyfollow, 0),
     PV(drive_kind, CLIP), PV(drive_pos, POST), PV(amp_sustain, 0.8), PV(amp_release, 0.09), PV(lfo1_target, M_OFF),
-    PV(pd_flinch, 0.7), PV(pd_choke, 0.5), PV(pd_blackout, 0.5),
+    PV(pd_flinch, 0.7), PV(pd_choke, 0.25), PV(pd_blackout, 0.5),
 };
 static const PresetValue S_MAW[] = {
     PV(hit, 0.35), PV(weight, 0.72), PV(bite, 0.5), PV(dirt, 0.7), PV(cutoff, 900), PV(res, 0.5), PV(length, 1.0),
@@ -143,7 +143,7 @@ static const PresetValue S_GNASH[] = {
     PV(fenv_amt, 0.1), PV(drive_kind, RECT), PV(drive_pos, POST),
     PV(lfo1_target, M_CUT), PV(lfo1_sync, N8), PV(lfo1_shape, L_SINE), PV(lfo1_amt, 0.62),
     PV(amp_sustain, 1), PV(amp_release, 0.1),
-    PV(pd_choke, 0.6), PV(pd_seizure, 0.7), PV(pd_tunnel, 0.4),
+    PV(pd_choke, 0.36), PV(pd_seizure, 0.7), PV(pd_tunnel, 0.2408),
 };
 static const PresetValue S_CHAINSAW[] = {
     PV(hit, 0.5), PV(weight, 0.7), PV(bite, 0.5), PV(dirt, 0.5), PV(cutoff, 5000), PV(res, 0.3), PV(length, 1.0),
@@ -169,7 +169,7 @@ static const PresetValue S_LARYNX[] = {
     PV(lfo1_target, M_ASH), PV(lfo1_sync, N8), PV(lfo1_shape, L_TRI), PV(lfo1_amt, 0.55),
     PV(lfo2_target, M_FBTONE), PV(lfo2_rate, 0.21), PV(lfo2_amt, 0.3),
     PV(amp_sustain, 0.9), PV(amp_release, 0.09),
-    PV(pd_throat, 0.5), PV(pd_choke, 0.6), PV(pd_seizure, 0.5),
+    PV(pd_throat, 0.5), PV(pd_choke, 0.36), PV(pd_seizure, 0.5),
 };
 static const PresetValue S_TEETH[] = {
     PV(hit, 0.45), PV(weight, 0.7), PV(bite, 0.6), PV(dirt, 0.45), PV(cutoff, 800), PV(res, 0.7), PV(length, 0.8),
@@ -185,7 +185,7 @@ static const PresetValue S_FERAL[] = {
     PV(fenv_amt, 0.2), PV(drive_kind, TUBE), PV(drive_pos, POST), PV(drive_fb, 0.85), PV(fb_tone, 0.4),
     PV(lfo1_target, M_FBTONE), PV(lfo1_sync, N4), PV(lfo1_shape, L_SINE), PV(lfo1_amt, 0.55),
     PV(amp_sustain, 0.9), PV(amp_release, 0.08),
-    PV(pd_choke, 0.6), PV(pd_dissociate, 0.6), PV(pd_tremor, 0.5),
+    PV(pd_choke, 0.36), PV(pd_dissociate, 0.6), PV(pd_tremor, 0.5),
 };
 static const PresetValue S_SPITE[] = {
     PV(hit, 0.55), PV(weight, 0.7), PV(bite, 0.7), PV(dirt, 0.6), PV(cutoff, 420), PV(res, 0.45), PV(length, 0.5),
@@ -204,7 +204,7 @@ static const PresetValue S_UNDERTOW[] = {
     PV(fenv_amt, 0.15), PV(fenv_decay, 0.6), PV(drive_kind, TUBE), PV(drive_pos, POST),
     PV(lfo1_target, M_OFF), PV(lfo2_target, M_CUT), PV(lfo2_rate, 0.15), PV(lfo2_amt, 0.18),
     PV(amp_sustain, 1), PV(amp_release, 0.15), PV(amp_attack, 0.004), PV(mode, LEGATO), PV(glide, 0.05),
-    PV(pd_dissociate, 0.7), PV(pd_tunnel, 0.5), PV(pd_tremor, 0.4),
+    PV(pd_dissociate, 0.7), PV(pd_tunnel, 0.2969), PV(pd_tremor, 0.4),
 };
 static const PresetValue S_BLACKICE[] = {
     PV(hit, 0.25), PV(weight, 0.68), PV(bite, 0.5), PV(dirt, 0.55), PV(cutoff, 600), PV(res, 0.5), PV(length, 2.0),
@@ -227,7 +227,7 @@ static const PresetValue S_HORNET[] = {
     PV(fenv_amt, 0.1), PV(drive_kind, FOLD), PV(drive_pos, POST),
     PV(lfo1_target, M_DIRT), PV(lfo1_sync, N2), PV(lfo1_shape, L_TRI), PV(lfo1_amt, 0.45),
     PV(amp_sustain, 1), PV(amp_release, 0.1), PV(mode, LEGATO), PV(glide, 0.03),
-    PV(pd_flinch, 0.5), PV(pd_choke, 0.6), PV(pd_seizure, 0.6),
+    PV(pd_flinch, 0.5), PV(pd_choke, 0.36), PV(pd_seizure, 0.6),
 };
 static const PresetValue S_TARPIT[] = {
     PV(hit, 0.2), PV(weight, 0.8), PV(bite, 0.3), PV(dirt, 0.35), PV(cutoff, 420), PV(res, 0.3), PV(length, 2.5), PV(menace, 0.45),
@@ -235,7 +235,7 @@ static const PresetValue S_TARPIT[] = {
     PV(uni_voices, 3), PV(uni_detune, 0.25), PV(width, 0.6),
     PV(fenv_amt, 0.25), PV(fenv_decay, 1.2), PV(fenv_sustain, 0.4), PV(drive_kind, RECT), PV(drive_pos, POST),
     PV(lfo1_target, M_OFF), PV(amp_sustain, 1), PV(amp_release, 0.25), PV(amp_attack, 0.01),
-    PV(pd_tunnel, 0.7), PV(pd_dissociate, 0.6), PV(pd_throat, 0.5),
+    PV(pd_tunnel, 0.4088), PV(pd_dissociate, 0.6), PV(pd_throat, 0.5),
 };
 static const PresetValue S_RIPTIDE[] = {
     PV(hit, 0.35), PV(weight, 0.7), PV(bite, 0.5), PV(dirt, 0.55), PV(cutoff, 450), PV(res, 0.4), PV(length, 1.5),
@@ -244,7 +244,7 @@ static const PresetValue S_RIPTIDE[] = {
     PV(lfo1_target, M_CUT), PV(lfo1_sync, N4D), PV(lfo1_shape, L_SINE), PV(lfo1_amt, 0.4),
     PV(lfo2_target, M_FBTONE), PV(lfo2_rate, 0.09), PV(lfo2_amt, 0.25),
     PV(amp_sustain, 1), PV(amp_release, 0.12),
-    PV(pd_choke, 0.5), PV(pd_intrusive, 0.6), PV(pd_blackout, 0.4),
+    PV(pd_choke, 0.25), PV(pd_intrusive, 0.6), PV(pd_blackout, 0.4),
 };
 
 // ======================================================================== SUB: weight first
@@ -254,14 +254,14 @@ static const PresetValue S_DEADWEIGHT[] = {
     PV(fenv_amt, 0.3), PV(fenv_decay, 0.3), PV(drive_kind, TUBE), PV(drive_pos, POST),
     PV(snap, 12), PV(snap_time, 0.06), PV(crack, 0.2), PV(amp_sustain, 0), PV(amp_release, 0.3),
     PV(mode, LEGATO), PV(glide, 0.08), PV(glue, 0.45), PV(lfo1_target, M_OFF),
-    PV(pd_flinch, 0.5), PV(pd_tremor, 0.6), PV(pd_choke, 0.4), PV(core_too, 0),
+    PV(pd_flinch, 0.5), PV(pd_tremor, 0.6), PV(pd_choke, 0.16), PV(core_too, 0),
 };
 static const PresetValue S_BLUNT[] = {
     PV(hit, 0.4), PV(weight, 0.92), PV(bite, 0.15), PV(dirt, 0.4), PV(cutoff, 350), PV(res, 0.15), PV(length, 0.6),
     PV(core_shape, 0.5), PV(a_wave, PULSE), PV(a_level, 0.5), PV(b_level, 0),
     PV(fenv_amt, 0.35), PV(fenv_decay, 0.12), PV(drive_kind, CLIP), PV(drive_pos, PRE),
     PV(snap, 5), PV(snap_time, 0.02), PV(crack, 0.15), PV(amp_sustain, 0.6), PV(amp_release, 0.06), PV(lfo1_target, M_OFF),
-    PV(pd_choke, 0.5), PV(pd_tunnel, 0.5), PV(pd_seizure, 0.4),
+    PV(pd_choke, 0.25), PV(pd_tunnel, 0.2969), PV(pd_seizure, 0.4),
 };
 static const PresetValue S_LOWBLOW[] = {
     PV(hit, 0.8), PV(weight, 0.9), PV(bite, 0.45), PV(dirt, 0.8), PV(cutoff, 900), PV(res, 0.15), PV(length, 0.9),
@@ -275,14 +275,14 @@ static const PresetValue S_FLOOR[] = {
     PV(core_shape, 1.0), PV(core_oct, 1), PV(a_wave, PULSE), PV(a_shape, 0.1), PV(b_wave, SAW), PV(b_level, 0.5),
     PV(fenv_amt, 0.3), PV(fenv_decay, 0.2), PV(drive_kind, TUBE), PV(drive_pos, PRE),
     PV(amp_sustain, 0.8), PV(amp_release, 0.08), PV(lfo1_target, M_OFF),
-    PV(pd_choke, 0.6), PV(pd_seizure, 0.5), PV(pd_dissociate, 0.4),
+    PV(pd_choke, 0.36), PV(pd_seizure, 0.5), PV(pd_dissociate, 0.4),
 };
 static const PresetValue S_PRESSUREDROP[] = {
     PV(hit, 1.0), PV(weight, 1.0), PV(bite, 0.25), PV(dirt, 0.6), PV(cutoff, 700), PV(res, 0.1), PV(length, 2.0),
     PV(core_shape, 0.05), PV(a_wave, SAW), PV(a_level, 0.5), PV(b_level, 0),
     PV(fenv_amt, 0.4), PV(fenv_decay, 0.5), PV(drive_kind, RECT), PV(drive_pos, POST),
     PV(snap, 24), PV(snap_time, 0.2), PV(crack, 0.3), PV(amp_sustain, 0), PV(amp_release, 0.4), PV(lfo1_target, M_OFF),
-    PV(pd_flinch, 0.4), PV(pd_tunnel, 0.6), PV(pd_blackout, 0.4),
+    PV(pd_flinch, 0.4), PV(pd_tunnel, 0.3528), PV(pd_blackout, 0.4),
 };
 static const PresetValue S_SEISMIC[] = {
     PV(hit, 0.5), PV(weight, 0.95), PV(bite, 0.3), PV(dirt, 0.65), PV(cutoff, 250), PV(res, 0.2), PV(length, 1.5),
@@ -290,7 +290,7 @@ static const PresetValue S_SEISMIC[] = {
     PV(fenv_amt, 0.3), PV(fenv_decay, 0.4), PV(fenv_sustain, 0.3), PV(drive_kind, AMP), PV(drive_pos, POST),
     PV(amp_sustain, 0.9), PV(amp_release, 0.15), PV(lfo1_target, M_OFF),
     PV(lfo2_target, M_UPLVL), PV(lfo2_rate, 6.5), PV(lfo2_shape, L_TRI), PV(lfo2_amt, 0.25),
-    PV(pd_tremor, 0.8), PV(pd_choke, 0.5),
+    PV(pd_tremor, 0.8), PV(pd_choke, 0.25),
 };
 
 // ======================================================================== METAL: doom, metal, struck things
@@ -299,7 +299,7 @@ static const PresetValue S_MONOLITH[] = {
     PV(a_wave, SAW), PV(b_wave, PULSE), PV(b_level, 0.7), PV(b_pitch, -12), PV(uni_voices, 3), PV(uni_detune, 0.2), PV(width, 0.7),
     PV(fenv_amt, 0.1), PV(drive_kind, AMP), PV(drive_pos, BOTH), PV(drive_fb, 0.4), PV(fb_tone, 0.2),
     PV(amp_attack, 0.004), PV(amp_sustain, 1), PV(amp_release, 0.25), PV(lfo1_target, M_OFF),
-    PV(pd_choke, 0.6), PV(pd_tremor, 0.5), PV(pd_dissociate, 0.5),
+    PV(pd_choke, 0.36), PV(pd_tremor, 0.5), PV(pd_dissociate, 0.5),
 };
 static const PresetValue S_RUST[] = {
     PV(hit, 0.4), PV(weight, 0.7), PV(bite, 0.4), PV(dirt, 0.5), PV(cutoff, 110), PV(res, 0.85), PV(length, 1.5),
@@ -323,7 +323,7 @@ static const PresetValue S_DOWNTUNED[] = {
     PV(a_wave, SAW), PV(b_wave, PULSE), PV(b_level, 0.6), PV(b_shape, 0.2), PV(b_fine, 5),
     PV(fenv_amt, 0.35), PV(fenv_decay, 0.08), PV(drive_kind, AMP), PV(drive_pos, POST),
     PV(snap, 3), PV(snap_time, 0.01), PV(crack, 0.6), PV(amp_sustain, 0.15), PV(amp_release, 0.05), PV(lfo1_target, M_OFF),
-    PV(pd_choke, 0.7), PV(pd_flinch, 0.5), PV(pd_blackout, 0.4),
+    PV(pd_choke, 0.49), PV(pd_flinch, 0.5), PV(pd_blackout, 0.4),
 };
 static const PresetValue S_CHAINS[] = {
     PV(hit, 0.6), PV(weight, 0.72), PV(bite, 0.5), PV(dirt, 0.55), PV(cutoff, 1600), PV(res, 0.25), PV(length, 0.6),
@@ -339,7 +339,7 @@ static const PresetValue S_SLUDGE[] = {
     PV(fenv_amt, 0.2), PV(fenv_attack, 0.05), PV(fenv_decay, 1.0), PV(fenv_sustain, 0.5),
     PV(drive_kind, RECT), PV(drive_pos, BOTH), PV(drive_fb, 0.7), PV(fb_tone, 0.1),
     PV(amp_attack, 0.008), PV(amp_sustain, 1), PV(amp_release, 0.3), PV(lfo1_target, M_OFF),
-    PV(pd_choke, 0.8), PV(pd_tunnel, 0.5), PV(pd_tremor, 0.4),
+    PV(pd_choke, 0.64), PV(pd_tunnel, 0.2969), PV(pd_tremor, 0.4),
 };
 
 // ======================================================================== DREAD: soundtrack, dystopia
@@ -348,24 +348,24 @@ static const PresetValue S_VERDICT[] = {
     PV(a_wave, SAW), PV(b_wave, SAW), PV(b_level, 0.9), PV(b_fine, 10), PV(uni_voices, 5), PV(uni_detune, 0.3), PV(width, 0.8),
     PV(fenv_amt, 0.5), PV(fenv_attack, 0.25), PV(fenv_decay, 1.5), PV(fenv_sustain, 0.6), PV(fenv_curve, 0.2),
     PV(drive_kind, TUBE), PV(drive_pos, POST), PV(amp_attack, 0.08), PV(amp_sustain, 0.9), PV(amp_release, 0.8), PV(lfo1_target, M_OFF),
-    PV(pd_tunnel, 0.7), PV(pd_tremor, 0.6), PV(pd_dissociate, 0.5),
+    PV(pd_tunnel, 0.4088), PV(pd_tremor, 0.6), PV(pd_dissociate, 0.5),
 };
 static const PresetValue S_SURVEILLANCE[] = {
-    PV(hit, 0.2), PV(weight, 0.7), PV(bite, 0.4), PV(dirt, 0.4), PV(cutoff, 900), PV(res, 0.5), PV(length, 3.0), PV(menace, 0.2),
+    PV(hit, 0.2), PV(weight, 0.7), PV(bite, 0.4), PV(dirt, 0.4), PV(cutoff, 900), PV(res, 0.7325), PV(length, 3.0), PV(menace, 0.2),
     PV(a_wave, PULSE), PV(a_shape, 0.35), PV(b_wave, VOX), PV(b_shape, 0.3), PV(b_level, 0.5),
     PV(filt_type, THROAT), PV(fenv_amt, 0), PV(keyfollow, 0), PV(drive_kind, CRUSH), PV(drive_pos, POST),
     PV(lfo1_target, M_UPLVL), PV(lfo1_sync, N16), PV(lfo1_shape, L_SQUARE), PV(lfo1_amt, 0.7),
     PV(lfo2_target, M_CUT), PV(lfo2_rate, 0.06), PV(lfo2_shape, L_TRI), PV(lfo2_amt, 0.45),
     PV(amp_attack, 0.02), PV(amp_sustain, 1), PV(amp_release, 0.5),
-    PV(pd_intrusive, 0.7), PV(pd_blackout, 0.5), PV(pd_tunnel, 0.4),
+    PV(pd_intrusive, 0.7), PV(pd_blackout, 0.5), PV(pd_tunnel, 0.2408),
 };
 static const PresetValue S_HOLLOWCITY[] = {
-    PV(hit, 0.1), PV(weight, 0.68), PV(bite, 0.3), PV(dirt, 0.4), PV(cutoff, 700), PV(res, 0.7), PV(length, 4.0), PV(menace, 0.6),
+    PV(hit, 0.1), PV(weight, 0.68), PV(bite, 0.3), PV(dirt, 0.4), PV(cutoff, 700), PV(res, 0.8588), PV(length, 4.0), PV(menace, 0.6),
     PV(a_wave, VOX), PV(a_shape, 0.2), PV(b_wave, SAW), PV(b_level, 0.6), PV(b_fine, 12), PV(uni_voices, 3), PV(uni_detune, 0.3), PV(width, 0.9),
     PV(filt_type, THROAT), PV(fenv_amt, 0), PV(keyfollow, 0), PV(drive_kind, TUBE), PV(drive_pos, PRE),
     PV(lfo1_target, M_OFF), PV(lfo2_target, M_CUT), PV(lfo2_rate, 0.07), PV(lfo2_amt, 0.5),
     PV(amp_attack, 0.15), PV(amp_sustain, 1), PV(amp_release, 1.2),
-    PV(pd_dissociate, 0.8), PV(pd_throat, 0.6), PV(pd_tunnel, 0.5),
+    PV(pd_dissociate, 0.8), PV(pd_throat, 0.6), PV(pd_tunnel, 0.2969),
 };
 static const PresetValue S_SIRENBELOW[] = {
     PV(hit, 0.15), PV(weight, 0.7), PV(bite, 0.45), PV(dirt, 0.5), PV(cutoff, 500), PV(res, 0.85), PV(length, 3.0),
@@ -382,7 +382,7 @@ static const PresetValue S_DEEPSTATE[] = {
     PV(fenv_amt, 0.2), PV(fenv_attack, 0.5), PV(fenv_decay, 3.0), PV(fenv_sustain, 0.5),
     PV(drive_kind, TUBE), PV(drive_pos, POST), PV(drive_fb, 0.65), PV(fb_tone, 0.15),
     PV(amp_attack, 0.2), PV(amp_sustain, 1), PV(amp_release, 1.5), PV(lfo1_target, M_OFF),
-    PV(pd_tunnel, 0.6), PV(pd_choke, 0.5), PV(pd_intrusive, 0.5),
+    PV(pd_tunnel, 0.3528), PV(pd_choke, 0.25), PV(pd_intrusive, 0.5),
 };
 static const PresetValue S_TERMINAL[] = {
     PV(hit, 0.5), PV(weight, 0.7), PV(bite, 0.5), PV(dirt, 0.7), PV(cutoff, 220), PV(res, 0.6), PV(length, 0.6),
@@ -403,7 +403,7 @@ static const PresetValue S_AFTERMATH[] = {
     PV(lfo1_target, M_DIRT), PV(lfo1_rate, 0.08), PV(lfo1_shape, L_TRI), PV(lfo1_amt, 0.5),
     PV(lfo2_target, M_ASH), PV(lfo2_rate, 0.05), PV(lfo2_shape, L_SINE), PV(lfo2_amt, 0.4),
     PV(amp_attack, 0.3), PV(amp_sustain, 1), PV(amp_release, 1.5),
-    PV(pd_dissociate, 0.7), PV(pd_tunnel, 0.6), PV(pd_tremor, 0.5),
+    PV(pd_dissociate, 0.7), PV(pd_tunnel, 0.3528), PV(pd_tremor, 0.5),
 };
 static const PresetValue S_CURFEW[] = {
     PV(hit, 0.6), PV(weight, 0.8), PV(bite, 0.4), PV(dirt, 0.6), PV(cutoff, 280), PV(res, 0.35), PV(length, 2.5), PV(menace, 0.4),
@@ -412,7 +412,7 @@ static const PresetValue S_CURFEW[] = {
     PV(fenv_amt, 0.55), PV(fenv_decay, 1.4), PV(fenv_curve, 0.3), PV(fenv_sustain, 0.15),
     PV(drive_kind, AMP), PV(drive_pos, POST), PV(drive_fb, 0.5), PV(fb_tone, 0.3),
     PV(snap, 12), PV(snap_time, 0.08), PV(crack, 0.5), PV(amp_sustain, 0.7), PV(amp_release, 0.6), PV(lfo1_target, M_OFF),
-    PV(pd_flinch, 0.4), PV(pd_choke, 0.6), PV(pd_blackout, 0.5),
+    PV(pd_flinch, 0.4), PV(pd_choke, 0.36), PV(pd_blackout, 0.5),
 };
 
 // ======================================================================== PANIC: the section, already on
@@ -421,14 +421,14 @@ static const PresetValue S_HEARTRATE[] = {
     PV(a_wave, SAW), PV(b_wave, PULSE), PV(b_level, 0.6), PV(b_fine, 6),
     PV(fenv_amt, 0.3), PV(fenv_decay, 0.4), PV(fenv_sustain, 0.6), PV(drive_kind, TUBE), PV(drive_pos, POST),
     PV(amp_sustain, 1), PV(amp_release, 0.1), PV(lfo1_target, M_OFF),
-    PV(pa_tremor, 0.5), PV(pd_tremor, 1.0), PV(pd_choke, 0.5),
+    PV(pa_tremor, 0.5), PV(pd_tremor, 1.0), PV(pd_choke, 0.25),
 };
 static const PresetValue S_SHORTOFBREATH[] = {
     PV(hit, 0.5), PV(weight, 0.7), PV(bite, 0.5), PV(dirt, 0.7), PV(cutoff, 1400), PV(res, 0.2), PV(length, 2.0),
     PV(a_wave, SAW), PV(b_wave, SAW), PV(b_level, 0.8), PV(b_fine, 12), PV(uni_voices, 3),
     PV(fenv_amt, 0.2), PV(drive_kind, AMP), PV(drive_pos, POST),
     PV(amp_sustain, 1), PV(amp_release, 0.1), PV(lfo1_target, M_OFF),
-    PV(pa_choke, 0.8), PV(pd_choke, 1.0), PV(pd_tunnel, 0.6), PV(pd_flinch, 0.5),
+    PV(pa_choke, 0.64), PV(pd_choke, 1), PV(pd_tunnel, 0.3528), PV(pd_flinch, 0.5),
 };
 static const PresetValue S_CLENCH[] = {
     PV(hit, 0.5), PV(weight, 0.7), PV(bite, 0.5), PV(dirt, 0.6), PV(cutoff, 2500), PV(res, 0.15), PV(length, 0.9),
@@ -442,7 +442,7 @@ static const PresetValue S_OUTOFBODY[] = {
     PV(a_wave, SAW), PV(b_wave, SAW), PV(b_level, 0.9), PV(b_fine, 14), PV(uni_voices, 3), PV(uni_detune, 0.3), PV(width, 0.9),
     PV(fenv_amt, 0.15), PV(drive_kind, TUBE), PV(drive_pos, POST),
     PV(amp_attack, 0.01), PV(amp_sustain, 1), PV(amp_release, 0.4), PV(lfo1_target, M_OFF),
-    PV(pa_dissociate, 0.7), PV(pd_dissociate, 1.0), PV(pd_tunnel, 0.6),
+    PV(pa_dissociate, 0.7), PV(pd_dissociate, 1.0), PV(pd_tunnel, 0.3528),
 };
 static const PresetValue S_INTRUSION[] = {
     PV(hit, 0.6), PV(weight, 0.72), PV(bite, 0.5), PV(dirt, 0.6), PV(cutoff, 300), PV(res, 0.4), PV(length, 0.3),
@@ -456,7 +456,7 @@ static const PresetValue S_TUNNELVISION[] = {
     PV(a_wave, SAW), PV(b_wave, SAW), PV(b_level, 0.9), PV(b_fine, 10), PV(uni_voices, 5), PV(uni_detune, 0.35), PV(width, 1.0),
     PV(fenv_amt, 0.1), PV(drive_kind, TUBE), PV(drive_pos, POST),
     PV(amp_sustain, 1), PV(amp_release, 0.2), PV(lfo1_target, M_OFF),
-    PV(pa_tunnel, 0.6), PV(pd_tunnel, 1.0), PV(pd_tremor, 0.5),
+    PV(pa_tunnel, 0.3528), PV(pd_tunnel, 0.5766), PV(pd_tremor, 0.5),
 };
 static const PresetValue S_FIT[] = {
     PV(hit, 0.6), PV(weight, 0.7), PV(bite, 0.55), PV(dirt, 0.65), PV(cutoff, 700), PV(res, 0.45), PV(length, 0.8),
@@ -470,7 +470,7 @@ static const PresetValue S_LIGHTSOUT[] = {
     PV(a_wave, SAW), PV(b_wave, SAW), PV(b_level, 0.8), PV(b_pitch, -12), PV(uni_voices, 3),
     PV(fenv_amt, 0.25), PV(fenv_decay, 0.5), PV(drive_kind, RECT), PV(drive_pos, POST),
     PV(amp_sustain, 1), PV(amp_release, 0.15), PV(lfo1_target, M_OFF),
-    PV(pa_blackout, 0.65), PV(pd_blackout, 1.0), PV(pd_tunnel, 0.5),
+    PV(pa_blackout, 0.65), PV(pd_blackout, 1.0), PV(pd_tunnel, 0.2969),
 };
 static const PresetValue S_FULLATTACK[] = {
     PV(hit, 0.7), PV(weight, 0.75), PV(bite, 0.55), PV(dirt, 0.7), PV(cutoff, 900), PV(res, 0.35), PV(length, 1.0), PV(menace, 0.3),
@@ -478,8 +478,8 @@ static const PresetValue S_FULLATTACK[] = {
     PV(fenv_amt, 0.45), PV(fenv_decay, 0.3), PV(fenv_sustain, 0.3), PV(drive_kind, FOLD), PV(drive_pos, PRE), PV(drive_fb, 0.5),
     PV(amp_sustain, 0.85), PV(amp_release, 0.1), PV(lfo1_target, M_OFF), PV(rise, 0.6), PV(calm, 2.0),
     PV(pa_flinch, 0.15), PV(pa_tremor, 0.1),
-    PV(pd_flinch, 0.9), PV(pd_choke, 0.8), PV(pd_throat, 0.7), PV(pd_dissociate, 0.8), PV(pd_tremor, 0.9),
-    PV(pd_intrusive, 0.7), PV(pd_tunnel, 0.5), PV(pd_seizure, 0.8), PV(pd_blackout, 0.6),
+    PV(pd_flinch, 0.9), PV(pd_choke, 0.64), PV(pd_throat, 0.7), PV(pd_dissociate, 0.8), PV(pd_tremor, 0.9),
+    PV(pd_intrusive, 0.7), PV(pd_tunnel, 0.2969), PV(pd_seizure, 0.8), PV(pd_blackout, 0.6),
     PV(filt_type, SCREAM),
 };
 
@@ -491,7 +491,7 @@ static const PresetValue S_RINGOFTEETH[] = {
     PV(lfo1_target, M_UPLVL), PV(lfo1_sync, NOTE_3), PV(lfo1_shape, L_SINE), PV(lfo1_amt, 0.85),
     PV(lfo2_target, M_CUT), PV(lfo2_sync, N2), PV(lfo2_shape, L_SINE), PV(lfo2_amt, 0.25),
     PV(amp_sustain, 0.9), PV(amp_release, 0.09),
-    PV(pd_flinch, 0.6), PV(pd_choke, 0.6), PV(pd_seizure, 0.5),
+    PV(pd_flinch, 0.6), PV(pd_choke, 0.36), PV(pd_seizure, 0.5),
 };
 static const PresetValue S_WASPNEST[] = {
     PV(hit, 0.4), PV(weight, 0.7), PV(bite, 0.55), PV(dirt, 0.5), PV(cutoff, 900), PV(res, 0.6), PV(length, 1.5),
@@ -517,7 +517,7 @@ static const PresetValue S_SHRAPNEL[] = {
     PV(lfo1_target, M_DIRT), PV(lfo1_range, R_HIGH), PV(lfo1_rate, 0.6), PV(lfo1_shape, L_RANDOM), PV(lfo1_amt, 0.5),
     PV(lfo2_target, M_ASH), PV(lfo2_range, R_LOW), PV(lfo2_rate, 3.0), PV(lfo2_shape, L_TRI), PV(lfo2_amt, 0.5),
     PV(amp_sustain, 0.7), PV(amp_release, 0.07),
-    PV(pd_choke, 0.6), PV(pd_intrusive, 0.6), PV(pd_blackout, 0.5),
+    PV(pd_choke, 0.36), PV(pd_intrusive, 0.6), PV(pd_blackout, 0.5),
 };
 static const PresetValue S_DEATHRATTLE[] = {
     PV(hit, 0.35), PV(weight, 0.78), PV(bite, 0.4), PV(dirt, 0.65), PV(cutoff, 700), PV(res, 0.45), PV(length, 2.0), PV(menace, 0.2),
@@ -526,7 +526,7 @@ static const PresetValue S_DEATHRATTLE[] = {
     PV(lfo1_target, M_CUT), PV(lfo1_range, R_LOW), PV(lfo1_rate, 0.25), PV(lfo1_shape, L_SQUARE), PV(lfo1_amt, 0.35),
     PV(lfo2_target, M_UPLVL), PV(lfo2_sync, NOTE_HALF), PV(lfo2_shape, L_UP), PV(lfo2_amt, 0.5),
     PV(amp_sustain, 1), PV(amp_release, 0.12),
-    PV(pd_tremor, 0.7), PV(pd_choke, 0.6), PV(pd_tunnel, 0.4),
+    PV(pd_tremor, 0.7), PV(pd_choke, 0.36), PV(pd_tunnel, 0.2408),
 };
 static const PresetValue S_METRONOME[] = {
     PV(hit, 0.3), PV(weight, 0.75), PV(bite, 0.5), PV(dirt, 0.6), PV(cutoff, 520), PV(res, 0.86), PV(length, 2.0),
@@ -543,12 +543,12 @@ static const PresetValue S_GEIGER[] = {
     PV(pd_intrusive, 0.6), PV(pd_dissociate, 0.5), PV(pd_blackout, 0.4),
 };
 static const PresetValue S_FLATLINE[] = {
-    PV(hit, 0.2), PV(weight, 0.8), PV(bite, 0.55), PV(dirt, 0.7), PV(cutoff, 1500), PV(res, 0.75), PV(length, 2.0),
+    PV(hit, 0.2), PV(weight, 0.8), PV(bite, 0.55), PV(dirt, 0.7), PV(cutoff, 1500), PV(res, 0.8856), PV(length, 2.0),
     PV(a_wave, SAW), PV(a_level, 0.5), PV(b_wave, SAW), PV(b_level, 1.0), PV(b_beat, B_8), PV(b_pitch, 3), PV(b_shape, 0.3),
     PV(filt_type, THROAT), PV(fenv_amt, 0), PV(keyfollow, 0), PV(drive_kind, AMP), PV(drive_pos, POST), PV(drive_fb, 0.55), PV(fb_tone, 0.3),
     PV(lfo1_target, M_CUT), PV(lfo1_sync, BAR1), PV(lfo1_shape, L_TRI), PV(lfo1_amt, 0.4),
     PV(amp_sustain, 1), PV(amp_release, 0.15),
-    PV(pd_tremor, 0.6), PV(pd_seizure, 0.6), PV(pd_choke, 0.5),
+    PV(pd_tremor, 0.6), PV(pd_seizure, 0.6), PV(pd_choke, 0.25),
 };
 
 #include "PresetTrims.inc"

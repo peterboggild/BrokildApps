@@ -36,7 +36,7 @@ for (const s of ['black', 'red', 'green', 'bone', 'steel']) P['skin-' + s] = { p
     await wait(400); if (s.tab) await pg.evaluate(t => __AN.tab(t), s.tab); if (s.js) await pg.evaluate(s.js); if (s.play) await pg.evaluate(p => __N.play(p), s.play);
     await wait(s.wait || 900); const c = s.clip;
     await pg.screenshot({ path: path.join(dir, n + '.png'), ...(c ? { clip: { x: c[0], y: c[1], width: c[2], height: c[3] }, captureBeyondViewport: false } : {}) });
-    const e = await pg.evaluate(() => __errors.concat(__AN.Skins.trouble || [])), id = await pg.evaluate(() => document.body.innerText.match(/\b26\d{4}\.\d+\b/));
+    const e = await pg.evaluate(() => __errors.concat(__AN.Skins.trouble || [])), id = await pg.evaluate(() => document.body.innerText.match(/\b2[6-9]\d{4}\.\d+\b/));
     if (e.length || o.failed.length) { bad++; console.log(n + ': ' + (e[0] || '') + ' ' + (o.failed[0] || '')); } if (! id || id[0] !== BUILD) { bad++; console.log(n + ': the panel says build ' + (id && id[0]) + ', CMakeLists.txt ' + BUILD); }
     await o.close(); console.log(n);
   }
