@@ -173,12 +173,16 @@ body.plain #lanes,body.plain #extras,body.plain .aside,body.plain #laneHead{opac
 .field:focus{box-shadow:inset 0 2px 3px rgb(var(--k-dark) / .8),0 0 0 1px rgb(var(--k-brass))}
 .pats{position:absolute;display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start}
 #ed canvas{pointer-events:auto;touch-action:none;cursor:crosshair}
+/* Danish words that need a little more room */
+:lang(da) #undo,:lang(da) #redo,:lang(da) #alloff,:lang(da) #keyhelp{letter-spacing:.02em}
+:lang(da) #gear{letter-spacing:.05em}
 .small .L .vl,.small .M .vl{opacity:0}
 .small .ctl:hover .vl,.small .ctl.on .vl{opacity:1}
 </style>
 </head>
 <body>
 <div id="deck"></div>
+<script src="lang.js"></script><script src="da.js"></script>
 <script>
 "use strict";
 /* ======================================================================== the bridge */
@@ -230,7 +234,7 @@ const GEO = {
   "keys":         [466, 786, 40.5, 90],      // the first white key
   "editor":       [20, 258, 1360, 510],    "plan": [22, 58, 430, 430],
   "chart":        [80, 70, 1240, 700],    "drawer": [578, 258, 802, 510],
-  "rpop":         [150, 424, 420, 160],    "setpop": [1020, 62, 356, 236], "help": [330, 290, 740, 460]
+  "rpop":         [150, 424, 420, 160],    "setpop": [1020, 62, 356, 264], "help": [330, 290, 740, 460]
 };
 /*  The pictures: what this page draws and what a file of the same name can replace (docs/PANEL-PARTS.md).  The LIVE
     ones turn, move or light up and stay drawn; everything else is the fixed plate.                                 */
@@ -245,7 +249,7 @@ const PIC = {
 const LIVE_PICS = ["acid: the corrosion on the crest (as far as lanes and extras are up)", "patina: the corrosion on the keys (GRUDGE)", "the lit step of each lane", "value arcs, pointers, levers, lamps, the level", "the lane editor and the floor plan"];
 
 /* ======================================================================== state */
-const S = { P: {}, order: [], v: {}, built: false, sound: { name: "" }, factory: [], laneSets: [], user: [], userSets: [], hints: true, scale: 1, locks: 0, build: "", decals: [], ccmap: {}, learn: "", demo: false, open: null, edited: false };
+const S = { P: {}, order: [], v: {}, built: false, sound: { name: "" }, factory: [], laneSets: [], user: [], userSets: [], hints: true, scale: 1, locks: 0, build: "", lang: "en", decals: [], ccmap: {}, learn: "", demo: false, open: null, edited: false };
 const M = { t: null, count: -1, lit: [], note: -1 };
 const LANES = ["ACCENT", "SLIDE", "OCTAVE", "PLACE", "DIRT", "FILTER", "DISTANCE"], LID = ["la", "ls", "lo", "lp", "ld", "lf", "lx"];
 const SHOWN = [0, 1, 2, 3, 6, 4, 5];       // the order of the strips: PLACE and DISTANCE belong together
@@ -419,9 +423,9 @@ function menu (id, e) { hideHint(); const m = pop("menu", e), cc = S.ccmap[id], 
   it("TYPE A VALUE", () => typed(id)); it("RESET TO " + fmt(id, S.P[id].def), () => once(id, S.P[id].def)); }
 function list (anchor, names, cur, pick) { const r = anchor.getBoundingClientRect(), m = pop("list", { clientX: r.left, clientY: r.bottom + 2 }); m.style.minWidth = r.width / S.scale + "px";
   names.forEach((t, i) => { const b = el(i === cur ? "sel" : "", m); b.textContent = t; b.dataset.i = i; b.onclick = ev => { ev.stopPropagation(); m.remove(); pick(i); }; }); }
-function typed (id) { closePops(); const c = CTL[id]; if (! c) return; const r = (c.vl || c.win || c.o).getBoundingClientRect(), i = el("", document.body, "input"); i.id = "typed"; i.value = fmt(id, S.v[id]);
+function typed (id) { closePops(); const c = CTL[id]; if (! c) return; const r = (c.vl || c.win || c.o).getBoundingClientRect(), i = el("", document.body, "input"); i.id = "typed"; i.value = PanelLang.tr(fmt(id, S.v[id]));
   i.style.left = clamp(r.left + r.width / 2 - 46, 2, innerWidth - 96) + "px"; i.style.top = (r.top + r.height / 2 - 12) + "px"; i.focus(); i.select();
-  i.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.code === "Enter" || ev.code === "NumpadEnter") { const same = i.value === fmt(id, S.v[id]), v = parse(id, i.value); closePops(); if (v != null && ! same) once(id, v); }      /* left as it stood: the value keeps what it holds, which may be finer than what is shown */ else if (ev.code === "Escape") closePops(); });
+  i.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.code === "Enter" || ev.code === "NumpadEnter") { const same = i.value === PanelLang.tr(fmt(id, S.v[id])), v = parse(id, PanelLang.back(i.value)); closePops(); if (v != null && ! same) once(id, v); }      /* left as it stood: the value keeps what it holds, which may be finer than what is shown */ else if (ev.code === "Escape") closePops(); });
   i.addEventListener("blur", () => { if (i.id) closePops(); }); }
 addEventListener("pointerdown", e => { for (const i of ["menu", "list"]) { const m = $(i); if (m && ! m.contains(e.target)) m.remove(); } }, true);
 
@@ -677,7 +681,7 @@ function drawPlan () { const c = $("plan"); if (! c) return; const g = ctxOf(c),
   g.strokeStyle = ink("soft", .16); g.beginPath(); g.moveTo(PLAN.cx, 24); g.lineTo(PLAN.cx, 406); g.moveTo(24, PLAN.cy); g.lineTo(406, PLAN.cy); g.stroke();
   if (! phones) { g.fillStyle = ink("plate", .5); g.beginPath(); g.moveTo(PLAN.cx - PLAN.R - 6, PLAN.cy); g.arc(PLAN.cx, PLAN.cy, PLAN.R + 6, Math.PI, 0, true); g.closePath(); g.fill(); }
   g.fillStyle = ink("soft", .95); g.fillText("IN FRONT", PLAN.cx, 13); g.fillText(phones ? "BEHIND" : "BEHIND: ONLY DULLER AND LOWER", PLAN.cx, 419); g.save(); g.translate(12, PLAN.cy); g.rotate(-Math.PI / 2); g.fillText("LEFT", 0, 0); g.restore(); g.save(); g.translate(418, PLAN.cy); g.rotate(Math.PI / 2); g.fillText("RIGHT", 0, 0); g.restore();
-  g.fillStyle = ink("soft", .8); g.textAlign = "right"; for (const [r, t] of [[.18, "CLOSE"], [1.3, "FAR"]]) { const rr = r / PLAN.max * PLAN.R + (r < 1 ? 9 : -9); g.fillText(t, PLAN.cx - rr * .38 - (r < 1 ? 6 : 0), PLAN.cy + rr * .925 + (r < 1 ? 4 : 0)); }
+  g.fillStyle = ink("soft", .8); g.textAlign = "right"; for (const [r, t] of [[.18, PanelLang.on ? PanelLang.tr("CLOSE BY") : "CLOSE"], [1.3, "FAR"]]) { const rr = r / PLAN.max * PLAN.R + (r < 1 ? 9 : -9); g.fillText(t, PLAN.cx - rr * .38 - (r < 1 ? 6 : 0), PLAN.cy + rr * .925 + (r < 1 ? 4 : 0)); }
   //  the head: nose up
   g.fillStyle = ink("plateHi"); g.strokeStyle = ink("bone", .85); g.lineWidth = 1.2; g.beginPath(); g.ellipse(PLAN.cx, PLAN.cy, 9.5, 11.5, 0, 0, 7); g.fill(); g.stroke();
   g.beginPath(); g.moveTo(PLAN.cx - 3, PLAN.cy - 11); g.lineTo(PLAN.cx, PLAN.cy - 16); g.lineTo(PLAN.cx + 3, PLAN.cy - 11); g.stroke(); for (const sx of [-10.5, 10.5]) { g.beginPath(); g.ellipse(PLAN.cx + sx, PLAN.cy, 2, 4, 0, 0, 7); g.stroke(); }
@@ -779,11 +783,11 @@ function chart (on, pick) { let c = $("chart"); if (pick != null || ! c || c.hid
   h2("YOURS", 20); if (! S.pick) { h2("LANE SETS", 420); h2("KEEP", 880); }
   const a = el("col two", c); put(a, [20, 438, 380, r[3] - 452]);
   if (! S.user.length) { const n = el("it", a); n.style.cursor = "default"; n.innerHTML = "<small>None yet. A sound of your own holds every setting and the lanes. They are kept in Documents\\Brokild patches\\Syre.</small>"; a.classList.remove("two"); }
-  S.user.forEach(u => { const it = el("it c" + (isCur("user", u.file) ? " cur" : ""), a); it.dataset.user = u.file; it.textContent = u.name; it.onclick = () => take({ k: "userLoad", file: u.file }); it.onpointerenter = () => tell(u.name, "A sound of your own.", "YOURS"); it.onpointerleave = rest; const d = el("del", it); d.textContent = "DELETE"; d.onclick = e => { e.stopPropagation(); NB.send({ k: "userDelete", file: u.file }); }; });
+  S.user.forEach(u => { const it = el("it c" + (isCur("user", u.file) ? " cur" : ""), a); it.dataset.user = u.file; it.textContent = u.name; it.onclick = () => take({ k: "userLoad", file: u.file }); it.onpointerenter = () => tell(u.name, "A sound of your own.", "YOURS"); it.onpointerleave = rest; const d = el("del", it); d.textContent = PanelLang.tr("DELETE"); d.onclick = e => { e.stopPropagation(); NB.send({ k: "userDelete", file: u.file }); }; });
   if (S.pick) { const nb = button("noMorph", [r[2] - 220, 12, 116, 28], "NO SOUND", () => { closeOver(); NB.send({ k: "morphTo", kind: "none" }); }, null, null, c); nb.disabled = ! mt; return; }
   const b = el("col two sets", c); put(b, [420, 438, 440, r[3] - 452]);
   S.laneSets.forEach((f, i) => { const it = el("it c" + (S.sound.laneSet === f.name ? " cur" : ""), b); it.dataset.set = i; it.textContent = f.name; it.onclick = () => swap({ k: "laneSet", i }); it.onpointerenter = () => tell(f.name, f.about, "LANE SET"); it.onpointerleave = rest; });
-  S.userSets.forEach(u => { const it = el("it c" + (S.sound.laneSet === u.name ? " cur" : ""), b); it.dataset.userset = u.file; it.textContent = u.name; it.onclick = () => swap({ k: "laneSetLoad", file: u.file }); it.onpointerenter = () => tell(u.name, "A lane set of your own.", "LANE SET"); it.onpointerleave = rest; const d = el("del", it); d.textContent = "DELETE"; d.onclick = e => { e.stopPropagation(); NB.send({ k: "laneSetDelete", file: u.file }); }; });
+  S.userSets.forEach(u => { const it = el("it c" + (S.sound.laneSet === u.name ? " cur" : ""), b); it.dataset.userset = u.file; it.textContent = u.name; it.onclick = () => swap({ k: "laneSetLoad", file: u.file }); it.onpointerenter = () => tell(u.name, "A lane set of your own.", "LANE SET"); it.onpointerleave = rest; const d = el("del", it); d.textContent = PanelLang.tr("DELETE"); d.onclick = e => { e.stopPropagation(); NB.send({ k: "laneSetDelete", file: u.file }); }; });
   const k = el("abs", c); put(k, [880, 438, 340, r[3] - 452]);
   const f = el("field", k, "input"); f.id = "saveName"; put(f, [0, 0, 340]); f.maxLength = 40; f.placeholder = "a name"; f.value = keep && keep[1] != null ? keep[1] : (S.sound.kind === "user" ? S.sound.name : ""); f.addEventListener("keydown", e => e.stopPropagation());
   button("saveSound", [0, 42, 164, 32], "SAVE SOUND", () => { if (f.value.trim()) NB.send({ k: "userSave", name: f.value.trim() }); else say("Give it a name first"); }, "SAVE SOUND", "Keeps every setting and the lanes as a sound of your own.", k);
@@ -795,7 +799,9 @@ function chart (on, pick) { let c = $("chart"); if (pick != null || ! c || c.hid
 function toggle (id, then) { const d = $(id), was = d.hidden; closeOver(); d.hidden = ! was; if (! d.hidden && then) then(); }
 const rpop = () => toggle("rpop"), drawer = () => toggle("drawer"), settings = () => toggle("setpop", paintSettings), help = () => toggle("help");
 function paintSettings () { document.querySelectorAll("#setpop [data-size]").forEach(b => b.classList.toggle("lit", Math.abs(+b.dataset.size - S.scale) < .03)); $("hintsOn").classList.toggle("lit", S.hints); $("hintsOn").textContent = S.hints ? "SHOWN" : "HIDDEN"; $("hints").classList.toggle("lit", S.hints); }
-function setHints (on) { S.hints = on; NB.send({ k: "prefs", v: JSON.stringify({ hints: S.hints }) }); paintSettings(); hideHint(); }
+const keepPrefs = () => NB.send({ k: "prefs", v: JSON.stringify({ hints: S.hints, lang: S.lang }) });
+function setLang (v) { if (S.lang === v) return; S.lang = v; keepPrefs(); setTimeout(() => location.reload(), 150); }
+function setHints (on) { S.hints = on; keepPrefs(); paintSettings(); hideHint(); }
 
 /* ======================================================================== building the panel */
 function build () {
@@ -857,7 +863,8 @@ function build () {
       if (p.kind === K.CHOICE && p.ch.length === 2) { lever(id, [dx + 8, dy + 4, 180, 70], dr, { under: true }); dx += 200; } else if (p.kind === K.CHOICE) { picker(id, [dx + 8, dy + 8, 170, 46], dr); dx += 200; } else { dial(id, dx + 56, dy + 30, "M", dr); dx += 150; } });
     dy += 122; }
   //  settings
-  const sp = el("over"); sp.id = "setpop"; sp.hidden = true; put(sp, GEO.setpop); sp.innerHTML = '<h3 class="ser">SETTINGS</h3><div class="lbl" style="left:20px;top:54px">HINTS BESIDE THE CONTROLS</div><div class="lbl" style="left:20px;top:114px">SIZE OF THE WINDOW, PER CENT</div><div class="lbl" id="build" style="left:20px;top:206px;letter-spacing:.05em"></div>';
+  const sp = el("over"); sp.id = "setpop"; sp.hidden = true; put(sp, GEO.setpop); sp.innerHTML = '<h3 class="ser">SETTINGS</h3><div class="lbl" style="left:20px;top:54px">HINTS BESIDE THE CONTROLS</div><div class="lbl" style="left:20px;top:114px">SIZE OF THE WINDOW, PER CENT</div><div class="lbl" style="left:20px;top:172px">LANGUAGE</div><div class="lbl" id="build" style="left:20px;top:234px;letter-spacing:.05em"></div>';
+  for (const [t, v, x] of [["ENGLISH", "en", 20], ["DANSK", "da", 126]]) { const b = button("lang-" + v, [x, 190, 100, 28], t, () => setLang(v), "LANGUAGE", "English or Danish. The names a host shows for automation stay English, and so do the sounds' names.", sp); b.dataset.raw = "1"; b.classList.toggle("lit", S.lang === v); }
   button("hintsOn", [20, 72, 86, 28], "SHOWN", () => setHints(! S.hints), null, null, sp);
   [.6, .8, 1, 1.25, 1.5, 2].forEach((k, i) => { const b = button("size" + Math.round(k * 100), [20 + i * 53, 132, 48, 28], Math.round(k * 100) + "", () => NB.send({ k: "size", w: Math.round(W * k) }), "SIZE " + Math.round(k * 100) + " %", "Makes the window this large; everything keeps its proportions. The size is remembered.", sp); b.dataset.size = k; });
   //  how to mark notes from a clip
@@ -879,8 +886,8 @@ NB.on("initialState", st => {
   S.build = st.build; S.decals = st.decals || []; S.order = []; S.P = {};
   st.params.forEach(p => { p.ch = p.choices ? p.choices.split("|") : null; S.P[p.id] = p; S.order.push(p.id); S.v[p.id] = p.v; });
   S.factory = st.factory || []; S.laneSets = st.laneSets || []; S.locks = st.locks | 0; LN = parseLanes(st.lanes);
-  try { const p = JSON.parse(st.prefs || "{}"); if (p.hints === false) S.hints = false; } catch (e) {}
-  if (! S.built) { dress(); fit(); build(); S.built = true; }
+  try { const p = JSON.parse(st.prefs || "{}"); if (p.hints === false) S.hints = false; if (p.lang === "da") S.lang = "da"; } catch (e) {}
+  if (! S.built) { PanelLang.use(S.lang); dress(); fit(); build(); S.built = true; }
   S.order.forEach(paint); lanesChanged(); paintLocks(); setDemo(!! st.demo); $("build").textContent = "Syre  ·  build " + S.build; paintSettings(); drawAcid();
   NB.send({ k: "ready" }); });
 NB.on("hostParam", o => { for (const id in o) if (S.P[id] && ! (grabbed && grabbed.id === id)) { S.v[id] = o[id]; paint(id); } });

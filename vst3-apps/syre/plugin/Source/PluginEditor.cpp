@@ -25,6 +25,10 @@ namespace
             {
                 if (path == "/" || path == "/index.html" || path == "/ui.html")
                     return resource (BinaryData::ui_html, BinaryData::ui_htmlSize, "text/html");
+                if (path == "/lang.js")
+                    return resource (BinaryData::panellang_js, BinaryData::panellang_jsSize, "application/javascript");
+                if (path == "/da.js")
+                    return resource (BinaryData::da_js, BinaryData::da_jsSize, "application/javascript");
                 if (path == "/bwfx-rack.js")
                     return resource (BinaryData::bwfxrack_js, BinaryData::bwfxrack_jsSize, "application/javascript");
                 if (path.startsWith ("/decals/"))           // a picture in place of a drawn part, by its file name

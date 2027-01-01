@@ -188,6 +188,8 @@ input.txt:focus{border-color:var(--cold)}
 .small .big .nm{font-size:16.5px;letter-spacing:.12em} .small .big .vl{font-size:16px}
 .small .mid .nm{font-size:15px;letter-spacing:.03em} .small .sml .nm,.small .list .nm,.small .pick .nm,.small .wheel .nm{font-size:14px;letter-spacing:.02em}
 .small .opt{font-size:14px;letter-spacing:.01em} .small .grp{font-size:13.5px} .small .keyc{font-size:14.5px;letter-spacing:.06em} .small .keyc.sm{font-size:14px;letter-spacing:.02em}
+/* Danish: longer words in the same places */
+html[lang=da] #deck #all-off,html[lang=da] #deck #undo,html[lang=da] #deck #redo{letter-spacing:.03em;text-indent:.03em} html[lang=da] #deck [data-id=uni_detune] .nm{letter-spacing:.01em} html[lang=da] .small .opt{letter-spacing:-.01em}
 .small .tab{font-size:15px;letter-spacing:.08em} .small #hint{width:330px} .small #hint p{font-size:17px} .small #hint b{font-size:15px}
 .small #snd .a{font-size:15px} .small #snd .g{font-size:14px} .small #menu div{font-size:15px;letter-spacing:.02em} .small #chart .s{font-size:14.5px;letter-spacing:0}
 </style>
@@ -195,6 +197,7 @@ input.txt:focus{border-color:var(--cold)}
 <body>
 <div id="deck"></div>
 <script src="skins.js"></script>
+<script src="lang.js"></script><script src="da.js"></script>
 <script>
 "use strict";
 /* ================================================================== the bridge */
@@ -531,6 +534,7 @@ function nowText (id) {
   return fmt(p, v);
 }
 function typed (id, s) {
+  s = PanelLang.back(s);
   const p = S.P[id], g = stageOf(id);
   if (g) { const m = /^\s*(\d*[.,]?\d+)\s*(k?)/i.exec(s); return m ? fromNorm(p, Math.log(clamp(parseFloat(m[1].replace(",", ".")) * (m[2] ? 1000 : 1), g[0], g[1]) / g[0]) / Math.log(g[1] / g[0])) : null; }
   if (beats(id)) { const m = /^\s*([x\/]?)\s*(\d+)/i.exec(s), n = m ? clamp(+m[2], 1, 8) - 1 : 0; return m ? (m[1] === "/" ? -n : n) : null; }
@@ -635,7 +639,7 @@ function dial (id, size, parent) {
   const cv = canvas(d, -10, -10, w + 20, w + 20, c => { c.translate(10, 10); scale(c, w, b / 2 + 2.5 * k, w / 2 - .5, n, toNorm(p, S.v[id]), LIVE[id] === undefined ? null : LIVE[id], p, EXTRA[id] && ((c, m) => EXTRA[id](c, m, b / 2)), onWay(id)); });
   pic(pc + "-body", d, o, o, b, b); const ptr = pic(pc + "-pointer", d, o, o, b, b), hv = el("hov", d); put(hv, [o + b * .1, o + b * .1, b * .8, b * .8]);
   const ty = w + (size === "big" ? 6 : 5);
-  const nm = el("nm", d, p.short || p.name); nm.style.top = ty + "px";
+  const nm = el("nm", d, id === "fenv_attack" && PanelLang.on ? "ATTACK TIME" : p.short || p.name); nm.style.top = ty + "px";
   const vl = el("vl", d); vl.style.top = ty + (size === "big" ? 20 : 17) + "px";
   S.ctl[id] = { el: d, cv, show () { const v = S.v[id]; ptr.style.transform = `rotate(${A0 + toNorm(p, v) * (A1 - A0)}deg)`; vl.textContent = shown(id); cv.go(); }, ring () { cv.go(); } };
   wire(d, id, vl); return d;
@@ -739,8 +743,8 @@ function showCc (no) {
   for (const id in E) { const e = E[id], w = S.learn === id, t = w ? no || "MOVE A KNOB" : S.cc[id] !== undefined ? "CC " + S.cc[id] : ""; if (t) e.dataset.cc = t; else delete e.dataset.cc; e.classList.toggle("learn", w); }
 }
 function menu (x, y, items, box) {
-  closeMenu(); hideHint(); const m = el("over", deck); m.id = "menu";
-  for (const [t, f, on] of items) { const i = el(on ? "on" : "", m, t); if (! f) i.className = "cap"; else i.onclick = () => { closeMenu(); f(); }; }
+  closeMenu(); hideHint(); const m = el("over", deck); m.id = "menu"; m.dataset.raw = 1;      // in the panel's language at once: it is measured below
+  for (const [t, f, on] of items) { const i = el(on ? "on" : "", m, PanelLang.tr(t)); if (! f) i.className = "cap"; else i.onclick = () => { closeMenu(); f(); }; }
   const w = m.offsetWidth, h = m.offsetHeight;
   if (box && y + h > H - 6) y = Math.max(6, box.y - h - 2);
   m.style.left = clamp(x, 6, W - w - 6) + "px"; m.style.top = clamp(y, 6, H - h - 6) + "px";
@@ -755,7 +759,7 @@ function ctlMenu (id, e) {
 }
 function typeIn (id) {
   const old = $("typein"); if (old) old.remove(); closeMenu(); hideHint();
-  const r = at(S.ctl[id].el), i = document.createElement("input"); i.id = "typein"; i.className = "txt"; i.value = shown(id); const was = i.value;
+  const r = at(S.ctl[id].el), i = document.createElement("input"); i.id = "typein"; i.className = "txt"; i.value = PanelLang.tr(shown(id)); const was = i.value;
   i.style.left = clamp(r.x + r.w / 2 - 54, 6, W - 114) + "px"; i.style.top = clamp(r.y + r.h + 2, 6, H - 36) + "px"; deck.appendChild(i); i.focus(); i.select();
   let done = false; const end = ok => { if (done) return; done = true; if (ok && i.value.trim() !== was) { const v = typed(id, i.value); if (v === null) say("That is not a value for " + S.P[id].name); else once(id, v); } i.remove(); };
   i.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); }; i.onblur = () => end(true);
@@ -773,7 +777,7 @@ const HINTS = {
   "set-wander": ["WANDER", "Changes the skin by itself now and then, while the window is open. Off goes back to BLACK."], "set-every": ["HOW OFTEN", "Minutes from one change to the next."],
   "set-slow": ["SLOW CHANGE", "On: a skin arrives slowly. Off: at once."], "set-secs": ["HOW LONG", "How long a slow change takes."],
   "set-cracks": ["CRACKS", "Long loud playing makes fine cracks in the plate. The next skin mends them; without WANDER they heal when it is quiet."], "set-calm": ["CALM", "Everything off at once: BLACK, no wandering, no slow changes, no cracks."],
-  "set-hints": ["HINTS", "Turns these notes on or off."], "set-size": ["SIZE", "Sets the size of the window."],
+  "set-lang": ["LANGUAGE", "English or Danish. The names a host shows for automation stay English, and so do the sounds' names."], "set-hints": ["HINTS", "Turns these notes on or off."], "set-size": ["SIZE", "Sets the size of the window."],
   "display": ["THE SOUND", "The solid line is the fundamental taken out of the sound. The threads around it are everything else: together when the sound is steady, apart when it tears. In silence it shows, still and faint, what the knobs would give for the last note."],
   "keys": ["KEYBOARD", "Click lower on a key to play harder. On the computer: A to L play, W E T Y U O are the black keys, Z and X change octave."],
   "wheel-pitch": ["PITCH WHEEL", "Bends the note; it springs back when you let go. BEND RANGE sets how far."], "wheel-mod": ["MODULATION WHEEL", "Does what is chosen under WHEEL."],
@@ -790,7 +794,7 @@ function hintOf (d) {
   return HINTS[d.dataset.h];
 }
 function showHint (d) {
-  const t = hintOf(d); if (! t || ! S.hints || $("menu") || $("typein")) return;
+  let t = hintOf(d); if (! t || ! S.hints || $("menu") || $("typein")) return; t = t.map(x => PanelLang.tr(x));
   const h = $("hint"); h.innerHTML = ""; el("", h).outerHTML = "<b>" + t[0] + "</b>"; const q = document.createElement("p"); q.textContent = t[1]; h.appendChild(q);
   if (t[2]) { const s = document.createElement("small"); s.textContent = t[2]; h.appendChild(s); }
   //  the control with its printed name and value
@@ -1022,7 +1026,7 @@ function choose (s) {
 function nextSound (d) { const a = allSounds(), i = a.findIndex(same); choose(a[(Math.max(0, i) + d + a.length) % a.length]); }
 function showSound () {
   const s = S.sound, n = $("snd"); if (! n) return;
-  n.querySelector(".g").textContent = s.group || ""; n.querySelector(".n").textContent = s.name || ""; n.querySelector(".a").textContent = s.about || "";
+  n.querySelector(".g").textContent = s.group || ""; n.querySelector(".n").textContent = (s.kind === "none" ? PanelLang.tr(s.name) : s.name) || ""; n.querySelector(".a").textContent = s.about || "";
   n.querySelector(".e").textContent = s.edited ? "changed" : ""; if (! $("chart").hidden) fillChart();
 }
 function showMorph () {
@@ -1098,7 +1102,7 @@ function build () {
   S.ctl.attack = { el: ab, show () { if (! holdAttack.on) ab.classList.toggle("held", S.v.attack >= .5); } };
   draws.push(() => { nr.style.opacity = M.att; red.style.opacity = M.att; ab.classList.toggle("lit", M.att > .5); $("keys").style.filter = M.att > 0 ? `brightness(${1 - .5 * M.att})` : ""; });
   //  tabs, undo, hints
-  let tx = GEO.tabs[0]; for (const [t, name] of [["keys", "KEYBOARD"], ["osc", "OSCILLATORS"], ["shape", "SHAPE"], ["motion", "MOTION"], ["end", "END"], ["more", "MORE"]]) { if (t !== "keys" && ! TABS[t]) continue; const b = document.createElement("button"); b.className = "tab"; b.innerHTML = name + "<i></i>"; b.dataset.h = "tab-" + t; b.dataset.tab = t; b.style.cssText = `left:${tx}px;top:${GEO.tabs[1]}px;height:26px;padding-bottom:7px`; deck.appendChild(b); tx += b.offsetWidth + 30; b.onclick = () => tab(S.tab === t ? "keys" : t); }
+  let tx = GEO.tabs[0]; for (const [t, name] of [["keys", "KEYBOARD"], ["osc", "OSCILLATORS"], ["shape", "SHAPE"], ["motion", "MOTION"], ["end", "END"], ["more", "MORE"]]) { if (t !== "keys" && ! TABS[t]) continue; const b = document.createElement("button"); b.className = "tab"; b.innerHTML = PanelLang.tr(name) + "<i></i>"; b.dataset.raw = 1; b.dataset.h = "tab-" + t; b.dataset.tab = t; b.style.cssText = `left:${tx}px;top:${GEO.tabs[1]}px;height:26px;padding-bottom:7px`; deck.appendChild(b); tx += b.offsetWidth + 30; b.onclick = () => tab(S.tab === t ? "keys" : t); }
   key("undo", "UNDO", undo); key("redo", "REDO", redo);
   const nt = put(el("", deck), GEO.notice); nt.id = "note"; const bd = el("t", deck, S.build); bd.id = "build"; put(bd, GEO.build); bd.style.cssText += "font-size:12px;letter-spacing:.06em;color:var(--dim);text-align:right";
   //  the stage: keys, or one of the drawer's tabs
@@ -1116,7 +1120,7 @@ function build () {
   const ch = put(el("", deck, '<div class="foot"><span id="pickSay">MORPH GOES TO:</span><p></p><button class="keyc sm pic flow" id="noMorph">NO SOUND</button><label for="saveName">SAVE AS</label><input class="txt" id="saveName" maxlength="40" placeholder="Name of your sound" spellcheck="false" style="width:220px"><button class="keyc sm pic flow" id="saveSound">SAVE</button><button class="keyc sm pic flow" id="delSound">DELETE</button><button class="keyc sm pic flow" id="closeChart">CLOSE</button></div>'), [44, 80, 1312, 380]); ch.id = "chart"; ch.className = "over"; ch.hidden = true; buildSettings();
   ch.querySelectorAll(".flow").forEach(b => b.style.backgroundImage = "var(--g-key-up)"); $("saveName").oninput = saveKey; $("saveName").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") save(); if (e.key === "Escape") chart(false); }; $("saveSound").onclick = save; $("closeChart").onclick = () => chart(false); $("noMorph").onclick = () => { NB.send({ k: "morphTo", kind: "none" }); chart(false); };
   $("delSound").onclick = () => { const b = $("delSound"); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = "DELETE"; NB.send({ k: "userDelete", file: S.sound.file }); } else { b.dataset.sure = 1; b.textContent = "SURE?"; setTimeout(() => { delete b.dataset.sure; b.textContent = "DELETE"; }, 2500); } };
-  const hh = el("over", deck); hh.id = "hint"; S.hints = Skins.P.hints; undoKeys(); tab("keys"); draws.push(drawWheels);
+  const hh = el("over", deck); hh.id = "hint"; hh.dataset.raw = 1; S.hints = Skins.P.hints; undoKeys(); tab("keys"); draws.push(drawWheels);
   let kn = -2; draws.push(() => { const n = M.sounding && M.t ? M.t.note : -1; if (n !== kn) { kn = n; drawKeys(); } });
 }
 function tab (t) { S.tab = t; hideHint(); closeMenu(); document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.pane !== t); document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t)); if (S.built) CANV.forEach(c => { if (c.cv.closest(".pane")) c.go(); }); Skins.dirty(true); }
@@ -1126,7 +1130,7 @@ NB.on("initialState", st => {
   decals = new Set(st.decals || []); S.build = st.build; S.stages = st.stages || []; S.factory = st.factory;
   for (const p of st.params) { S.P[p.id] = p; S.v[p.id] = p.v; p.short = shortName(p); if (p.text !== undefined) S.text[p.id] = p.text; }
   S.list = st.params.map(p => p.id); S.own = {}; S.late = {};
-  if (! S.built) { Skins.load(st.prefs); fit(); build(); S.built = true; Skins.start(); }
+  if (! S.built) { Skins.load(st.prefs); PanelLang.use(Skins.P.lang); fit(); build(); S.built = true; Skins.start(); }
   sharpen(); if (decals.size) loadDecals().then(() => { delete PICS[Skins.cur]; Skins.repaint(); }); S.list.forEach(paint); CANV.forEach(c => c.go()); wake();
   NB.send({ k: "ready" });
 });

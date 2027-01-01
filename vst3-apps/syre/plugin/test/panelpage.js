@@ -17,7 +17,7 @@ const STUB = d => {
   window.__OLD = ['FIRST PRESSING', 'HOLLOW CROWN', 'ETCHED', 'AQUA REGIA', 'UNDERCROFT', 'LEAD ROOF', 'PROCESSION', 'SEVEN AGAINST FIVE', 'COURT ECHO', 'HERALD', 'TARNISH', 'LAST CHARGE'].map(n => d.factory.findIndex(f => f.name === n));   // the first twelve by their old numbers
   let N = null;
   N = window.__N = { fire, v: null, lanes: d.factory[0].lanes, kept: {}, snd: null, user: [{ name: 'CELLAR', file: 'CELLAR.json' }], sets: [{ name: 'MY ROUND', file: 'MY ROUND.json' }], scene: null,
-    init () { fire('initialState', { build: '270101.2', prefs: window.__prefs || '', params: d.params.map(p => Object.assign({}, p, { v: N.v[p.id] })), factory: d.factory.map(f => ({ name: f.name, group: f.group, about: f.about })),
+    init () { fire('initialState', { build: '270101.3', prefs: window.__prefs || '', params: d.params.map(p => Object.assign({}, p, { v: N.v[p.id] })), factory: d.factory.map(f => ({ name: f.name, group: f.group, about: f.about })),
         laneSets: d.laneSets.map(f => ({ name: f.name, about: f.about })), laneNames: d.laneNames, lanes: N.lanes, locks: 0, demo: false, decals: window.__decals || [] });
       fire('sound', N.snd); fire('userSounds', N.user); fire('userLaneSets', N.sets); fire('ccmap', { map: {}, learn: '' }); },
     sound (i) { const f = d.factory[i]; N.snd = { kind: 'factory', index: i, name: f.name, group: f.group, about: f.about, file: '', laneSet: '', edited: false, loaded: d.params.map(p => N.v[p.id]) }; fire('sound', N.snd); },
@@ -45,7 +45,7 @@ async function open (opt = {}) {
   if (opt.patch) { const all = fs.readFileSync(path.join(ROOT, 'Source/ui/ui.html'), 'utf8'); for (const [a] of opt.patch) if (! all.includes(a)) throw new Error('nothing to break: ' + a); }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'syre-ui-'));
   const srv = http.createServer((q, r) => {
-    const u = q.url.split('?')[0], f = u === '/' ? path.join(ROOT, 'Source/ui/ui.html') : u === '/bwfx-rack.js' ? path.resolve(ROOT, '../../../BrokildWorldFX/ui/bwfx-rack.js')
+    const u = q.url.split('?')[0], f = u === '/' ? path.join(ROOT, 'Source/ui/ui.html') : u === '/lang.js' ? path.resolve(ROOT, '../../shared/panel-lang.js') : u === '/da.js' ? path.join(ROOT, 'Source/ui/da.js') : u === '/bwfx-rack.js' ? path.resolve(ROOT, '../../../BrokildWorldFX/ui/bwfx-rack.js')
       : u.startsWith('/decals/') && opt.decals ? path.join(opt.decals, path.basename(u)) : null;
     if (! f || ! fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
     r.writeHead(200, { 'content-type': u === '/' ? 'text/html' : u.endsWith('.js') ? 'application/javascript' : 'image/png' }); let body = fs.readFileSync(f);

@@ -11,12 +11,14 @@ tabs: KEYBOARD, OSCILLATORS, SHAPE, MOTION, END.
 
 | | |
 |---|---|
-| Parameters | 97, and the 5 macros of the effect rack |
-| Offered to the host | 47: 41 parameters, the 5 macros, Bypass. All 102 can be learnt by MIDI |
+| Parameters | 98, and the 5 macros of the effect rack |
+| Offered to the host | 48: 42 parameters, the 5 macros, Bypass. All 103 can be learnt by MIDI |
 | Factory sounds | 63: HARD 10, GROWL 10, REESE 6, SUB 6, METAL 6, DREAD 8, PANIC 9, NERVE 8. YOURS holds what is saved. The first is KNUCKLE |
 | Skins | BLACK, RED, GREEN, BONE, STEEL. With WANDER on (the way it comes) the panel changes slowly by itself; switching WANDER off goes back to BLACK, and any skin can then be chosen to stay. Loud playing cracks the paint; that too can be switched off |
 | Settings | SKINS (skin, wander, how often, which take part, slow, cracks), WINDOW (hints, size 60 to 200 %). Kept for all projects |
 | Effect rack | BWFX, twelve effects and three SPECTRA characters, five macros; saved with each sound and project |
+| MORPH | One control from the loaded sound to a second one (`../shared/SoundMorph.h`); the second sound belongs to the project |
+| Language | English or Danish, in the settings (`Source/ui/da.js`, `../shared/DANISH.md`) |
 | Hands | drag; Shift for fine; double click for the default; click any number to type, the red ones too; wheel (in a list it goes the way of the arrow keys); right click for MIDI learn; UNDO and REDO |
 
 **MIDI learn.** Right click any control, choose MIDI learn, move a knob on the controller: the control has a broken line round it and

@@ -319,7 +319,7 @@ function portrait (name, w) {
   try { const cv = bake(name, null, sc); withSkin(name, () => { const c = cv.getContext("2d"), d = deck.getBoundingClientRect(); c.setTransform(sc, 0, 0, sc, 0, 0);
     for (const o of CANV) { if (o.plate || o === keysC || ! o.cv.offsetParent || o.cv.closest(".over")) continue; const r = o.cv.getBoundingClientRect(); c.save(); c.translate((r.left - d.left) / scl, (r.top - d.top) / scl); o.draw(c, o.w, o.h); c.restore(); }
     for (const e of seen(".ptr")) { const b = placed(e.previousElementSibling), a = /rotate\(([-\d.]+)/.exec(e.style.transform); c.save(); c.translate(b[0] + b[2] / 2, b[1] + b[3] / 2); c.rotate((a ? +a[1] : 0) * Math.PI / 180); c.drawImage(picImg[e.dataset.pic], -b[2] / 2, -b[3] / 2, b[2], b[3]); c.restore(); }
-    for (const [q, t] of [[".nm", "text"], [".vl", "value"], [".tab", "text2"], [".keyc", "faceText"], ["#attackBtn .word", "btnText"], ["#snd .n", "bright"]]) for (const e of seen(q)) { const [x, y, ww, h] = placed(e); c.font = `400 ${getComputedStyle(e).fontSize} Bahnschrift`; c.fontStretch = "semi-condensed"; c.letterSpacing = "1px"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = ink(e.classList.contains("on") && t === "faceText" ? "faceOn" : t); c.fillText(e.textContent, x + ww / 2, y + h / 2, ww + 4); } }); return cv; }
+    c.raw = true; for (const [q, t] of [[".nm", "text"], [".vl", "value"], [".tab", "text2"], [".keyc", "faceText"], ["#attackBtn .word", "btnText"], ["#snd .n", "bright"]]) for (const e of seen(q)) { const [x, y, ww, h] = placed(e); c.font = `400 ${getComputedStyle(e).fontSize} Bahnschrift`; c.fontStretch = "semi-condensed"; c.letterSpacing = "1px"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = ink(e.classList.contains("on") && t === "faceText" ? "faceOn" : t); c.fillText(e.textContent, x + ww / 2, y + h / 2, ww + 4); } }); return cv; }
   finally { if (had) PICS[name] = had; else delete PICS[name]; }
 }
 
@@ -360,7 +360,7 @@ function drawCracks (c, k) {                            // k = { net, a, next }
 
 /* ================================================================== who wears what, and when */
 const Skins = (() => {
-  const REDUCED = matchMedia("(prefers-reduced-motion: reduce)"), DEFAULTS = { skin: "black", wander: true, every: 4, part: SKIN_LIST.slice(), slow: null, secs: 20, cracks: null, hints: true };
+  const REDUCED = matchMedia("(prefers-reduced-motion: reduce)"), DEFAULTS = { skin: "black", wander: true, every: 4, part: SKIN_LIST.slice(), slow: null, secs: 20, cracks: null, hints: true, lang: "en" };
   const P = Object.assign({}, DEFAULTS); let cur = "black", target = "black", ch = null, job = 0, seed = (Math.random() * 1e9) | 0, bag = [], next = null, wanderT = 0, healT = 0, held = null;
   const me = { P, noCard: false, get cur () { return cur; }, get target () { return target; }, get next () { return next; }, get changing () { return !! ch; }, get way () { return ch && ch.layers[ch.layers.length - 1].F.way; }, get p () { return ch ? ch.layers[ch.layers.length - 1].p : 0; }, REDUCED };
   const slow = me.slow = () => P.slow === null ? ! REDUCED.matches : P.slow, cracksOn = me.cracksOn = () => P.cracks === null ? ! REDUCED.matches : P.cracks;
@@ -476,6 +476,7 @@ function buildSettings () {
   /* ---- window ---- */
   const S2 = page.window; word(S2, "lab", "HINTS", 28, 24); const hb = at_(flow(S2, "", () => { S.hints = ! S.hints; Skins.pref({ hints: S.hints }); hideHint(); }, "set-hints"), 146, 16, 52, 28); U.push(() => { lit(hb, S.hints); hb.textContent = S.hints ? "ON" : "OFF"; });
   word(S2, "lab", "SIZE", 28, 72); const sz = [60, 80, 100, 125, 150, 200].map((v, i) => [v, at_(flow(S2, v + " %", () => NB.send({ k: "size", w: Math.round(W * v / 100) }), "set-size"), 146 + i * 72, 64, 66, 28)]); U.push(() => sz.forEach(([v, b]) => lit(b, Math.abs(innerWidth / W * 100 - v) < 1.5)));
+  word(S2, "lab", "LANGUAGE", 28, 120); [["ENGLISH", "en", 146], ["DANSK", "da", 240]].forEach(([t, v, x]) => { const b = at_(flow(S2, t, () => { if (Skins.P.lang === v) return; Skins.pref({ lang: v }); setTimeout(() => location.reload(), 150); }, "set-lang"), x, 112, 88, 28); b.dataset.raw = "1"; U.push(() => lit(b, Skins.P.lang === v)); });
   const show = () => { if (! w.hidden) U.forEach(f => f()); }; Skins.onArrive = show; addEventListener("resize", () => setTimeout(show, 200));
   //  the pictures are taken when somebody looks, one at a time
   let round = 0; const looks = () => { const my = ++round, todo = SKIN_LIST.slice(), one = () => { const n = todo.shift(); if (! n || my !== round || w.hidden) return; const p = portrait(n, 172); p.className = "face"; const c = card[n][0], old = c.querySelector(".face"); if (old) old.remove(); c.appendChild(p); setTimeout(one, 0); }; setTimeout(one, 30); };

@@ -32,6 +32,10 @@ namespace
                     return resource (BinaryData::dance_js, BinaryData::dance_jsSize, "application/javascript");
                 if (path == "/light.js")
                     return resource (BinaryData::light_js, BinaryData::light_jsSize, "application/javascript");
+                if (path == "/lang.js")
+                    return resource (BinaryData::panellang_js, BinaryData::panellang_jsSize, "application/javascript");
+                if (path == "/da.js")
+                    return resource (BinaryData::da_js, BinaryData::da_jsSize, "application/javascript");
                 if (path == "/bwfx-rack.js")
                     return resource (BinaryData::bwfxrack_js, BinaryData::bwfxrack_jsSize, "application/javascript");
                 if (path.startsWith ("/decals/") || path.startsWith ("/books/"))     // a picture in place of a drawn part, or a sheet of a book, by its file name

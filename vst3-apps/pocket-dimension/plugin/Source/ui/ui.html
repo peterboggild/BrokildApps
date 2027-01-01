@@ -16,6 +16,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:rgb(var(--k-page));c
 .part,.pane{position:absolute}
 .pane{left:0;top:0}
 #zip .vl{white-space:nowrap;line-height:1}
+:lang(da) #zip .nm{letter-spacing:.02em}
 .pic{background-size:100% 100%;background-repeat:no-repeat}
 canvas{display:block;position:absolute;left:0;top:0;pointer-events:none}
 
@@ -133,6 +134,7 @@ canvas{display:block;position:absolute;left:0;top:0;pointer-events:none}
 #settings p b{font-weight:400;color:rgb(var(--k-value))}
 </style>
 <script src="skins.js"></script>
+<script src="lang.js"></script><script src="da.js"></script>
 <script src="fractal.js"></script><script src="dance.js"></script><script src="light.js"></script>
 </head>
 <body>
@@ -204,7 +206,7 @@ const GEO = {
   "oct-down":       [1244, 890, 53, 26],
   "oct-up":         [1303, 890, 53, 26],
   "chart":          [34, 464, 1332, 362],
-  "settings":       [886, 60, 420, 278]
+  "settings":       [886, 60, 420, 316]
 };
 const WAYS = [
   { name: "PITCH",  shp: "pshp", amt: "pamt", bend: "pbend" }, { name: "COLOUR", shp: "cshp", amt: "camt", bend: "cbend" },
@@ -577,8 +579,8 @@ function ctlMenu (id, e) {
 }
 function typeIn (id) {
   const old = $("typein"); if (old) old.remove(); closeMenu(); hideHint();
-  const r = at(S.ctl[id].el), i = document.createElement("input"); i.id = "typein"; i.className = "txt"; i.value = shown(id); i.style.left = clamp(r.x + r.w / 2 - 54, 6, W - 114) + "px"; i.style.top = clamp(r.y + r.h + 2, 6, H - 36) + "px"; deck.appendChild(i); i.focus(); i.select();
-  const first = i.value; let done = false; const end = ok => { if (done) return; done = true; if (ok && i.value !== first) { const v = parse(S.P[id], i.value); if (v === null) say("That is not a value for " + S.P[id].name); else once(id, v); } i.remove(); };
+  const r = at(S.ctl[id].el), i = document.createElement("input"); i.id = "typein"; i.className = "txt"; i.value = PanelLang.tr(shown(id)); i.style.left = clamp(r.x + r.w / 2 - 54, 6, W - 114) + "px"; i.style.top = clamp(r.y + r.h + 2, 6, H - 36) + "px"; deck.appendChild(i); i.focus(); i.select();
+  const first = i.value; let done = false; const end = ok => { if (done) return; done = true; if (ok && i.value !== first) { const v = parse(S.P[id], PanelLang.back(i.value)); if (v === null) say("That is not a value for " + S.P[id].name); else once(id, v); } i.remove(); };
   i.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); }; i.onblur = () => end(true);
 }
 
@@ -596,7 +598,7 @@ const HINTS = {
   "keys-drawn": ["KEYBOARD", "Click lower on a key to play harder. On the computer: A to L, with W E T Y U O as black keys; Z and X change octave; SPACE plays the last key again."],
   "pins": ["KEEP", "Click the pin over a key to keep its relative just as it sounds; NEW BLOOD then changes only the others. C3 is the sound itself."], "new-blood": ["NEW BLOOD", "New relatives on every key that is not kept."],
   "pitch-wheel": ["PITCH WHEEL", "Bends the pitch; it springs back when you let go. Its range is in the settings."], "mod-wheel": ["MODULATION WHEEL", "Pushes the COLOUR."], "oct-down": ["OCTAVE DOWN", "Moves the keys one octave down. Z does the same."], "oct-up": ["OCTAVE UP", "Moves the keys one octave up. X does the same."],
-  "set-hints": ["HINTS", "Turns these notes on or off."], "set-size": ["SIZE", "Sets the size of the window."], "set-bend": ["PITCH WHEEL", "How far the wheel bends, in semitones; kept with the project."], "set-picture": ["PICTURE", "How the dimension in the pocket is drawn. LIVE: worked out while it sounds, and it follows the sound closely. BOOK: drawn beforehand and leafed through; it asks less of the graphics card."], "set-film": ["SUPER 8", "Shows the pocket as an old small film would: soft, grainy and a little unsteady, eighteen pictures a second."], "set-close": ["CLOSE", "Closes the settings. Escape does the same."]
+  "set-lang": ["LANGUAGE", "English or Danish. The names a host shows for automation stay English, and so do the sounds' names."], "set-hints": ["HINTS", "Turns these notes on or off."], "set-size": ["SIZE", "Sets the size of the window."], "set-bend": ["PITCH WHEEL", "How far the wheel bends, in semitones; kept with the project."], "set-picture": ["PICTURE", "How the dimension in the pocket is drawn. LIVE: worked out while it sounds, and it follows the sound closely. BOOK: drawn beforehand and leafed through; it asks less of the graphics card."], "set-film": ["SUPER 8", "Shows the pocket as an old small film would: soft, grainy and a little unsteady, eighteen pictures a second."], "set-close": ["CLOSE", "Closes the settings. Escape does the same."]
 };
 let hintT = 0, hintFor = null;
 function hideHint () { clearTimeout(hintT); hintFor = null; const h = $("hint"); if (h) h.style.opacity = 0; }
@@ -883,7 +885,7 @@ addEventListener("blur", releaseAll); document.addEventListener("visibilitychang
 const drag = { pitch: false, mod: false }; let capP = null, capM = null;
 function drawWheels () { if (capP) { capP.style.top = 33 - M.bend * 30 + "px"; capM.style.top = 63 - M.wheel * 60 + "px"; } }
 function wheels () {
-  for (const [name, key, label] of [["pitch-wheel", "pitch", "BEND"], ["mod-wheel", "mod", "MOD"]]) {
+  for (const [name, key, label] of [["pitch-wheel", "pitch", PanelLang.on ? "BØJ" : "BEND"], ["mod-wheel", "mod", "MOD"]]) {
     const d = put(el("wheel", deck), GEO[name]); d.dataset.h = name; pic("wheel-well", d, 0, 0, 26, 96); const cap = pic("wheel-cap", d, 3, 33, 20, 30); const nm = el("nm", d, label); nm.style.top = "101px"; if (key === "pitch") capP = cap; else capM = cap;
     const from = e => { const r = d.getBoundingClientRect(), t = clamp(((e.clientY - r.top) / scl - 18) / 60, 0, 1); if (key === "pitch") { M.bend = 1 - 2 * t; NB.send({ k: "bend", v: M.bend }); } else { M.wheel = 1 - t; NB.send({ k: "wheel", v: M.wheel }); } drawWheels(); };
     d.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); hideHint(); try { d.setPointerCapture(e.pointerId); } catch (x) {} drag[key] = true; from(e); }); d.addEventListener("pointermove", e => { if (drag[key]) from(e); });
@@ -915,7 +917,7 @@ function another () {
 const dimension = g => DIMENSIONS[g] || [g, ""];
 function showSound () { const s = S.sound, n = $("snd"); if (! n) return; const [dim, word] = dimension(s.group || ""); n.querySelector(".g").textContent = dim; n.querySelector(".w").textContent = word; n.querySelector(".n").textContent = s.name || ""; n.querySelector(".a").textContent = s.about || ""; n.querySelector(".e").textContent = s.edited ? "changed" : ""; if (! $("chart").hidden) fillChart(); }
 //  how much room a name in the list needs
-const wide = t => { const c = wide.c || (wide.c = document.createElement("canvas").getContext("2d")); c.font = `400 ${scl < .78 ? 14.5 : 13.5}px Bahnschrift`; c.fontStretch = "condensed"; return c.measureText(t).width; };
+const wide = t => { const c = wide.c || (wide.c = document.createElement("canvas").getContext("2d")); c.raw = true; c.font = `400 ${scl < .78 ? 14.5 : 13.5}px Bahnschrift`; c.fontStretch = "condensed"; return c.measureText(t).width; };
 function fillChart () {
   const c = $("chart"), a = allSounds(), groups = [...new Set(S.factory.map(f => f.group))].concat("YOURS"), size = groups.map(g => Math.max(74, ...a.filter(s => s.group === g).map(s => g === "YOURS" ? 90 : wide(s.name)))), free = (1288 - size.reduce((x, y) => x + y, 0)) / groups.length, was = c.contains(document.activeElement) && document.activeElement.classList.contains("s"); c.querySelectorAll(".col").forEach(x => x.remove());
   let cx = 22; groups.forEach((g, gi) => { const cw = size[gi] + free, col = el("col" + (g === "YOURS" ? " yours" : ""), c); col.style.cssText = `left:${cx}px;width:${cw - 4}px;` ; cx += cw; col.style.cssText += + (g === "YOURS" ? "height:264px" : ""); const h = document.createElement("h4"), [dim, word] = dimension(g); h.innerHTML = dim + "<br><i>" + (word || "&nbsp;") + "</i>"; col.appendChild(h);
@@ -934,7 +936,7 @@ function chart (on, save) {
 }
 function saveKey () { const n = $("saveName").value.trim().toLowerCase(), b = $("saveSound"); b.disabled = ! n; b.textContent = S.user.some(u => u.name.toLowerCase() === n) ? "REPLACE" : "SAVE"; }
 function save () { const n = $("saveName").value.trim(); if (! n) return; NB.send({ k: "userSave", name: n }); $("saveName").blur(); }
-const keepPrefs = () => NB.send({ k: "prefs", v: JSON.stringify({ hints: S.hints, picture: S.picture, film: S.film }) });
+const keepPrefs = () => NB.send({ k: "prefs", v: JSON.stringify({ hints: S.hints, picture: S.picture, film: S.film, lang: S.lang }) });
 function settings (on) { const s = $("settings"); if (! s) return; s.hidden = ! on; hideHint(); if (on) { chart(false); s.show(); } }
 function buildSettings () {
   const s = put(el("over", deck), GEO.settings); s.id = "settings"; s.hidden = true; const say_ = (t, y) => { const l = el("lbl", s, t); l.style.cssText = `left:22px;top:${y}px`; }, K_ = [];
@@ -944,8 +946,9 @@ function buildSettings () {
   say_("PITCH WHEEL", 106); keys_("set-bend", 98, [["2", 2], ["7", 7], ["12", 12], ["24", 24]], () => S.bend, v => { S.bend = v; NB.send({ k: "bendRange", v }); });
   say_("PICTURE", 144); keys_("set-picture", 136, [["LIVE", "live"], ["BOOK", "book"]], () => S.picture, v => { S.picture = v; keepPrefs(); pictureWay(); });
   say_("SUPER 8", 182); keys_("set-film", 174, [["ON", true], ["OFF", false]], () => S.film, v => { S.film = v; keepPrefs(); });
+  say_("LANGUAGE", 220); keys_("set-lang", 212, [["ENGLISH", "en"], ["DANSK", "da"]], () => S.lang, v => { if (S.lang === v) return; S.lang = v; keepPrefs(); setTimeout(() => location.reload(), 150); }); s.querySelectorAll("[data-h=set-lang]").forEach(b => { b.dataset.raw = "1"; });
   
-  const b = document.createElement("button"); b.className = "keyc pic"; b.textContent = "CLOSE"; b.dataset.h = "set-close"; b.style.backgroundImage = "var(--g-patch)"; put(b, [326, 232, 72, 28]); b.onclick = () => settings(false); s.appendChild(b); const slow = el("lbl", s, ""); slow.style.cssText = "left:22px;top:240px;color:rgb(var(--k-text2))"; slow.id = "slow"; s.show = () => { K_.forEach(f => f()); slow.textContent = Light.slow && S.picture === "live" ? "LIVE is too slow on this graphics card: BOOK is shown" : ""; };
+  const b = document.createElement("button"); b.className = "keyc pic"; b.textContent = "CLOSE"; b.dataset.h = "set-close"; b.style.backgroundImage = "var(--g-patch)"; put(b, [326, 270, 72, 28]); b.onclick = () => settings(false); s.appendChild(b); const slow = el("lbl", s, ""); slow.style.cssText = "left:22px;top:278px;color:rgb(var(--k-text2))"; slow.id = "slow"; s.show = () => { K_.forEach(f => f()); slow.textContent = Light.slow && S.picture === "live" ? "LIVE is too slow on this graphics card: BOOK is shown" : ""; };
 }
 
 /* ================================================================== the name: satin stitch, one row of thread beside the other */
@@ -963,6 +966,8 @@ function fit () { scl = Math.min(innerWidth / W, innerHeight / H) || 1; document
 function sharpen () { const s = scl * (devicePixelRatio || 1); if (Math.abs(s - SC) < .001 && bitmap.ground) return; SC = s; fonts(); render(); }
 addEventListener("resize", () => { fit(); clearTimeout(fitT); fitT = setTimeout(sharpen, 120); });
 const key = (name, text, f) => { const b = document.createElement("button"); b.className = "keyc pic"; b.innerHTML = text; b.id = name; b.dataset.h = name; b.style.backgroundImage = "var(--g-patch)"; b.onclick = f; put(b, GEO[name]); deck.appendChild(b); return b; };
+//  how wide an element is with its text in the panel's language, which is put in a moment later
+const shownWidth = e => { const n = [...e.childNodes].find(x => x.nodeType === 3), t = n.nodeValue; n.nodeValue = PanelLang.tr(t); const w = e.offsetWidth; n.nodeValue = t; return w; };
 const arrow = d => `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d < 0 ? "M7.800 1.800L3.500 6l4.300 4.200" : "M4.200 1.800L8.500 6l-4.300 4.200"}"/></svg>`;
 function build () {
   layDrawer(); const gr = put(el("part", deck), GEO.ground); gr.id = "ground"; gr.dataset.pic = "ground"; gr.dataset.layer = "plate";
@@ -983,11 +988,11 @@ function build () {
   const z = el("ctl", deck); z.id = "zip"; z.dataset.id = "zip"; z.tabIndex = 0; z.style.width = "54px"; z.style.height = "104px"; pic("zip-slider", z, 0, 0, 54, 104); const zn = el("nm", z, "ZIP"), zv = el("vl", z); zn.style.top = "106px"; zn.style.fontSize = "14.5px"; zn.style.letterSpacing = ".2em"; zn.style.textIndent = ".2em"; zv.style.top = "125px"; zv.style.fontSize = "14.5px";
   S.ctl.zip = { el: z, show () { mouth = mouthOf(); mouthNo++; depthClip(); z.style.left = mouth.xs - 27 + "px"; z.style.top = upper(mouth.xs) - 21 + "px"; zv.textContent = shown("zip"); sc.go(); lc.go(); oc.go(); } }; wire(z, "zip", zv);
   //  tabs
-  let tx = GEO.tabs[0]; for (const [t, name] of [["play", "PLAY"], ["engine", "ENGINE"], ["space", "ECHO &amp; SPACE"], ["keys", "KEYS"], ["more", "MORE"]]) { if (t !== "play" && ! TABS[t]) continue; const b = document.createElement("button"); b.className = "tab"; b.innerHTML = name + "<i></i>"; b.dataset.h = "tab-" + t; b.dataset.tab = t; b.style.cssText = `left:${tx}px;top:${GEO.tabs[1]}px`; deck.appendChild(b); tx += b.offsetWidth + 34; b.onclick = () => tab(S.tab === t ? "play" : t); }
+  let tx = GEO.tabs[0]; for (const [t, name] of [["play", "PLAY"], ["engine", "ENGINE"], ["space", "ECHO &amp; SPACE"], ["keys", "KEYS"], ["more", "MORE"]]) { if (t !== "play" && ! TABS[t]) continue; const b = document.createElement("button"); b.className = "tab"; b.innerHTML = name + "<i></i>"; b.dataset.h = "tab-" + t; b.dataset.tab = t; b.style.cssText = `left:${tx}px;top:${GEO.tabs[1]}px`; deck.appendChild(b); tx += shownWidth(b) + 34; b.onclick = () => tab(S.tab === t ? "play" : t); }
   key("undo", "UNDO", undo); key("redo", "REDO", redo); const nt = put(el("", deck), GEO.note); nt.id = "note"; const bd = put(el("", deck, S.build), GEO.build); bd.id = "build";
   const pane = {}; for (const t of ["play", ...Object.keys(TABS)]) { pane[t] = el("pane", deck); pane[t].dataset.pane = t; }
   //  PLAY: the ways, the front
-  let wx = GEO.ways[0]; WAYS.forEach((w, i) => { const b = document.createElement("button"); b.className = "wayk"; b.innerHTML = "<b></b>" + w.name; b.dataset.way = i; b.dataset.h = "way-" + i; b.style.cssText = `left:${wx}px;top:${GEO.ways[1]}px`; pane.play.appendChild(b); wx += b.offsetWidth + 30; b.onclick = () => pickWay(i); });
+  let wx = GEO.ways[0]; WAYS.forEach((w, i) => { const b = document.createElement("button"); b.className = "wayk"; b.innerHTML = "<b></b>" + w.name; b.dataset.way = i; b.dataset.h = "way-" + i; b.style.cssText = `left:${wx}px;top:${GEO.ways[1]}px`; pane.play.appendChild(b); wx += shownWidth(b) + 30; b.onclick = () => pickWay(i); });
   graph(pane.play); WAYS.forEach((w, i) => { const p = el("pane wayp", pane.play); p.dataset.way = i; shapesOf(i, p); dial(w.amt, "mid", p, GEO["way-amt"]); dial(w.bend, "mid", p, GEO["way-bend"]); after([w.amt], showWays); });
   dial("loose", "mid", pane.play); ["len", "travel", "strange", "density", "throwall", "kinship"].forEach(i => dial(i, "big", pane.play)); keysOf("land", 3, pane.play); keysOf("hold", 3, pane.play); pickOf("lensync", pane.play, 112);
   //  the drawer
@@ -1008,7 +1013,7 @@ function tab (t) { S.tab = t; hideHint(); closeMenu(); if ($("chart")) chart(fal
 /* ================================================================== what the plug-in says */
 NB.on("initialState", st => {
   S.heard = {}; S.quiet = 0; if (S.built) { UNDO.back.length = UNDO.fwd.length = 0; undoKeys(); }
-  decals = new Set(st.decals || []); S.build = st.build; S.factory = st.factory; S.bend = st.bend || 12; let prefs = {}; try { prefs = JSON.parse(st.prefs || "{}") || {}; } catch (e) {} S.hints = prefs.hints !== false; S.picture = prefs.picture === "book" ? "book" : "live"; S.film = prefs.film !== false;
+  decals = new Set(st.decals || []); S.build = st.build; S.factory = st.factory; S.bend = st.bend || 12; let prefs = {}; try { prefs = JSON.parse(st.prefs || "{}") || {}; } catch (e) {} S.hints = prefs.hints !== false; S.picture = prefs.picture === "book" ? "book" : "live"; S.film = prefs.film !== false; S.lang = prefs.lang === "da" ? "da" : "en"; if (! S.built) PanelLang.use(S.lang);
   for (const p of st.params) { S.P[p.id] = p; S.v[p.id] = p.v; p.short = shortName(p); if (p.text !== undefined) S.text[p.id] = p.text; }
   S.list = st.params.map(p => p.id); S.own = {}; S.late = {}; if (! S.built) { fit(); mouth = mouthOf(); build(); S.built = true; }
   sharpen(); S.list.forEach(paint); NB.send({ k: "ready" });

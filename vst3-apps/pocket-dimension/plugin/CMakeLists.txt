@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 project(PocketDimension VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus that day's build number.  Re-run cmake -S . -B <dir> after changing it.
-set(PD_BUILD_ID "270101.2")
+set(PD_BUILD_ID "270101.3")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -64,6 +64,8 @@ juce_add_binary_data(PocketDimensionAssets
         Source/ui/fractal.js
         Source/ui/dance.js
         Source/ui/marks/name.png
+        Source/ui/da.js
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/panel-lang.js"
         "${BWFX_DIR}/ui/bwfx-rack.js"
         ${PD_DECALS} ${PD_BOOKS})
 

@@ -4,7 +4,7 @@ project(Syre VERSION 1.0.0)
 
 # Build id: date (YYMMDD) plus that day's build number.
 # Re-run cmake -S . -B <dir> after bumping or it does not take.
-set(SY_BUILD_ID "270101.2")
+set(SY_BUILD_ID "270101.3")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -57,6 +57,8 @@ juce_add_binary_data(SyreAssets
     NAMESPACE BinaryData
     SOURCES
         Source/ui/ui.html
+        Source/ui/da.js
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/panel-lang.js"
         "${BWFX_DIR}/ui/bwfx-rack.js"
         ${SY_DECALS})
 
