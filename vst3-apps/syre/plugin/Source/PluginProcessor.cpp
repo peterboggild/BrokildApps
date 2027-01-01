@@ -10,6 +10,8 @@ using namespace sy;
 namespace
 {
     juce::String shown (int i, float v) { return juce::String (juce::CharPointer_UTF8 (formatValue (i, v).c_str())); }
+    //  what is typed into a host's value field, in the units it is shown in; something that is no value leaves it where it was
+    float typed (int i, const juce::String& text, float fallback) { float x = fallback; return parseValue (i, text.toRawUTF8(), x) ? x : fallback; }
     bool isLaneAmount (int i) { const juce::String id (spec (i).id); return id.endsWith ("_amt"); }
 
     /*  The order the host lists them in.  A control surface takes the first eight by itself, so the banks are chosen
@@ -41,12 +43,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout SyreAudioProcessor::createPa
             juce::StringArray names;
             names.addTokens (s.choices, "|", "");
             layout.add (std::make_unique<juce::AudioParameterChoice> (pid, name, names, (int) std::lround (s.def),
-                        juce::AudioParameterChoiceAttributes().withAutomatable (offered)));
+                        juce::AudioParameterChoiceAttributes().withAutomatable (offered)
+                            .withValueFromStringFunction ([i] (const juce::String& t) { return (int) std::lround (typed (i, t, spec (i).def)); })));
         }
-        else if (s.kind == K_INT)
+        else if (s.kind == K_INT || s.kind == K_SEMI)
             layout.add (std::make_unique<juce::AudioParameterInt> (pid, name, (int) s.lo, (int) s.hi, (int) std::lround (s.def),
                         juce::AudioParameterIntAttributes().withAutomatable (offered)
-                            .withStringFromValueFunction ([i] (int v, int) { return shown (i, (float) v); })));
+                            .withStringFromValueFunction ([i] (int v, int) { return shown (i, (float) v); })
+                            .withValueFromStringFunction ([i] (const juce::String& t) { return (int) std::lround (typed (i, t, spec (i).def)); })));
         else
         {
             //  the engine's own law, so 0..1 means the same to the host, to the panel and to the engine
@@ -55,7 +59,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout SyreAudioProcessor::createPa
                 [i] (float, float, float v) { return valueToNorm (i, v); });
             layout.add (std::make_unique<juce::AudioParameterFloat> (pid, name, range, s.def,
                         juce::AudioParameterFloatAttributes().withAutomatable (offered)
-                            .withStringFromValueFunction ([i] (float v, int) { return shown (i, v); })));
+                            .withStringFromValueFunction ([i] (float v, int) { return shown (i, v); })
+                            .withValueFromStringFunction ([i] (const juce::String& t) { return typed (i, t, spec (i).def); })));
         }
     };
 
@@ -150,6 +155,7 @@ void SyreAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         for (int i = 0; i < NUM_PARAMS; ++i) engine.setParamValue (i, raw[(size_t) i]->load());
         takeLanes = true;
         engine.restartLanes();
+        engine.snap();                                  // a new sound begins at its values: nothing glides in
         change = 0;
         hush = (int) (rate * 0.012);
     }
@@ -243,7 +249,8 @@ void SyreAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
             const int cc = m.getControllerNumber();
             const float v = (float) m.getControllerValue() / 127.f;
             const int pi = midiLearn.onCc (cc, ids.size());
-            if (pi >= 0) { if (auto* prm = apvts.getParameter (ids[pi])) prm->setValueNotifyingHost (v); }
+            //  a control with its rest in the middle (TUNE): controller value 64 is exactly the middle, which 64/127 misses
+            if (pi >= 0) { if (auto* prm = apvts.getParameter (ids[pi])) prm->setValueNotifyingHost (spec (pi).lo == -spec (pi).hi && m.getControllerValue() == 64 ? 0.5f : v); }
             else if (cc == 64) engine.sustain (m.getControllerValue() >= 64);
         }
     }
@@ -470,7 +477,9 @@ bool SyreAudioProcessor::saveUserSound (const juce::String& wanted)
     const auto name = wanted.trim().substring (0, 40);
     const auto legal = juce::File::createLegalFileName (name).trim();
     if (legal.isEmpty()) { notice ("Give the sound a name first"); return false; }
-    const auto f = patchFolder().getChildFile (legal + ".json");
+    //  two names can come to the same file name ("A/B" and "AB"): the second gets a file of its own and the first is kept
+    auto f = patchFolder().getChildFile (legal + ".json");
+    for (int k = 2; f.existsAsFile() && juce::JSON::parse (f).getProperty ("name", name).toString() != name && k < 100; ++k) f = patchFolder().getChildFile (legal + " " + juce::String (k) + ".json");
     if (! f.replaceWithText (juce::JSON::toString (soundJson (name), false))) { notice ("Could not write " + f.getFullPathName()); return false; }
     sound = {}; sound.kind = "user"; sound.name = name; sound.group = "YOURS"; sound.file = f.getFileName(); sound.about = "Your own sound.";
     loaded = currentValues(); loadedLanes = codec.getState(); lanesEdited = false; wasEdited = false;
@@ -499,8 +508,11 @@ bool SyreAudioProcessor::deleteUserSound (const juce::String& fileName)
     const auto bin = patchFolder().getChildFile ("Deleted");
     bin.createDirectory();
     const bool ok = f.moveFileTo (bin.getNonexistentChildFile (f.getFileNameWithoutExtension(), ".json", false));
-    notice (ok ? "Moved to the Deleted folder" : "Could not move the file");
+    const bool wasThis = ok && sound.kind == "user" && sound.file == f.getFileName();
+    if (wasThis) sound.file = {};                       // what sounds is still here, but it is no longer a file
+    notice (ok ? (wasThis ? "Moved to the Deleted folder. The sound itself is still here: SAVE SOUND keeps it again" : "Moved to the Deleted folder") : "Could not move the file");
     emitUserList();
+    if (wasThis) emitSound();
     return ok;
 }
 
@@ -560,7 +572,8 @@ bool SyreAudioProcessor::saveLaneSet (const juce::String& wanted)
     const auto name = wanted.trim().substring (0, 40);
     const auto legal = juce::File::createLegalFileName (name).trim();
     if (legal.isEmpty()) { notice ("Give the lane set a name first"); return false; }
-    const auto f = laneSetFolder().getChildFile (legal + ".json");
+    auto f = laneSetFolder().getChildFile (legal + ".json");
+    for (int k = 2; f.existsAsFile() && juce::JSON::parse (f).getProperty ("name", name).toString() != name && k < 100; ++k) f = laneSetFolder().getChildFile (legal + " " + juce::String (k) + ".json");
     if (! f.replaceWithText (juce::JSON::toString (laneSetJson (name), false))) { notice ("Could not write " + f.getFullPathName()); return false; }
     laneSetName = name;
     emitUserList(); emitSound();
@@ -887,7 +900,12 @@ void SyreAudioProcessor::handleUiMessage (const juce::var& msg)
         juce::Array<juce::var> was; for (auto v : loaded) was.add (v);
         s->setProperty ("loaded", was); s->setProperty ("loadedLanes", loadedLanes);
         const auto from = str ("from"), to = str ("to");
-        if (to.isNotEmpty()) { if (undoSounds.size() > 60) undoSounds.clear(); undoSounds[to] = now; }
+        if (to.isNotEmpty())           // the panel keeps 80 steps back, each with a sound before and after: the oldest go first, never all at once
+        {
+            if (undoSounds.find (to) == undoSounds.end()) undoOrder.push_back (to);
+            undoSounds[to] = now;
+            while (undoOrder.size() > 200) { undoSounds.erase (undoOrder.front()); undoOrder.pop_front(); }
+        }
         if (k == "keep") return;
         const auto it = undoSounds.find (from);
         if (it == undoSounds.end()) { notice ("That step is no longer kept"); return; }

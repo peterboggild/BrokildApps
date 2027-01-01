@@ -1,7 +1,7 @@
 #  syvst3: a real VST3 host for one question - does a MIDI controller get THROUGH the VST3 format to Syre's own MIDI map?
 #  (VST3 hands controllers to a plug-in as parameters, not as MIDI.)  It loads the built Syre.vst3 with JUCE's own hosting code.
-#    cmake -S vst3-apps/syre/plugin/test/vst3host -B C:/Users/peter/b/_build/Syre/vst3host -G "Visual Studio 18 2026" -A x64
-#    cmake --build C:/Users/peter/b/_build/Syre/vst3host --config Release
+#    cmake -S vst3-apps/syre/plugin/test/vst3host -B C:/Users/peter/b/_build/Syre/r2/vst3host -G "Visual Studio 18 2026" -A x64
+#    cmake --build C:/Users/peter/b/_build/Syre/r2/vst3host --config Release
 #    syvst3 [path to Syre.vst3] [break]
 cmake_minimum_required(VERSION 3.22)
 project(SyreVst3Host VERSION 1.0.0)

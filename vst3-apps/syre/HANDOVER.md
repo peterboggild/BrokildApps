@@ -1,7 +1,7 @@
-# Syre: plug-in and panel, as built (build 261231.3, the one to publish)
+# Syre: plug-in and panel, as built (build 270101.1)
 
-The sound and its reasons: `SYRE-DESIGN.md` in the root (Status at the top). The engine (`plugin/Source/Engine.*`, `Parts.h`)
-was finished before this and is not changed here. The panel is drawn by the page itself and is meant to be the final one;
+The sound and its reasons: `SYRE-DESIGN.md` in the root (Status at the top). The engine is `plugin/Source/Engine.*` and `Parts.h`;
+270101.1 changed it for the first time since the panel was built (section "270101.1" below). The panel is drawn by the page itself and is meant to be the final one;
 any part can still be replaced by a picture (`plugin/docs/PANEL-PARTS.md`). Installing and pushing are done by the main session.
 
 ## For the page (facts, all read from the build)
@@ -36,6 +36,7 @@ any part can still be replaced by a picture (`plugin/docs/PANEL-PARTS.md`). Inst
 - Listening set of the fifty later sounds: `Downloads\Syre demos\fifty` (index.json).
 
 ## Build
+    (270101.1 was built in C:/Users/peter/b/_build/Syre/r2: set SYRE_BUILD to its plugin folder and SYPANEL_DATA to its panel-data.json for the tools)
     cmake -S vst3-apps/syre/plugin -B C:/Users/peter/b/_build/Syre/plugin -G "Visual Studio 18 2026" -A x64 -DJUCE_DIR=C:/Users/peter/AudioDev/Projects/BrokildVSTTemplate/external/JUCE
     cmake --build C:/Users/peter/b/_build/Syre/plugin --config Release
     cmake -S vst3-apps/syre/plugin/test -B C:/Users/peter/b/_build/Syre/bench -G "Visual Studio 18 2026" -A x64      (the engine's bench and tools)
@@ -99,17 +100,52 @@ The build id is `SY_BUILD_ID` in CMakeLists.txt (configure again after changing 
 - Right-click a control: MIDI learn / forget, type a value, reset. Double-click resets, Shift is fine, the wheel steps,
   Ctrl+Z / Ctrl+Y undo and redo moves, lane edits and changes of sound. Hints beside the control (HINTS switches them).
 
+## 270101.1: after the check of every control, function and range
+The check: `C:\Users\peter\b\_build\Syre\audit\REPORT.md` (branch `syre-audit`). Built from it, on branch `syre-2`:
+- **Ranges** (no conversion of older projects or sounds of one's own: there were none; a 261231 project opens with DECAY, DIRT
+  and ROOM read as the new units and sounds different):
+  DECAY and ACCENT DECAY 60 to 2000 ms, logarithmic, in ms (were 200 to 2000 ms shown as 0 to 100 %); DIRT, the DIRT lane's
+  AMOUNT and a step's HOW MUCH squared inside, the first hundredth fading in from clean (default 63 %, which is the old 40 %);
+  RESONANCE held back below 30 % (5 dB at 0); ROOM adds to what DISTANCE brings and reaches further; FILTER lane AMOUNT: up to
+  40 % more and more steps take their own filter (by chance, seeded); TUNE moves in semitones by wheel, arrows and drag (Shift:
+  tenths) and shows two decimals between; BEND RANGE whole semitones; VOLUME at the bottom is OFF; GRUDGE brings its drive in
+  from the first steps of the knob.
+- **The 62 sounds and 8 lane sets were converted** (`Sounds.cpp`: decay = 200 x 10^old, drive and ld_amt = square root, a DIRT
+  step's second value = square root, room = (old - 0.6 DISTANCE) / (2 - 0.6 DISTANCE), sub scaled where RESONANCE is under 30 %)
+  and levelled again. `sytest same` plays each on the engine of 261231.3 (`test/legacy3`, never edit) and on today's: the
+  largest difference is 64 dB under the sound (trims are kept to a hundredth of a dB).
+- **Faults**: RESTART in a loop and after a new start of the song (`setTransport`: a jump of the position makes the bars count
+  afresh); typed values in the host (`sy::parseValue`, also used for every choice); 256 replies can wait; CLEAN skips GRUDGE;
+  VOLUME, SUB, CUTOFF and RESONANCE glide in 5 ms (`Engine::snap()` at a change of sound: no glide then); the pedal gives a
+  key still held back; REPLY NOW ignores IN THE GAPS; the tail told to the host counts the replies (`tailSeconds`);
+  Shift-drag on counters; a name being typed keeps the keyboard; controller value 64 is the exact middle of TUNE; undo keeps
+  its last 200 sounds instead of forgetting all at 60; "A/B" and "AB" get a file each; a deleted sound that is loaded is no
+  longer called a file; a value field left as it was does not round the value; in a list arrow up is the entry above, like
+  the wheel; levers take the wheel. Texts: SLIDE BY OVERLAP, SLIDE TIME, OCTAVE UP (C3), CLEAN, FILTER lane ± 1.2 OCT, ROOM, DIRT.
+- **Not built**, with the reason: DIRT is not dimmed while no drive is chosen (its hint says what it needs: the look was to
+  stay); PLAIN switched over placed notes still clicks (-40 dB above 4 kHz; it is a switch); drawing on a step that WILD has
+  taken is unchanged; a reply still darkens the played note by 0.7 dB when nothing is placed; bars are four beats (said in the
+  manual); there is no single click on a number to type it (Enter, or the menu).
+- **Tests**: `test/auditbody.h` holds each reproduction as a yes or no and is compiled for both engines: `sytest audit` asks
+  that each is right now and WRONG on 261231.3 (19 reproductions). The panel's and the wrapper's are in uiprobe (six new
+  faults for --break) and syhost (break 14 to 16).
+- **For the page**: the plates show DECAY in ms and the new values, so they were shot again (`sypanel > panel-data.json`, then
+  `node tools/shoot-plates.js <folder>` and `node tools/make-media.js plates <folder>` with SYPANEL_DATA naming that file);
+  the manual was built again (17 pages); of the eight clips only "A small arrangement" sounds different (GRUDGE at 50 % now
+  brings its drive in; 27 dB under the clip) and was rendered again. `test/render.cpp` and `render2.cpp` keep the clips' old
+  numbers and turn them into today's (`setOld`), so the other clips come out as they were.
+
 ## Gates
 | | |
 |---|---|
-| `sytest [filter tuning behaviour clean alias controls cost extras sounds]` | the engine and the factory content, 85 checks; run the sections side by side |
+| `sytest [filter tuning behaviour clean alias controls cost extras sounds audit same]` | the engine and the factory content, 192 checks in 16 sections (`audit` and `same` are the last two and take a few minutes); run the sections side by side |
 | `sylevel [folder]` | levels the sounds (writes `SoundTrims.inc`; build and run again), WAVs to look at with `tools/spectro.py` |
-| `syhost` (`syhost break 0..13` must fail) | the wrapper, in a temporary folder, 6390 checks: MIDI learn for all 46, the map surviving, reserved controllers, a stranger's PC, memory |
+| `syhost` (`syhost break 0..16` must fail) | the wrapper, in a temporary folder, 6408 checks: MIDI learn for all 46, the map surviving, reserved controllers, a stranger's PC, memory |
 | `syhost noweb <picture.png>` | a PC without WebView2: the window says what is missing, with the link |
-| `syvst3 [Syre.vst3]` (`syvst3 break` must fail) | the built .vst3 in a real VST3 host (`test/vst3host`, its own build folder `_build/Syre/vst3host`): controllers sent as MIDI on channels 1 and 16 reach the map, 53 checks |
+| `syvst3 [Syre.vst3]` (`syvst3 break` must fail) | the built .vst3 in a real VST3 host (`test/vst3host`, its own build folder): controllers sent as MIDI on channels 1 and 16 reach the map, typed values, 55 checks |
 | `sykeep keep <folder>` / `sykeep opened <folder>` | projects and sounds between versions (below) |
 | `sypanel > C:/Users/peter/b/_build/Syre/panel-data.json` | feeds the next two; run again after any change of the engine's table or the sounds |
-| `node test/uiprobe.js` (`--break`: sixteen faults, each must be caught) | the panel in headless Chrome, 670 checks; every one of the 46 controls is right-clicked, learnt and forgotten |
+| `node test/uiprobe.js` (`--break`: 22 faults, each must be caught) | the panel in headless Chrome, 696 checks; every one of the 46 controls is right-clicked, learnt and forgotten |
 | `powershell -File tools/live.ps1` (`-Width 840`, `-Editor`, `-Memory`) | the real standalone (first start, empty folders); at its smallest; the plug-in's window opened three times and three at once; memory over a thousand changes of sound. On a desktop of its own, muted |
 | `node test/shots.js <folder>` (`--release`) | pictures to look at; the plates for the page |
 
@@ -130,6 +166,9 @@ The build id is `SY_BUILD_ID` in CMakeLists.txt (configure again after changing 
 - The map belongs to the project (saved state), not to a sound: changing sound, lane set, undo, closing the window keep it.
 
 ## Between versions
+270101.1 changed the units of DECAY, ACCENT DECAY, DIRT and ROOM on purpose and converts nothing (Peter: there are no saved
+projects or sounds). What follows is how 261231.1 to .3 were compared, and how to compare later versions.
+
 `sykeep` (test/keeptest.cpp) uses only what every version of the wrapper has. To check an older version against this one:
 `git archive <commit> vst3-apps/syre vst3-apps/shared BrokildWorldFX | tar -x -C <folder>`, copy `test/keeptest.cpp` there, add
 the `sykeep` target (the last lines of CMakeLists.txt), build that target, run `sykeep keep <data>` with it and

@@ -251,8 +251,11 @@ let LN = [];                                 // the lanes: { len, seed, a[32], b
 const UNDO = { back: [], fwd: [], tag: 0 };
 
 /* ---- the engine's own laws; the probe holds them to the engine ---- */
-const K = { PCT: 0, HZ: 1, MS: 2, ST: 3, DB: 4, CHOICE: 5, INT: 6 };
-function fromNorm (id, n) { const p = S.P[id]; n = clamp(n, 0, 1); if (p.kind === K.MS || p.kind === K.HZ) return p.lo * Math.pow(p.hi / p.lo, n); const x = p.lo + (p.hi - p.lo) * n; return p.kind === K.CHOICE || p.kind === K.INT ? Math.floor(x + .5) : x; }
+const K = { PCT: 0, HZ: 1, MS: 2, ST: 3, DB: 4, CHOICE: 5, INT: 6, SEMI: 7 };
+const stepped = p => p.kind === K.CHOICE || p.kind === K.INT || p.kind === K.SEMI;
+//  the name that tells a lane's AMOUNT from the knob or key of the same name, as the host lists it
+const longName = id => { const p = S.P[id]; return p ? p.name + (/_amt$/.test(id) ? " LANE" : "") : id; };
+function fromNorm (id, n) { const p = S.P[id]; n = clamp(n, 0, 1); if (p.kind === K.MS || p.kind === K.HZ) return p.lo * Math.pow(p.hi / p.lo, n); const x = p.lo + (p.hi - p.lo) * n; return stepped(p) ? Math.floor(x + .5) : x; }
 function toNorm (id, v) { const p = S.P[id]; return clamp(p.kind === K.MS || p.kind === K.HZ ? Math.log(Math.max(v, 1e-9) / p.lo) / Math.log(p.hi / p.lo) : (v - p.lo) / (p.hi - p.lo), 0, 1); }
 //  printf's rounding: a tie goes to the even digit (the engine prints floats)
 function fx (x, d) { const k = Math.pow(10, d), y = x * k, fl = Math.floor(y), r = y - fl === .5 ? (fl % 2 === 0 ? fl : fl + 1) : Math.round(y); return (r / k).toFixed(d); }
@@ -261,16 +264,17 @@ function fmt (id, v) { const p = S.P[id]; v = Math.fround(v);
     case K.PCT: return fx(Math.fround(v * 100), 0).replace(/^-0$/, "0") + " %";
     case K.HZ: return v >= 1000 ? fx(Math.fround(v / 1000), 2) + " kHz" : fx(v, 0) + " Hz";
     case K.MS: return fx(v, 0) + " ms";
-    case K.ST: { const t = fx(Math.abs(v), 0); return (v < 0 && t !== "0" ? "-" : "+") + t + " st"; }
-    case K.DB: { const t = fx(Math.abs(v), 1); return (v < 0 && t !== "0.0" ? "-" : "+") + t + " dB"; }
+    case K.ST: { const whole = Math.abs(v - Math.floor(v + .5)) < .005, t = fx(Math.abs(v), whole ? 0 : 2); return (v < 0 && +t !== 0 ? "-" : "+") + t + " st"; }
+    case K.SEMI: return fx(v, 0) + " st";
+    case K.DB: { if (id === "volume" && v <= Math.fround(p.lo + .05)) return "OFF"; const t = fx(Math.abs(v), 1); return (v < 0 && t !== "0.0" ? "-" : "+") + t + " dB"; }
     case K.INT: return id === "accvel" && v > 127.5 ? "OFF" : fx(v, 0);
     default: return p.ch[Math.round(v)] || "?"; } }
 function parse (id, text) { const p = S.P[id], t = String(text).trim().toUpperCase(); if (! t) return null;
   if (p.kind === K.CHOICE) { let i = p.ch.findIndex(c => c === t); if (i < 0) i = p.ch.findIndex(c => c.startsWith(t)); return i < 0 ? null : i; }
-  if (id === "accvel" && t === "OFF") return 128;
+  if (t === "OFF") return id === "accvel" ? 128 : id === "volume" ? p.lo : null;
   let x = parseFloat(t.replace(",", ".")); if (! isFinite(x)) return null;
-  if (p.kind === K.PCT) x /= 100; if (p.kind === K.HZ && /K/.test(t)) x *= 1000;
-  return clamp(p.kind === K.INT ? Math.round(x) : x, p.lo, p.hi); }
+  if (p.kind === K.PCT) x /= 100; if (p.kind === K.HZ && /K/.test(t)) x *= 1000; if (p.kind === K.MS && /[\d.\s]S(EC)?$/.test(t) && ! /MS$/.test(t)) x *= 1000;      // "1.2 s" is 1200 ms
+  return clamp(p.kind === K.INT || p.kind === K.SEMI ? Math.round(x) : x, p.lo, p.hi); }
 function rnd (seed, i, salt) { let h = (Math.imul(seed, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA77) ^ Math.imul(salt + 1, 0xC2B2AE3D)) >>> 0;
   h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D) >>> 0; h ^= h >>> 12; h = Math.imul(h, 0x297A2D39) >>> 0; h ^= h >>> 15; return (h >>> 8) / 16777216; }
 const f32 = Math.fround;
@@ -281,7 +285,7 @@ function stepNow (l, i) { const d = LN[l], wild = rnd(d.seed, i, 1) < f32(S.v[LI
     case 1: return { w: wild, a: wild ? (r2 < .25 ? 1 : 0) : (d.a[i] > .5 ? 1 : 0) };
     case 2: return { w: wild, a: wild ? Math.floor(f32(r2 * 3)) - 1 : Math.round(d.a[i]) };
     case 3: return { w: wild, a: wild ? r2 * 2 - 1 : d.a[i], b: wild ? r4 * 2 - 1 : d.b[i] };
-    case 4: return { w: wild, a: wild ? 1 + Math.floor(f32(r2 * f32(7.99))) : clamp(Math.round(d.a[i]), 0, 8), b: wild ? f32(.3) + f32(.7) * r4 : d.b[i] };
+    case 4: return { w: wild, a: wild ? 1 + Math.floor(f32(r2 * f32(7.99))) : clamp(Math.round(d.a[i]), 0, 8), b: wild ? Math.sqrt(f32(.3) + f32(.7) * r4) : d.b[i] };      // HOW MUCH is squared inside; chaos is drawn on the same scale
     case 5: return { w: wild, a: wild ? 1 + Math.floor(f32(r2 * f32(3.99))) : clamp(Math.round(d.a[i]), 0, 4), b: wild ? r4 * 2 - 1 : d.b[i], c: wild ? 0 : d.c[i] };
     default: return { w: wild, a: wild ? r2 : clamp(d.a[i], 0, 1) }; } }
 /*  Where a note is placed: the PLACE lane gives the direction, the DISTANCE lane the radius (the engine's own sum).
@@ -302,7 +306,7 @@ function lanesText () { return "syre-lanes 1\n" + LN.map((d, l) => LANES[l] + " 
 /* ======================================================================== values: one way in, one way out */
 let grabbed = null;
 function grab (id) { if (grabbed && grabbed.id === id) return; letGo(); grabbed = { id, from: S.v[id] }; NB.send({ k: "g", id, on: true }); const e = ctlOf(id); if (e) e.classList.add("on"); }
-function move (id, v) { const p = S.P[id]; if (! p || ! isFinite(v)) return; v = clamp(p.kind === K.CHOICE || p.kind === K.INT ? Math.round(v) : v, p.lo, p.hi); if (v === S.v[id]) return; S.v[id] = v; NB.send({ k: "p", id, v }); paint(id); }
+function move (id, v) { const p = S.P[id]; if (! p || ! isFinite(v)) return; v = clamp(stepped(p) ? Math.round(v) : v, p.lo, p.hi); if (v === S.v[id]) return; S.v[id] = v; NB.send({ k: "p", id, v }); paint(id); }
 function letGo () { if (! grabbed) return; const g = grabbed; grabbed = null; NB.send({ k: "g", id: g.id, on: false }); const e = ctlOf(g.id); if (e) e.classList.remove("on");
   if (g.from !== S.v[g.id]) push({ t: "p", id: g.id, a: g.from, b: S.v[g.id] }); }
 function once (id, v) { grab(id); move(id, v); letGo(); }
@@ -338,21 +342,28 @@ function dial (id, cx, cy, size, parent, opt) { const p = S.P[id], z = SIZES[siz
   const vl = e.querySelector(".vl");
   if (size === "T") { vl.style.left = (z.d + 5) + "px"; vl.style.top = (z.d / 2 - 6) + "px"; } else if (o.noName) { vl.style.left = (z.d + 6) + "px"; vl.style.top = (z.d / 2 - 6) + "px"; vl.style.transform = "none"; } else vl.style.top = (z.d + (size === "L" ? 25 : 22)) + "px";
   CTL[id] = { e, kind: "dial", bi, val: e.querySelector(".val"), ptr: e.querySelector(".ptr"), vl, live: e.querySelector(".live") };
-  let y0 = 0, n0 = 0;
-  e.addEventListener("pointerdown", ev => { if (ev.button !== 0) return; hideHint(); e.setPointerCapture(ev.pointerId); y0 = ev.clientY; n0 = toNorm(id, S.v[id]); grab(id); });
-  e.addEventListener("pointermove", ev => { if (! grabbed || grabbed.id !== id || ! e.hasPointerCapture(ev.pointerId)) return; const dy = (y0 - ev.clientY) / S.scale;
-    const k = ev.shiftKey ? .1 : 1, steps = p.kind === K.INT || p.kind === K.CHOICE; if (steps && Math.abs(dy) < 120 / (p.hi - p.lo)) return; move(id, fromNorm(id, n0 + dy / (steps ? 120 : 190) * k)); if (ev.shiftKey || steps) { y0 = ev.clientY; n0 = toNorm(id, S.v[id]); } });
+  let y0 = 0, n0 = 0, sh = false;
+  e.addEventListener("pointerdown", ev => { if (ev.button !== 0) return; hideHint(); e.setPointerCapture(ev.pointerId); y0 = ev.clientY; n0 = toNorm(id, S.v[id]); sh = ev.shiftKey; grab(id); });
+  e.addEventListener("pointermove", ev => { if (! grabbed || grabbed.id !== id || ! e.hasPointerCapture(ev.pointerId)) return;
+    if (ev.shiftKey !== sh) { sh = ev.shiftKey; y0 = ev.clientY; n0 = toNorm(id, S.v[id]); }      // a new start only when Shift changes: small moves add up, on counters too
+    const dy = (y0 - ev.clientY) / S.scale, steps = stepped(p), k = sh && ! (steps && p.hi - p.lo < 20) ? .1 : 1;
+    let to = fromNorm(id, n0 + dy / (steps ? 120 : 190) * k); if (p.kind === K.ST) to = sh ? Math.round(to * 10) / 10 : Math.round(to);      // TUNE: whole semitones, tenths with Shift
+    move(id, to); });
   const up = ev => { if (e.hasPointerCapture(ev.pointerId)) e.releasePointerCapture(ev.pointerId); letGo(); };
   e.addEventListener("pointerup", up); e.addEventListener("pointercancel", up);
   e.addEventListener("dblclick", () => once(id, p.def));
-  e.addEventListener("wheel", ev => { ev.preventDefault(); const st = p.kind === K.INT || p.kind === K.CHOICE ? 1 / (p.hi - p.lo) : (ev.shiftKey ? .002 : .02); once(id, fromNorm(id, toNorm(id, S.v[id]) + (ev.deltaY < 0 ? st : -st))); }, { passive: false });
+  e.addEventListener("wheel", ev => { ev.preventDefault(); nudge(id, ev.deltaY < 0 ? 1 : -1, ev.shiftKey); }, { passive: false });
   common(e, id); return e; }
+//  one step by wheel or arrow key.  TUNE moves by a semitone, with Shift by a tenth.
+function nudge (id, d, fine) { const p = S.P[id];
+  if (p.kind === K.ST) { const s = fine ? 10 : 1; once(id, Math.round((S.v[id] + d / s) * s) / s); return; }
+  once(id, fromNorm(id, toNorm(id, S.v[id]) + d * (stepped(p) ? 1 / (p.hi - p.lo) : (fine ? .002 : .02)))); }
 function common (e, id) {
   e.addEventListener("contextmenu", ev => { ev.preventDefault(); ev.stopPropagation(); menu(id, ev); });
   e.addEventListener("pointerenter", () => hintSoon(e, id)); e.addEventListener("pointerleave", hideHint);
-  e.addEventListener("keydown", ev => { const p = S.P[id], st = p.kind === K.INT || p.kind === K.CHOICE ? 1 / (p.hi - p.lo) : (ev.shiftKey ? .002 : .02);
-    if (ev.code === "ArrowUp" || ev.code === "ArrowRight") { once(id, fromNorm(id, toNorm(id, S.v[id]) + st)); ev.preventDefault(); }
-    else if (ev.code === "ArrowDown" || ev.code === "ArrowLeft") { once(id, fromNorm(id, toNorm(id, S.v[id]) - st)); ev.preventDefault(); }
+  e.addEventListener("keydown", ev => { const p = S.P[id], list = CTL[id] && CTL[id].kind === "pick" ? -1 : 1;      // in a list, up is the entry above, as with the wheel
+    if (ev.code === "ArrowUp" || ev.code === "ArrowRight") { nudge(id, ev.code === "ArrowUp" ? list : 1, ev.shiftKey); ev.preventDefault(); }
+    else if (ev.code === "ArrowDown" || ev.code === "ArrowLeft") { nudge(id, ev.code === "ArrowDown" ? -list : -1, ev.shiftKey); ev.preventDefault(); }
     else if (ev.code === "Enter") { typed(id); ev.preventDefault(); } else if (ev.code === "Delete") once(id, p.def); }); }
 //  two positions: a lever.  The words beside it say what it is set to.
 function lever (id, r, parent, opt) { const p = S.P[id], o = opt || {}, e = el("ctl sw", parent); e.dataset.id = id; e.tabIndex = 0; put(e, r);
@@ -361,6 +372,7 @@ function lever (id, r, parent, opt) { const p = S.P[id], o = opt || {}, e = el("
     + '<div class="o" style="left:' + (o.under ? 0 : sw + 12) + 'px;top:' + (o.under ? y0 + 30 : y0 + sh / 2 - 6) + 'px"></div>';
   CTL[id] = { e, kind: "lever", lev: e.querySelector(".lev"), o: e.querySelector(".o"), texts: o.texts, on: sw - lv - 2 };
   e.addEventListener("click", () => once(id, S.v[id] > .5 ? 0 : 1));
+  e.addEventListener("wheel", ev => { ev.preventDefault(); once(id, ev.deltaY < 0 ? 1 : 0); }, { passive: false });      // the wheel switches it, as it turns a knob
   common(e, id); return e; }
 //  several: a window that opens a list
 function picker (id, r, parent, opt) { const p = S.P[id], o = opt || {}, e = el("ctl pick", parent); e.dataset.id = id; e.tabIndex = 0; put(e, r);
@@ -396,7 +408,7 @@ function list (anchor, names, cur, pick) { const r = anchor.getBoundingClientRec
   names.forEach((t, i) => { const b = el(i === cur ? "sel" : "", m); b.textContent = t; b.dataset.i = i; b.onclick = ev => { ev.stopPropagation(); m.remove(); pick(i); }; }); }
 function typed (id) { closePops(); const c = CTL[id]; if (! c) return; const r = (c.vl || c.win || c.o).getBoundingClientRect(), i = el("", document.body, "input"); i.id = "typed"; i.value = fmt(id, S.v[id]);
   i.style.left = clamp(r.left + r.width / 2 - 46, 2, innerWidth - 96) + "px"; i.style.top = (r.top + r.height / 2 - 12) + "px"; i.focus(); i.select();
-  i.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.code === "Enter" || ev.code === "NumpadEnter") { const v = parse(id, i.value); closePops(); if (v != null) once(id, v); } else if (ev.code === "Escape") closePops(); });
+  i.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.code === "Enter" || ev.code === "NumpadEnter") { const same = i.value === fmt(id, S.v[id]), v = parse(id, i.value); closePops(); if (v != null && ! same) once(id, v); }      /* left as it stood: the value keeps what it holds, which may be finer than what is shown */ else if (ev.code === "Escape") closePops(); });
   i.addEventListener("blur", () => { if (i.id) closePops(); }); }
 addEventListener("pointerdown", e => { for (const i of ["menu", "list"]) { const m = $(i); if (m && ! m.contains(e.target)) m.remove(); } }, true);
 
@@ -404,7 +416,7 @@ addEventListener("pointerdown", e => { for (const i of ["menu", "list"]) { const
 let hintT = 0;
 const EXTRA_HINTS = {};
 function hintSoon (e, id) { clearTimeout(hintT); if (! S.hints || grabbed) return; hintT = setTimeout(() => showHint(e, id), 450); }
-function hintOf (id) { const p = S.P[id]; return p ? [p.name, p.hint + (S.ccmap[id] != null ? " (MIDI CC " + S.ccmap[id] + ")" : "")] : EXTRA_HINTS[id]; }
+function hintOf (id) { const p = S.P[id]; return p ? [longName(id), p.hint + (S.ccmap[id] != null ? " (MIDI CC " + S.ccmap[id] + ")" : "")] : EXTRA_HINTS[id]; }
 function showHint (e, id) { hideHint(); const t = hintOf(id); if (! t || ! e.isConnected) return; const h = el("", document.body); h.id = "hint"; h.innerHTML = "<b></b><span></span>"; h.firstChild.textContent = t[0]; h.lastChild.textContent = t[1];
   h.style.transform = "scale(" + S.scale + ")"; h.style.transformOrigin = "0 0"; const r = e.getBoundingClientRect(), w = h.offsetWidth * S.scale, hh = h.offsetHeight * S.scale;
   //  beside the control, on the side where it covers least of the other controls
@@ -565,7 +577,7 @@ const PATTERNS = {
       ["HALF CIRCLE IN FRONT", d => { const n = d.len >= 3 ? d.len : 7; return { len: n, a: fill(n, i => Math.sin(Math.PI * (i / (n - 1) - .5))), b: fill(n, i => Math.cos(Math.PI * (i / (n - 1) - .5))) }; }],
       ["PING-PONG", d => ({ len: 2, a: [-1, 1], b: [.3, .3] })], ["FRONT, BACK", d => ({ len: 2, a: [0, 0], b: [1, -1] })], ["EVERY 3RD BEHIND", d => ({ len: 3, a: [-.6, .6, 0], b: [.8, .8, -1] })],
       ["SPREAD", d => { const n = d.len >= 3 ? d.len : 5; return { len: n, a: fill(n, i => Math.sin(i * 2.39996)), b: fill(n, i => Math.cos(i * 2.39996)) }; }]],
-  4: [["EVERY OTHER", d => ({ len: 2, a: [0, 2], b: [0, .6] })], ["ONE HARD HIT", d => ({ len: 4, a: [0, 0, 0, 5], b: [0, 0, 0, .8] })], ["ALL EIGHT IN TURN", d => ({ len: 8, a: [1, 2, 3, 4, 5, 6, 7, 8], b: fill(8, () => .6) })], ["SOFT, HARD", d => ({ len: 3, a: [1, 0, 4], b: [.5, 0, .7] })], ["NONE", d => ({ a: [], b: [] })]],
+  4: [["EVERY OTHER", d => ({ len: 2, a: [0, 2], b: [0, .775] })], ["ONE HARD HIT", d => ({ len: 4, a: [0, 0, 0, 5], b: [0, 0, 0, .894] })], ["ALL EIGHT IN TURN", d => ({ len: 8, a: [1, 2, 3, 4, 5, 6, 7, 8], b: fill(8, () => .775) })], ["SOFT, HARD", d => ({ len: 3, a: [1, 0, 4], b: [.707, 0, .837] })], ["NONE", d => ({ a: [], b: [] })]],
   5: [["FOUR IN TURN", d => ({ len: 4, a: [1, 2, 3, 4], b: [0, .2, -.2, .1], c: [] })], ["OPEN, CLOSED", d => ({ len: 2, a: [0, 0], b: [.4, -.4], c: [] })], ["EVERY 3RD LADDER", d => ({ len: 3, a: [0, 0, 4], b: [0, 0, -.25], c: [] })], ["CLIMB", d => { const n = Math.max(3, d.len); return { len: n, a: fill(n, () => 0), b: fill(n, i => -.5 + i / (n - 1)), c: [] }; }], ["NONE", d => ({ a: [], b: [], c: [] })]],
   6: [["WALKING AWAY", d => { const n = Math.max(2, d.len); return { len: n, a: fill(n, i => i / (n - 1)) }; }], ["COMING CLOSER", d => { const n = Math.max(2, d.len); return { len: n, a: fill(n, i => 1 - i / (n - 1)) }; }],
       ["CLOSE ON THE BEAT", d => ({ len: 4, a: [0, .8, .65, .8] })], ["NEAR, FAR", d => ({ len: 2, a: [.1, .9] })],
@@ -579,7 +591,7 @@ function rowsOf (l) { switch (l) {
   case 0: case 1: return [{ kind: "tog", arr: "a", h: 96, label: l ? "SLIDE INTO THE NEXT" : "ACCENT" }];
   case 2: return [{ kind: "rows", arr: "a", vals: [2, 1, 0, -1, -2], labels: ["2 OCTAVES UP", "1 UP", "AS PLAYED", "1 DOWN", "2 DOWN"], rh: 25 }];
   case 4: return [{ kind: "rows", arr: "a", vals: [0, 1, 2, 3, 4, 5, 6, 7, 8], labels: ["AS DIRT ENGINE"].concat(DRIVES.slice(1)), rh: 25 }, { kind: "bar", arr: "b", lo: 0, hi: 1, h: 70, label: "HOW MUCH" }];
-  case 5: return [{ kind: "rows", arr: "a", vals: [0, 1, 2, 3, 4], labels: ["AS FILTER"].concat(FILTERS), rh: 25 }, { kind: "bar", arr: "b", lo: -1, hi: 1, h: 74, label: "CUTOFF ± 2 OCT" }, { kind: "bar", arr: "c", lo: -1, hi: 1, h: 60, label: "RESONANCE ±" }];
+  case 5: return [{ kind: "rows", arr: "a", vals: [0, 1, 2, 3, 4], labels: ["AS FILTER"].concat(FILTERS), rh: 25 }, { kind: "bar", arr: "b", lo: -1, hi: 1, h: 74, label: "CUTOFF ± 1.2 OCT" }, { kind: "bar", arr: "c", lo: -1, hi: 1, h: 60, label: "RESONANCE ±" }];
   case 3: return [{ kind: "dir", arr: "a", h: 44, label: "DIRECTION" }];
   default: return [{ kind: "bar", arr: "a", lo: 0, hi: 1, h: 86, label: "CLOSE → FAR" }]; } }
 function openLane (l) { closeOver(); hideHint(); const place = l === 3 || l === 6, lanes = place ? [3, 6] : [l], r = GEO.editor, o = el("over"); o.id = "ed"; put(o, r); S.open = l; ED.lanes = lanes; ED.blocks = []; ED.sel = Math.min(ED.sel, LN[3].len - 1);
@@ -636,7 +648,7 @@ function edPointer (cv, b) { let how = null;
     else if (q.kind === "rows") v = q.vals[clamp(Math.floor((p.y - R.y) / q.rh), 0, q.vals.length - 1)];
     else if (q.kind === "bar") { v = q.lo < 0 ? clamp(-(p.y - (R.y + R.h / 2)) / (R.h / 2 - 3), -1, 1) : clamp((R.y + R.h - 3 - p.y) / (R.h - 6), 0, 1); v = Math.round(v * 20) / 20; }
     else { if (ED.sel !== i) { ED.sel = i; drawEd(); drawPlan(); } return; }
-    if (d[q.arr][i] !== v) laneEdit(() => { d[q.arr][i] = v; if (b.l === 4 && q.arr === "a" && v > 0 && ! d.b[i]) d.b[i] = .6; }); };
+    if (d[q.arr][i] !== v) laneEdit(() => { d[q.arr][i] = v; if (b.l === 4 && q.arr === "a" && v > 0 && ! d.b[i]) d.b[i] = .775; }); };
   cv.addEventListener("pointerdown", e => { if (e.button !== 0) return; const p = at(e), d = LN[b.l], ex = p.G.x0 + d.len * p.G.cw; if (! p.row) return; cv.setPointerCapture(e.pointerId); laneGrab();
     if (Math.abs(p.x - ex) < 7) how = { len: true }; else if (p.i >= 0 && p.i < d.len) { how = { row: p.row }; set(p, true); } else how = null; });
   cv.addEventListener("pointermove", e => { if (how && cv.hasPointerCapture(e.pointerId)) set(at(e), false); });
@@ -682,8 +694,8 @@ function planPointer (cv) { let drag = -1;
 
 /* ======================================================================== the keyboard */
 const KB = { held: new Map(), mk: [], keys: {}, oct: 0 };
-const MARKERS = [["ACCENT", "This note is accented."], ["SLIDE", "This note is held into the next one, which glides."], ["OCTAVE DOWN", "This note sounds an octave lower."], ["OCTAVE UP", "This note sounds an octave higher (never above C4)."],
-  ["RESTART LANES", "All lanes go back to their first step."], ["HOLD LANES", "While it is held the lanes stay on their step."], ["CLEAN", "This note is plain: no lane touches it."], ["REPLY NOW", "This note is answered, even with REPLY at zero."]];
+const MARKERS = [["ACCENT", "This note is accented."], ["SLIDE", "This note is held into the next one, which glides."], ["OCTAVE DOWN", "This note sounds an octave lower."], ["OCTAVE UP", "This note sounds an octave higher, up to C3; higher notes stay where they are."],
+  ["RESTART LANES", "All lanes go back to their first step."], ["HOLD LANES", "While it is held the lanes stay on their step."], ["CLEAN", "This note is plain: no lane, GRUDGE or battery touches it. DIRT ENGINE and FILTER stay."], ["REPLY NOW", "This note is answered, even with REPLY at zero or a note sounding."]];
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 function noteOn (n, vel) { NB.send({ k: "n", n, on: true, vel }); } function noteOff (n) { NB.send({ k: "n", n, on: false }); }
 function buildKeys () { const [mx, my, mw, mh] = GEO.markers, dm = decal("marker-key"), dw = decal("key-white"), db = decal("key-black");
@@ -734,6 +746,7 @@ function ccName (c) { return c === 64 ? "the pedal" : c === 1 ? "the wheel" : c 
 function paintSound () { const s = S.sound, e = $("snd"); if (! e) return; e.querySelector(".g").textContent = s.group || ""; e.querySelector(".n").textContent = s.name || ""; e.querySelector(".e").textContent = S.edited ? "changed" : ""; e.querySelector(".ls").textContent = s.laneSet ? "lanes: " + s.laneSet : ""; if ($("chart") && ! $("chart").hidden) chart(true); }
 function nextSound (d) { const s = S.sound; if (s.kind === "factory") swap({ k: "factory", i: (s.index + d + S.factory.length) % S.factory.length }); else swap({ k: "factory", i: d > 0 ? 0 : S.factory.length - 1 }); }
 function chart (on) { let c = $("chart"); if (! on) { if (c) c.hidden = true; return; } const old = c && ! c.hidden, keep = old ? [(c.querySelector(".col") || {}).scrollTop, ($("saveName") || {}).value, (c.querySelector(".col.sets") || {}).scrollTop] : null; if (! keep) closeOver();
+  const typing = old && document.activeElement === $("saveName") ? [$("saveName").selectionStart, $("saveName").selectionEnd] : null;      // a name being typed keeps the keyboard when the list is drawn again
   if (! c) { c = el("over"); c.id = "chart"; put(c, GEO.chart); } c.hidden = false;
   const r = GEO.chart; c.innerHTML = '<h3 class="ser">SOUNDS</h3>';
   put(button("chartx", null, "CLOSE", closeOver, null, null, c), [r[2] - 92, 12, 76, 28]);
@@ -758,7 +771,8 @@ function chart (on) { let c = $("chart"); if (! on) { if (c) c.hidden = true; re
   const f = el("field", k, "input"); f.id = "saveName"; put(f, [0, 112, 340]); f.maxLength = 40; f.placeholder = "a name"; f.value = keep && keep[1] != null ? keep[1] : (S.sound.kind === "user" ? S.sound.name : ""); f.addEventListener("keydown", e => e.stopPropagation());
   button("saveSound", [0, 154, 164, 32], "SAVE SOUND", () => { if (f.value.trim()) NB.send({ k: "userSave", name: f.value.trim() }); else say("Give it a name first"); }, null, null, k);
   button("saveSet", [176, 154, 164, 32], "SAVE LANE SET", () => { if (f.value.trim()) NB.send({ k: "laneSetSave", name: f.value.trim() }); else say("Give it a name first"); }, null, null, k);
-  if (keep) { a.scrollTop = keep[0] || 0; b.scrollTop = keep[2] || 0; } }
+  if (keep) { a.scrollTop = keep[0] || 0; b.scrollTop = keep[2] || 0; }
+  if (typing) { f.focus(); try { f.setSelectionRange(typing[0], typing[1]); } catch (e) {} } }
 
 /* ======================================================================== small windows: reply, more, settings, help */
 function toggle (id, then) { const d = $(id), was = d.hidden; closeOver(); d.hidden = ! was; if (! d.hidden && then) then(); }
@@ -775,6 +789,7 @@ function build () {
   canvas("mark", GEO.mark); drawMark(); const wd = el("ser"); wd.id = "word"; put(wd, GEO.word); wd.textContent = "SYRE";
   const snd = el(""); snd.id = "snd"; snd.tabIndex = 0; put(snd, GEO.snd); snd.innerHTML = '<div class="ar" style="left:0">&#9664;</div><div class="g"></div><div class="n"></div><div class="e"></div><div class="ls"></div><div class="ar" style="right:0">&#9654;</div>';
   snd.onclick = e => { e.stopPropagation(); $("chart") && ! $("chart").hidden ? closeOver() : chart(true); }; snd.children[0].onclick = e => { e.stopPropagation(); nextSound(-1); }; snd.children[5].onclick = e => { e.stopPropagation(); nextSound(1); };
+  hinted(snd.children[0], "sndPrev", "THE SOUND BEFORE", "Steps to the factory sound before this one. Undo brings the present one back as it was."); hinted(snd.children[5], "sndNext", "THE NEXT SOUND", "Steps to the next factory sound. Undo brings the present one back as it was.");
   hinted(snd, "snd", "SOUNDS AND LANE SETS", "Click for the list: 62 sounds in six groups, eight lane sets, and your own. The arrows step through the sounds.");
   button("demo", GEO.demo, "", () => { setDemo(! S.demo); NB.send({ k: "demo", on: S.demo }); }, "DEMO RIFF", "Plays a riff of sixteen notes so that a sound can be heard without a clip. It is never sent to the host.");
   button("undo", GEO.undo, "UNDO", undo, "UNDO", "Takes back the last move, lane edit or change of sound. Ctrl+Z."); button("redo", GEO.redo, "REDO", redo, "REDO", "Does it again. Ctrl+Y.");
@@ -807,7 +822,7 @@ function build () {
   picker("engine", GEO.engine, as); picker("filter", GEO.filter, as); picker("notelen", GEO.notelen);
   button("more", GEO.more, "MORE &nbsp;&#9656;", drawer, "MORE", "What is needed less often: slide time, soft start, accent decay, how notes are marked by playing, the bend range.").classList.add("opener");
   dial("volume", GEO.volume[0], GEO.volume[1], "M");
-  const mt = el("abs"); put(mt, GEO.meter); mt.id = "meter"; mt.style.cssText += ";border-radius:2px;background:rgb(var(--k-well));box-shadow:inset 0 1px 2px rgb(var(--k-dark) / .8),0 1px 0 rgb(var(--k-plateHi) / .5);overflow:hidden"; const lv = el("", mt); lv.id = "lvl"; lv.style.cssText = "position:absolute;left:1px;right:1px;bottom:1px;height:0;border-radius:1px;background:linear-gradient(rgb(var(--k-lit)),rgb(var(--k-brass)))";
+  const mt = el("abs"); put(mt, GEO.meter); mt.id = "meter"; hinted(mt, "meter", "LEVEL", "What leaves the instrument, after VOLUME and before the rack. It turns red at the ceiling."); mt.style.cssText += ";border-radius:2px;background:rgb(var(--k-well));box-shadow:inset 0 1px 2px rgb(var(--k-dark) / .8),0 1px 0 rgb(var(--k-plateHi) / .5);overflow:hidden"; const lv = el("", mt); lv.id = "lvl"; lv.style.cssText = "position:absolute;left:1px;right:1px;bottom:1px;height:0;border-radius:1px;background:linear-gradient(rgb(var(--k-lit)),rgb(var(--k-brass)))";
   button("alloff", GEO.alloff, "ALL OFF", allOff, "ALL OFF", "Stops every note, the demo riff and the replies, and lets go of the pedal and of the marker keys.").classList.add("red");
   button("bwfx", GEO.bwfx, "BWFX", () => { try { window.BWFX.toggle(); } catch (e) {} }, "BWFX", "The shared effects rack, after the instrument.");
   button("keyhelp", GEO.keyhelp, "KEYS ?", help, "THE MARKER KEYS", "How to mark notes from a clip.").classList.add("opener");
@@ -825,7 +840,7 @@ function build () {
   //  settings
   const sp = el("over"); sp.id = "setpop"; sp.hidden = true; put(sp, GEO.setpop); sp.innerHTML = '<h3 class="ser">SETTINGS</h3><div class="lbl" style="left:20px;top:54px">HINTS BESIDE THE CONTROLS</div><div class="lbl" style="left:20px;top:114px">SIZE OF THE WINDOW, PER CENT</div><div class="lbl" style="left:20px;top:170px;letter-spacing:.03em">or drag the corner of the window</div><div class="lbl" id="build" style="left:20px;top:206px;letter-spacing:.05em"></div>';
   button("hintsOn", [20, 72, 86, 28], "SHOWN", () => setHints(! S.hints), null, null, sp);
-  [.6, .8, 1, 1.25, 1.5, 2].forEach((k, i) => { const b = button("", [20 + i * 53, 132, 48, 28], Math.round(k * 100) + "", () => NB.send({ k: "size", w: Math.round(W * k) }), null, null, sp); b.dataset.size = k; });
+  [.6, .8, 1, 1.25, 1.5, 2].forEach((k, i) => { const b = button("size" + Math.round(k * 100), [20 + i * 53, 132, 48, 28], Math.round(k * 100) + "", () => NB.send({ k: "size", w: Math.round(W * k) }), "SIZE " + Math.round(k * 100) + " %", "Makes the window this large; everything keeps its proportions. The size is remembered.", sp); b.dataset.size = k; });
   //  how to mark notes from a clip
   const hp = el("over"); hp.id = "help"; hp.hidden = true; put(hp, GEO.help); put(button("helpx", null, "CLOSE", closeOver, null, null, hp), [GEO.help[2] - 92, 12, 76, 28]);
   hp.insertAdjacentHTML("beforeend", '<h3 class="ser">MARKING NOTES FROM A CLIP</h3><div class="txt" style="position:absolute;left:20px;top:52px;right:20px">The eight lowest keys make no sound: they <b>mark</b> the note that starts while they are held. In a clip, draw a short note on one of them <b>under the note it is meant for</b>, starting together with it or just before it.'
@@ -858,10 +873,10 @@ NB.on("userLaneSets", a => { S.userSets = a || []; if ($("chart") && ! $("chart"
 NB.on("notice", t => say(t));
 NB.on("demo", on => setDemo(on));
 NB.on("meter", onMeter);
-NB.on("ccmap", d => { S.ccmap = (d && d.map) || {}; S.learn = (d && d.learn) || ""; for (const id in CTL) { const e = CTL[id].e; e.classList.toggle("learn", id === S.learn); if (S.ccmap[id] != null) e.dataset.cc = "CC " + S.ccmap[id]; else delete e.dataset.cc; } const was = say.armed; say.armed = S.learn; say.wait = S.learn ? "MIDI LEARN " + ((S.P[S.learn] || {}).name || "") + ": waiting - move a control on your controller" : "";
+NB.on("ccmap", d => { S.ccmap = (d && d.map) || {}; S.learn = (d && d.learn) || ""; for (const id in CTL) { const e = CTL[id].e; e.classList.toggle("learn", id === S.learn); if (S.ccmap[id] != null) e.dataset.cc = "CC " + S.ccmap[id]; else delete e.dataset.cc; } const was = say.armed; say.armed = S.learn; say.wait = S.learn ? "MIDI LEARN " + longName(S.learn) + ": waiting - move a control on your controller" : "";
   if (d && d.refused != null) say("CC " + d.refused + " (" + ccName(d.refused) + ") cannot be learnt: it is taken. Move another control.");
   else if (S.learn) say(say.wait, true);
-  else if (was) say(S.ccmap[was] != null ? ((S.P[was] || {}).name || was) + " now follows CC " + S.ccmap[was] : "MIDI learn cancelled"); });
+  else if (was) say(S.ccmap[was] != null ? longName(was) + " now follows CC " + S.ccmap[was] : "MIDI learn cancelled"); });
 NB.on("bwfx", st => { try { BWFX.onState(st); } catch (e) {} });
 { const s = document.createElement("script"); s.src = "bwfx-rack.js"; s.onload = () => { try { BWFX.attach({ send: m => NB.send(Object.assign({ k: "bwfx" }, m)) }); } catch (e) {} }; document.head.appendChild(s); }
 dress(); fit();

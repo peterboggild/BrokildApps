@@ -3,6 +3,8 @@
 #include <complex>
 #include <cstdio>
 #include <cstring>
+#include <cctype>
+#include <cmath>
 #if defined(_MSC_VER) || defined(__SSE2__)
  #include <xmmintrin.h>
  #include <pmmintrin.h>
@@ -26,7 +28,7 @@ float normToValue (int i, float n)
     const Spec& s = spec (i); n = std::min (1.f, std::max (0.f, n));
     if (s.kind == K_MS || s.kind == K_HZ) return s.lo * std::pow (s.hi / s.lo, n);
     float x = s.lo + (s.hi - s.lo) * n;
-    if (s.kind == K_CHOICE || s.kind == K_INT) x = std::floor (x + 0.5f);
+    if (s.kind == K_CHOICE || s.kind == K_INT || s.kind == K_SEMI) x = std::floor (x + 0.5f);
     return x;
 }
 float valueToNorm (int i, float x)
@@ -42,8 +44,9 @@ std::string formatValue (int i, float x)
         case K_PCT: std::snprintf (b, sizeof b, "%.0f %%", x * 100.f); break;
         case K_HZ:  std::snprintf (b, sizeof b, x >= 1000.f ? "%.2f kHz" : "%.0f Hz", x >= 1000.f ? x / 1000.f : x); break;
         case K_MS:  std::snprintf (b, sizeof b, "%.0f ms", x); break;
-        case K_ST:  std::snprintf (b, sizeof b, "%+.0f st", x); break;
-        case K_DB:  std::snprintf (b, sizeof b, "%+.1f dB", x); break;
+        case K_ST:  std::snprintf (b, sizeof b, std::fabs (x - std::floor (x + 0.5f)) < 0.005f ? "%+.0f st" : "%+.2f st", x); break;      // whole semitones plainly, anything between with its cents
+        case K_SEMI: std::snprintf (b, sizeof b, "%.0f st", x); break;
+        case K_DB:  if (i == p_volume && x <= s.lo + 0.05f) return "OFF"; std::snprintf (b, sizeof b, "%+.1f dB", x); break;
         case K_INT: if (i == p_accvel && x > 127.5f) return "OFF"; std::snprintf (b, sizeof b, "%.0f", x); break;
         case K_CHOICE: {
             int want = (int) (x + 0.5f); const char* p = s.choices;
@@ -53,6 +56,38 @@ std::string formatValue (int i, float x)
         }
     }
     return b;
+}
+
+/*  A typed value: "50 %", "50", "120 ms", "1.2 s", "-3 dB", "OFF", "+7 st", a choice by its name.  The host's text
+    field and the panel's both come here (the panel has the same rules in its own parse()).  False when it is not a value. */
+bool parseValue (int i, const char* text, float& out)
+{
+    const Spec& s = spec (i); std::string t; for (const char* p = text; p && *p; ++p) t += (char) std::toupper ((unsigned char) *p);
+    while (! t.empty() && (t.back() == ' ' || t.back() == '\t')) t.pop_back(); size_t a = 0; while (a < t.size() && t[a] == ' ') ++a; t = t.substr (a);
+    if (t.empty()) return false;
+    const float lo = s.lo, hi = s.hi; auto clamp = [lo, hi] (float x) { return std::min (hi, std::max (lo, x)); };
+    if (s.kind == K_CHOICE) {
+        int k = 0, starts = -1, nStarts = 0; const char* p = s.choices;
+        while (p) { const char* e = std::strchr (p, '|'); const std::string name = e ? std::string (p, e) : std::string (p);
+            if (name == t) { out = (float) k; return true; } if (name.compare (0, t.size(), t) == 0) { starts = k; ++nStarts; } p = e ? e + 1 : nullptr; ++k; }
+        if (nStarts == 1) { out = (float) starts; return true; }
+        char* e; const float x = std::strtof (t.c_str(), &e); if (e != t.c_str() && *e == 0) { out = clamp (std::floor (x + 0.5f)); return true; }     // a bare number is the place in the list
+        return false;
+    }
+    if (t == "OFF") { if (i == p_accvel) { out = 128.f; return true; } if (i == p_volume) { out = s.lo; return true; } return false; }
+    for (char& ch : t) if (ch == ',') ch = '.';
+    char* e; float x = std::strtof (t.c_str(), &e); if (e == t.c_str() || ! std::isfinite (x)) return false;
+    std::string unit (e); while (! unit.empty() && unit[0] == ' ') unit.erase (0, 1);
+    switch (s.kind) {
+        case K_PCT: if (! unit.empty() && unit != "%") return false; out = clamp (x / 100.f); return true;
+        case K_MS:  if (unit == "S" || unit == "SEC") x *= 1000.f; else if (! unit.empty() && unit != "MS") return false; out = clamp (x); return true;
+        case K_HZ:  if (unit == "KHZ" || unit == "K") x *= 1000.f; else if (! unit.empty() && unit != "HZ") return false; out = clamp (x); return true;
+        case K_DB:  if (! unit.empty() && unit != "DB") return false; out = clamp (x); return true;
+        case K_ST:  if (! unit.empty() && unit != "ST") return false; out = clamp (x); return true;
+        case K_SEMI: if (! unit.empty() && unit != "ST") return false; out = clamp (std::floor (x + 0.5f)); return true;
+        case K_INT: if (! unit.empty()) return false; out = clamp (std::floor (x + 0.5f)); return true;
+        default: return false;
+    }
 }
 
 // ------------------------------------------------------------------ filter
@@ -177,7 +212,7 @@ void Engine::prepare (double sampleRate)
     fill (lanes[L_SLIDE],   7, { 0,0,1,0, 0,0,1 });                    lanes[L_SLIDE].seed = 12;
     fill (lanes[L_OCTAVE],  5, { 0,1,0,0,-1 });                        lanes[L_OCTAVE].seed = 13;
     fill (lanes[L_PLACE],   6, { -0.8f, 0.8f, 0.0f, -0.9f, 0.9f, 0.0f }, { 0.5f, 0.5f, 1.0f, -0.3f, -0.3f, -0.9f }); lanes[L_PLACE].seed = 14;
-    fill (lanes[L_DIRT],    4, { 0, 5, 0, 6 }, { 0, 0.6f, 0, 0.5f });   lanes[L_DIRT].seed = 15;
+    fill (lanes[L_DIRT],    4, { 0, 5, 0, 6 }, { 0, 0.7746f, 0, 0.7071f });   lanes[L_DIRT].seed = 15;
     fill (lanes[L_FILTER],  3, { 0, 3, 4 }, { 0, 0.3f, -0.3f }, { 0, 0, 0.2f }); lanes[L_FILTER].seed = 16;
     fill (lanes[L_DIST],    5, { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f });       lanes[L_DIST].seed = 17;
     reset();
@@ -186,18 +221,27 @@ void Engine::prepare (double sampleRate)
 void Engine::reset()
 {
     nHeld = 0; std::fill (marker, marker + NUM_MARKERS, false); pedal = pedalHolds = false; slideOut = false; sinceNoteOn = 1 << 20;
-    bend = 0; ppqNow = 0; lastBar = -1; silentFor = 1e9; noteIdx = 0; now = 0; playing = false;
+    bend = 0; ppqNow = 0; lastBar = -1; silentFor = 1e9; noteIdx = 0; now = 0; playing = false; pedalNote = -1; snapNext = true; nPend = 0;
     for (Voice* vc : { &main, &rep }) {
         std::vector<float> keep; keep.swap (vc->ring); *vc = Voice(); vc->ring.swap (keep); std::fill (vc->ring.begin(), vc->ring.end(), 0.f);
         for (auto& f : vc->fs) { f.d.prepare (sr * os); f.k.reset(); f.m.reset(); } vc->place.reset();
     }
-    for (auto& p : pend) p.used = true; std::fill (grudgeMem, grudgeMem + 128, 0.f);
+    for (auto& p : pend) p.used = true; nPend = 0; std::fill (grudgeMem, grudgeMem + 128, 0.f);
     std::fill (ringC.begin(), ringC.end(), 0.f); ringPos = 0; room.reset(); m = Meter();
 }
 
-void Engine::setParamValue (int i, float x) { if (i >= 0 && i < NUM_PARAMS) v[i] = std::min (spec (i).hi, std::max (spec (i).lo, x)); }
+void Engine::setParamValue (int i, float x) { if (i >= 0 && i < NUM_PARAMS) { x = std::min (spec (i).hi, std::max (spec (i).lo, x)); v[i] = spec (i).kind == K_SEMI ? std::floor (x + 0.5f) : x; } }
 void Engine::setParam (int i, float n) { setParamValue (i, normToValue (i, n)); }
-void Engine::setTransport (double bpm, double ppq, bool play) { tempo = bpm > 20 ? bpm : 120; playing = play; if (play) ppqNow = ppq; }
+void Engine::setTransport (double bpm, double ppq, bool play) { tempo = bpm > 20 ? bpm : 120;
+    //  the song jumped (a loop came round, or it was started again): the bars count afresh, so the lanes restart on the next note
+    if (play && (! playing || std::fabs (ppq - ppqNow) > 0.25)) lastBar = -1;
+    playing = play; if (play) ppqNow = ppq; }
+double Engine::tailSeconds() const
+{
+    static const double beats[6] = { 0.25, 0.5, 0.75, 1.0, 2.0, 4.0 };
+    const bool replying = ! isPlain() && v[p_reply] > 0;
+    return 4.0 + (replying ? (int) (v[p_replies] + 0.5f) * beats[(int) (v[p_replytime] + 0.5f)] * 60.0 / tempo : 0.0);      // the last reply, then as long as a note and its room
+}
 
 std::string Engine::getState() const
 {
@@ -230,7 +274,7 @@ bool Engine::setState (const std::string& s)
 //  What the lanes (and a running-down battery) make of note number idx.  The same idx gives the same answer every time.
 void Engine::evalNote (long idx, int pitch, bool& acc, bool& slide, int& oct, NoteFx& fx) const
 {
-    fx = NoteFx(); fx.eng = (int) (v[p_engine] + 0.5f); fx.dirt = v[p_drive]; fx.filt = (int) (v[p_filter] + 0.5f);
+    fx = NoteFx(); fx.eng = (int) (v[p_engine] + 0.5f); fx.dirt = v[p_drive] * v[p_drive]; fx.filt = (int) (v[p_filter] + 0.5f);      // DIRT is squared: most of what a drive does happens low down
     if (isPlain()) { fx.eng = 0; fx.filt = 0; return; }
     const uint32_t n = (uint32_t) idx; const float drain = v[p_drain];
     long at = idx;
@@ -244,9 +288,9 @@ void Engine::evalNote (long idx, int pitch, bool& acc, bool& slide, int& oct, No
         fx.px = x * v[p_lp_amt]; fx.py = 0.35f + (y - 0.35f) * v[p_lp_amt]; }
     if (v[p_lx_amt] > 0) { const LaneData* d = step (L_DIST, w, i); const float far = w < v[p_lx_wild] ? rnd (d->seed, (uint32_t) i, 2) : std::min (1.0f, std::max (0.0f, d->a[i]));
         const float r0 = std::sqrt (fx.px * fx.px + fx.py * fx.py), ux = r0 > 1e-3f ? fx.px / r0 : 0.0f, uy = r0 > 1e-3f ? fx.py / r0 : 1.0f, r = lerpf (r0, 0.18f + 1.12f * far, v[p_lx_amt]); fx.px = ux * r; fx.py = uy * r; }
-    if (v[p_ld_amt] > 0) { const LaneData* d = step (L_DIRT,   w, i); const bool wd = w < v[p_ld_wild]; const int e = wd ? 1 + (int) (rnd (d->seed, (uint32_t) i, 2) * 7.99f) : (int) std::lrint (d->a[i]); const float am = wd ? 0.3f + 0.7f * rnd (d->seed, (uint32_t) i, 4) : d->b[i];
-        if (e > 0) { fx.dirt = fx.eng > 0 ? lerpf (fx.dirt, am, v[p_ld_amt]) : am * v[p_ld_amt]; fx.eng = std::min ((int) NUM_ENGINES, e); } }
-    if (v[p_lf_amt] > 0) { const LaneData* d = step (L_FILTER, w, i); const bool wd = w < v[p_lf_wild]; { const int f = wd ? 1 + (int) (rnd (d->seed, (uint32_t) i, 2) * 3.99f) : std::min (4, std::max (0, (int) std::lrint (d->a[i]))); if (f > 0) fx.filt = f - 1; }
+    if (v[p_ld_amt] > 0) { const LaneData* d = step (L_DIRT,   w, i); const bool wd = w < v[p_ld_wild]; const int e = wd ? 1 + (int) (rnd (d->seed, (uint32_t) i, 2) * 7.99f) : (int) std::lrint (d->a[i]); const float am = wd ? 0.3f + 0.7f * rnd (d->seed, (uint32_t) i, 4) : d->b[i] * d->b[i], la = v[p_ld_amt] * v[p_ld_amt];
+        if (e > 0) { fx.dirt = fx.eng > 0 ? lerpf (fx.dirt, am, la) : am * la; fx.eng = std::min ((int) NUM_ENGINES, e); } }
+    if (v[p_lf_amt] > 0) { const LaneData* d = step (L_FILTER, w, i); const bool wd = w < v[p_lf_wild]; { const int f = wd ? 1 + (int) (rnd (d->seed, (uint32_t) i, 2) * 3.99f) : std::min (4, std::max (0, (int) std::lrint (d->a[i]))); if (f > 0 && rnd (d->seed, n, 3) < 2.5f * v[p_lf_amt]) fx.filt = f - 1; }
         fx.fcut = (wd ? rnd (d->seed, (uint32_t) i, 4) * 2 - 1 : d->b[i]) * v[p_lf_amt]; fx.fres = (wd ? 0.0f : d->c[i]) * v[p_lf_amt]; }
     if (drain > 0) {                                                                                             // and misremembers marks
         if (rnd (0xB477u, n, 5) < drain * 0.35f) acc = ! acc;
@@ -279,7 +323,7 @@ void Engine::startNote (Voice& vc, int note, bool accent, bool slideIn, const No
     }
     vc.fx = fx; vc.anger = anger; vc.glideA = 1 - std::exp (-1.0 / (std::max (carryT, 0.006) * sr));
     vc.pitchTarget = note; vc.note = note; vc.accentOn = accent;
-    vc.megTau = accent ? 0.2 * std::pow (10.0, (double) v[p_accdecay]) : 0.2 * std::pow (10.0, (double) v[p_decay]);
+    vc.megTau = 0.001 * (accent ? v[p_accdecay] : v[p_decay]);
     if (! slideIn) { vc.pitchNow = note; vc.meg = 1.0; vc.veg = 1.0; if (benchBreak & 1) vc.cap = 0; }
     vc.gate = true; vc.idle = 0;
     const int nl = (int) (v[p_notelen] + 0.5f);
@@ -294,23 +338,24 @@ void Engine::noteOn (int note, float vel)
         marker[note] = true;
         if (note == M_RESTART) noteIdx = 0;
         if (sinceNoteOn == 0 && main.gate) {
-            if (note == M_ACCENT) { main.accentOn = true; main.megTau = 0.2 * std::pow (10.0, (double) v[p_accdecay]); }
+            if (note == M_ACCENT) { main.accentOn = true; main.megTau = 0.001 * v[p_accdecay]; }
             if (note == M_SLIDE)  slideOut = true;
         }
         return;
     }
     checkRestart();
+    pedalHolds = false; pedalNote = -1;                                    // a new key: the pedal holds nothing older
     bool acc = marker[M_ACCENT] || vel * 127.f + 0.5f >= v[p_accvel], slide = marker[M_SLIDE];
     int oct = (marker[M_OCTUP] ? 1 : 0) - (marker[M_OCTDOWN] ? 1 : 0);
     NoteFx fx; const long idx = noteIdx;
-    if (marker[M_CLEAN]) { fx.eng = (int) (v[p_engine] + 0.5f) * (isPlain() ? 0 : 1); fx.dirt = v[p_drive]; fx.filt = isPlain() ? 0 : (int) (v[p_filter] + 0.5f); }
+    if (marker[M_CLEAN]) { fx.eng = (int) (v[p_engine] + 0.5f) * (isPlain() ? 0 : 1); fx.dirt = v[p_drive] * v[p_drive]; fx.filt = isPlain() ? 0 : (int) (v[p_filter] + 0.5f); }
     else evalNote (idx, note, acc, slide, oct, fx);
     if (! marker[M_HOLD]) ++noteIdx;
     int pitch = std::min (127, std::max (12, note + 12 * oct)); while (pitch > 60 && oct > 0) { pitch -= 12; --oct; }
     double anger = 0;
-    if (v[p_grudge] > 0 && ! isPlain()) {
+    if (v[p_grudge] > 0 && ! isPlain() && ! marker[M_CLEAN]) {                 // CLEAN: no grudge either
         anger = (1 - std::exp (-0.5 * grudgeMem[pitch])) * v[p_grudge];
-        if (anger > 0.02) { fx.dirt = (float) std::min (1.0, fx.dirt + 0.5 * anger); if (fx.eng == 0 && anger > 0.15) { fx.eng = E_ION + 1; fx.dirt = (float) (0.8 * anger); } }
+        if (anger > 0.02) { fx.dirt = (float) std::min (1.0, fx.dirt + 0.5 * anger); if (fx.eng == 0 && anger > 0.15 * v[p_grudge]) { fx.eng = E_ION + 1; fx.dirt = (float) (0.8 * anger); } }
     }
     grudgeMem[pitch] += acc ? 1.0f : 0.4f;
     const bool slideIn = main.gate && (slideOut || (v[p_legato] > 0.5f && nHeld > 0));
@@ -324,7 +369,7 @@ void Engine::noteOn (int note, float vel)
     if (rp > 0) {
         static const double beats[6] = { 0.25, 0.5, 0.75, 1.0, 2.0, 4.0 };
         const double D = beats[(int) (v[p_replytime] + 0.5f)] * 60.0 / tempo * sr; const int count = (int) (v[p_replies] + 0.5f);
-        for (int k = 1; k <= count; ++k) for (auto& p : pend) if (p.used) { p = { now + k * D, pitch, acc, idx + 7 * k, rp * std::pow (0.75f, (float) (k - 1)), false }; break; }
+        for (int k = 1; k <= count; ++k) for (auto& p : pend) if (p.used) { p = { now + k * D, pitch, acc, idx + 7 * k, rp * std::pow (0.75f, (float) (k - 1)), false, marker[M_REPLY] }; ++nPend; break; }
     }
 }
 
@@ -336,13 +381,20 @@ void Engine::noteOff (int note)
     for (int i = 0; i < nHeld; ++i) if (held[i] == note) { was = i; std::copy (held + i + 1, held + nHeld, held + i); --nHeld; break; }
     if (was != nHeld || ! main.gate) return;                              // not the sounding (last) key
     if (slideOut) { main.gateTimer = 1.25 * 15.0 / tempo; return; }
-    if (pedal) { pedalHolds = true; return; }
+    if (pedal) { pedalHolds = true; pedalNote = note; return; }
     if (nHeld > 0) { NoteFx fx = main.fx; startNote (main, main.note - (note - held[nHeld - 1]), main.accentOn, v[p_legato] > 0.5f, fx, main.anger); return; }
     if ((int) (v[p_notelen] + 0.5f) == 0) gateOff();
 }
 
-void Engine::sustain (bool down) { pedal = down; if (! down && pedalHolds) { pedalHolds = false; if (nHeld == 0) gateOff(); } }
-void Engine::allNotesOff() { nHeld = 0; std::fill (marker, marker + NUM_MARKERS, false); pedal = pedalHolds = false; bend = 0; gateOff(); rep.gate = false; for (auto& p : pend) p.used = true; }
+void Engine::sustain (bool down)
+{
+    pedal = down; if (down || ! pedalHolds) return;
+    pedalHolds = false;
+    if (nHeld == 0) gateOff();
+    else if (pedalNote >= 0 && main.gate) { NoteFx fx = main.fx; startNote (main, main.note - (pedalNote - held[nHeld - 1]), main.accentOn, v[p_legato] > 0.5f, fx, main.anger); }   // the key still down sounds again, as when the upper of two keys is let go
+    pedalNote = -1;
+}
+void Engine::allNotesOff() { nHeld = 0; std::fill (marker, marker + NUM_MARKERS, false); pedal = pedalHolds = false; bend = 0; gateOff(); rep.gate = false; for (auto& p : pend) p.used = true; nPend = 0; pedalNote = -1; }
 
 float Engine::decimate (const std::vector<float>& ring, int pos) const
 {
@@ -359,16 +411,16 @@ float Engine::tickVoice (Voice& vc, bool isReply, double& /*unused*/, double* lo
     if (vc.gate && vc.gateTimer > 0) { vc.gateTimer -= dt; if (vc.gateTimer <= 0) { if (! isReply && slideOut && nHeld > 0) vc.gateTimer = -1; else if (isReply) { vc.gate = false; vc.gateTimer = -1; } else gateOff(); } }
     if (vc.idle > (long) sr) { vc.meg = vc.megS = vc.cap = 0; vc.ghostEnv = 0; return 0.f; }
 
-    const double reso = std::min (1.0, std::max (0.0, (double) v[p_reso] + 0.6 * vc.fresS + 0.2 * vc.anger)), rS = (1 - std::exp (-3.0 * reso)) / (1 - std::exp (-3.0));
-    const double comp = (1.0 + rS) * 1.9;
-    const double c01 = v[p_cutoff], e = v[p_envmod], nominal = 313.8 * std::pow (2394.4 / 313.8, c01);
+    const double reso = std::min (1.0, std::max (0.0, resS + 0.6 * vc.fresS + 0.2 * vc.anger)), rS = (1 - std::exp (-3.0 * reso)) / (1 - std::exp (-3.0));
+    const double under = reso < 0.3 ? 1 - reso / 0.3 : 0.0, comp = (1.0 + rS) * 1.9 * std::pow (10.0, -0.25 * under * under);    // under 30 % the level is held back, 5 dB at 0: it was 11 dB up and in the ceiling
+    const double c01 = cutS, e = v[p_envmod], nominal = 313.8 * std::pow (2394.4 / 313.8, c01);
     const double envScaler = (1 - c01) * (3.774 * e + 0.737) + c01 * (4.195 * e + 0.864), envOffset = 0.0483 * c01 + 0.2944;
     const double aAtt = 1 - std::exp (-dt / 0.003), aGlide = 1 - std::exp (-dt / (v[p_slidet] * 0.001));
     const double tauC = 0.047 + 0.100 * reso, aCap = 1 - std::exp (-dt / tauC), dCap = std::exp (-dt / (tauC + 0.11));
     const double dVeg = std::exp (-dt / 1.23), tauSoft = 0.0003 * std::pow (100.0, (double) v[p_soft]);
     const double aUp = 1 - std::exp (-dt / tauSoft), aDown = 1 - std::exp (-dt / std::max (tauSoft, 0.004));
     const double aHp1 = 1 - std::exp (-2 * PI * 44.5 / srOS), aHp2 = 1 - std::exp (-2 * PI * 24.0 / srOS);
-    const double wave = v[p_wave], sub = v[p_sub], beyond = v[p_beyond];
+    const double wave = v[p_wave], sub = subS, beyond = v[p_beyond];
 
     vc.pitchNow += (vc.pitchTarget - vc.pitchNow) * aGlide;
     vc.dirtS += (vc.fx.dirt - vc.dirtS) * vc.glideA; vc.fcutS += (vc.fx.fcut - vc.fcutS) * vc.glideA; vc.fresS += (vc.fx.fres - vc.fresS) * vc.glideA;
@@ -438,7 +490,8 @@ float Engine::tickVoice (Voice& vc, bool isReply, double& /*unused*/, double* lo
                 double d = drv (0); if (vc.xf < 1) d = d * vc.xf + drv (1) * (1 - vc.xf);
                 //  what the drive makes below 150 Hz (and any DC) is taken out again: the bass belongs to the centre
                 const double h2 = (d - (1.41421356 + gSp) * vc.sp3 - vc.sp4) * dSp, b2 = gSp * h2 + vc.sp3, l2 = gSp * b2 + vc.sp4; vc.sp3 = gSp * h2 + b2; vc.sp4 = gSp * b2 + l2;
-                const double h3 = (h2 - (1.41421356 + gSp) * vc.sp5 - vc.sp6) * dSp, b3 = gSp * h3 + vc.sp5, l3 = gSp * b3 + vc.sp6; vc.sp5 = gSp * h3 + b3; vc.sp6 = gSp * b3 + l3; hi = h3;
+                const double h3 = (h2 - (1.41421356 + gSp) * vc.sp5 - vc.sp6) * dSp, b3 = gSp * h3 + vc.sp5, l3 = gSp * b3 + vc.sp6; vc.sp5 = gSp * h3 + b3; vc.sp6 = gSp * b3 + l3;
+                hi = vc.dirtS < 0.01 ? hi + (h3 - hi) * std::max (0.0, vc.dirtS * 100.0) : h3;      // the first hundredth of DIRT fades in from the clean sound: at 0 % a drive does nothing at all
             }
         }
         if (vc.xf < 1) vc.xf = std::min (1.0, vc.xf + vc.xfStep);
@@ -454,17 +507,23 @@ void Engine::process (float* L, float* R, int n)
    #if defined(_MSC_VER) || defined(__SSE2__)
     _MM_SET_FLUSH_ZERO_MODE (_MM_FLUSH_ZERO_ON); _MM_SET_DENORMALS_ZERO_MODE (_MM_DENORMALS_ZERO_ON);
    #endif
-    const double vol = std::pow (10.0, v[p_volume] / 20.0), dt = 1.0 / sr; const bool plain = isPlain();
+    const double volT = v[p_volume] <= spec (p_volume).lo + 0.05f ? 0.0 : std::pow (10.0, v[p_volume] / 20.0), dt = 1.0 / sr; const bool plain = isPlain();
+    const double aG = 1 - std::exp (-dt / 0.005);
+    if (snapNext) { volS = volT; subS = v[p_sub]; cutS = v[p_cutoff]; resS = v[p_reso]; snapNext = false; }
     const bool placing = ! plain && (v[p_lp_amt] > 0 || v[p_lx_amt] > 0 || v[p_room] > 0), phones = v[p_phones] < 0.5f;
-    const float roomAmt = std::max (v[p_room], 0.6f * v[p_lx_amt]);       // a far note needs a room to be far in
+    const float ra = 0.6f * v[p_lx_amt], roomAmt = ra + v[p_room] * (2.0f - ra);   // a far note needs a room to be far in; ROOM adds to that from its first step
     const float gdec = (float) std::exp (-n * dt / 6.0); for (float& g : grudgeMem) g *= gdec;
 
     for (int i = 0; i < n; ++i) {
         if (sinceNoteOn < (1 << 20)) ++sinceNoteOn;
+        if (volS != volT) { volS += (volT - volS) * aG; if (std::fabs (volT - volS) < 1e-7) volS = volT; }
+        if (subS != v[p_sub]) { subS += (v[p_sub] - subS) * aG; if (std::fabs (v[p_sub] - subS) < 1e-7) subS = v[p_sub]; }
+        if (cutS != v[p_cutoff]) { cutS += (v[p_cutoff] - cutS) * aG; if (std::fabs (v[p_cutoff] - cutS) < 1e-7) cutS = v[p_cutoff]; }
+        if (resS != v[p_reso]) { resS += (v[p_reso] - resS) * aG; if (std::fabs (v[p_reso] - resS) < 1e-7) resS = v[p_reso]; }
         now += 1; if (playing) ppqNow += tempo / 60.0 * dt; if (! main.gate) silentFor += dt;
-        for (auto& p : pend) if (! p.used && now >= p.due) {                    // a reply is due
-            p.used = true;
-            if (plain || (v[p_replygap] < 0.5f && main.gate)) continue;
+        if (nPend > 0) for (auto& p : pend) if (! p.used && now >= p.due) {     // a reply is due
+            p.used = true; --nPend;
+            if (plain || (! p.asked && v[p_replygap] < 0.5f && main.gate)) continue;      // one asked for by the REPLY NOW key comes whatever is sounding
             bool a = p.accent, s = false; int o = 0; NoteFx fx; evalNote (p.idx, p.note, a, s, o, fx);
             fx.py = std::max (-1.2f, fx.py + (fx.py < 0 ? -0.5f : 0.5f)); rep.level = p.level;
             startNote (rep, p.note, a, false, fx, 0); rep.gateTimer = 0.5 * 15.0 / tempo;
@@ -495,7 +554,7 @@ void Engine::process (float* L, float* R, int n)
             float ql = 0, qr = 0; if (roomAmt > 0) room.tick ((s1 + s2) * roomAmt, ql, qr);
             l = (double) centre + mid + ml + rl + ql; r = (double) centre + mid + mr + rr + qr;
         }
-        l *= vol; r *= vol;
+        l *= volS; r *= volS;
         for (double* x : { &l, &r }) { const double ax = std::fabs (*x); if (ax > 0.85) *x = (*x < 0 ? -1 : 1) * (0.85 + 0.15 * std::tanh ((ax - 0.85) / 0.15)); }
         L[i] = (float) l; R[i] = (float) r;
         m.outPeak = std::max ((float) std::max (std::fabs (l), std::fabs (r)), m.outPeak * 0.9995f);

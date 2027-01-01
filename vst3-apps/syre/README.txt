@@ -1,4 +1,4 @@
-SYRE  -  build 261231.3
+SYRE  -  build 270101.1
 Brokild  -  an acid bass synthesiser with note lanes
 Windows 64-bit, VST3 and standalone
 

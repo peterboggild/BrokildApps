@@ -144,6 +144,45 @@ async function run (opt = {}) {
     if (Array.isArray(rk)) { await pg.mouse.click(rk[0], rk[1], { button: 'right' }); await wait(40); check(await ev(() => ! document.getElementById('menu')), 'the rack opens the panel\'s own menu'); } await ev(() => { try { BWFX.close(); } catch (e) {} __SY.closeOver(); }); await wait(80); await sent();
   }
 
+  say('after the check of 261231.3: Shift-drag on counters, TUNE in semitones, typed values, lists, levers, a name being typed');
+  {
+    const lane = n => ev(n => (window.__N.lanes.split('\n').find(l => l.startsWith(n + ' ')) || ''), n);
+    const val = id => ev(id => __SY.S.v[id], id), txt = id => ev(id => { const c = __SY.CTL[id]; return (c.vl || c.win || c.o).textContent; }, id), host = o => ev(o => __N.fire('hostParam', o), o);
+    const goTo = async id => { for (const [, go] of ROUTES) { await ev(go); await wait(70); if ((await reach(pg))[id] === 1) break; } return center('#deck [data-id="' + id + '"]'); };
+    const drag = async (x, y, dy, shift) => { if (shift) await pg.keyboard.down('Shift'); await pg.mouse.move(x, y); await pg.mouse.down(); for (let i = 1; i <= Math.abs(dy); ++i) await pg.mouse.move(x, y + Math.sign(dy) * i); await pg.mouse.up(); if (shift) await pg.keyboard.up('Shift'); await wait(30); };
+    //  F14: Shift-drag on a counter
+    let [x, y] = await goTo('accvel'); await host({ accvel: 65 }); await drag(x, y, -60, true); let v = await val('accvel'); check(v >= 69 && v <= 74, 'ACCENT FROM, 60 px with Shift: from 65 to ' + v + ' (about 6 steps wanted)');
+    await host({ accvel: 65 }); await drag(x, y, -30, false); v = await val('accvel'); check(v >= 90 && v <= 100, 'ACCENT FROM, 30 px plainly: from 65 to ' + v);
+    [x, y] = await goTo('replies'); await host({ replies: 1 }); await drag(x, y, -60, true); v = await val('replies'); check(v === 2 || v === 3, 'REPLIES, 60 px with Shift: ' + v + ' (Shift has no meaning with four positions; it must still move)');
+    //  R6: TUNE by wheel, arrows and drag in whole semitones, with Shift in tenths, and shown as it is
+    [x, y] = await goTo('tune'); await host({ tune: 0 }); await pg.mouse.move(x, y); await pg.mouse.wheel({ deltaY: -100 }); await wait(40); check(await val('tune') === 1 && await txt('tune') === '+1 st', 'TUNE, one click of the wheel: ' + await val('tune') + ' shown ' + await txt('tune'));
+    await pg.keyboard.down('Shift'); await pg.mouse.wheel({ deltaY: -100 }); await pg.keyboard.up('Shift'); await wait(40); check(Math.abs(await val('tune') - 1.1) < 1e-6 && await txt('tune') === '+1.10 st', 'TUNE, a click with Shift: ' + await val('tune') + ' shown ' + await txt('tune'));
+    await host({ tune: -3.75 }); check(await txt('tune') === '-3.75 st', 'TUNE hides what it holds: -3.75 is shown as ' + await txt('tune'));
+    await ev(() => document.querySelector('#deck [data-id=tune]').focus()); await pg.keyboard.press('ArrowUp'); await wait(30); check(await val('tune') === -3, 'TUNE, arrow up from -3.75: ' + await val('tune')); await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('ArrowDown'); await wait(30); check(await val('tune') === -5, 'TUNE, two arrows down: ' + await val('tune'));
+    await host({ tune: 0 }); await drag(x, y, -40, false); v = await val('tune'); check(v === Math.round(v) && v >= 4 && v <= 6, 'TUNE dragged 40 px: ' + v + ' (whole semitones wanted)'); await drag(x, y, -20, true); const w = await val('tune'); check(Math.abs(w * 10 - Math.round(w * 10)) < 1e-6 && w > v && w < v + .6, 'TUNE dragged 20 px with Shift: ' + w + ' (tenths wanted)'); await host({ tune: 0 });
+    await host({ bendrange: 7 }); check(await txt('bendrange') === '7 st', 'BEND RANGE is shown as ' + await txt('bendrange')); await host({ volume: -36 }); check(await txt('volume') === 'OFF', 'VOLUME at the bottom is shown as ' + await txt('volume')); await host({ volume: 0, bendrange: 2 });
+    //  typed values: seconds, OFF, and a field that is only looked at
+    await goTo('decay'); await ev(() => document.querySelector('#deck [data-id=decay]').focus()); await pg.keyboard.press('Enter'); await wait(40); await pg.keyboard.type('1.5 s'); await pg.keyboard.press('Enter'); await wait(40); check(await val('decay') === 1500 && await txt('decay') === '1500 ms', 'DECAY typed as 1.5 s: ' + await val('decay'));
+    await ev(() => document.querySelector('#deck [data-id=decay]').focus()); await pg.keyboard.press('Enter'); await wait(40); await pg.keyboard.type('250'); await pg.keyboard.press('Enter'); await wait(40); check(await val('decay') === 250, 'DECAY typed as 250: ' + await val('decay'));
+    await goTo('volume'); await ev(() => document.querySelector('#deck [data-id=volume]').focus()); await pg.keyboard.press('Enter'); await wait(40); await pg.keyboard.type('off'); await pg.keyboard.press('Enter'); await wait(40); check(await val('volume') === -36, 'VOLUME typed as off: ' + await val('volume')); await host({ volume: 0 });
+    await host({ cutoff: .3777 }); await sent(); await ev(() => document.querySelector('#deck [data-id=cutoff]').focus()); await pg.keyboard.press('Enter'); await wait(40); check(await ev(() => (document.getElementById('typed') || {}).value === '38 %'), 'the field does not open on the value shown'); await pg.keyboard.press('Enter'); await wait(40);
+    check(Math.abs(await val('cutoff') - .3777) < 1e-6 && ! (await sent()).some(m => m.k === 'p'), 'a field opened and left with Enter rounds the value: ' + await val('cutoff'));
+    await ev(() => document.querySelector('#deck [data-id=cutoff]').focus()); await pg.keyboard.press('Enter'); await wait(40); await ev(() => document.getElementById('typed').blur()); await wait(40); check(Math.abs(await val('cutoff') - .3777) < 1e-6 && ! await ev(() => document.getElementById('typed')), 'a field opened and left by clicking elsewhere changes the value');
+    //  lists: wheel and arrows go the same way; levers take the wheel
+    [x, y] = await goTo('engine'); await host({ engine: 3 }); await ev(() => document.querySelector('#deck [data-id=engine]').focus()); await pg.keyboard.press('ArrowDown'); await wait(30); const e1 = await val('engine'); await pg.mouse.move(x, y); await pg.mouse.wheel({ deltaY: 100 }); await wait(30); const e2 = await val('engine'); await pg.keyboard.press('ArrowUp'); await wait(30); const e3 = await val('engine'); await pg.mouse.wheel({ deltaY: -100 }); await wait(30);
+    check(e1 === 4 && e2 === 5 && e3 === 4 && await val('engine') === 3, 'DIRT ENGINE: arrow down, wheel down, arrow up, wheel up from the third: ' + [e1, e2, e3, await val('engine')] + ' (4, 5, 4, 3 wanted: down is the next in the list for both)'); await host({ engine: 0 });
+    [x, y] = await goTo('legato'); await host({ legato: 0 }); await pg.mouse.move(x, y); await pg.mouse.wheel({ deltaY: -100 }); await wait(30); const l1 = await val('legato'); await pg.mouse.wheel({ deltaY: 100 }); await wait(30); check(l1 === 1 && await val('legato') === 0, 'a lever does not take the wheel: ' + l1 + ', ' + await val('legato')); await host({ legato: 1 });
+    //  names and texts
+    const names = await ev(() => ({ la: __SY.hintOf('la_amt')[0], lf: __SY.hintOf('lf_amt')[0], cut: __SY.hintOf('cutoff')[0], keys: [...document.querySelectorAll('.mk')].map((b, i) => (__SY.hintOf('mk' + i) || [])[1] || '').join(' | '), more: ['sndPrev', 'sndNext', 'meter', 'size60', 'size200'].filter(k => ! __SY.hintOf(k) || __SY.hintOf(k)[1].length < 12) }));
+    check(names.la === 'ACCENT LANE' && names.lf === 'FILTER LANE' && names.cut === 'CUTOFF', 'a lane\'s AMOUNT is not told from the knob of the same name: ' + names.la + ', ' + names.lf);
+    check(/up to C3/.test(names.keys) && ! /C4/.test(names.keys) && /GRUDGE or battery/.test(names.keys) && /or a note sounding/.test(names.keys), 'the marker keys say what they do: ' + names.keys.slice(0, 200)); check(names.more.length === 0, 'no hint on: ' + names.more);
+    await ev(() => { __SY.closeOver(); __SY.openLane(5); }); await wait(120); check(await ev(() => { const t = [...document.scripts].map(s => s.textContent).join(''); return t.includes('label: "CUTOFF ± 1.2 OCT"') && ! t.includes('± 2 OCT'); }), 'the FILTER lane does not say how far its cutoff goes');
+    await ev(() => { __SY.closeOver(); __SY.openLane(4); }); await wait(120); await ev(() => __SY.applyPattern(4, __SY.PATTERNS[4][0][1])); await wait(60); check(/\| 0 0\.775 \|/.test(await lane('DIRT')), 'a DIRT pattern does not give the new HOW MUCH: ' + await lane('DIRT')); await ev(() => __SY.undo()); await ev(() => __SY.closeOver());
+    //  F18: a name being typed keeps the keyboard when the list is drawn again
+    await ev(() => __SY.chart(true)); await wait(80); await sent(); await ev(() => document.getElementById('saveName').focus()); await pg.keyboard.type('MY'); await ev(() => __N.fire('edited', true)); await wait(60); await pg.keyboard.type('BASS'); await wait(60); const nm = await ev(() => document.getElementById('saveName').value), played = (await sent()).filter(m => m.k === 'n').length;
+    check(nm === 'MYBASS' && played === 0, 'a name being typed loses the keyboard when the list is drawn again: the field holds "' + nm + '", ' + played + ' notes were played'); await ev(() => { __N.fire('edited', false); __SY.closeOver(); }); await wait(60); await sent();
+  }
+
   say('the lanes: their own lengths, the step now playing, WILD as the engine has it');
   {
     await ev(() => window.__JUCE__.backend.emitEvent('sy', { k: 'factory', i: __OLD[6] })); await wait(60);
@@ -182,8 +221,8 @@ async function run (opt = {}) {
     await ev(() => document.querySelector('[data-pat="ACCENT:EVERY 3RD"]').click()); t = await lane('ACCENT'); check(/^ACCENT 3 11 \| 1 0 0 \|/.test(t), 'a pattern: ' + t);
     await ev(() => __SY.closeOver()); check(await ev(() => !! document.querySelector('.strip[data-lane=ACCENT] [data-id=la_amt]') && ! document.getElementById('ed')), 'closing does not put the lane\'s knobs back');
     await ev(() => __SY.openLane(4)); await wait(60); const names = await ev(() => __SY.ED.blocks[0].rows[0].labels); check(names.length === 9 && names[8] === 'SUPERNOVA' && names[1] === 'IDLE BURN', 'the DIRT lane does not name the eight drives');
-    [x, y] = await cell(4, 0, 2, (8 + .5) / 9); await pg.mouse.click(x, y); t = await lane('DIRT'); check(/^DIRT 4 15 \| 0 5 8 6 \| 0 0\.6 0\.6 0\.5/.test(t), 'SUPERNOVA on step 3: ' + t);
-    [x, y] = await cell(4, 1, 2, .2); await pg.mouse.click(x, y); t = await lane('DIRT'); check(/\| 0 0\.6 0\.8\d? 0\.5/.test(t), 'how much, on step 3: ' + t);
+    [x, y] = await cell(4, 0, 2, (8 + .5) / 9); await pg.mouse.click(x, y); t = await lane('DIRT'); check(/^DIRT 4 15 \| 0 5 8 6 \| 0 0\.7746 0\.775 0\.7071/.test(t), 'SUPERNOVA on step 3: ' + t);
+    [x, y] = await cell(4, 1, 2, .2); await pg.mouse.click(x, y); t = await lane('DIRT'); check(/\| 0 0\.7746 0\.8\d? 0\.7071/.test(t), 'how much, on step 3: ' + t);
     check((await ev(() => [...document.querySelectorAll('.strip[data-lane=DIRT] .st:not(.g) s')].map(s => s.textContent))).join() === 'RW,SN,WF', 'the strip does not show which drives');
     await ev(() => __SY.openLane(5)); await wait(60); check((await ev(() => __SY.ED.blocks[0].rows[0].labels)).join() === 'AS FILTER,SYRE,GROWL,SCREAM,LADDER', 'the FILTER lane does not name the four filters');
     [x, y] = await cell(5, 0, 0, 2.5 / 5); await pg.mouse.click(x, y); [x, y] = await cell(5, 1, 0, .1); await pg.mouse.click(x, y); [x, y] = await cell(5, 2, 1, .9); await pg.mouse.click(x, y); t = await lane('FILTER'); check(/^FILTER 3 16 \| 2 3 4 \| 0\.[89]\d? 0\.3 -0\.3 \| 0 -0\.[89]\d? 0\.2/.test(t), 'filter, cutoff and resonance of a step: ' + t);
@@ -249,7 +288,7 @@ async function run (opt = {}) {
     const kr = await ev(() => { const r = document.querySelector('.key[data-n="35"]').getBoundingClientRect(); return [r.left + r.width / 2, r.bottom - 6]; }); await pg.mouse.click(kr[0], kr[1]); s = await sent(); check(s[0].vel === 1, 'pressing low on a key is not an accent');
     await pg.keyboard.down('KeyA'); s = await sent(); check(s[0] && s[0].n === 36 && s[0].on, 'the computer keys'); await ev(() => document.getElementById('alloff').click()); s = await sent(); check(s.some(m => m.k === 'allOff') && s.some(m => m.k === 'n' && m.n === 36 && ! m.on) && await ev(() => ! document.querySelector('.mk.held')), 'ALL OFF: ' + JSON.stringify(s)); await pg.keyboard.up('KeyA');
     await ev(() => document.getElementById('keyhelp').click()); check(await ev(() => ! document.getElementById('help').hidden && /under the note it is meant for/.test(document.getElementById('help').textContent) && /C#-2/.test(document.getElementById('help').textContent)), 'the help on marking notes in a clip'); await ev(() => document.getElementById('keyhelp').click()); check(await ev(() => document.getElementById('help').hidden), 'the help does not close');
-    await ev(() => document.getElementById('gear').click()); check(await ev(() => ! document.getElementById('setpop').hidden && /build 261231\.3/.test(document.getElementById('build').textContent)), 'the settings do not show the build'); await ev(() => document.querySelector('[data-size="1.5"]').click()); s = await sent(); check(s.some(m => m.k === 'size' && m.w === 2100), 'a size is not asked for'); await ev(() => __SY.closeOver());
+    await ev(() => document.getElementById('gear').click()); check(await ev(() => ! document.getElementById('setpop').hidden && /build 270101\.1/.test(document.getElementById('build').textContent)), 'the settings do not show the build'); await ev(() => document.querySelector('[data-size="1.5"]').click()); s = await sent(); check(s.some(m => m.k === 'size' && m.w === 2100), 'a size is not asked for'); await ev(() => __SY.closeOver());
     await ev(() => document.getElementById('bwfx').click()); await wait(200); check(await ev(() => window.BWFX && BWFX.isOpen()), 'the rack does not open'); await ev(() => BWFX.close());
     check(await ev(() => ! /303|TB-|roland|bassline/i.test(document.getElementById('deck').innerText + __SY.S.order.map(id => __SY.hintOf(id).join(' ')).join(' ') + [...document.querySelectorAll('[data-h]')].map(e => __SY.hintOf(e.dataset.h).join(' ')).join(' ') + __SY.S.factory.map(f => f.name + f.about).join(' ') + __SY.S.laneSets.map(f => f.name + f.about).join(' '))), 'a name that must not be there');
   }
@@ -350,6 +389,12 @@ const BREAKS = [
   ['if (d && d.refused != null) say(', 'if (0) say(', 'a controller that cannot be learnt is passed over in silence'],
   ['  common(e, id); return e; }\nfunction paint (id)', '  return e; }\nfunction paint (id)', 'the choosers have no MIDI learn'],
   ['n.textContent = S.learn ? say.wait || "" : "";', 'n.textContent = "";', 'after a refusal it no longer says that it waits'],
+  ['if (ev.shiftKey !== sh) { sh = ev.shiftKey;', 'if (true) { sh = ev.shiftKey;', 'Shift-drag is dead on a counter'],
+  ['if (p.kind === K.ST) { const s = fine ? 10 : 1;', 'if (0) { const s = fine ? 10 : 1;', 'TUNE does not move in semitones'],
+  ['if (typing) { f.focus();', 'if (0) { f.focus();', 'a name being typed loses the keyboard'],
+  ['if (v != null && ! same) once(id, v);', 'if (v != null) once(id, v);', 'a field that is only looked at rounds the value'],
+  ['CTL[id].kind === "pick" ? -1 : 1;', 'CTL[id].kind === "pick" ? 1 : 1;', 'wheel and arrows go opposite ways in a list'],
+  ['const whole = Math.abs(v - Math.floor(v + .5)) < .005,', 'const whole = true,', 'TUNE hides what it holds'],
   ['const hintOf = 0;', null, null]
 ].filter(b => b[1] != null);
 

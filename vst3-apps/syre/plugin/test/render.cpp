@@ -48,7 +48,7 @@ int main (int argc, char** argv)
         auto y = render (e, ev, n, 64, r.bpm, [&] (long pos, Engine& en) {
             double t = std::min (1.0, pos / (nSteps * st * SR)); if (arch) t = 0.5 - 0.5 * std::cos (2 * PI * t);
             en.setParamValue (p_cutoff, (float) (r.cut0 + (r.cut1 - r.cut0) * t)); en.setParamValue (p_reso, (float) (r.res0 + (r.res1 - r.res0) * t));
-            en.setParamValue (p_envmod, (float) (r.env0 + (r.env1 - r.env0) * t)); en.setParamValue (p_decay, (float) (r.dec0 + (r.dec1 - r.dec0) * t)); });
+            en.setParamValue (p_envmod, (float) (r.env0 + (r.env1 - r.env0) * t)); en.setParamValue (p_decay, 200.f * std::pow (10.f, (float) (r.dec0 + (r.dec1 - r.dec0) * t)));   /* the riffs give DECAY as it was before 270101, 0..1 */ });
         std::vector<float> L (y.size()), R (y.size());
         for (size_t i = 0; i < y.size(); ++i) L[i] = R[i] = 1.6f * y[i];
         if (r.kick) for (int s = 0; s < nSteps; s += 4) {                // a plain kick, so that the line is heard in its place

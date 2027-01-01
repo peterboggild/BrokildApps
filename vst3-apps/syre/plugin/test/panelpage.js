@@ -17,7 +17,7 @@ const STUB = d => {
   window.__OLD = ['FIRST PRESSING', 'HOLLOW CROWN', 'ETCHED', 'AQUA REGIA', 'UNDERCROFT', 'LEAD ROOF', 'PROCESSION', 'SEVEN AGAINST FIVE', 'COURT ECHO', 'HERALD', 'TARNISH', 'LAST CHARGE'].map(n => d.factory.findIndex(f => f.name === n));   // the first twelve by their old numbers
   let N = null;
   N = window.__N = { fire, v: null, lanes: d.factory[0].lanes, kept: {}, snd: null, user: [{ name: 'CELLAR', file: 'CELLAR.json' }], sets: [{ name: 'MY ROUND', file: 'MY ROUND.json' }], scene: null,
-    init () { fire('initialState', { build: '261231.3', prefs: window.__prefs || '', params: d.params.map(p => Object.assign({}, p, { v: N.v[p.id] })), factory: d.factory.map(f => ({ name: f.name, group: f.group, about: f.about })),
+    init () { fire('initialState', { build: '270101.1', prefs: window.__prefs || '', params: d.params.map(p => Object.assign({}, p, { v: N.v[p.id] })), factory: d.factory.map(f => ({ name: f.name, group: f.group, about: f.about })),
         laneSets: d.laneSets.map(f => ({ name: f.name, about: f.about })), laneNames: d.laneNames, lanes: N.lanes, locks: 0, demo: false, decals: window.__decals || [] });
       fire('sound', N.snd); fire('userSounds', N.user); fire('userLaneSets', N.sets); fire('ccmap', { map: {}, learn: '' }); },
     sound (i) { const f = d.factory[i]; N.snd = { kind: 'factory', index: i, name: f.name, group: f.group, about: f.about, file: '', laneSet: '', edited: false, loaded: d.params.map(p => N.v[p.id]) }; fire('sound', N.snd); },

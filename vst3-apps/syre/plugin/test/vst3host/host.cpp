@@ -13,7 +13,7 @@ static void pump (int ms) { juce::MessageManager::getInstance()->runDispatchLoop
 
 int main (int argc, char** argv)
 {
-    juce::String path = "C:/Users/peter/b/_build/Syre/plugin/Syre_artefacts/Release/VST3/Syre.vst3"; bool broken = false;
+    juce::String path = "C:/Users/peter/b/_build/Syre/r2/plugin/Syre_artefacts/Release/VST3/Syre.vst3"; bool broken = false;
     for (int i = 1; i < argc; ++i) { if (juce::String (argv[i]) == "break") broken = true; else path = argv[i]; }
     const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("syre-vst3", "");
     dir.createDirectory(); _putenv_s ("SYRE_USER_DIR", dir.getFullPathName().toRawUTF8());             // never the player's own folders
@@ -68,7 +68,7 @@ int main (int argc, char** argv)
         for (int ch : { 1, 16 }) for (int v : { 127, 0, 64, 127, 0 })
         {
             block ({ juce::MidiMessage::controllerEvent (ch, free[(size_t) i], v) }, 3); pump (25);
-            const float got = p->getValue(), want = (float) v / 127.f;
+            const float got = p->getValue(), want = v == 64 && sy::spec (i).lo == -sy::spec (i).hi ? 0.5f : (float) v / 127.f;      // a control with its rest in the middle: 64 is the middle
             if (v == 0 && got > 1e-4f) full = false; if (v == 127 && got < 1.f - 1e-4f) full = false;
             if (v == 64 && ! p->isDiscrete() && sy::spec (i).kind != sy::K_INT && sy::spec (i).kind != sy::K_CHOICE && std::abs (got - want) > 2e-3f) ok = false;
             if (! full || ! ok) { CHECK (false, nameOf (i) + ": CC " + juce::String (free[(size_t) i]) + " = " + juce::String (v) + " on channel " + juce::String (ch) + " leaves it at " + juce::String (got)); break; }
@@ -84,6 +84,14 @@ int main (int argc, char** argv)
     block ({ juce::MidiMessage::controllerEvent (16, cv, 0) }, 40); const float quiet = block ({ juce::MidiMessage::noteOn (1, 33, 0.8f) }, 60); block ({ juce::MidiMessage::noteOff (1, 33) }, 300);
     block ({ juce::MidiMessage::controllerEvent (16, cv, 127) }, 40); const float loud = block ({ juce::MidiMessage::noteOn (1, 33, 0.8f) }, 60); block ({ juce::MidiMessage::noteOff (1, 33) }, 300);
     std::printf ("     a note with VOLUME at 0 and at 127 by controller: peak %.4f and %.4f\n", quiet, loud); CHECK (loud > 0.02f && loud > 10 * quiet && loud <= 1.f, "VOLUME by controller is not heard through the host");
+
+    //  what is typed into the host's value field, through the format: "50 %" is 50 %
+    {   int bad = 0; juce::String which; struct T { int i; const char* text; float norm; };
+        for (const T& t : { T { sy::findParam ("cutoff"), "50 %", 0.5f }, T { sy::findParam ("la_amt"), "10 %", 0.1f }, T { sy::findParam ("decay"), "2000 ms", 1.f }, T { sy::findParam ("decay"), "60 ms", 0.f }, T { sy::findParam ("tune"), "0 st", 0.5f }, T { sy::findParam ("volume"), "OFF", 0.f } })
+        { auto* p = byName[nameOf (t.i)]; const float got = p ? p->getValueForText (t.text) : -1.f; if (std::abs (got - t.norm) > 2e-3f) { ++bad; which << " " << nameOf (t.i) << " \"" << t.text << "\" -> " << got; } }
+        for (int m = 1; m <= 5; ++m) { auto* p = byName["BWFX MACRO " + juce::String (m)]; const float got = p ? p->getValueForText ("50 %") : -1.f; if (std::abs (got - 0.5f) > 2e-3f) { ++bad; which << " macro " << m << " -> " << got; } }
+        CHECK (bad == 0, "typed into the host's value field:" + which); }
+    CHECK (inst->getTailLengthSeconds() >= 4.0, "the tail told to the host: " + juce::String (inst->getTailLengthSeconds()));
 
     //  the pedal still holds a note, and the map comes back out of the host's saved state
     block ({ juce::MidiMessage::controllerEvent (1, 64, 127), juce::MidiMessage::noteOn (1, 36, 0.8f) }, 8); block ({ juce::MidiMessage::noteOff (1, 36) }, 60); const float held = block ({}, 20); block ({ juce::MidiMessage::controllerEvent (1, 64, 0) }, 400); const float let = block ({}, 20);

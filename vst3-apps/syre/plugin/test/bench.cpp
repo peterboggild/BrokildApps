@@ -163,7 +163,7 @@ static void aliasCheck()
     for (int c = 0; c < 3; ++c) {
         Engine* e = fresh(); const int note = c == 2 ? 60 : 84; const double f0 = noteFreq (note);
         e->setParamValue (p_wave, c == 0 ? 0.f : 1.f); e->setParamValue (p_cutoff, 1); e->setParamValue (p_envmod, 1); e->setParamValue (p_reso, c == 2 ? 1.f : 0.3f);
-        e->setParamValue (p_decay, 1); Engine::benchBreak = 4;
+        e->setParamValue (p_decay, 2000); Engine::benchBreak = 4;
         const size_t N = 1 << 16; auto y = render (*e, { { 0, 0, note, 1.f } }, S (0.2) + (long) N); delete e; Engine::benchBreak = 0;
         std::vector<std::complex<double>> a (N); for (size_t i = 0; i < N; ++i) { const double w = 0.35875 - 0.48829 * std::cos (2 * PI * i / N) + 0.14128 * std::cos (4 * PI * i / N) - 0.01168 * std::cos (6 * PI * i / N); a[i] = y[(size_t) S (0.2) + i] * w; }
         fft (a); const double f = peakNear (y.data() + S (0.2), 16384, f0, SR, 30); double har = 0, other = 0, at = 0;
@@ -180,7 +180,7 @@ static void controlChecks()
     for (int i = 0; i < NUM_PARAMS; ++i) {
         const Spec& s = spec (i); if (s.flags & F_STAGE) ++nHost; tableOk = tableOk && ids.insert (s.id).second && s.hint && std::strlen (s.hint) > 10 && s.def >= s.lo && s.def <= s.hi && ! formatValue (i, s.def).empty();
         std::vector<float> y[2];
-        for (int h = 0; h < 2; ++h) { Engine* e = fresh(); if (i == p_accdecay || i == p_accent) e->setParamValue (p_decay, 0.2f);
+        for (int h = 0; h < 2; ++h) { Engine* e = fresh(); if (i == p_accdecay || i == p_accent) e->setParamValue (p_decay, 317.f);
             //  a busy setting, so that every control has something to act on
             for (int q : { p_la_amt, p_ls_amt, p_lo_amt, p_lp_amt, p_ld_amt, p_lf_amt, p_lx_amt }) e->setParamValue (q, 0.8f);
             e->setParamValue (p_engine, 5); e->setParamValue (p_room, 0.3f); e->setParamValue (p_reply, 0.6f); e->setParamValue (p_grudge, 0.6f); e->setParamValue (p_after, 0.6f); e->setParamValue (p_carry, 0.5f); e->setParamValue (p_drain, 0.1f);
@@ -197,6 +197,8 @@ static void controlChecks()
 
 void extrasChecks();
 void soundsChecks();
+void auditChecks();
+void sameChecks();
 void check (bool ok, const char* fmt, ...);
 static void costCheck()
 {
@@ -220,6 +222,8 @@ int main (int argc, char** argv)
     if (want ("cost")) costCheck();
     if (want ("extras")) extrasChecks();
     if (want ("sounds")) soundsChecks();
+    if (want ("audit")) auditChecks();
+    if (want ("same")) sameChecks();
     std::printf ("\n%d checks, %d failed\n%s\n", nChecks, nFail, nFail ? "FAILURES" : "ALL CLEAR");
     return nFail ? 1 : 0;
 }

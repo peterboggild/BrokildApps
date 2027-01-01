@@ -34,13 +34,14 @@ void extrasChecks()
     std::printf ("\n== 8. the plain instrument is untouched\n");
     {   std::vector<Ev> ev; for (int k = 0; k < 2; ++k) for (auto x : line (16, { 33, 33, 45, 36, 31 })) { x.at += S (k * 16 * 15.0 / 130); ev.push_back (x); }
         ev.push_back ({ S (0.5), 0, 40, 1.f }); ev.push_back ({ S (0.9), 1, 40, 0 });
-        Engine* a = fresh(); auto y = render (*a, ev, S (4.2), 64, 130); delete a;
+        //  DECAY is given in ms since 270101 (the stage-1 engine had 35 %, which is 447.74 ms), so the two are no longer equal bit for bit: the time constant differs in its last digit
+        Engine* a = fresh(); a->setParamValue (p_decay, 447.744f); auto y = render (*a, ev, S (4.2), 64, 130); delete a;
         sylegacy::Engine* b = new sylegacy::Engine; b->prepare (SR); std::vector<float> z ((size_t) S (4.2)), r (64);
         { std::stable_sort (ev.begin(), ev.end(), evLess); size_t k = 0; long pos = 0; while (pos < S (4.2)) { while (k < ev.size() && ev[k].at <= pos) { if (ev[k].type == 0) b->noteOn (ev[k].a, ev[k].b); else b->noteOff (ev[k].a); ++k; }
             long len = std::min<long> (64, S (4.2) - pos); if (k < ev.size()) len = std::min (len, ev[k].at - pos); b->setTransport (130, 0, true); b->process (z.data() + pos, r.data(), (int) len); pos += len; } }
-        delete b; long diff = 0; for (size_t i = 0; i < y.size(); ++i) if (y[i] != z[i]) ++diff;
-        check (diff == 0, "with lanes and extras at zero it is the engine of stage 1, sample for sample (%ld of %zu samples differ)", diff, y.size());
-        Engine* c = fresh(); wild (*c); c->setParamValue (p_plain, 1); std::vector<float> yr; auto w = render (*c, ev, S (4.2), 64, 130, nullptr, &yr); delete c;
+        delete b; std::vector<float> dz (y.size()); for (size_t i = 0; i < y.size(); ++i) dz[i] = y[i] - z[i];
+        check (db (rms (dz) / rms (y)) < -90, "with lanes and extras at zero it is the engine of stage 1 (the difference is %.0f dB under the sound)", db (rms (dz) / rms (y)));
+        Engine* c = fresh(); wild (*c); c->setParamValue (p_decay, 447.744f); c->setParamValue (p_plain, 1); std::vector<float> yr; auto w = render (*c, ev, S (4.2), 64, 130, nullptr, &yr); delete c;
         check (std::memcmp (w.data(), y.data(), y.size() * 4) == 0 && std::memcmp (yr.data(), y.data(), y.size() * 4) == 0, "PLAIN on, with everything else set wildly: the same samples again, on both sides");
         Engine* d = fresh(); wild (*d); auto q = render (*d, ev, S (4.2), 64, 130); delete d; std::vector<float> df (y.size()); for (size_t i = 0; i < y.size(); ++i) df[i] = q[i] - y[i];
         check (db (rms (df) / rms (y)) > -6, "(and PLAIN off, the same settings are far from it: %.1f dB)", db (rms (df) / rms (y))); }
@@ -65,7 +66,7 @@ void extrasChecks()
 
     std::printf ("\n== 10. a drive and a filter for each note\n");
     {   double base = 0, lo = 1e9, hi = -1e9; std::string sLo, sHi, all;
-        for (int en = 0; en <= 8; ++en) { Engine* e = fresh(); e->setParamValue (p_engine, (float) en); e->setParamValue (p_drive, 0.6f); e->setParamValue (p_cutoff, 0.6f);
+        for (int en = 0; en <= 8; ++en) { Engine* e = fresh(); e->setParamValue (p_engine, (float) en); e->setParamValue (p_drive, 0.7746f); e->setParamValue (p_cutoff, 0.6f);
             auto y = render (*e, line (16, { 33, 45, 36, 33 }), S (2.0)); delete e; const double l = db (rms (y)); if (en > 0) { char t[32]; std::snprintf (t, sizeof t, " %+.1f", l - base); all += t; } if (en == 0) base = l; else { if (l - base < lo) { lo = l - base; sLo = formatValue (p_engine, (float) en); } if (l - base > hi) { hi = l - base; sHi = formatValue (p_engine, (float) en); } } }
         check (lo > -3.0 && hi < 3.0, "the eight drives at DIRT 60 %% against no drive: from %+.1f dB (%s) to %+.1f dB (%s);%s", lo, sLo.c_str(), hi, sHi.c_str(), all.c_str());
         Engine* e = fresh(); e->setParamValue (p_engine, 8); e->setParamValue (p_drive, 1);

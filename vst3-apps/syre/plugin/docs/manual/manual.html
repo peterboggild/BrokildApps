@@ -48,7 +48,7 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
     <h1>SYRE</h1>
     <div class="line" style="margin:3mm 0 3.5mm"></div>
     <p style="font-size:14pt;margin:0;color:var(--white)">An acid bass synthesiser with note lanes</p>
-    <p style="margin:2mm 0 0;color:var(--soft)">Manual. Windows VST3 instrument and standalone program, build <span data-build>261231.3</span></p>
+    <p style="margin:2mm 0 0;color:var(--soft)">Manual. Windows VST3 instrument and standalone program, build <span data-build>270101.1</span></p>
   </div>
   <div style="position:absolute;left:18mm;bottom:12mm"><img src="../../../img/panel.jpg" alt="" style="height:141mm;width:auto" /></div>
 </section>
@@ -124,8 +124,7 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
       <h3>At the bottom</h3>
       <p>Eight marker keys, and a keyboard. Press low on a key for an accent; drag from key to key for a slide.</p>
       <h3>Moving a control</h3>
-      <p style="margin:0">Drag up and down. <b>Shift</b> makes it finer. The mouse wheel turns what it is over. Double-click a knob for its default. Right-click for MIDI learn, typing a value and
-        the default. Rest the pointer on a control to read what it does.</p>
+      <p style="margin:0">Drag up and down. <b>Shift</b> makes it finer; TUNE moves in semitones, with Shift in tenths. The mouse wheel turns what it is over. Double-click a knob for its default. Right-click for MIDI learn, the default, and typing a value with its unit: 50 %, 250 ms, 1.2 s. Rest the pointer on a control to read what it does.</p>
     </div>
   </div>
 </div><!--folio--></section>
@@ -137,13 +136,13 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
     <div>
       <p><b>WAVE</b> goes from the saw to the square. The square is made from the saw and changes shape with the pitch.</p>
       <p><b>CUTOFF</b> is where the filter rests, <b>RESONANCE</b> how much it rings there. As resonance goes up, the bass gets thinner; SUB can put it back.</p>
-      <p><b>ENV MOD</b> is how far each note sweeps the filter open, <b>DECAY</b> how long that sweep takes to fall.</p>
+      <p><b>ENV MOD</b> is how far each note sweeps the filter open, <b>DECAY</b> how long that sweep takes to fall, 60 ms to 2 s. DECAY, DIRT, the drives, filters, lanes and extras act from the next note; the other knobs at once.</p>
     </div>
     <div>
       <h3>Accents</h3>
       <p><b>ACCENT</b> sets how much harder accented notes hit. They are louder, their sweep is short unless ACCENT DECAY makes it longer, and they push the filter open. Accents in a row push it further each time; after a pause it is back.</p>
       <h3>Slides</h3>
-      <p>A slide takes the same time whatever the interval (SLIDE TIME), and the note it arrives at has no new start.</p>
+      <p>A slide takes the same time whatever the interval: after SLIDE TIME it is two thirds of the way. The note it arrives at has no new start.</p>
     </div>
     <div>
       <h3>Beside the seven knobs</h3>
@@ -159,17 +158,17 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
 <img src="../../../img/keys.jpg" alt="" style="margin-bottom:5mm" />
   <div class="cols">
     <div class="c55">
-      <p>An accent, a slide or an octave can come from a lane, from the way you play, or from a <b>marker key</b>. The eight lowest MIDI notes, 0 to 7, make no sound. They mark the note that starts while they are held. In a clip,
+      <p>An accent, a slide or an octave can come from a lane, from the way you play, or from a <b>marker key</b>. The twelve lowest MIDI notes make no sound. The first eight, 0 to 7, mark the note that starts while they are held. In a clip,
         draw a short note on one of them under the note it is meant for, starting together with it or just before it. Marker keys do not move the lanes.</p>
       <table class="kv" style="font-size:9.4pt"><!--markers--></table>
     </div>
     <div>
       <h3>By playing</h3>
       <p>A note played at least as hard as <b>ACCENT FROM</b> is accented. 128 switches this off.</p>
-      <p>A note that starts while another is held slides to it (<b>SLIDE BY OVERLAP</b>). Both controls are under MORE.</p>
+      <p>A note that starts while another is held slides to it (<b>SLIDE BY OVERLAP</b>), if NOTE LENGTH is AS PLAYED; with a shorter length use the SLIDE key or lane. Both controls are under MORE.</p>
       <h3>The names of the keys</h3>
       <p>Syre writes MIDI note 0 as C-2. Some hosts call the same note C-1 or C0; look for the lowest one.</p>
-      <div class="box"><h3>All three together</h3><p>Marker keys, playing and lanes work at the same time. A note marked CLEAN is left alone by the lanes.</p></div>
+      <div class="box"><h3>All three together</h3><p>Marker keys, playing and lanes work at the same time. A note marked CLEAN is left alone by the lanes, GRUDGE and the battery.</p></div>
     </div>
   </div>
 </div><!--folio--></section>
@@ -185,11 +184,11 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
     <div>
       <p><b>WILD</b> goes from the lane as drawn to full chaos. Steps that WILD has taken are green. The chaos comes from the <b>seed</b> of the lane and repeats the same way every time. The die draws a new seed, the lock keeps the one you
         have.</p>
-      <p><b>RESTART</b> says when all lanes go back to their first step: never, after a pause, or every 1 to 16 bars of the song.</p>
+      <p><b>RESTART</b> says when all lanes go back to their first step: never, after a pause, or every 1 to 16 bars of the song. A bar is four beats.</p>
     </div>
     <div>
       <h3>So that a song repeats</h3>
-      <p>Lanes count notes, not time. If you start the song in the middle, they start there too. With RESTART on a number of bars they agree again from the next of those bars, so what you hear and what you render are alike from there.</p>
+      <p>Lanes count notes, not time. If you start the song in the middle, they start there too. With RESTART on a number of bars they agree again from the next of those bars, and a loop or a new start of the song begins them afresh, so what you hear and what you render are alike.</p>
       <p style="margin:0">The marker keys RESTART LANES and HOLD LANES restart them, or keep them on their step, from the clip.</p>
     </div>
   </div>
@@ -233,7 +232,7 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
     </div>
     <div>
       <p style="margin:0"><b>LISTENING ON</b>: HEADPHONES places the notes round the head, also behind it. SPEAKERS pans them; behind is then only duller. The choice is yours and no sound changes it. <b>ROOM</b> is how much room there is around the placed
-        notes.</p>
+        notes; it needs PLACE or DISTANCE.</p>
     </div>
   </div>
 </div><!--folio--></section>
@@ -269,7 +268,7 @@ ol,ul{ margin:0 0 2.6mm; padding-left:5mm; } li{ margin-bottom:1.2mm; }
       <p>The modulation wheel (CC 1) does nothing by itself in Syre and can be learnt. These cannot: the sustain pedal (CC 64), bank select (CC 0 and 32), data entry and parameter numbers (CC 6, 38 and 98 to 101), and CC 120 and above. If one of them
         arrives, the panel says so and goes on waiting.</p>
       <h3>Pitch wheel and pedal</h3>
-      <p>The pitch wheel bends by BEND RANGE, under MORE. The pedal holds the note.</p>
+      <p>The pitch wheel bends by BEND RANGE, under MORE. The pedal holds the note; let go, a key still held sounds again. Controller value 64 on TUNE is exactly the middle.</p>
       <h3>In the host</h3>
       <p style="margin:0">36 parameters are offered: 30 of the instrument, the five macros and Bypass. They are marked with a dot <span style="color:var(--lamp)">&bull;</span> in the lists of controls. The amount of a lane is there called ACCENT LANE, DIRT LANE and
         so on. The other parameters can be moved with MIDI learn. The steps of the lanes are not parameters; they are saved with the project.</p>

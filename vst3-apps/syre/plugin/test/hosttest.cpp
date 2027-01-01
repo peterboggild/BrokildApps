@@ -2,7 +2,7 @@
     device, no window, and never Peter's own patch folder: everything is written to a temporary one.
 
       syhost            the checks
-      syhost break <n>  the same with a fault put in on purpose; it must then fail (0..13)
+      syhost break <n>  the same with a fault put in on purpose; it must then fail (0..16)
       syhost noweb <picture.png>   a machine without WebView2: the window must say what is missing
       syhost editor <file>   the real window opened three times over one processor (run by tools/live.ps1 -Editor only)  */
 #include <JuceHeader.h>
@@ -345,7 +345,7 @@ int main (int argc, char** argv)
             for (int v : { 127, 0, 64, 127, 0 })
             {
                 const float before = val (*p, id); echo = juce::var(); play (*p, 512, 256, { { 3, cc (ch, fault == 9 && i == 17 ? c + 1 : c, v) } }); p->timerCallback();
-                const float want = prm->convertFrom0to1 ((float) v / 127.f), got = val (*p, id), tol = juce::jmax (1e-5f, 2e-6f * std::abs (want));
+                const float want = prm->convertFrom0to1 (v == 64 && sy::spec (i).lo == -sy::spec (i).hi ? 0.5f : (float) v / 127.f), got = val (*p, id), tol = juce::jmax (1e-5f, 2e-6f * std::abs (want));
                 if (std::abs (got - want) > tol || (v == 0 && std::abs (got - sy::spec (i).lo) > tol) || (v == 127 && std::abs (got - sy::spec (i).hi) > tol)) { all = false; CHECK (false, juce::String (id) + ": controller at " + juce::String (v) + " gives " + juce::String (got) + ", not " + juce::String (want)); }
                 if (std::abs (p->engine.paramValue (i) - got) > tol) eng = false;
                 if (got != before && (! echo.hasProperty (id) || std::abs ((float) echo.getProperty (id, -99) - got) > juce::jmax (1e-4f, 1e-5f * std::abs (got)))) ech = false;
@@ -399,7 +399,7 @@ int main (int argc, char** argv)
         }
         std::printf ("     %d reserved controllers (pedal 64, bank 0 and 32, 6, 38, 98-101, 120-127): %d refused aloud with the learn still armed\n", total, refusedOk); CHECK (total == 17 && refusedOk == total, "reserved controllers");
         told = juce::var(); p->timerCallback(); CHECK (! told.hasProperty ("refused"), "the refusal is told more than once");
-        play (*p, 256, 256, { { 0, cc (1, 1, 127) } }); p->timerCallback(); CHECK (p->midiLearn.map[1].load() == p->ids.indexOf ("decay") && std::abs (val (*p, "decay") - 1.f) < 1e-5f, "the mod wheel (CC 1), which Syre has no other use for, cannot be learnt");
+        play (*p, 256, 256, { { 0, cc (1, 1, 127) } }); p->timerCallback(); CHECK (p->midiLearn.map[1].load() == p->ids.indexOf ("decay") && std::abs (val (*p, "decay") - 2000.f) < 1e-2f, "the mod wheel (CC 1), which Syre has no other use for, cannot be learnt");
         //  not armed: a reserved controller says nothing, and the pedal is still the pedal
         told = juce::var(); play (*p, 256, 256, { { 0, cc (1, 64, 127) } }); p->timerCallback(); CHECK (! told.hasProperty ("refused"), "a pedal with nothing armed is reported");
         auto q = make(); learn (*q, "cutoff"); play (*q, 4800, 256, { { 0, cc (1, 64, 127) }, { 100, on (33) }, { 2400, off (33) } }); const float held = peak (play (*q, 24000, 256), 12000, 12000); play (*q, 256, 256, { { 0, cc (1, 64, 0) } }); const float let = peak (play (*q, 48000, 256), 36000, 12000);
@@ -458,6 +458,47 @@ int main (int argc, char** argv)
             if (fault == 13 && i > 500) leak.emplace_back (4096, true); if (i == 500) at500 = privateMb(); }
         const double end = privateMb(); std::printf ("     memory after 500 changes of sound %.1f MB, after 3000 %.1f MB\n", at500, end); CHECK (end - at500 < 4.0, "memory grows with changes of sound: " + juce::String (end - at500) + " MB");
         was.deleteRecursively(); tmp.getChildFile ("Syre.settings").deleteFile();
+    }
+
+    say ("after the check of 261231.3: typed values in the host, the tail, a controller's middle, undo far back, names that share a file, a deleted sound");
+    {
+        auto p = make(); const auto typed = [&] (const char* id, const char* text) { auto* q = p->apvts.getParameter (id); return q->convertFrom0to1 (q->getValueForText (text)); };
+        struct T { const char* id; const char* text; float want; }; int bad = 0; juce::String which;
+        for (const T& t : { T { "cutoff", "50 %", .5f }, T { "cutoff", "50", .5f }, T { "decay", "25 %", -1 }, T { "decay", "250 ms", 250 }, T { "decay", "1.2 s", 1200 }, T { "la_amt", "10 %", .1f }, T { "tune", "+7 st", 7 }, T { "tune", "-0.5 st", -.5f }, T { "volume", "-3 dB", -3 }, T { "volume", "OFF", -36 },
+                            T { "accvel", "OFF", 128 }, T { "accvel", "90", 90 }, T { "bendrange", "12 st", 12 }, T { "engine", "ION DRIVE", 2 }, T { "restart", "4 BARS", 4 }, T { "notelen", "AS PLAYED", 0 }, T { "slidet", "120 ms", 120 }, T { "replies", "3", 3 } })
+        {
+            const float got = typed (t.id, fault == 14 && juce::String (t.id) == "cutoff" ? "5000" : t.text), want = t.want < 0 && juce::String (t.id) == "decay" ? p->apvts.getParameter (t.id)->convertFrom0to1 (p->apvts.getParameter (t.id)->getDefaultValue()) : t.want;      // "25 %" is no time: it stays where it was (the default)
+            if (std::abs (got - want) > 1e-3f * juce::jmax (1.f, std::abs (want))) { ++bad; which << " " << t.id << " \"" << t.text << "\" gives " << got; }
+        }
+        CHECK (bad == 0, "typed into the host's value field:" + which);
+        //  every parameter, what it shows is read back as itself
+        int back = 0; for (int i = 0; i < sy::NUM_PARAMS; ++i) { auto* q = p->apvts.getParameter (sy::spec (i).id); for (float n : { 0.f, 0.25f, 0.5f, 0.77f, 1.f }) { const auto t = q->getText (n, 64); if (q->getText (q->getValueForText (t), 64) != t) { ++back; if (back < 4) which << " " << sy::spec (i).id << " " << t; } } }
+        CHECK (back == 0, "what a parameter shows is not read back as the same:" + which);
+        for (int m = 1; m <= 5; ++m) if (auto* q = p->apvts.getParameter (bwfx_juce::macroParamId (m - 1))) CHECK (std::abs (q->getValueForText ("50 %") - 0.5f) < 1e-4f, "a rack macro typed as 50 %: " + juce::String (q->getValueForText ("50 %")));
+        //  the tail a host is told
+        const double t0 = p->getTailLengthSeconds(); p->setParamById ("reply", 1.f, false); p->setParamById ("replytime", 5.f, false); p->setParamById ("replies", 4.f, false); play (*p, 512, 256); const double t1 = p->getTailLengthSeconds();
+        CHECK (t0 == 4.0 && t1 >= (fault == 15 ? 99.0 : 12.0), "the tail told to the host: " + juce::String (t0) + " s, and with four replies a bar apart " + juce::String (t1) + " s");
+        //  a controller at 64 on TUNE is the middle exactly
+        auto q = make(); q->midiLearn.bind (20, q->ids.indexOf ("tune")); q->midiLearn.bind (21, q->ids.indexOf ("cutoff")); play (*q, 256, 256, { { 0, cc (1, 20, 100) } }); play (*q, 256, 256, { { 0, cc (1, 20, 64) }, { 1, cc (1, 21, 64) } });
+        CHECK (val (*q, "tune") == 0.f && std::abs (val (*q, "cutoff") - 64.f / 127.f) < 1e-6f, "controller value 64 on TUNE gives " + juce::String (val (*q, "tune"), 4) + " st (0 wanted), on CUTOFF " + juce::String (val (*q, "cutoff"), 4));
+        play (*q, 256, 256, { { 0, cc (1, 20, 0) } }); const float lo = val (*q, "tune"); play (*q, 256, 256, { { 0, cc (1, 20, 127) } }); CHECK (lo == -12.f && val (*q, "tune") == 12.f, "TUNE by controller does not reach its ends");
+        //  undo over more than 60 (and more than 80) changes of sound: the last 80 steps are all still there
+        auto u = make(); u->emitToUi = [] (const juce::String&, const juce::var&) {}; u->handleUiMessage (msg ({ { "k", "ready" } })); std::vector<juce::String> names; int lost = 0;
+        for (int i = 0; i < 120; ++i) { names.push_back (u->currentSoundName()); u->handleUiMessage (msg ({ { "k", "keep" }, { "to", "a" + juce::String (i) } })); u->handleUiMessage (msg ({ { "k", "factory" }, { "i", (i * 7 + 1) % sy::numSounds() } })); }
+        for (int i = 119; i >= (fault == 16 ? 0 : 40); --i) { u->handleUiMessage (msg ({ { "k", "restore" }, { "from", "a" + juce::String (i) }, { "to", "b" + juce::String (i) } })); if (u->currentSoundName() != names[(size_t) i]) ++lost; }
+        CHECK (lost == 0, juce::String (lost) + " of the last 80 steps of undo are no longer kept after 120 changes of sound");
+        //  two names that come to one file name
+        auto s = make(); s->setParamById ("cutoff", 0.11f, false); CHECK (s->saveUserSound ("A/B"), "A/B is not saved"); s->setParamById ("cutoff", 0.77f, false); CHECK (s->saveUserSound ("AB"), "AB is not saved");
+        const auto files = s->userSoundFiles(); CHECK (files.size() == 2, "saving AB after A/B leaves " + juce::String (files.size()) + " files: " + files.joinIntoString (","));
+        bool both = files.size() == 2; for (auto& fl : files) { auto r = make(); r->loadUserSound (fl); const bool ab = r->currentSoundName() == "A/B"; both = both && std::abs (val (*r, "cutoff") - (ab ? 0.11f : 0.77f)) < 1e-4f; } CHECK (both, "one of A/B and AB was written over the other");
+        s->setParamById ("cutoff", 0.5f, false); CHECK (s->saveUserSound ("AB") && s->userSoundFiles().size() == 2, "saving AB again makes a third file");
+        //  the sound that is loaded is deleted: what sounds stays, and is no longer called a file
+        juce::var snd; s->emitToUi = [&] (const juce::String& k, const juce::var& v) { if (k == "sound") snd = v; }; const auto mine = s->userSoundFiles(); s->loadUserSound (mine[0]); const auto nm = s->currentSoundName(); const float cv = val (*s, "cutoff");
+        CHECK (s->deleteUserSound (mine[0]) && s->userSoundFiles().size() == 1 && s->currentSoundName() == nm && val (*s, "cutoff") == cv && snd.getProperty ("file", "x").toString().isEmpty(), "after DELETE of the loaded sound the panel is told of a file that is gone: " + snd.getProperty ("file", "?").toString());
+        for (auto& fl : s->userSoundFiles()) s->deleteUserSound (fl); s->patchFolder().getChildFile ("Deleted").deleteRecursively();
+        //  the first note after a start or a change of sound begins where it is: no glide in from anywhere
+        auto g = make(); g->loadFactory (OLD (0)); g->setParamById ("cutoff", 0.9f, false); g->setParamById ("volume", -20.f, false); g->loadFactory (OLD (5)); play (*g, 2400, 256); play (*g, 256, 256, { { 0, on (45) } });
+        CHECK (std::abs (g->engine.meter().pitch - 45.f) < 0.01f, "the first note glides in from " + juce::String (g->engine.meter().pitch, 2)); g->handleUiMessage (msg ({ { "k", "allOff" } }));
     }
 
     say ("sounds of your own: parameters AND lanes; save, load, the player's volume left alone, delete to a folder");

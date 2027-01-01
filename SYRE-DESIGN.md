@@ -6,6 +6,14 @@ Started 2026-12-31 for Peter. **A design, nothing built.** Third in line, after 
 No "303" and no other maker's name or look in the product, its panel or its texts.
 
 ## Status (newest first; the engine built by Claude in the main session, plug-in and panel by an agent)
+- **2027-01-01, build 270101.1: the faults and ranges of the check of every control (branch syre-2; not installed, not pushed, NOT heard).**
+  An independent check of 261231.3 found 20 faults and proposed 9 ranges. Built: RESTART works in a loop and after a new start; typed
+  values are read in their units; DECAY and ACCENT DECAY are 60 to 2000 ms; DIRT is squared and clean at 0 %; RESONANCE no longer jumps
+  up near 0; ROOM works from its first step; FILTER lane AMOUNT is no switch; GRUDGE works from its first steps; TUNE moves in semitones;
+  thrown controls glide in 5 ms; the pedal, REPLY NOW, CLEAN and the tail are right. The 62 sounds and 8 lane sets were converted and
+  sound as before (at most 64 dB under the sound, measured against the old engine kept in `test/legacy3`). Older projects are not
+  converted (there were none). Every reproduction is a permanent check that is wrong on the old engine and right on this one.
+  Details: `vst3-apps/syre/HANDOVER.md`, section "270101.1".
 - **2026-12-31, build 261231.3 for release: MIDI learn checked for every control, and a stranger's PC.** No new feature, no changed
   look or sound. All 46 controls learn by right-click (panel: 670 checks), follow a controller over their whole range with engine and
   panel (wrapper), and are reached by controllers sent as MIDI through a real VST3 host on channels 1 and 16. The map survives every

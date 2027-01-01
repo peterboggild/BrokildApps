@@ -13,8 +13,8 @@ const BUILD = /SY_BUILD_ID "([^"]+)"/.exec(read('CMakeLists.txt'))[1], D = JSON.
 const P = {}, order = D.params.map(p => (P[p.id] = Object.assign({ used: 0 }, p), p.id)), n3 = v => String(+v.toPrecision(3)).replace('-', '\u2212');
 const HOST = 1, choices = p => p.kind === 5 ? p.choices.split('|') : [], TOLD = /^(phones|replygap|legato|plain)$/;
 //  two hints of the panel speak of "the original"; here in other words
-const HINT = { beyond: 'Takes the resonance further than RESONANCE goes, until the filter sings by itself.', accdecay: 'How long the sweep of an accented note takes; at 0 % it is short.' };
-const range = p => p.kind === 0 ? '0 to 100 %' : n3(p.lo) + ' to ' + n3(p.hi) + ({ 2: ' ms', 3: ' st', 4: ' dB' }[p.kind] || '');
+const HINT = { beyond: 'Takes the resonance further than RESONANCE goes, until the filter sings by itself.', accdecay: 'How long the sweep of an accented note takes; 200 ms is the short one.' };
+const range = p => p.kind === 0 ? '0 to 100 %' : n3(p.lo) + ' to ' + n3(p.hi) + ({ 2: ' ms', 3: ' st', 4: ' dB', 7: ' st' }[p.kind] || '');
 
 const row = (id, name) => { const p = P[id]; ++p.used; const ch = choices(p); return `<div><b${p.flags & HOST ? ' class="h"' : ''}>${esc(name || p.name)}</b><i>${ch.length ? ch.length + ' choices' : range(p)}</i><span>${esc(HINT[id] || p.hint)}${ch.length && ! TOLD.test(id) ? ' <i>' + esc(ch.join(', ')) + '</i>' : ''}</span></div>`; };
 const G = g => order.filter(i => P[i].group === g), list = gs => gs.map(([t, ids, f]) => `<h4>${t}</h4>` + ids.map(i => row(i, f && f(P[i].name))).join('')).join('');

@@ -4,8 +4,10 @@
 #   -Editor opens, closes and opens the plug-in's own window three times instead (syhost editor).
 #   -Memory changes sounds a thousand times and measures what the program and its browser hold (test/memcheck.js).
 #   -Width n starts it at that width (840 is the smallest).
+#   -Build <folder> is where the plug-in was built (or set SYRE_BUILD); the default is C:\Users\peter\b\_build\Syre\plugin.
 param([int]$Port = 9277, [string]$Shot = "", [switch]$Editor, [switch]$Memory, [int]$Width = 0,
-      [string]$Exe = "C:\Users\peter\b\_build\Syre\plugin\Syre_artefacts\Release\Standalone\Syre.exe")
+      [string]$Build = $(if ($env:SYRE_BUILD) { $env:SYRE_BUILD } else { "C:\Users\peter\b\_build\Syre\plugin" }), [string]$Exe = "")
+if (-not $Exe) { $Exe = Join-Path $Build "Syre_artefacts\Release\Standalone\Syre.exe" }
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using System.Text;
 public static class Away {
@@ -37,7 +39,7 @@ public static class Away {
 '@
 $dir = Join-Path $env:TEMP ("syre-live-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
 New-Item -ItemType Directory $dir | Out-Null
-if ($Editor) { $Exe = "C:\Users\peter\b\_build\Syre\plugin\Release\syhost.exe" }
+if ($Editor) { $Exe = Join-Path $Build "Release\syhost.exe" }
 $result = Join-Path $dir "editor.txt"
 $arg = if ($Editor) { 'editor "' + $result + '"' } else { "" }
 $env:SYRE_USER_DIR = $dir
