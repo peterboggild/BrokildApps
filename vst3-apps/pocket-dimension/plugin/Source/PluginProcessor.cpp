@@ -79,6 +79,8 @@ PocketAudioProcessor::PocketAudioProcessor()
         ids.add (specs()[i].id);
         raw.push_back (apvts.getRawParameterValue (specs()[i].id));
     }
+    learnIds = ids;
+    for (int i = 0; i < bwfx::kMacros; ++i) learnIds.add (bwfx_juce::macroParamId (i));
     lastSent.assign ((size_t) NUM_PARAMS, -1.0e9f);
     lastText.resize ((size_t) NUM_PARAMS);
     midiLearn.clear();
@@ -158,17 +160,18 @@ void PocketAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
         const auto m = meta.getMessage();
         if (m.isNoteOn())        e.noteOn (m.getNoteNumber(), m.getFloatVelocity());
         else if (m.isNoteOff())  e.noteOff (m.getNoteNumber());
-        else if (m.isPitchWheel()) { const float b = juce::jlimit (-1.f, 1.f, ((float) m.getPitchWheelValue() - 8192.f) / 8191.f); bendNow = b; e.bend (b * bendRange.load()); }
-        else if (m.isAllNotesOff() || m.isAllSoundOff()) { e.allNotesOff(); pedal = false; bendNow = 0.f; wheelNow = 0.f; e.bend (0.f); e.wheel (0.f); }
+        else if (m.isPitchWheel()) { const float b = juce::jlimit (-1.f, 1.f, ((float) m.getPitchWheelValue() - 8192.f) / 8191.f); bendNow = b; e.bend (b * bendRange.load()); midiLearn.refuse (128); }
+        else if (m.isAllNotesOff() || m.isAllSoundOff()) { e.allNotesOff(); pedal = false; bendNow = 0.f; wheelNow = 0.f; e.bend (0.f); e.wheel (0.f); midiLearn.refuse (m.getControllerNumber()); }
         else if (m.isController())
         {
             const int cc = m.getControllerNumber();
             const float v = (float) m.getControllerValue() / 127.f;
-            const int pi = midiLearn.onCc (cc, ids.size());
-            if (pi >= 0) { if (auto* prm = apvts.getParameter (ids[pi])) prm->setValueNotifyingHost (v); }
+            const int pi = midiLearn.onCc (cc, learnIds.size());
+            if (pi >= 0) { if (auto* prm = apvts.getParameter (learnIds[pi])) prm->setValueNotifyingHost (v); }
             else if (cc == 1)  { wheelNow = v; e.wheel (v); }
             else if (cc == 64) { pedal = m.getControllerValue() >= 64; e.sustain (pedal); }
         }
+        else if (m.isChannelPressure() || m.isAftertouch()) midiLearn.refuse (129);
     }
     render (n);
 
@@ -442,7 +445,7 @@ void PocketAudioProcessor::getStateInformation (juce::MemoryBlock& dest)
     {
         xml->setAttribute ("engine", extras (engineText().toStdString()));
         xml->setAttribute ("bwfx", juce::String (bwfxRack.toJson()));
-        xml->setAttribute ("ccmap", midiLearn.toString (ids));
+        xml->setAttribute ("ccmap", midiLearn.toString (learnIds));
         xml->setAttribute ("bend", (double) bendRange.load());
         xml->setAttribute ("soundKind", sound.kind);
         xml->setAttribute ("soundIndex", sound.index);
@@ -459,7 +462,7 @@ void PocketAudioProcessor::setStateInformation (const void* data, int size)
     auto xml = getXmlFromBinary (data, size);
     if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
     const auto rack = xml->getStringAttribute ("bwfx"), own = xml->getStringAttribute ("engine");
-    midiLearn.fromString (xml->getStringAttribute ("ccmap"), ids);
+    midiLearn.fromString (xml->getStringAttribute ("ccmap"), learnIds);
     bendRange = juce::jlimit (0.f, 48.f, (float) xml->getDoubleAttribute ("bend", 12.0));
     const auto kind = xml->getStringAttribute ("soundKind", "factory"), name = xml->getStringAttribute ("soundName"), file = xml->getStringAttribute ("soundFile"), from = xml->getStringAttribute ("soundFrom");
     int index = xml->getIntAttribute ("soundIndex", 0);
@@ -585,7 +588,11 @@ void PocketAudioProcessor::emitInitialState()
 //  a value the panel did not move itself - host, MIDI, a sound - still moves the control
 void PocketAudioProcessor::emitParamEcho()
 {
-    if (auto u = midiLearn.takeUpdate (ids); u.isObject()) emitToUi ("ccmap", u);
+    if (auto u = midiLearn.takeUpdate (learnIds); u.isObject()) emitToUi ("ccmap", u);
+    if (const int no = midiLearn.takeRefused(); no >= 0) emitToUi ("learnNo", MidiLearn::refusedName (no));
+    bool macros = false;
+    for (int i = 0; i < bwfx::kMacros; ++i) { const float v = apvts.getRawParameterValue (bwfx_juce::macroParamId (i))->load(); if (std::abs (v - lastMacro[i]) > 1.0e-6f) { lastMacro[i] = v; macros = true; } }
+    if (macros) { juce::Array<juce::var> a; for (float v : lastMacro) a.add (v); emitToUi ("macros", juce::var (a)); }
     juce::DynamicObject::Ptr o = new juce::DynamicObject(), tx = new juce::DynamicObject();
     int changed = 0; bool edited = false;
     for (int i = 0; i < NUM_PARAMS; ++i)
@@ -714,7 +721,7 @@ void PocketAudioProcessor::handleUiMessage (const juce::var& msg)
     if (k == "prefs") { if (const auto t = str ("v"); t.length() < 4000 && juce::JSON::parse (t).isObject()) keepSetting ("prefs", t); return; }
     if (k == "size")  { if (onUiWidth) onUiWidth ((int) num ("w", 0.0)); return; }
     if (k == "bendRange") { bendRange = juce::jlimit (0.f, 48.f, (float) num ("v", 12.0)); return; }
-    if (midiLearn.handleMessage (k, *o, ids)) return;
+    if (midiLearn.handleMessage (k, *o, learnIds)) return;
     if (k == "g")                                       // a touch, so the host's automation and Configure see it
     {
         if (auto* p = apvts.getParameter (str ("id"))) { if ((bool) o->getProperty ("on")) p->beginChangeGesture(); else p->endChangeGesture(); }
@@ -754,6 +761,7 @@ void PocketAudioProcessor::handleUiMessage (const juce::var& msg)
     if (k == "userDelete") { deleteUserSound (str ("file")); return; }
     if (k == "userScan")   { emitUserList(); return; }
     if (k == "goTo")       { goTo ((int) num ("i", -1)); return; }
+    if (k == "bwfx" && str ("op") == "macro") { const int i = (int) num ("i", 0); if (i >= 0 && i < bwfx::kMacros) lastMacro[i] = juce::jlimit (0.f, 1.f, (float) num ("v", 0.0)); }      // its own move is not sent back
     if (k == "bwfx") { if (bwfx_juce::handleMessage (bwfxRack, apvts, msg)) emitBwfx(); return; }
 }
 

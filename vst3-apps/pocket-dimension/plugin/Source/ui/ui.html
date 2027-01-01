@@ -37,9 +37,15 @@ canvas{display:block;position:absolute;left:0;top:0;pointer-events:none}
 .dial:hover .nm,.dial.on .nm{color:rgb(var(--k-near))}
 .ctl:focus-visible,button:focus-visible,#snd:focus-visible{outline:1.5px solid rgb(var(--k-lamp));outline-offset:3px;border-radius:4px}
 .learn{animation:none}
-.learn::after,.ctl[data-cc]::after{position:absolute;left:50%;top:-13px;transform:translateX(-50%);font-size:12px;line-height:1;color:rgb(var(--k-lamp));white-space:nowrap}
-.ctl[data-cc]::after{content:attr(data-cc)}
-.ctl.learn::after{content:"LEARN"}
+/*  the controller's number on a small dark label where no name, title or value is: in the gap of a knob's scale, beside a list's name  */
+.ctl[data-cc]::after{content:attr(data-cc);position:absolute;z-index:5;left:50%;top:-13px;transform:translateX(-50%);font-size:12px;line-height:12px;letter-spacing:0;text-indent:0;padding:0 3px;border-radius:3px;color:rgb(var(--k-lamp));background:rgb(var(--k-page) / .88);white-space:nowrap;pointer-events:none}
+.dial[data-cc]::after{top:auto;bottom:3px}
+.sml[data-cc]::after{bottom:6px}
+.choice[data-cc]::after,.pick[data-cc]::after{left:auto;right:0;top:0;transform:none}
+.pick[data-id=lensync][data-cc]::after{top:auto;bottom:-13px}
+.small .ctl[data-cc]::after{font-size:13.6px;letter-spacing:-.02em}
+.bwfx-mac{position:relative}
+.bwfx-mac[data-cc]::after{content:attr(data-cc);position:absolute;right:0;left:auto;top:auto;bottom:0;transform:none;font:600 10px ui-monospace,Menlo,monospace;color:var(--bwfx-acc);white-space:nowrap}
 
 /* small sewn-on parts */
 .keyc{position:absolute;border:0;font:inherit;font-stretch:inherit;font-size:13px;letter-spacing:.08em;color:rgb(var(--k-text));background-color:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1;outline:none}
@@ -538,6 +544,15 @@ function spin (id, dir, fine) {
 /* ---- menus, typing ---- */
 const at = e => { const r = e.getBoundingClientRect(), d = deck.getBoundingClientRect(); return { x: (r.left - d.left) / scl, y: (r.top - d.top) / scl, w: r.width / scl, h: r.height / scl }; };
 function closeMenu () { const m = $("menu"); if (m) m.remove(); }
+const MACRO = i => "bwfx_macro" + (i + 1), nameOf = id => S.P[id] ? S.P[id].name : "BWFX MACRO " + id.slice(-1);
+const learnItems = id => { const L = [[S.learn === id ? "Stop MIDI learn" : "MIDI learn", () => NB.send({ k: "learn", id, on: S.learn !== id })]]; if (S.cc[id] !== undefined) L.push(["Forget MIDI controller " + S.cc[id], () => NB.send({ k: "unlearn", id })]); return L; };
+//  the rack's five macros learn like everything else; its page knows nothing of it
+document.addEventListener("contextmenu", e => { const c = e.target.closest && e.target.closest(".bwfx-mac"); if (! c) return; e.preventDefault(); const i = [...c.parentNode.querySelectorAll(".bwfx-mac")].indexOf(c); menu(0, 0, [[nameOf(MACRO(i))], ...learnItems(MACRO(i))]);
+  const m = $("menu"); document.body.appendChild(m); m.style.position = "fixed"; m.style.zIndex = 9700; m.style.left = clamp(e.clientX + 4, 6, innerWidth - m.offsetWidth - 6) + "px"; m.style.top = clamp(e.clientY - m.offsetHeight - 4, 6, innerHeight - m.offsetHeight - 6) + "px"; });
+function showCc (no) {
+  const E = {}; for (const id in S.ctl) E[id] = S.ctl[id].el; document.querySelectorAll(".bwfx-mac").forEach((e, i) => E[MACRO(i)] = e);
+  for (const id in E) { const e = E[id], w = S.learn === id, t = w ? no || "LEARN" : S.cc[id] !== undefined ? "CC " + S.cc[id] : ""; if (t) e.dataset.cc = t; else delete e.dataset.cc; e.classList.toggle("learn", w); }
+}
 function menu (x, y, items, box) {
   closeMenu(); hideHint(); const m = el("over", deck); m.id = "menu";
   for (const [t, f, on] of items) { const i = el(on ? "on" : "", m, t); if (! f) i.className = "cap"; else i.onclick = () => { closeMenu(); f(); }; }
@@ -545,8 +560,7 @@ function menu (x, y, items, box) {
 }
 addEventListener("pointerdown", e => { const m = $("menu"); if (m && ! m.contains(e.target)) closeMenu(); }, true);
 function ctlMenu (id, e) {
-  const p = S.P[id], cc = S.cc[id], L = [[p.name]]; L.push([S.learn === id ? "Stop MIDI learn" : "MIDI learn", () => NB.send({ k: "learn", id, on: S.learn !== id })]);
-  if (cc !== undefined) L.push(["Forget MIDI controller " + cc, () => NB.send({ k: "unlearn", id })]);
+  const p = S.P[id], L = [[p.name], ...learnItems(id)];
   if (p.kind !== K.CHOICE) L.push(["Type a value", () => typeIn(id)]);
   if (S.loaded && id !== "volume") { const x = S.loaded[S.list.indexOf(id)]; if (Math.abs(toNorm(p, x) - toNorm(p, S.v[id])) > 1e-4) L.push(["Back to this sound's " + fmt(p, x), () => once(id, x)]); }
   L.push(["Default: " + fmt(p, p.def), () => reset(id)]); const r = deck.getBoundingClientRect(); menu((e.clientX - r.left) / scl + 4, (e.clientY - r.top) / scl + 4, L);
@@ -848,7 +862,7 @@ addEventListener("keydown", e => {
   if (typing(e)) return;
   if (e.ctrlKey || e.metaKey) { if (e.code === "KeyZ") { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.code === "KeyY") { e.preventDefault(); redo(); } return; }
   if (e.altKey) return; const open = ! $("chart").hidden;
-  if (e.code === "Escape") { if ($("menu")) closeMenu(); else { hideHint(); if (open) chart(false); settings(false); } return; }
+  if (e.code === "Escape") { if (S.learn) NB.send({ k: "learn", id: S.learn, on: false }); if ($("menu")) closeMenu(); else { hideHint(); if (open) chart(false); settings(false); } return; }
   if (e.code === "Space") { e.preventDefault(); if (! e.repeat) noteOn("space", KB.last[0], KB.last[1]); return; }
   if (open && /^Arrow/.test(e.code)) { e.preventDefault(); stepChart(e.code); return; }
   const i = CODES.indexOf(e.code); if (i >= 0) { e.preventDefault(); if (! e.repeat) noteOn(e.code, KB.base + 24 + i, .85); } else if (e.code === "KeyZ" && ! e.repeat) octave(-1); else if (e.code === "KeyX" && ! e.repeat) octave(1);
@@ -999,10 +1013,15 @@ NB.on("userSounds", a => { S.user = a || []; if (S.built && ! $("chart").hidden)
 NB.on("notice", t => { if (S.built) say(String(t)); });
 NB.on("meter", m => { if (S.built) onMeter(m); });
 NB.on("ccmap", o => {
-  S.cc = (o && o.map) || {}; S.learn = (o && o.learn) || "";
-  for (const id in S.ctl) { const e = S.ctl[id].el; if (S.cc[id] !== undefined) e.dataset.cc = "CC " + S.cc[id]; else delete e.dataset.cc; e.classList.toggle("learn", S.learn === id); }
-  if (S.learn) say("Move a knob on your controller for " + S.P[S.learn].name);
+  const was = S.learn, had = S.cc; S.cc = (o && o.map) || {}; S.learn = (o && o.learn) || ""; showCc();
+  if (S.learn) { if (S.learn !== was) say("Move a knob on your controller for " + nameOf(S.learn)); return; }
+  const cc = was && S.cc[was]; if (cc !== undefined && cc !== "" && had[was] !== cc) { const from = Object.keys(had).find(id => id !== was && had[id] === cc); say("CC " + cc + " moves " + nameOf(was) + (from ? ", no longer " + nameOf(from) : "")); }
 });
+//  a controller that has its own work came instead: say so, and go on waiting
+let noT = 0;
+NB.on("learnNo", what => { if (! S.learn) return; say(what + " cannot be learnt. Move another."); showCc("NOT THAT ONE"); clearTimeout(noT); noT = setTimeout(() => showCc(), 2500); });
+let macT = 0, macV = null;                              // only while it is open: opening asks for everything anyway
+NB.on("macros", a => { macV = a; if (macT) return; macT = setTimeout(() => { macT = 0; try { if (BWFX.isOpen()) { BWFX.onState({ macroVals: macV }); showCc(); } } catch (e) {} }, 100); });
 NB.on("bwfx", st => { S.rack = st; try { BWFX.onState(st); } catch (e) {} });
 { const s = document.createElement("script"); s.src = "bwfx-rack.js"; s.onload = () => { try { BWFX.attach({ send: m => NB.send(Object.assign({ k: "bwfx" }, m)) }); if (S.rack) BWFX.onState(S.rack); } catch (e) {} }; document.head.appendChild(s); }
 //  a click never takes the keyboard's ring, and leaves a field that was being typed in

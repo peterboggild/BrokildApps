@@ -72,6 +72,7 @@ public:
     bwfx::Rack bwfxRack;
     MidiLearn midiLearn;
     juce::StringArray ids;
+    juce::StringArray learnIds;                     // the same, then the rack's five macros: all that MIDI can learn
 
     std::atomic<bool> uiHasState { false };
     std::function<void (const juce::String&, const juce::var&)> emitToUi;
@@ -117,6 +118,7 @@ private:
 
     std::vector<std::atomic<float>*> raw;
     std::vector<float> lastSent, loaded;
+    float lastMacro[bwfx::kMacros] = {};
     std::vector<juce::String> lastText;          // what the panel was told to print, in the engine's own words
     juce::String loadedExtras; bool extrasMoved = false;
     SoundInfo sound;

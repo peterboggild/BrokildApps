@@ -3,7 +3,8 @@
 Design and engine: `POCKET-DIMENSION-DESIGN.md` at the root of the repository (section 14 for the engine's calls, 15 for the
 plug-in and panel, 16 for the ten dimensions). Panel parts and places: `plugin/docs/PANEL-PARTS.md`. Pictures: `plugin/docs/shots/` (on the PC, branch pocket-page; not in the published tree).
 
-**Version 261231.3**, the first one meant for others. The number stands in `CMakeLists.txt` (`PD_BUILD_ID`) and nowhere else in the
+**Version 270101.1**: 261231.3, the first one published, with MIDI learn for the rack's five macros and a word when a controller cannot be
+learnt. Look, sounds and movement are the same. The number stands in `CMakeLists.txt` (`PD_BUILD_ID`) and nowhere else in the
 sources; the panel shows it at the right, above the knobs.
 
 ## The zipper stays
@@ -25,9 +26,10 @@ Run what was built directly; if Windows refuses a program, build it again.
 | command | what it proves |
 |---|---|
 | `pdtest` | the engine (95 checks); `pdbreak <n>` puts a fault in (16) |
-| `pdhost` | the real wrapper (928 checks); `pdhost break <0..9>` must fail |
+| `pdhost` | the real wrapper (4317 checks); `pdhost break <n>`, 0, 1, 2 and 9 to 16, must fail |
+| `pdvst3` (`plugin/test/vst3host`) | the built .vst3 in a VST3 host: all 129 controllers' targets on MIDI channels 1 and 16 (143 checks); `pdvst3 break` must fail |
 | `pdpanel > C:/Users/peter/b/_build/PocketDimension/panel-data.json` | makes the panel test's data; run it after any change of table or bank |
-| `node test/uiprobe.js` | the panel in headless Chrome (907 checks); `--break` 37 faults, each must be found; `--coming` a changed table |
+| `node test/uiprobe.js` | the panel in headless Chrome (2230 checks); `--break` 42 faults, each must be found; `--coming` a changed table |
 | `powershell -File tools\live.ps1` | the real standalone on a desktop of its own, muted: page, bridge, bank, a played note (20) |
 | `... live.ps1 -Editor` | the plug-in's window opened twelve times over one processor, then three at once |
 | `... live.ps1 -Load` / `-Memory` | what the panel costs in processor and card / in memory |
@@ -40,7 +42,11 @@ PANEL-PARTS.md. `POCKET_USER_DIR` moves sounds, settings and browser data to ano
 
 ## How it hangs together
 - `Params.h` is the only parameter table. The host sees its 51 `stage` rows, then the rack's 5 macros; with Bypass 57 (62 is the
-  limit). The rest can be learnt by MIDI.
+  limit).
+- **MIDI learn** (`vst3-apps/shared/MidiLearn.h`): `learnIds`, all 124 parameters and the five macros, whether the host sees them or not. One
+  controller for each control, any channel, kept in the project, never in a sound. Bank select (0, 32), mod wheel (1), data entry (6,
+  38), pedal (64), 98-101, 120-127, pitch wheel and pressure have work of their own: the page gets `learnNo`, says so and goes on waiting.
+  Escape or the menu calls it off. Events to the page: `ccmap`, `learnNo`, `macros`.
 - **Two engines take turns** (`PluginProcessor.cpp`, `beginChange` / `endChange`): a new sound is written into the one that is
   not heard; the audio thread fades out in 8 ms, changes over in silence, fades in. `engine()` is the one with the present sound.
 - A sound is the engine's own line of text without VOLUME, plus the rack. A project holds the parameters, the engine's curves,

@@ -323,6 +323,119 @@ int main (int argc, char** argv)
         p->handleUiMessage (msg ({ { "k", "unlearn" }, { "id", "gwand" } })); play (*p, 512, 256, { { 0, cc (30, 127) } }); CHECK (val (*p, "gwand") == 0.f, "it was not forgotten");
     }
 
+    const auto learnable = [] (Proc&) { juce::StringArray a; for (int i = 0; i < NP; ++i) a.add (ID (i)); for (int i = 1; i < 6; ++i) a.add ("bwfx_macro" + juce::String (i)); return a; };
+    say ("MIDI learn, every parameter and every macro: armed, bound, over its whole range, echoed, taken by the engine");
+    {
+        auto cc = [] (int n, int v, int ch = 1) { return juce::MidiMessage::controllerEvent (ch, n, v); };
+        auto p = make(); p->loadFactory (4); play (*p, 4800, 256); p->handleUiMessage (msg ({ { "k", "ready" } })); std::map<juce::String, juce::var> got; p->emitToUi = [&] (const juce::String& k, const juce::var& v) { got[k] = v; };
+        int learnt = 0, choices = 0, macros = 0; const auto L = learnable (*p);
+        for (int i = 0; i < L.size(); ++i)
+        {
+            const auto id = L[i]; const bool mac = i >= NP; int bad = 0; auto ok = [&] (bool c, const juce::String& w) { CHECK (c, id + ": " + w); bad += ! c; };
+            auto* q = p->apvts.getParameter (id); p->timerCallback();
+            if (fault != 10 || i != 40) p->handleUiMessage (msg ({ { "k", "learn" }, { "id", id }, { "on", true } }));
+            p->timerCallback(); ok (got["ccmap"].getProperty ("learn", "").toString() == id, "the panel is not told that it waits");
+            for (int v : { 0, 64, 127, 0, 127 })
+            {
+                got.erase ("hostParam"); got.erase ("macros"); const float was = q->isBoolean() ? std::round (q->getValue()) : q->getValue(); play (*p, 512, 256, { { 0, cc (30, v, 1 + (i + v) % 16) } }); p->timerCallback(); if (fault == 11 && i == 7) q->setValueNotifyingHost (0.3f);
+                const bool sw = q->isBoolean(); const float want = sw ? (v > 63 ? 1.f : 0.f) : q->convertTo0to1 (q->convertFrom0to1 ((float) v / 127.f)), now = sw ? std::round (q->getValue()) : q->getValue();   // a switch keeps the controller's place, and is on from 64
+                ok (std::abs (now - want) < 1e-5f, "at " + juce::String (v) + " it stands at " + juce::String (now) + ", not " + juce::String (want));
+                if (v != 64) ok (now == (v ? 1.f : 0.f), "it does not reach its end: " + juce::String (now));
+                if (now != was) { const auto e = mac ? got["macros"][i - NP] : got["hostParam"].getProperty (id, {}); ok (! e.isVoid() && std::abs ((float) e - q->convertFrom0to1 (now)) < 1e-3f * juce::jmax (1.f, std::abs ((float) e)), "the panel hears " + e.toString()); }
+                if (mac) ok (std::abs (p->bwfxRack.getMacro (i - NP) - now) < 1e-5f, "the rack does not follow");
+                else ok (std::abs (p->engine().getParam (i) - val (*p, id.toRawUTF8())) < 1e-3f * juce::jmax (1.f, std::abs (val (*p, id.toRawUTF8()))), "the engine does not follow");
+            }
+            ok ((int) got["ccmap"].getProperty ("map", {}).getProperty (id, -1) == 30 && got["ccmap"].getProperty ("learn", "x").toString().isEmpty(), "the panel is not told its number");
+            if (! mac && q->isDiscrete()) ++choices;
+            p->handleUiMessage (msg ({ { "k", "unlearn" }, { "id", id } })); const float there = q->getValue(); play (*p, 256, 256, { { 0, cc (30, 0) } }); ok (q->getValue() == there && p->midiLearn.map[30].load() == -1, "it was not forgotten");
+            q->setValueNotifyingHost (q->getDefaultValue()); if (! bad) { ++learnt; macros += mac; }
+        }
+        std::printf ("     %d of %d learnt, %d of them macros of the rack\n", learnt, L.size(), macros); CHECK (learnt == L.size(), "not all can be learnt");
+        p->emitToUi = nullptr;
+    }
+
+    say ("MIDI learn: what is taken already is refused aloud; one number, one control; learnt again it moves over");
+    {
+        auto p = make(); p->handleUiMessage (msg ({ { "k", "ready" } })); juce::String no; int told = 0; juce::var map; p->emitToUi = [&] (const juce::String& k, const juce::var& v) { if (k == "learnNo") { no = v.toString(); ++told; } if (k == "ccmap") map = v; };
+        auto arm = [&] (const char* id) { p->handleUiMessage (msg ({ { "k", "learn" }, { "id", id }, { "on", true } })); };
+        std::vector<int> taken; for (int c = 0; c < 128; ++c) if (MidiLearn::reserved (c)) taken.push_back (c);
+        for (int c : taken)
+        {
+            arm ("fcut"); no = {}; play (*p, 256, 256, { { 0, cc (c, 5) } }); if (fault == 12) p->midiLearn.takeRefused(); p->timerCallback();
+            CHECK (no.isNotEmpty(), "controller " + juce::String (c) + " is refused in silence"); CHECK (p->midiLearn.map[(size_t) c].load() == -1, juce::String (c) + " was bound"); CHECK (p->midiLearn.learnIdx.load() >= 0, "it stopped waiting after " + juce::String (c));
+        }
+        no = {}; play (*p, 256, 256, { { 0, juce::MidiMessage::pitchWheel (1, 9000) } }); p->timerCallback(); CHECK (no.containsIgnoreCase ("pitch"), "the pitch wheel: " + no);
+        no = {}; play (*p, 256, 256, { { 0, juce::MidiMessage::channelPressureChange (1, 50) } }); p->timerCallback(); CHECK (no.isNotEmpty(), "pressure is refused in silence");
+        play (*p, 256, 256, { { 0, cc (74, 64) } }); p->timerCallback(); CHECK (p->midiLearn.toString (p->ids) == "74=fcut", "after all that: " + p->midiLearn.toString (p->ids));
+        told = 0; for (int c : taken) play (*p, 256, 256, { { 0, cc (c, 5) } }); p->timerCallback(); CHECK (told == 0, "it complains when nothing is awaited");
+        std::printf ("     %d controllers, the pitch wheel and pressure are refused, each with a word\n", (int) taken.size());
+        arm ("gwand"); play (*p, 256, 256, { { 0, cc (74, 127) } }); p->timerCallback(); CHECK (p->midiLearn.toString (p->ids) == "74=gwand", "one number on two controls: " + p->midiLearn.toString (p->ids));
+        arm ("gwand"); play (*p, 256, 256, { { 0, cc (75, 0) } }); p->timerCallback(); CHECK (p->midiLearn.toString (p->ids) == "75=gwand", "learnt again: " + p->midiLearn.toString (p->ids)); const float cut = val (*p, "fcut"); play (*p, 256, 256, { { 0, cc (74, 3) } }); CHECK (val (*p, "fcut") == cut, "the old number still moves something");
+        arm ("fcut"); p->handleUiMessage (msg ({ { "k", "learn" }, { "id", "fcut" }, { "on", false } })); play (*p, 256, 256, { { 0, cc (80, 1) } }); CHECK (p->midiLearn.map[80].load() == -1, "called off, it learnt all the same");
+        arm ("fcut"); arm ("travel"); play (*p, 256, 256, { { 0, cc (81, 1) } }); CHECK (p->midiLearn.toString (p->ids) == "75=gwand,81=travel", "the last one asked is not the one learnt: " + p->midiLearn.toString (p->ids));
+        arm ("fcut"); p->emitToUi = nullptr; p->uiClosed(); play (*p, 256, 256, { { 0, cc (82, 1) } }); CHECK (p->midiLearn.map[82].load() == -1, "with the window closed it goes on waiting");
+        arm ("no_such"); play (*p, 256, 256, { { 0, cc (83, 1) } }); CHECK (p->midiLearn.map[83].load() == -1, "a control that is not there was learnt");
+    }
+
+    say ("the MIDI map stays: through sounds, own sounds, undo, the window closed and opened, the project saved and loaded");
+    {
+        auto p = make(); for (int i = 0; i < 40; ++i) p->midiLearn.bind (66 + i / 8 * 8 + i % 8 < 98 ? 66 + i : 200, i * 2); p->midiLearn.bind (21, NP + 1); p->midiLearn.bind (22, NP + 4);
+        const auto was = p->midiLearn.toString (learnable (*p)); auto same = [&] (Proc& x, const char* after) { CHECK (x.midiLearn.toString (learnable (x)) == was, juce::String ("the map changed after ") + after); }; CHECK (was.contains ("bwfx_macro5"), "no macro in the map: " + was);
+        for (int i = 0; i < (int) bank.size(); ++i) { p->handleUiMessage (msg ({ { "k", "factory" }, { "i", i } })); play (*p, 512, 256); if (fault == 13) p->midiLearn.clear(); } same (*p, "all factory sounds");
+        p->saveUserSound ("MAPPED"); p->loadFactory (2); CHECK (p->loadUserSound ("MAPPED.json"), "the sound is not there"); same (*p, "a sound of one's own"); CHECK (! p->patchFolder().getChildFile ("MAPPED.json").loadFileAsString().contains ("ccmap"), "the map got into a sound"); p->patchFolder().getChildFile ("MAPPED.json").deleteFile();
+        for (int k : { 95, 96, 40 }) { p->handleUiMessage (msg ({ { "k", "goTo" }, { "i", k } })); play (*p, 2048, 256); } same (*p, "BACK and FORWARD"); p->handleUiMessage (msg ({ { "k", "p" }, { "id", "travel" }, { "v", 33.0 } })); p->handleUiMessage (msg ({ { "k", "newBlood" } })); p->handleUiMessage (msg ({ { "k", "bwfx" }, { "op", "enable" }, { "id", 7 }, { "on", true } })); same (*p, "undo, NEW BLOOD and the rack"); p->uiClosed(); juce::var st; p->emitToUi = [&] (const juce::String& k, const juce::var& v) { if (k == "initialState" || k == "ccmap") st = v; }; p->handleUiMessage (msg ({ { "k", "hello" } })); p->handleUiMessage (msg ({ { "k", "ready" } })); p->midiLearn.dirty = true; p->timerCallback(); CHECK ((int) st.getProperty ("map", {}).getProperty ("bwfx_macro2", -1) == 21, "a window opened again is not told the map"); p->emitToUi = nullptr; same (*p, "closing the window");
+        p->prepareToPlay (44100, 128); same (*p, "a new sample rate"); juce::MemoryBlock mb; p->getStateInformation (mb); if (fault == 14) mb.reset(); auto q = make(); q->midiLearn.bind (109, 3); q->setStateInformation (mb.getData(), (int) mb.getSize()); same (*q, "the project");
+        play (*q, 512, 256, { { 0, juce::MidiMessage::controllerEvent (16, 21, 127) } }); CHECK (q->apvts.getRawParameterValue ("bwfx_macro2")->load() == 1.f, "loaded, it moves nothing");
+        std::printf ("     %d numbers kept through %d sounds and a project\n", juce::StringArray::fromTokens (was, ",", "").size(), (int) bank.size());
+    }
+
+    say ("a controller just before, during and after a change of sound: the two engines that take turns both follow");
+    {
+        auto p = make(); p->midiLearn.bind (74, learnable (*p).indexOf ("fcut")); p->midiLearn.bind (75, learnable (*p).indexOf ("keys")); p->midiLearn.bind (76, learnable (*p).indexOf ("volume")); int seenAt[40] = {}; juce::Random r (3);
+        auto stands = [&] (const char* when) { for (int i = 0; i < NP; ++i) if (std::abs (p->engine().getParam (i) - val (*p, ID (i))) > 1e-3f * juce::jmax (1.f, std::abs (val (*p, ID (i))))) { CHECK (false, juce::String (ID (i)) + " of the engine stands apart after a controller " + when); return; } CHECK (true, ""); };
+        for (int k = 0; k < 40; ++k)
+        {
+            const int s = (k * 37 + 5) % 100; auto ref = make(); ref->loadFactory (s); const float own = val (*ref, "fcut"); play (*p, 256, 256, { { 0, on (60) } });
+            //  before: the new sound wins
+            play (*p, 256, 256, { { 9, cc (74, 11) }, { 20, cc (75, 127) } }); p->loadFactory (s); CHECK (val (*p, "fcut") == own && val (*p, "keys") == val (*ref, "keys"), "a controller before the change is left in the new sound"); play (*p, 2048, 64); stands ("before");
+            //  during: k blocks of 16 after it was asked for, inside the 8 ms of the fade, and while the other engine comes in
+            p->loadFactory ((s + 1) % 100); for (int b = 0; b < k; ++b) play (*p, 16, 16); play (*p, 16, 16, { { 3, cc (74, 90) }, { 5, cc (76, 100) } }); if (fault == 16 && k == 20) p->engine().setParam (pd::P_fcut, 99.f); if (fault != 16 || k != 20) play (*p, 2048, 64); const float want = pd::fromNorm (pd::P_fcut, 90.f / 127.f); CHECK (std::abs (val (*p, "fcut") - want) < 1e-3f * want, "a controller " + juce::String (k * 16) + " samples into the change is lost: " + juce::String (val (*p, "fcut"))); stands ("during"); ++seenAt[k];
+            //  two changes at once, the controller between them
+            p->loadFactory (s); play (*p, 16, 16, { { 0, cc (74, 30) } }); p->loadFactory ((s + 2) % 100); play (*p, 2048, 64, { { 2047 - 64, cc (74, 64) } }); play (*p, 256, 64); CHECK (std::abs (val (*p, "fcut") - pd::fromNorm (pd::P_fcut, 64.f / 127.f)) < 2.f, "after two changes the controller is lost"); stands ("after");
+        }
+        //  and with the sound thread and the window's thread really side by side
+        std::atomic<bool> stop { false }; std::atomic<int> blocks { 0 }; bool fine = true; std::thread audio ([&] { juce::Random q (9); juce::AudioBuffer<float> b (2, 128); while (! stop) { juce::MidiBuffer m; m.addEvent (cc (74, q.nextInt (128)), q.nextInt (128)); m.addEvent (cc (75, q.nextInt (128)), 127); if (q.nextInt (20) == 0) m.addEvent (on (40 + q.nextInt (40)), 0); p->processBlock (b, m); ++blocks; fine = fine && std::isfinite (b.getMagnitude (0, 128)) && b.getMagnitude (0, 128) <= 1.01f; } });
+        for (int k = 0; k < 400; ++k) { p->loadFactory (r.nextInt (100)); p->timerCallback(); p->handleUiMessage (msg ({ { "k", "learn" }, { "id", r.nextBool() ? "fcut" : "gwand" }, { "on", r.nextBool() } })); juce::Thread::sleep (2); } p->handleUiMessage (msg ({ { "k", "learn" }, { "id", "fcut" }, { "on", false } })); stop = true; audio.join(); CHECK (fine, "side by side it goes out of bounds"); play (*p, 9600, 128); stands ("from another thread"); std::printf ("     40 places within a change; 400 changes beside %d blocks with controllers\n", blocks.load());
+    }
+
+    say ("learning and turning while notes sound: exactly what the same move by the host sounds like, so no step of its own");
+    {
+        float worst = 0; juce::String where; int heard = 0;
+        for (int i = 0; i < NP + 5; ++i)
+        {
+            auto a = make(), b = make(); for (auto* x : { a.get(), b.get() }) { x->loadFactory (25); x->bwfxRack.setEnabled (7, true); play (*x, 4800, 256); play (*x, 9600, 256, { { 0, on (60) } }); }
+            const auto id = learnable (*a)[i]; const bool mac = i >= NP; a->handleUiMessage (msg ({ { "k", "learn" }, { "id", id }, { "on", true } }));
+            auto* q = b->apvts.getParameter (id); const float base = q->getValue(); juce::ignoreUnused (base);
+            Buf x (2, 0), y (2, 0); float d = 0, moved = 0; const int vs[] = { 0, 127, 64, 10, 90 };
+            for (int v : vs) for (int part = 0; part < 8; ++part)
+            {   //  a controller at the head of a block counts from the next one on; the rack's macros at once
+                std::vector<Ev> ev; if (part == 0) ev.push_back ({ 0, juce::MidiMessage::controllerEvent (1, 74, v) });
+                if (part == (mac ? 0 : 1)) q->setValueNotifyingHost ((float) v / 127.f); if (fault == 15 && id == "volume" && part == 4) q->setValueNotifyingHost (0.77f);
+                x = play (*a, 256, 256, ev); y = play (*b, 256, 256);
+                for (int c = 0; c < 2; ++c) for (int k = 0; k < 256; ++k) { d = juce::jmax (d, std::abs (x.getSample (c, k) - y.getSample (c, k))); moved = juce::jmax (moved, std::abs (x.getSample (c, k))); }
+            }
+            CHECK (std::isfinite (moved) && moved <= 1.5f, id + " by controller over a note: " + juce::String (moved)); if (d > worst) { worst = d; where = id; } CHECK (d < 1e-6f, id + " by controller sounds " + juce::String (d) + " different from the same move by the host"); heard += moved > 0.001f;
+        }
+        std::printf ("     %d controls, greatest difference %.2e %s; a note sounded in %d of them\n", NP + 5, worst, where.toRawUTF8(), heard);
+        auto p = make(); p->loadFactory (12); juce::Random r (5); bool fine = true; for (int k = 0; k < 4000 && fine; ++k)
+        {
+            if (r.nextInt (4) == 0) p->handleUiMessage (msg ({ { "k", r.nextInt (5) ? "learn" : "unlearn" }, { "id", learnable (*p)[r.nextInt (learnable (*p).size())] }, { "on", r.nextInt (6) > 0 } }));
+            std::vector<Ev> ev; for (int e = 0; e < 4; ++e) ev.push_back ({ r.nextInt (200), juce::MidiMessage::controllerEvent (1 + r.nextInt (16), r.nextInt (120), r.nextInt (128)) }); if (r.nextInt (5) == 0) ev.push_back ({ 0, on (24 + r.nextInt (24)) }); std::sort (ev.begin(), ev.end(), [] (const Ev& a, const Ev& b) { return a.at < b.at; });
+            const float m = peak (play (*p, 200, 200, ev), 0, 200); fine = std::isfinite (m) && m <= 1.f; if (r.nextInt (200) == 0) p->loadFactory (r.nextInt ((int) bank.size())); p->timerCallback();
+        }
+        CHECK (fine, "wild learning and turning went out of bounds");
+    }
+
     say ("sounds of your own: save, load, the player's volume left alone, delete to a folder");
     {
         auto p = make(); p->loadFactory (3); p->setParamById ("shape1", 12.3f, false); p->setParamById ("volume", -9.f, false); p->bwfxRack.setEnabled (8, true); p->handleUiMessage (msg ({ { "k", "newBlood" } })); p->handleUiMessage (msg ({ { "k", "keep" }, { "n", 65 }, { "on", true } }));

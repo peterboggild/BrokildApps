@@ -37,7 +37,7 @@ public static class Away {
 '@
 $dir = Join-Path $env:TEMP ("pocket-live-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
 New-Item -ItemType Directory $dir | Out-Null
-if ($Editor) { $Exe = "C:\Users\peter\b\_build\PocketDimension\plugin\Release\pdhost.exe" }
+if ($Editor -and -not $PSBoundParameters.ContainsKey('Exe')) { $Exe = "C:\Users\peter\b\_build\PocketDimension\plugin\Release\pdhost.exe" }
 $result = Join-Path $dir "editor.txt"
 $arg = if ($Editor) { 'editor "' + $result + '"' } else { "" }
 $env:POCKET_USER_DIR = $dir
