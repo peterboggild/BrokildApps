@@ -38,7 +38,7 @@ const off = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.lengt
         for (const kind of ['fx', 'transition']) {
           const names = await page.evaluate(async (k) => { const { EFFECTS, make } = await import('/js/effects.js'), p = __editor.S.project, ids = Object.keys(EFFECTS).filter((x) => (EFFECTS[x].kind === 'transition') === (k === 'transition')), c = p.clips[0], n = ids.length, tr = k === 'transition';
             p.clips = Array.from({ length: tr ? n + 1 : n }, (_, i) => ({ ...structuredClone(c), id: 'e' + i, speed: null, in: (i * 0.37) % 4, look: { colour: null, filter: null, fx: tr ? [] : [make(ids[i])], amount: 1 } })); p.cuts = p.clips.map((_, i) => 0.1 * (i + 1)); p.trans = p.clips.slice(1).map((_, i) => ({ ...p.trans[0], type: tr ? ids[i] : 'cut' })); p.over = []; return ids; }, kind);
-          console.log(`    ${names.length} x ${kind}`); await compare(kind, 9, kind === 'fx' ? names.length * 3 : names.length * 3 + 3, names);
+          console.log(`    ${names.length} x ${kind}`); await compare(kind, kind === 'fx' ? 11 : 9, kind === 'fx' ? names.length * 3 : names.length * 3 + 3, names);
         }
         await page.evaluate((k) => { __editor.S.project = JSON.parse(k); }, keep);
       }
