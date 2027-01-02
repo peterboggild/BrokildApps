@@ -12,6 +12,8 @@ Background: None keeps the sky set under Light. Universe puts a sky worked out f
 
 Filters, FX and looks are Syn's, plus those in `js/effects-more.js`. Up to six filters go in one look, one after the other, as in Syn. While a movie has keyframes (or is being recorded), the Filters tab has a switch, In all keyframes: on, the filters shown are put into every keyframe with their settings, and changed or removed in all at once; a keyframe's other filters are left alone.
 
+On a PC with Syn++ open (the program Syn uses; `../music-video-maker/native`), the movie can be made by the PC itself, under Movie: the same picture, in HEVC, AV1 or ProRes and in sizes the browser refuses, and it goes on with the page hidden or closed. `js/native.js` gives a second Engine a pretended graphics chip that writes its steps down, and Syn++ plays them on the real chip and encodes, as for Syn. Syn++ needed no change: the sky's numbers in fours, which its steps do not have, are handed over as rows of numbers (`withoutFours`).
+
 Files: a fractal (everything about it) is saved to and opened from a `.fractal.json` file under Saved; a movie set (the keyframes and the movie's settings, not the film) from a `.movie.json` file under Movie. Either kind opens from either button. A background picture of one's own is not in the file.
 
 Shapes are Syn's, changed by `js/shapes-more.js`: it adds the Spaceships group (six ships and stations, each made of smaller copies of itself) and takes the three shapes with nothing fractal in them (Skyline, Turbine, Piston field) out of the menus; a saved picture that uses one still opens. The small pictures in the menu are `shapes.jpg`; after a change to the shapes make it again with `node scripts/shape-sheet.cjs` (needs Playwright).
