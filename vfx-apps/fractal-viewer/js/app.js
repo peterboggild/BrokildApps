@@ -50,7 +50,7 @@ const MOVIE_Q = [['Fast', { steps: 130, shadow: 18, samples: 1, rough: 1.3 }, 0.
 const VR = [['off', 'Off'], ['360', '360°'], ['360tb', '360° 3D'], ['180lr', '180° 3D']], VR_SIZES = [[1440, 'Small'], [1920, 'Medium'], [2880, 'Large']];
 const VR_OF = { 360: [1, 2, 1, '_360'], '360tb': [2, 2, 2, '_360_TB'], '180lr': [3, 2, 1, '_180_LR'] }; // mode, how many heights wide, how many high, the name players know it by
 const LINES = [[720, '720p'], [1080, '1080p'], [1440, '1440p'], [2160, '4K']], RATES = [[24, '24'], [25, '25'], [30, '30'], [60, '60']];
-const mov = { shape: '16:9', lines: 1080, q: 1, fps: 30, between: 60, smooth: true, breath: cleanBreath(), vr: 'off', vrSize: 1920, depth: 0.5 }, reel = { keys: [], on: false, at: -1, play: null, made: null };
+const mov = { shape: '16:9', lines: 1080, q: 1, fps: 30, between: 60, smooth: true, breath: cleanBreath(), vr: 'off', vrSize: 1920, depth: 0.5 }, reel = { keys: [], on: false, at: -1, play: null, made: null, sel: new Set(), gone: null };
 /* The settings and keyframes of a movie, from what was kept or from a file. */
 function takeMovie(was) { const ok = (list_, v) => list_.some(([x]) => x === v);
   if (ok(SHAPES_OF, was.shape)) mov.shape = was.shape; if (ok(LINES, was.lines)) mov.lines = was.lines; if (ok(RATES, was.fps)) mov.fps = was.fps; mov.smooth = was.smooth !== false; mov.breath = cleanBreath(was.breath); if (ok(VR, was.vr)) mov.vr = was.vr; if (ok(VR_SIZES, was.vrSize)) mov.vrSize = was.vrSize; if (typeof was.depth === 'number' && was.depth >= 0 && was.depth <= 1) mov.depth = was.depth;
@@ -177,7 +177,7 @@ function tick(now) {
     const p = reel.play, [name, scale] = STEPS[level]; if (p.going) p.t += dt; p.going = false;
     const pos = p.t * mov.fps / mov.between; let ok; try { ok = engine.film({ ...breathed(at(p.movie, pos, mov.smooth), p.t, mov.breath), time: p.t }, F.EFFORT[name], scale, true); } catch (err) { console.warn(err); say('This phone cannot draw one of the shapes.', 4000); stopPlay(); return; }
     if (ok) { p.going = lastDrew = true; if ($('msg').textContent === 'Preparing the shape…') say(''); } else say('Preparing the shape…');
-    if (pos >= reel.keys.length - 1) stopPlay();
+    if (pos >= p.n - 1) stopPlay();
     return;
   }
   roam(dt, now);
@@ -254,7 +254,10 @@ for (const [id, k] of [['stickL', 'l'], ['stickR', 'r']]) {
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, (e) => { if (e.pointerId !== who) return; who = null; stick[k] = [0, 0]; knob.style.transform = ''; pad.classList.remove('on'); });
 }
 const FLY_KEYS = ['w', 'a', 's', 'd', 'q', 'e', 'r', 'f', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'];
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y') && !(/TEXTAREA|SELECT/.test(e.target.tagName) || (e.target.tagName === 'INPUT' && e.target.type !== 'range'))) { e.preventDefault(); stepBack(k === 'z' && !e.shiftKey); return; } if (!e.metaKey && !e.ctrlKey && !e.altKey && FLY_KEYS.includes(k) && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { held.add(k); if (k.startsWith('arrow')) e.preventDefault(); } }); // arrows on a dial move the dial
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(), typing = /TEXTAREA|SELECT/.test(e.target.tagName) || (e.target.tagName === 'INPUT' && e.target.type !== 'range');
+  if (k === 'escape' && (menuEl || reel.sel.size)) { closeMenu(); if (reel.sel.size) { reel.sel.clear(); if (tab === 'Movie') panel(); } return; }
+  if (tab === 'Movie' && !typing && !busy) { if (k === 'delete' && chosenKeys().length) { e.preventDefault(); deleteKeys(chosenKeys()); return; } if ((e.ctrlKey || e.metaKey) && k === 'a' && reel.keys.length) { e.preventDefault(); reel.sel = new Set(reel.keys.map((_, j) => j)); panel(); return; } }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y') && !(/TEXTAREA|SELECT/.test(e.target.tagName) || (e.target.tagName === 'INPUT' && e.target.type !== 'range'))) { e.preventDefault(); stepBack(k === 'z' && !e.shiftKey); return; } if (!e.metaKey && !e.ctrlKey && !e.altKey && FLY_KEYS.includes(k) && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { held.add(k); if (k.startsWith('arrow')) e.preventDefault(); } }); // arrows on a dial move the dial
 addEventListener('keyup', (e) => held.delete(e.key.toLowerCase())); addEventListener('blur', () => held.clear());
 function sticks() { const on = sticksOn && !tab && !brush; $('stickL').hidden = $('stickR').hidden = !on; $('stage').classList.toggle('sticks', on); $('fly').classList.toggle('on', sticksOn); if (!on) { stick.l = [0, 0]; stick.r = [0, 0]; } }
 $('fly').onclick = () => { sticksOn = tab ? true : !sticksOn; write('fractalviewer-sticks', sticksOn); if (tab) { tab = null; panel(); } else sticks(); };
@@ -361,8 +364,75 @@ function keyNow() {
 }
 function addKey() {
   if (busy || engine.gone) return; if (reel.keys.length >= 200) { say('200 keyframes is the most.', 2500); return; }
-  reel.keys.push(keyNow()); reel.at = reel.keys.length - 1; keepMovie(); say(`Keyframe ${reel.keys.length}`, 1200);
+  reel.keys.push(keyNow()); reel.at = reel.keys.length - 1; reel.sel.clear(); reel.gone = null; keepMovie(); say(`Keyframe ${reel.keys.length}`, 1200);
   $('stage').classList.remove('flash'); void $('stage').offsetWidth; $('stage').classList.add('flash'); pill(); if (tab === 'Movie') panel();
+}
+/* Several keyframes at once: chosen with Ctrl or Shift, moved, hidden, deleted. A hidden one stays in the row but is left out of the movie. */
+const shownKeys = () => reel.keys.filter((k) => !k.off);
+const chosenKeys = (j = reel.at) => (reel.sel.size && (j < 0 || reel.sel.has(j)) ? [...reel.sel].filter((x) => x < reel.keys.length).sort((a, b) => a - b) : j >= 0 && reel.keys[j] ? [j] : []);
+function pickKey(j, ev) {
+  if (ev && (ev.ctrlKey || ev.metaKey)) { if (!reel.sel.size && reel.at >= 0 && reel.at !== j) reel.sel.add(reel.at); if (reel.sel.has(j)) reel.sel.delete(j); else reel.sel.add(j); panel(); return; }
+  if (ev && ev.shiftKey) { const a = reel.at >= 0 ? reel.at : j; reel.sel = new Set(); for (let x = Math.min(a, j); x <= Math.max(a, j); x += 1) reel.sel.add(x); panel(); return; }
+  reel.sel.clear(); goTo(j);
+}
+function moveKeys(idx, d) {
+  const set = new Set(idx), cur = reel.keys[reel.at];
+  for (const j of d < 0 ? [...idx] : [...idx].reverse()) { const to = j + d; if (to < 0 || to >= reel.keys.length || set.has(to)) continue; [reel.keys[j], reel.keys[to]] = [reel.keys[to], reel.keys[j]]; set.delete(j); set.add(to); }
+  if (reel.sel.size) reel.sel = set; reel.at = reel.keys.indexOf(cur); stopPlay(); keepMovie(); panel();
+}
+function deleteKeys(idx) {
+  if (!idx.length) return; stopPlay(); reel.gone = idx.map((j) => [j, reel.keys[j]]); for (const j of [...idx].reverse()) reel.keys.splice(j, 1);
+  reel.sel.clear(); reel.at = -1; keepMovie(); pill(); panel(); say(idx.length === 1 ? 'Keyframe ' + (idx[0] + 1) + ' deleted. Bring it back under Movie.' : idx.length + ' keyframes deleted. Bring them back under Movie.', 4000);
+}
+function bringBack() { if (!reel.gone) return; for (const [j, k] of reel.gone) reel.keys.splice(Math.min(j, reel.keys.length), 0, k); reel.gone = null; keepMovie(); pill(); panel(); }
+function hideKeys(idx) { const all = idx.every((j) => reel.keys[j].off); for (const j of idx) { if (all) delete reel.keys[j].off; else reel.keys[j].off = true; } stopPlay(); keepMovie(); panel(); }
+/* A keyframe's small picture, made again after something in it changed. */
+function reshoot(k) {
+  const was = [S, phase, flowed, clock];
+  try { S = { f: clone(k.f), look: clone(k.look), finish: clone(k.finish), bg: cleanBg(k.bg) }; delete S.f.more; phase = flowed = 0; clock = k.beats / 2;
+    if (engine.draw({ ...moment(), effort: 'still', scale: 0.5 }) !== false) { const c = el('canvas', { width: 128, height: 128 }), q = Math.min(view.width, view.height); c.getContext('2d').drawImage(view, (view.width - q) / 2, (view.height - q) / 2, q, q, 0, 0, 128, 128); k.pic = c.toDataURL('image/jpeg', 0.7); }
+  } catch { /* the old picture stays */ }
+  [S, phase, flowed, clock] = was; dirty = true;
+}
+function unfilterKeys(idx, id) {
+  for (const j of idx) { const k = reel.keys[j]; setFilters(k.look, id ? filtersOf(k.look).filter((e) => e.id !== id) : []); reshoot(k); }
+  if (idx.includes(reel.at)) { setFilters(S.look, id ? filtersOf(S.look).filter((e) => e.id !== id) : []); changed(); }
+  keepMovie(); panel();
+}
+let menuEl = null; function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+addEventListener('pointerdown', (e) => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
+function openMenu(x, y, items) {
+  closeMenu(); menuEl = el('div', { class: 'menu' }, ...items.filter(Boolean).map(([name, go]) => btn(name, () => { closeMenu(); go(); }))); document.body.append(menuEl);
+  const r = menuEl.getBoundingClientRect(); menuEl.style.left = Math.max(6, Math.min(x, innerWidth - r.width - 6)) + 'px'; menuEl.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 6)) + 'px';
+}
+function keyMenu(j, x, y) {
+  const idx = chosenKeys(j), n = idx.length, many = n > 1 ? ' (' + n + ')' : '', ids = [...new Set(idx.flatMap((q) => filtersOf(reel.keys[q].look).map((e) => e.id)))], off = idx.every((q) => reel.keys[q].off);
+  openMenu(x, y, [n === 1 ? ['Show keyframe ' + (j + 1), () => pickKey(j)] : null,
+    [reel.sel.has(j) ? 'Unselect' : 'Select', () => { if (!reel.sel.size && reel.at >= 0 && reel.at !== j) reel.sel.add(reel.at); if (reel.sel.has(j)) reel.sel.delete(j); else reel.sel.add(j); panel(); }],
+    [(off ? 'Show in the movie' : 'Hide from the movie') + many, () => hideKeys(idx)],
+    ...ids.map((id) => ['Remove filter: ' + defOf(id).name + many, () => unfilterKeys(idx, id)]), ids.length > 1 ? ['Remove all filters' + many, () => unfilterKeys(idx, null)] : null,
+    n === 1 ? ['Replace with what is shown', () => { reel.keys[j] = keyNow(); keepMovie(); panel(); }] : null,
+    ['Delete' + many, () => deleteKeys(idx)]]);
+}
+/* Keyframes are dragged to another place in the row with the mouse; those chosen go together and land next to each other, in their order. */
+function dropKeys(idx, before) {
+  const set = new Set(idx), cur = reel.keys[reel.at], moved = idx.map((j) => reel.keys[j]), rest = reel.keys.filter((_, j) => !set.has(j)), at = reel.keys.slice(0, before).filter((_, j) => !set.has(j)).length;
+  rest.splice(at, 0, ...moved); if (rest.every((k, j) => k === reel.keys[j])) return; reel.keys = rest; if (reel.sel.size) reel.sel = new Set(moved.map((_, q) => at + q)); reel.at = reel.keys.indexOf(cur); stopPlay(); keepMovie();
+}
+let dragged = false;
+function dragKey(t, j) {
+  t.onpointerdown = (ev) => {
+    if (ev.pointerType === 'touch' || ev.button !== 0) return; const x0 = ev.clientX, y0 = ev.clientY, box = t.parentNode; let on = false, before = -1;
+    const mark = (to) => { for (const q of box.children) q.classList.remove('dropL', 'dropR'); before = to; if (to < 0) return; if (to < box.children.length) box.children[to].classList.add('dropL'); else box.children[to - 1].classList.add('dropR'); };
+    const move = (e) => {
+      if (!on && Math.hypot(e.clientX - x0, e.clientY - y0) < 7) return; if (!on) { on = true; for (const q of chosenKeys(j)) box.children[q].classList.add('drag'); }
+      const over = document.elementFromPoint(e.clientX, e.clientY), tl = over && over.closest('.tile'); if (!tl || tl.parentNode !== box) { mark(-1); return; }
+      const r = tl.getBoundingClientRect(), q = [...box.children].indexOf(tl); mark(e.clientX < r.left + r.width / 2 ? q : q + 1);
+    };
+    const end = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); if (!on) return; dragged = true; setTimeout(() => { dragged = false; }, 0); if (before >= 0) dropKeys(chosenKeys(j), before); panel(); };
+    addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  };
+  t.ondragstart = (ev) => ev.preventDefault();
 }
 /* The fractal as it is in a keyframe, to look at or go on from. */
 function goTo(i) {
@@ -374,17 +444,17 @@ function record(on) {
   if (on) { paused = true; playFace(); tab = null; say(reel.keys.length ? 'Double tap to add the next keyframe' : 'Double tap to set the first keyframe', 4000); }
   changed(); panel();
 }
-function playMovie() { if (reel.keys.length < 2) return; reel.play = { t: 0, movie: prepare(reel.keys), going: false }; engine.comp.forgetTrails(); panel(); }
+function playMovie() { const keys = shownKeys(); if (keys.length < 2) return; reel.play = { t: 0, n: keys.length, movie: prepare(keys), going: false }; engine.comp.forgetTrails(); panel(); }
 function stopPlay() { if (!reel.play) return; reel.play = null; engine.comp.forgetTrails(); engine.forget(); changed(); panel(); }
 $('addKey').onclick = addKey; $('count').onclick = () => { tab = 'Movie'; panel(); };
 async function makeMovie(o = {}) {
-  if (busy || reel.keys.length < 2) return null; stopPlay();
+  if (busy || shownKeys().length < 2) return null; stopPlay();
   const { W, H } = movieSize(true), [name, effort, scale] = MOVIE_Q[mov.q], vr = mov.vr === 'off' ? null : { mode: VR_OF[mov.vr][0], sep: 0.016 * 2 ** ((mov.depth - 0.5) * 4) };
   busy = true; stopNow = false; $('cover').hidden = false; $('cover').classList.add('film'); $('bar').value = 0; $('stop').textContent = 'Stop and keep what is done';
   $('coverText').textContent = `${W} × ${H}, ${mov.fps} a second, ${name.toLowerCase()}`; $('coverSub').textContent = 'Preparing';
   let awake = null; try { awake = await navigator.wakeLock?.request('screen'); } catch { /* the screen may sleep */ }
   try {
-    const r = await film(engine, { keys: reel.keys, between: mov.between, fps: mov.fps, smooth: mov.smooth, breath: mov.breath, vr, name: vr ? VR_OF[mov.vr][3] : '', W, H, effort, scale, stop: () => stopNow, ...o }, (k, text) => { $('bar').value = k; $('coverSub').textContent = text; });
+    const r = await film(engine, { keys: shownKeys(), between: mov.between, fps: mov.fps, smooth: mov.smooth, breath: mov.breath, vr, name: vr ? VR_OF[mov.vr][3] : '', W, H, effort, scale, stop: () => stopNow, ...o }, (k, text) => { $('bar').value = k; $('coverSub').textContent = text; });
     show(r.file, `${W} × ${H} · ${secs(r.frames)} · ${(r.file.size / 1e6).toFixed(1)} MB` + (r.frames < r.all ? ` · stopped at frame ${r.frames} of ${r.all}` : '')); return r;
   } catch (err) {
     const why = err && err.message;
@@ -415,14 +485,14 @@ async function askPC(now) {
   } finally { PC.looking = false; }
 }
 async function makeMovieOnPC() {
-  if (busy || reel.keys.length < 2 || !PC.has) return; stopPlay();
+  if (busy || shownKeys().length < 2 || !PC.has) return; stopPlay();
   const { W, H } = movieSize(true), [name, effort, scale] = MOVIE_Q[mov.q], vr = mov.vr === 'off' ? null : { mode: VR_OF[mov.vr][0], sep: 0.016 * 2 ** ((mov.depth - 0.5) * 4) }, kind = PC.has.formats.find((f) => f.id === PC.format);
   if (Math.max(W, H) > (PC.has.most || 8192)) { say(`This PC's graphics chip cannot hold a picture of ${W} × ${H}.`, 6000); return; }
   busy = true; stopNow = false; $('cover').hidden = false; $('cover').classList.add('film'); $('bar').value = 0; $('stop').textContent = 'Stop';
   $('coverText').textContent = `${W} × ${H}, ${mov.fps} a second, ${name.toLowerCase()}, ${kind.name} with Syn++`; $('coverSub').textContent = 'Preparing';
   const abort = new AbortController(), watch = setInterval(() => { if (stopNow) abort.abort(); }, 150); let id = null;
   try {
-    const job = await pcRender.send({ keys: reel.keys, between: mov.between, fps: mov.fps, smooth: mov.smooth, breath: mov.breath, vr, W, H, effort, scale, format: kind.id,
+    const job = await pcRender.send({ keys: shownKeys(), between: mov.between, fps: mov.fps, smooth: mov.smooth, breath: mov.breath, vr, W, H, effort, scale, format: kind.id,
       bitrate: Math.round(Math.min(400e6, Math.max(8e6, W * H * mov.fps * 0.4))), name: 'FractalViewer movie' + (vr ? VR_OF[mov.vr][3] : ''), mark: vr ? mov.vr : '', picture: S.bg.kind === 'image' ? engine.pic : null, most: PC.has.most, signal: abort.signal,
       onProgress: (text, k) => { $('bar').value = k * 0.15; $('coverSub').textContent = text; } });
     id = job.id; $('stop').textContent = 'Stop'; let s;
@@ -562,7 +632,7 @@ async function saveFile(name, kind, what) {
 function takeFile(x) {
   if (!x || x.app !== 'FractalViewer') throw new Error('not ours');
   if (x.kind === 'fractal') { S = whole(clone(x.state)); phase = 0; stopPlay(); redo(); say('Opened the fractal' + (S.bg.kind === 'image' && !engine.pic ? '. Its background picture is not in the file: choose it again under Background.' : '.'), 5000); return; }
-  if (x.kind === 'movie') { stopPlay(); const before = reel.keys; reel.keys = []; takeMovie(x.movie || {}); if (!reel.keys.length) { reel.keys = before; throw new Error('no keyframes'); } reel.at = -1; keepMovie(); tab = 'Movie'; redo(); say(`Opened the movie set: ${reel.keys.length} keyframes.`, 4000); return; }
+  if (x.kind === 'movie') { stopPlay(); const before = reel.keys; reel.keys = []; takeMovie(x.movie || {}); if (!reel.keys.length) { reel.keys = before; throw new Error('no keyframes'); } reel.at = -1; reel.sel.clear(); reel.gone = null; keepMovie(); tab = 'Movie'; redo(); say(`Opened the movie set: ${reel.keys.length} keyframes.`, 4000); return; }
   throw new Error('kind');
 }
 function openFile() {
@@ -751,15 +821,16 @@ const PANELS = {
       row(btn('Make the picture', () => makePicture(), { class: 'main' }))];
   },
   Movie() {
-    askPC(false); const n = reel.keys.length, { W, H } = movieSize(true), said = el('p', { class: 'note' }), save = () => { keepMovie(); tell_(); };
-    const tell_ = () => { const f = framesIn(n, mov.between); said.textContent = `${W} × ${H} points. ` + (n > 1 ? `${n} keyframes, ${f} frames, ${secs(f)}.` : n ? 'One keyframe; it takes two to make a movie.' : `${secs(mov.between)} from one keyframe to the next.`); };
+    askPC(false); const n = reel.keys.length, live = shownKeys().length, group = chosenKeys(), { W, H } = movieSize(true), said = el('p', { class: 'note' }), save = () => { keepMovie(); tell_(); };
+    const tell_ = () => { const f = framesIn(live, mov.between); said.textContent = `${W} × ${H} points. ` + (live > 1 ? `${live} keyframes${live < n ? ` (${n - live} hidden)` : ''}, ${f} frames, ${secs(f)}.` : n ? 'One keyframe; it takes two to make a movie.' : `${secs(mov.between)} from one keyframe to the next.`); };
     const pick = (k) => (v) => { mov[k] = v; save(); panel(); }, i = reel.at; tell_();
-    const move = (to) => { const [k] = reel.keys.splice(i, 1); reel.keys.splice(to, 0, k); reel.at = to; save(); panel(); };
     return [row(btn(reel.on ? 'Stop' : n ? 'Go on with keyframes' : 'Start the movie', () => record(!reel.on), { class: reel.on || !n ? 'main' : '' }),
-      n > 1 ? btn(reel.play ? 'Stop playing' : 'Play', () => (reel.play ? stopPlay() : playMovie())) : null, n > 1 ? btn('Render', () => makeMovie(), { class: 'main' }) : null),
+      live > 1 ? btn(reel.play ? 'Stop playing' : 'Play', () => (reel.play ? stopPlay() : playMovie())) : null, live > 1 ? btn('Render', () => makeMovie(), { class: 'main' }) : null),
       note(reel.on ? 'Fly, turn, zoom and change anything, then double tap the picture for each keyframe. Render whenever you like.' : 'Set the format, tap Start, then double tap the picture for each keyframe.'), said,
-      n ? el('div', { class: 'tiles' }, ...reel.keys.map((k, j) => tile(String(j + 1), j === i, el('img', { src: k.pic, alt: `Keyframe ${j + 1}` }), () => goTo(j)))) : null,
-      reel.keys[i] ? row(btn('Replace with what is shown', () => { reel.keys[i] = keyNow(); save(); panel(); }), btn('◀ Earlier', () => move(Math.max(0, i - 1))), btn('Later ▶', () => move(Math.min(n - 1, i + 1))), btn(`Delete ${i + 1}`, () => { reel.keys.splice(i, 1); reel.at = -1; save(); panel(); })) : null,
+      n ? el('div', { class: 'tiles' }, ...reel.keys.map((k, j) => { const t = tile(String(j + 1) + (k.off ? ' · hidden' : ''), j === i, el('img', { src: k.pic, alt: `Keyframe ${j + 1}` }), (ev) => { if (!dragged) pickKey(j, ev); }); dragKey(t, j); if (reel.sel.has(j)) t.classList.add('sel'); if (k.off) t.classList.add('off'); t.oncontextmenu = (ev) => { ev.preventDefault(); keyMenu(j, ev.clientX, ev.clientY); }; return t; })) : null,
+      n ? note('Drag a keyframe to another place with the mouse. Ctrl or Shift and a tap chooses several: they are dragged together. Right-click, or a long press, opens a menu. The Delete key deletes what is chosen.') : null,
+      reel.gone ? row(btn(reel.gone.length === 1 ? 'Bring back the deleted keyframe' : `Bring back the ${reel.gone.length} deleted keyframes`, bringBack)) : null,
+      group.length ? row(group.length === 1 ? btn('Replace with what is shown', () => { reel.keys[group[0]] = keyNow(); save(); panel(); }) : null, btn('◀ Earlier', () => moveKeys(group, -1)), btn('Later ▶', () => moveKeys(group, 1)), btn(group.every((j) => reel.keys[j].off) ? 'Show in the movie' : 'Hide from the movie', () => hideKeys(group)), btn(group.length === 1 ? `Delete ${group[0] + 1}` : `Delete ${group.length}`, () => deleteKeys(group))) : null,
       head('Format'), seg(SHAPES_OF, mov.shape, pick('shape')), head('Resolution'), seg(LINES, mov.lines, pick('lines')),
       head('Quality, from fast to fabulous'), dial('Render quality', mov.q, 0, MOVIE_Q.length - 1, (v) => { mov.q = v; save(); }, (v) => MOVIE_Q[v][0], true),
       head('Time'), dial('Frames between keyframes', mov.between, 1, 300, (v) => { mov.between = v; save(); }, (v) => `${v} · ${secs(v)}`, true),
@@ -779,7 +850,7 @@ const PANELS = {
             note(PC.why || (PC.known ? 'Syn++ is not open. Start it from the Start menu, then tap Look for Syn++.' : 'Syn++ is the program Syn uses on a PC. With it open, the PC makes the movie itself: large VR sizes, HEVC, AV1, ProRes, and it goes on while the browser is hidden.'))])] : []),
       head('The movie set as a file'), row(n ? btn('Save the movie set…', () => saveFile('FractalViewer movie set.movie.json', 'movie', { movie: { ...mov, keys: reel.keys } })) : null, btn('Open a movie set…', openFile)),
       note('The keyframes and all the settings here, without the film itself: open it later, or on another device, and render again.'),
-      n ? row(btn('Delete all keyframes', (ev) => { const b = ev.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Tap again to delete all ${n}`; return; } stopPlay(); reel.keys = []; reel.at = -1; save(); panel(); })) : null];
+      n ? row(btn('Delete all keyframes', (ev) => { const b = ev.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Tap again to delete all ${n}`; return; } deleteKeys(reel.keys.map((_, j) => j)); })) : null];
   },
   Saved() {
     return [row(btn('Save this one', () => {

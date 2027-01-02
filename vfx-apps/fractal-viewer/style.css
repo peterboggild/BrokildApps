@@ -32,6 +32,15 @@ h3:first-child{margin-top:0}
 .tile{background:none;padding:0;display:flex;flex-direction:column;gap:3px;align-items:center;font-size:11px;line-height:1.2;color:var(--dim)}
 .tile canvas,.tile img,.tile i{width:100%;aspect-ratio:1;border-radius:12px;background:var(--fill);object-fit:cover;border:2px solid transparent}
 .tile.on{color:var(--ink);background:none}
+.tile.sel img{box-shadow:0 0 0 2px var(--ink)}
+.tile.off img{opacity:.3}
+.tile.drag img{opacity:.45}
+.tile.dropL,.tile.dropR{position:relative}.tile.dropL::before,.tile.dropR::before{content:"";position:absolute;top:0;bottom:0;width:4px;border-radius:2px;background:var(--tint)}.tile.dropL::before{left:-6px}
+.tile.dropR::before{right:-6px}
+.tiles .tile img{-webkit-user-drag:none}
+.menu{position:fixed;z-index:60;left:0;top:0;display:flex;flex-direction:column;gap:2px;min-width:190px;max-width:90vw;padding:6px;border-radius:14px;background:#2c2c2e;box-shadow:0 10px 34px rgba(0,0,0,.65)}
+.menu button{text-align:left;background:none;border-radius:9px;padding:9px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu button:hover{background:rgba(255,255,255,.12)}
 .tile.on canvas,.tile.on img,.tile.on i{border-color:var(--tint)}
 .pal i{aspect-ratio:2.2}
 label.dial{display:grid;grid-template-columns:1fr auto;margin:8px 0 2px;font-size:14px}
