@@ -703,21 +703,21 @@ const PANELS = {
   Filters() {
     const fs = filtersOf(S.look), put = () => setFilters(S.look, fs); filterAt = clamp(filterAt, 0, Math.max(0, fs.length - 1)); // one after the other, as in Syn
     const e = fs[filterAt];
-    return [fs.length > 1 ? seg(fs.map((x, i) => [i, `${i + 1}. ${defOf(x.id).name}`]), filterAt, (i) => { filterAt = i; panel(); }) : fs.length ? null : note('Tap a filter. Tap more to lay them over each other, up to six; each works on what the one before made.'),
+    return [fs.length > 1 ? seg(fs.map((x, i) => [i, `${i + 1}. ${defOf(x.id).name}`]), filterAt, (i) => { filterAt = i; panel(); }) : fs.length ? null : note('Tap a filter; tap it again to take it away. Tap more to lay them over each other, up to six; each works on what the one before made.'),
       reel.on || reel.keys.length ? row(btn(toAll ? 'In all keyframes: on' : 'In all keyframes: off', () => { toAll = !toAll; if (toAll) spread(); panel(); }, { class: toAll ? 'on' : '' })) : null,
       reel.on || reel.keys.length ? note(toAll ? `The filters here are in all ${reel.keys.length} keyframes of the movie, with the settings they have here. Removing one here takes it out of them all. Other filters a keyframe has are left alone.` : 'Turn on to put the filters here into every keyframe of the movie, and to change or remove them in all at once.') : null,
       e ? settings(e, () => { const [was] = fs.splice(filterAt, 1); put(); if (toAll) spread([was.id]); redo(); }, (n) => { fs[filterAt] = n; put(); }) : null,
       ...effectTiles('filter', fs.map((x) => x.id), (id) => {
-        if (!id) { if (toAll) { const was = fs.map((x) => x.id); fs.length = 0; put(); spread(was); } fs.length = 0; } else { const i = fs.findIndex((x) => x.id === id); if (i >= 0) filterAt = i; else if (fs.length < 6) { fs.push({ ...make(id), kick: 'off' }); filterAt = fs.length - 1; } else say('Six is the most. Remove one first.', 2500); }
+        if (!id) { if (toAll) { const was = fs.map((x) => x.id); fs.length = 0; put(); spread(was); } fs.length = 0; } else { const i = fs.findIndex((x) => x.id === id); if (i >= 0) { fs.splice(i, 1); if (toAll) { put(); spread([id]); } filterAt = Math.min(filterAt, Math.max(0, fs.length - 1)); } else if (fs.length < 6) { fs.push({ ...make(id), kick: 'off' }); filterAt = fs.length - 1; } else say('Six is the most. Remove one first.', 2500); }
         put(); redo(); })];
   },
   FX() {
     const fx = S.look.fx; fxAt = clamp(fxAt, 0, Math.max(0, fx.length - 1));
     const e = fx[fxAt];
-    return [fx.length ? seg(fx.map((x, i) => [i, `${i + 1}. ${defOf(x.id).name}`]), fxAt, (i) => { fxAt = i; panel(); }) : note('Tap effects to stack them, up to six.'),
+    return [fx.length ? seg(fx.map((x, i) => [i, `${i + 1}. ${defOf(x.id).name}`]), fxAt, (i) => { fxAt = i; panel(); }) : note('Tap effects to stack them, up to six; tap one again to take it away.'),
       e ? settings(e, () => { fx.splice(fxAt, 1); redo(); }, (n) => { fx[fxAt] = n; }) : null,
       ...effectTiles('fx', fx.map((x) => x.id), (id) => {
-        if (!id) S.look.fx = []; else { const i = fx.findIndex((x) => x.id === id); if (i >= 0) fxAt = i; else if (fx.length < 6) { fx.push({ ...make(id), kick: 'off' }); fxAt = fx.length - 1; } else say('Six is the most. Remove one first.', 2500); }
+        if (!id) S.look.fx = []; else { const i = fx.findIndex((x) => x.id === id); if (i >= 0) { fx.splice(i, 1); fxAt = Math.min(fxAt, Math.max(0, fx.length - 1)); } else if (fx.length < 6) { fx.push({ ...make(id), kick: 'off' }); fxAt = fx.length - 1; } else say('Six is the most. Remove one first.', 2500); }
         redo(); $('panel').scrollTop = 0;
       })];
   },
