@@ -12,7 +12,7 @@ void Job::run(GL& gl, const fs::path& folder) {
     const Format* f = nullptr; for (auto& x : formats()) if (format == x.id) f = &x;
     if (!f || !f->found) throw std::runtime_error("This PC cannot make this kind of file");
     fs::create_directories(folder); fs::path to; for (int n = 1; ; n++) { to = folder / path8(name + (n > 1 ? " (" + std::to_string(n) + ")" : "") + "." + f->ext); part = to; part += ".part"; if (!fs::exists(to) && !fs::exists(part)) break; }
-    Writer writer(utf8(part), *f, w, h, fps, bitrate, sound, halt); { std::lock_guard<std::mutex> l(m); encoder = writer.encoder; }
+    Writer writer(utf8(part), *f, w, h, fps, bitrate, sound, halt, vr); { std::lock_guard<std::mutex> l(m); encoder = writer.encoder; }
     try {
     Draw draw(gl, w, h, f->deep, writer.pix, halt);
     // ahead of the drawing: what each frame needs is read, and the clips are told which moments are coming

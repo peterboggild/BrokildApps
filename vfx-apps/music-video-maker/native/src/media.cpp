@@ -132,13 +132,25 @@ static AVCodecContext* tryOpen(const Way& w, const std::string& id, int W, int H
 }
 void lookForEncoders() { for (auto& f : formats()) { f.found = nullptr; for (auto& w : f.ways) { int e; if (auto* v = tryOpen(w, f.id, 1920, 1080, 30, 20000000, true, &e)) { avcodec_free_context(&v); f.found = &w; break; } } } }
 
-Writer::Writer(const std::string& path, const Format& f, int w, int h, int fps, int64_t bits, Sound& s, Halt& ht) : sound(s), halt(ht) {
+Writer::Writer(const std::string& path, const Format& f, int w, int h, int fps, int64_t bits, Sound& s, Halt& ht, const std::string& vr) : sound(s), halt(ht) {
   must(avformat_alloc_output_context2(&out, nullptr, f.ext, path.c_str()), "The file cannot be made"); bool gh = out->oformat->flags & AVFMT_GLOBALHEADER;
   int e = 0; const Way* used = nullptr; bool from = false; // one that works at 1080p may refuse this size: then the next
   for (auto& x : f.ways) { if (&x == f.found) from = true; if (from && (v = tryOpen(x, f.id, w, h, fps, bits, gh, &e))) { used = &x; break; } }
   if (!v) throw std::runtime_error(std::string("This PC cannot make ") + f.name + " at this size: " + fault(e));
   pix = used->pix; encoder = used->encoder;
   vs = avformat_new_stream(out, nullptr); must(avcodec_parameters_from_context(vs->codecpar, v), "The file cannot be made"); vs->time_base = v->time_base; vs->avg_frame_rate = v->framerate;
+  if (vr == "360" || vr == "360tb" || vr == "180lr") {
+    // what YouTube and headset players read to know the picture is a sphere (the boxes sv3d and st3d; FFmpeg writes them in MP4 only, and only when allowed to)
+    out->strict_std_compliance = FF_COMPLIANCE_UNOFFICIAL; auto* par = vs->codecpar; size_t n = 0;
+    if (auto* sp = av_spherical_alloc(&n)) {
+      sp->projection = AV_SPHERICAL_EQUIRECTANGULAR; if (vr == "180lr") { sp->projection = AV_SPHERICAL_EQUIRECTANGULAR_TILE; sp->bound_left = sp->bound_right = 0x40000000; } // the front half: a quarter of the way round is left out on each side
+      if (!av_packet_side_data_add(&par->coded_side_data, &par->nb_coded_side_data, AV_PKT_DATA_SPHERICAL, sp, n, 0)) av_free(sp);
+    }
+    if (vr != "360") if (auto* st = av_stereo3d_alloc_size(&n)) {
+      st->type = vr == "360tb" ? AV_STEREO3D_TOPBOTTOM : AV_STEREO3D_SIDEBYSIDE; // the left eye is above, or to the left
+      if (!av_packet_side_data_add(&par->coded_side_data, &par->nb_coded_side_data, AV_PKT_DATA_STEREO3D, st, n, 0)) av_free(st);
+    }
+  }
   if (sound.rate) {
     bool raw = !strcmp(f.ext, "mov"); const AVCodec* c = avcodec_find_encoder(raw ? AV_CODEC_ID_PCM_S24LE : AV_CODEC_ID_AAC); a = avcodec_alloc_context3(c);
     a->sample_rate = sound.rate; a->sample_fmt = raw ? AV_SAMPLE_FMT_S32 : AV_SAMPLE_FMT_FLTP; av_channel_layout_default(&a->ch_layout, 2); a->time_base = { 1, sound.rate }; if (!raw) a->bit_rate = 320000; if (gh) a->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;

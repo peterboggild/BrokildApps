@@ -9,6 +9,8 @@ extern "C" {
 #include <libavutil/hwcontext.h>
 #include <libavutil/pixdesc.h>
 #include <libavutil/channel_layout.h>
+#include <libavutil/spherical.h>
+#include <libavutil/stereo3d.h>
 #include <libswscale/swscale.h>
 }
 #include <functional>
@@ -46,7 +48,7 @@ struct Sound { int rate = 0; std::mutex m; std::condition_variable cv; std::vect
 
 class Writer {
 public:
-  Writer(const std::string& path, const Format& f, int w, int h, int fps, int64_t bitrate, Sound& s, Halt& halt);
+  Writer(const std::string& path, const Format& f, int w, int h, int fps, int64_t bitrate, Sound& s, Halt& halt, const std::string& vr = ""); // vr: "360" all round, "360tb" the same with the left eye above the right, "180lr" the front half with the left eye beside the right
   ~Writer();
   Pic blank(); void write(Pic p); void finish();
   AVPixelFormat pix; std::string encoder;

@@ -114,7 +114,7 @@ static void serve(httplib::Server& s) {
 
   s.Get("/hello", [](const httplib::Request&, httplib::Response& r) {
     json f = json::array(); if (ready) for (auto& x : formats()) if (x.found) f.push_back({ { "id", x.id }, { "name", x.name }, { "ext", x.ext }, { "encoder", x.found->encoder }, { "rate", x.rate } });
-    say(r, { { "app", "syn++" }, { "version", VERSION }, { "smooth", !rifeProgram(rife).empty() }, { "speaks", SPEAKS }, { "ready", (bool)ready }, { "trouble", trouble }, { "chip", chip }, { "slow", slow }, { "most", most }, { "folder", utf8(videos) }, { "formats", f } });
+    say(r, { { "app", "syn++" }, { "version", VERSION }, { "smooth", !rifeProgram(rife).empty() }, { "speaks", SPEAKS }, { "vr", true }, { "ready", (bool)ready }, { "trouble", trouble }, { "chip", chip }, { "slow", slow }, { "most", most }, { "folder", utf8(videos) }, { "formats", f } });
   });
   s.Get(R"(/clip/([0-9a-f]{64}))", [](const httplib::Request& q, httplib::Response& r) { std::error_code e; auto p = cache / q.matches[1].str(); bool have = !clipAt(q.matches[1].str()).empty(); if (fs::exists(p, e)) fs::last_write_time(p, fs::file_time_type::clock::now(), e); say(r, { { "have", have } }); });
   s.Post("/find", [](const httplib::Request& q, httplib::Response& r) {
@@ -133,7 +133,7 @@ static void serve(httplib::Server& s) {
   });
   s.Post("/job", [](const httplib::Request& q, httplib::Response& r) {
     json j = json::parse(q.body); auto x = std::make_shared<Job>(); std::random_device d; char b[33]; snprintf(b, sizeof b, "%08x%08x%08x%08x", d(), d(), d(), d()); x->id = b;
-    x->w = j.at("w"); x->h = j.at("h"); x->fps = j.at("fps"); x->frames = j.at("frames"); x->bitrate = j.at("bitrate"); x->format = j.at("format"); x->name = clean(j.at("name")); x->sound.rate = j.at("rate"); x->sound.done = !x->sound.rate;
+    x->w = j.at("w"); x->h = j.at("h"); x->fps = j.at("fps"); x->frames = j.at("frames"); x->bitrate = j.at("bitrate"); x->format = j.at("format"); x->name = clean(j.at("name")); x->vr = j.value("vr", ""); x->sound.rate = j.at("rate"); x->sound.done = !x->sound.rate;
     if (x->w < 16 || x->h < 16 || x->w > 8192 || x->h > 8192 || x->w % 2 || x->h % 2 || x->fps < 1 || x->fps > 240 || x->frames < 1 || x->bitrate < 100000 || x->bitrate > 1000000000 || (x->sound.rate && (x->sound.rate < 8000 || x->sound.rate > 192000))) { no(r, 400, "This size cannot be made"); return; }
     for (auto& [k, v] : j.at("clips").items()) { std::string key = v; fs::path at = plain(key, 64) ? clipAt(key) : fs::path(); if (at.empty()) { no(r, 409, "A clip is missing"); return; } x->files[k] = at; }
     x->touched = now(); std::lock_guard<std::mutex> l(jm); if ((job && !job->finished) || (smooth && !smooth->finished)) { no(r, 423, "Syn++ is busy with something else"); return; } job = x; jcv.notify_all(); say(r, { { "id", x->id } });

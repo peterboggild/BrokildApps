@@ -89,14 +89,14 @@ class Tape {
   getError() { return 0; } isContextLost() { return false; } getExtension() { return null; }
 }
 
-/* o: { keys, between, fps, smooth, breath, vr, W, H, effort, scale, format, bitrate, name, picture (the background's own: { canvas, avg } or null),
+/* o: { keys, between, fps, smooth, breath, vr, mark (the kind of headset movie, written into the file by Syn++ 0.3.1 and later), W, H, effort, scale, format, bitrate, name, picture (the background's own: { canvas, avg } or null),
         most (the largest picture the PC's chip can hold), signal, onProgress(text, share) }
    Sends all there is to know and comes back; the PC then does the rest by itself, also if the page is closed. */
 export async function send(o) {
   const { W, H, fps, signal } = o, movie = prepare(o.keys), frames = framesIn(o.keys.length, o.between), stop = () => { if (signal.aborted) throw new DOMException('Stopped', 'AbortError'); };
   const tape = new Tape(o.most || 8192), engine = new Engine({ width: W, height: H, addEventListener() {}, getContext: () => tape });
   if (o.picture) engine.picture(o.picture.canvas, o.picture.avg);
-  const { id } = await call('/job', { method: 'POST', signal, body: JSON.stringify({ w: W, h: H, fps, frames, format: o.format, bitrate: o.bitrate, name: o.name, rate: 0, clips: {} }) }), job = '/job/' + id;
+  const { id } = await call('/job', { method: 'POST', signal, body: JSON.stringify({ w: W, h: H, fps, frames, format: o.format, bitrate: o.bitrate, name: o.name, vr: o.mark || '', rate: 0, clips: {} }) }), job = '/job/' + id;
   try {
     let batch = [], size = 0, began = false;
     const post = async (end) => { await call(job + '/frames' + (end ? '?end=1' : ''), { method: 'POST', signal, body: `{"readers":[],"frames":[${batch.join()}]}` }); batch = []; size = 0; };

@@ -414,7 +414,7 @@ async function makeMovieOnPC() {
   const abort = new AbortController(), watch = setInterval(() => { if (stopNow) abort.abort(); }, 150); let id = null;
   try {
     const job = await pcRender.send({ keys: reel.keys, between: mov.between, fps: mov.fps, smooth: mov.smooth, breath: mov.breath, vr, W, H, effort, scale, format: kind.id,
-      bitrate: Math.round(Math.min(400e6, Math.max(8e6, W * H * mov.fps * 0.4))), name: 'FractalViewer movie' + (vr ? VR_OF[mov.vr][3] : ''), picture: S.bg.kind === 'image' ? engine.pic : null, most: PC.has.most, signal: abort.signal,
+      bitrate: Math.round(Math.min(400e6, Math.max(8e6, W * H * mov.fps * 0.4))), name: 'FractalViewer movie' + (vr ? VR_OF[mov.vr][3] : ''), mark: vr ? mov.vr : '', picture: S.bg.kind === 'image' ? engine.pic : null, most: PC.has.most, signal: abort.signal,
       onProgress: (text, k) => { $('bar').value = k * 0.15; $('coverSub').textContent = text; } });
     id = job.id; $('stop').textContent = 'Stop'; let s;
     for (;;) { // the PC has all it needs now: it goes on also if this page is closed
@@ -762,6 +762,8 @@ const PANELS = {
       ...(pcRender.canHave ? [head('On this PC, with Syn++'),
         ...(PC.has ? [n > 1 ? row(btn('Render with Syn++', () => makeMovieOnPC(), { class: 'main' })) : null, seg(PC.has.formats.map((f) => [f.id, f.name]), PC.format, (v) => { PC.format = v; keepPC(); panel(); }),
           note(`The PC makes the movie itself: the same picture, in sizes and kinds of video the browser cannot make, and it goes on with this page hidden or closed. The file is put in ${PC.has.folder}.`),
+          mov.vr === 'off' ? null : PC.has.vr ? note('Syn++ also writes into the file that it is a headset movie and of which kind, so YouTube and players know without going by the name.')
+            : row(note('This Syn++ is an older one: it makes the movie, but does not write into the file that it is for a headset. The newer one does.'), el('a', { href: pcRender.GET }, btn('Get the newer Syn++', () => {}, { tabIndex: -1 }))),
           PC.last ? row(btn(`Show “${PC.last.name}” in its folder`, () => pcRender.reveal(PC.last.id).catch(() => say('Syn++ no longer has it at hand. It is in ' + PC.last.folder, 6000)))) : null]
           : [row(btn('Look for Syn++', () => askPC(true)), el('a', { href: pcRender.GET }, btn('Get it for Windows', () => {}, { tabIndex: -1 }))),
             note(PC.why || (PC.known ? 'Syn++ is not open. Start it from the Start menu, then tap Look for Syn++.' : 'Syn++ is the program Syn uses on a PC. With it open, the PC makes the movie itself: large VR sizes, HEVC, AV1, ProRes, and it goes on while the browser is hidden.'))])] : []),
