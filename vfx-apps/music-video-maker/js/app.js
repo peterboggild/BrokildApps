@@ -1472,8 +1472,8 @@ const FRACTALS = {
     if (!b) return [tiles, note(`Choose a shape to put together with ${calledShape(f.shape)}. Ready-made pairs are under Shape.`), row(wild)];
     const how = HOWS.find(([h]) => h === b.how);
     return [tiles, row(btn('Swap A and B', () => reshape(swapped), { class: 'main' }), wild),
-      seg('How', HOWS.map(([h, n]) => [h, n]), b.how, (v) => { b.how = v; done(); }),
-      knob(f, 'b:amount', how[2], pct, 0, 1), knob(f, 'b:size', 'Size of B', half, 0, 1), endless(f) ? null : seg('B stands', TILES, b.tile, (v) => { b.tile = v; done(); }),
+      seg('How', HOWS.map(([h, n]) => [h, n]), b.how, (v) => { b.how = v; if (v === 'beside' && !b.x && !b.y && !b.z) b.x = 0.6; done(); }),
+      how[2] ? knob(f, 'b:amount', how[2], pct, 0, 1) : null, knob(f, 'b:size', 'Size of B', half, 0, 1), endless(f) ? null : seg('B stands', TILES, b.tile, (v) => { b.tile = v; done(); }),
       knob(f, 'b:turn', 'B turned', degrees, -180, 180), knob(f, 'b:y', 'B up and down', side, -1, 1), knob(f, 'b:x', 'B sideways', side, -1, 1), knob(f, 'b:z', 'B back and forth', side, -1, 1), knob(f, 'b:fat', 'B thicker', pct, 0, 1), knob(f, 'b:tint', 'B’s own colours', pct, 0, 1)];
   },
   Form() {

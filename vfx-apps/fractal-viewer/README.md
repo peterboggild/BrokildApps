@@ -19,3 +19,9 @@ Files: a fractal (everything about it) is saved to and opened from a `.fractal.j
 Shapes are Syn's, changed by `js/shapes-more.js`: it adds the Spaceships group (six ships and stations, each made of smaller copies of itself) and takes the three shapes with nothing fractal in them (Skyline, Turbine, Piston field) out of the menus; a saved picture that uses one still opens. The small pictures in the menu are `shapes.jpg`; after a change to the shapes make it again with `node scripts/shape-sheet.cjs` (needs Playwright).
 
 No build step. `syn/` holds copies of Syn's code; `js/engine.js` draws, `js/app.js` is the screen.
+
+## Undo, and two shapes side by side
+
+Undo and redo are the two arrows at the top, and Ctrl+Z and Ctrl+Y. Every time the hands come to rest (half a second without a change) the whole fractal is kept as one step: shape, B, colours, light, background, filters, camera; eighty steps back. The movie's keyframes and the saved ones are not part of it, and the steps are gone when the page is closed. (`settle` and `stepBack` in `js/app.js`.)
+
+Combine has a seventh way, Side by side: A and B each as they are, with B moved up to four sizes away (it is in Syn's `fractal.js`, which `syn/js/fractal.js` is a copy of). From far away the ray starts at a ball that holds both (`fromAfar` in `js/engine.js`). The rows of choices in a panel now go onto a second row instead of running out of the side.

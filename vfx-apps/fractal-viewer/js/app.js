@@ -78,7 +78,16 @@ function moment() {
   const k = (clock / 32) % 2;
   return { f: g, beats: clock * 2, x: k < 1 ? k : 2 - k, look: S.look, finish: S.finish, bg: S.bg, time: clock };
 }
-function changed() { dirty = true; sharp = false; touched = performance.now(); keepState(); if (toAll && tab === 'Filters') spread(); }
+function changed() { dirty = true; sharp = false; touched = performance.now(); keepState(); if (toAll && tab === 'Filters') spread(); clearTimeout(settleSoon); settleSoon = setTimeout(settle, 500); }
+/* Undo: what the fractal was each time the hands came to rest. A dial dragged, or the camera turned, is one step. */
+const past = [], ahead = []; let seenState = JSON.stringify(S), settleSoon = 0; $('undo').onclick = () => stepBack(true); $('redo').onclick = () => stepBack(false);
+function settle() { clearTimeout(settleSoon); const now = JSON.stringify(S); if (now === seenState) return; if (seenState) { past.push(seenState); if (past.length > 80) past.shift(); ahead.length = 0; } seenState = now; undoFace(); }
+function undoFace() { $('undo').disabled = !past.length; $('redo').disabled = !ahead.length; }
+function stepBack(back) {
+  settle(); const from = back ? past : ahead, to = back ? ahead : past; if (!from.length) { say(back ? 'Nothing to undo.' : 'Nothing to redo.', 2000); return; }
+  to.push(seenState); try { S = whole(JSON.parse(from.pop())); } catch { say('That step could not be brought back.', 3000); to.pop(); undoFace(); return; }
+  seenState = JSON.stringify(S); dirty = true; sharp = false; touched = performance.now(); keepState(); panel(); undoFace();
+}
 /* Filters into every keyframe of the movie: each filter shown on the Filters tab is put into every keyframe with the settings it has here
    (in place of the same filter, if the keyframe had it; after its other filters, if not). The keyframes' other filters are left alone. */
 let toAll = false, keepSoon = 0;
@@ -245,7 +254,7 @@ for (const [id, k] of [['stickL', 'l'], ['stickR', 'r']]) {
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, (e) => { if (e.pointerId !== who) return; who = null; stick[k] = [0, 0]; knob.style.transform = ''; pad.classList.remove('on'); });
 }
 const FLY_KEYS = ['w', 'a', 's', 'd', 'q', 'e', 'r', 'f', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'];
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (!e.metaKey && !e.ctrlKey && !e.altKey && FLY_KEYS.includes(k) && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { held.add(k); if (k.startsWith('arrow')) e.preventDefault(); } }); // arrows on a dial move the dial
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y') && !(/TEXTAREA|SELECT/.test(e.target.tagName) || (e.target.tagName === 'INPUT' && e.target.type !== 'range'))) { e.preventDefault(); stepBack(k === 'z' && !e.shiftKey); return; } if (!e.metaKey && !e.ctrlKey && !e.altKey && FLY_KEYS.includes(k) && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { held.add(k); if (k.startsWith('arrow')) e.preventDefault(); } }); // arrows on a dial move the dial
 addEventListener('keyup', (e) => held.delete(e.key.toLowerCase())); addEventListener('blur', () => held.clear());
 function sticks() { const on = sticksOn && !tab && !brush; $('stickL').hidden = $('stickR').hidden = !on; $('stage').classList.toggle('sticks', on); $('fly').classList.toggle('on', sticksOn); if (!on) { stick.l = [0, 0]; stick.r = [0, 0]; } }
 $('fly').onclick = () => { sticksOn = tab ? true : !sticksOn; write('fractalviewer-sticks', sticksOn); if (tab) { tab = null; panel(); } else sticks(); };
@@ -606,9 +615,10 @@ const PANELS = {
     if (!b) return [note(`Choose a second shape to put together with ${F.calledShape(f.shape)}.`), ...shapes('', pick)];
     const how = F.HOWS.find(([h]) => h === b.how);
     return [row(btn('Swap A and B', () => reshape(F.swapped(S.f)), { class: 'main' }), btn('Take B out', () => reshape(F.withB(S.f, null)))),
-      seg(F.HOWS.map(([h, n]) => [h, n]), b.how, (v) => { b.how = v; redo(); }),
+      seg(F.HOWS.map(([h, n]) => [h, n]), b.how, (v) => { b.how = v; if (v === 'beside' && !b.x && !b.y && !b.z) b.x = 0.6; redo(); }),
+      b.how === 'beside' ? note('The two stand beside each other, each as it is. Move B with the dials below; zoom out to see both.') : null,
       F.endless(f) ? null : seg(F.TILES, b.tile, (v) => { b.tile = v; redo(); }),
-      on(b, 'amount', how[2], 0, 1, pct), on(b, 'size', 'Size of B', 0, 1, plus), on(b, 'turn', 'B turned', -180, 180, deg),
+      how[2] ? on(b, 'amount', how[2], 0, 1, pct) : null, on(b, 'size', 'Size of B', 0, 1, plus), on(b, 'turn', 'B turned', -180, 180, deg),
       on(b, 'y', 'B up and down', -1, 1), on(b, 'x', 'B sideways', -1, 1), on(b, 'z', 'B back and forth', -1, 1), on(b, 'fat', 'B thicker', 0, 1, pct), on(b, 'tint', 'B’s own colours', 0, 1, pct),
       head('Shape B'), ...shapes(b.shape, pick)];
   },

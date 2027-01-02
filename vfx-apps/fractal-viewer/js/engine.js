@@ -36,7 +36,7 @@ const MAIN = 'void main(){\n  // the picture is written upside down', RAY = 'vec
 /* For a headset every point of the picture is a way to look, all round; the two eyes stand a little apart. */
 const allRound = (src) => (src.includes('uRound') || [MAIN, RAY, START].some((a) => src.split(a).length !== 2) ? src : src.replace(MAIN, ROUND_GLSL + MAIN)
   .replace(RAY, RAY + ' float roundPix_=0.0; if(uRound>0){ vec3 off_; rd=roundDir_(at/uRes*2.0-1.0,off_,roundPix_); ro+=off_; }').replace(START, START + ' if(uRound>0) pix=roundPix_*uDetail;'));
-const fromAfar = (src) => (src.includes('farB_') || src.split(START).length !== 2 ? src : src.replace(START, START + '\n  if(uRepeat<=0.0){ float farR_=3.0*uSize,farB_=dot(ro,rd),farC_=dot(ro,ro)-farR_*farR_,farH_=farB_*farB_-farC_; if(farC_>0.0&&farH_>0.0&&farB_<0.0){ float farT_=-farB_-sqrt(farH_); if(mapD(ro)>=farT_*0.5) t=farT_; } }'));
+const fromAfar = (src) => (src.includes('farB_') || src.split(START).length !== 2 ? src : src.replace(START, START + '\n  if(uRepeat<=0.0){ float farR_=3.0*uSize'+(src.includes('uAtB') ? '+(uHow==7?length(uAtB)+3.0*uMixB.x:0.0)' : '')+',farB_=dot(ro,rd),farC_=dot(ro,ro)-farR_*farR_,farH_=farB_*farB_-farC_; if(farC_>0.0&&farH_>0.0&&farB_<0.0){ float farT_=-farB_-sqrt(farH_); if(mapD(ro)>=farT_*0.5) t=farT_; } }'));
 const probing = (src) => fromAfar(allRound(probing_(src)));
 const probing_ = (src) => (src.includes('uProbe') || src.split(AT).length !== 2 || src.split(RES).length !== 2 ? src : src.replace(RES, 'uniform int uProbe; ' + RES)
   .replace(AT, AT + '\n  if(uProbe==1){ float v=hit?clamp(t/uMaxDist,0.0,0.998):0.9999; vec3 e=fract(v*vec3(1.0,255.0,65025.0)); e.xy-=e.yz/255.0; o=vec4(e,1.0); return; }'));

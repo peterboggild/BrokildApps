@@ -63,7 +63,7 @@ const NUM = {
 /* A second shape, B, in f.b: { shape, p, iter, how, tile and these }. A is the fractal as it always was: its size, camera, colours and light count for both. */
 const WITH = { amount: [0.5, 0, 1], fat: [0, 0, 1], size: [0.5, 0, 1], turn: [0, -180, 180], x: [0, -1, 1], y: [0, -1, 1], z: [0, -1, 1], tint: [0.3, 0, 1] };
 /* How the two are put together: [id, name, what "amount" is called] */
-export const HOWS = [['melt', 'Melt', 'Softness'], ['cut', 'Cut out', 'Soft edge'], ['carve', 'Carve', 'Depth'], ['raise', 'Raise', 'Height'], ['shared', 'Shared', 'Soft edge'], ['between', 'Between', 'From A to B']];
+export const HOWS = [['melt', 'Melt', 'Softness'], ['cut', 'Cut out', 'Soft edge'], ['carve', 'Carve', 'Depth'], ['raise', 'Raise', 'Height'], ['shared', 'Shared', 'Soft edge'], ['between', 'Between', 'From A to B'], ['beside', 'Side by side', '']]; // the last has nothing to set: each shape stays as it is
 /* Where B is: in one place, side by side over the ground, or in all directions */
 export const TILES = [['once', 'Once'], ['field', 'In a field'], ['all', 'Everywhere']];
 export const endless = (f) => !!Formulas.get(f.b.shape).unbounded;
@@ -240,12 +240,13 @@ export function fractalFrame(f, { beats = 0, x = 0, pulse: raw = 0 }) {
   if (!f.b) return { shape: s.id, gpu, post, clear: f.clear };
   const B = f.b, t = Formulas.get(B.shape), other = Schema.makeScene(t.id, '', f.colours); other.id = 'a'; other.iter = B.iter ?? t.iter.def; Object.assign(other.params, B.p); breathe(t, other);
   const g = Evaluator.evaluate({ ...PROJECT, scenes: [other] }, null, 0, VIEW).gpu, n = gpu.size, a = B.turn * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), k = B.amount;
-  if ((B.tile !== 'once' || t.unbounded) && ['melt', 'between'].includes(B.how)) gpu.maxDist = Math.max(gpu.maxDist, c.dist + n * 16);
+  if ((B.tile !== 'once' || t.unbounded) && ['melt', 'between', 'beside'].includes(B.how)) gpu.maxDist = Math.max(gpu.maxDist, c.dist + n * 16);
+  if (B.how === 'beside') gpu.maxDist = Math.max(gpu.maxDist, c.dist + n * (8 + 3 * 2 ** ((B.size - 0.5) * 6)));
   return { shape: kindOf(f), gpu, post, clear: f.clear, b: {
-    how: B.how === 'carve' && !DEEP.includes(s.id) ? 6 : HOWS.findIndex(([h]) => h === B.how), p: g.p, iter: g.iter, rotA: g.rotA, rotB: g.rotB, turn: [cos, 0, -sin, 0, 1, 0, sin, 0, cos], at: [B.x, B.y, B.z].map((v) => v * n * 1.5),
+    how: B.how === 'beside' ? 7 : B.how === 'carve' && !DEEP.includes(s.id) ? 6 : HOWS.findIndex(([h]) => h === B.how), p: g.p, iter: g.iter, rotA: g.rotA, rotB: g.rotB, turn: [cos, 0, -sin, 0, 1, 0, sin, 0, cos], at: [B.x, B.y, B.z].map((v) => v * n * (B.how === 'beside' ? 4 : 1.5)), // side by side it can stand well clear of A
     scale: n * 2 ** ((B.size - 0.5) * 6) / g.size, cell: ['field', 'all'].map((w) => (!t.unbounded && (B.tile === w || B.tile === 'all') ? g.size * 0.9 : 0)), step: [gpu.step, g.step],
     // how far they melt, how deep or high, or how far from A to B; how much fatter B is; how far its colours lie from A's
-    mix: [{ melt: 0.6 * k * n, cut: 0.15 * k * k * n, shared: 0.15 * k * k * n, carve: 0.2 * k * k * n, raise: 0.2 * k * k * n, between: k }[B.how], (0.12 * B.fat + (['cut', 'carve'].includes(B.how) ? 0.006 : 0)) * n, B.tint] } };
+    mix: [{ beside: n * 2 ** ((B.size - 0.5) * 6) /* how large B is, for whoever needs to know how far the pair reaches */, melt: 0.6 * k * n, cut: 0.15 * k * k * n, shared: 0.15 * k * k * n, carve: 0.2 * k * k * n, raise: 0.2 * k * k * n, between: k }[B.how], (0.12 * B.fat + (['cut', 'carve'].includes(B.how) ? 0.006 : 0)) * n, B.tint] } };
 }
 
 // ---------- the shader ----------
@@ -370,6 +371,7 @@ float fde(vec3 p,out vec4 trap,out float it){
   else if(uHow==6){ d=min(a,max(c,-b)); gB=step(c,-b); } // it is built up round what is carved
   else if(uHow==3){ h=max(c,b); d=min(a,h); gB=h<a?1.0:0.0; }
   else if(uHow==4){ h=clamp(0.5-0.5*(b-a)/k,0.0,1.0); d=mix(b,a,h)+k*h*(1.0-h); gB=1.0-h; }
+  else if(uHow==7){ d=min(a,b); gB=b<a?1.0:0.0; } // side by side: each as it is
   else { d=mix(a,b,uMixB.x); gB=uMixB.x; }
   trap=mix(trap,tb,gB); it=mix(it,ib,gB); return d;
 }

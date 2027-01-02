@@ -26,7 +26,7 @@ button.on,button.main{background:var(--tint);color:#fff}
 h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:14px 0 6px}
 h3:first-child{margin-top:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
-.seg{display:flex;gap:6px;overflow-x:auto;margin:6px 0;scrollbar-width:none}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .seg button{white-space:nowrap;flex:none}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
 .tile{background:none;padding:0;display:flex;flex-direction:column;gap:3px;align-items:center;font-size:11px;line-height:1.2;color:var(--dim)}
@@ -74,6 +74,8 @@ a.btn{background:var(--fill);border-radius:10px;padding:9px 13px;min-height:38px
 #top b{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #top button{flex:none}
 #top button.on{background:rgba(10,132,255,.8)}
+#top button:disabled{opacity:.35}
+@media (max-width:430px){#top{gap:5px}#top button{width:38px;height:38px}}
 .stick{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom)*0);width:112px;height:112px;border-radius:50%;background:rgba(120,120,128,.2);border:1px solid rgba(255,255,255,.28);touch-action:none;opacity:.75;z-index:1}
 .stick.on{opacity:1;background:rgba(120,120,128,.34)}
 #stickL{left:14px}#stickR{right:14px}
