@@ -77,7 +77,19 @@ function moment() {
   const k = (clock / 32) % 2;
   return { f: g, beats: clock * 2, x: k < 1 ? k : 2 - k, look: S.look, finish: S.finish, bg: S.bg, time: clock };
 }
-function changed() { dirty = true; sharp = false; touched = performance.now(); keepState(); }
+function changed() { dirty = true; sharp = false; touched = performance.now(); keepState(); if (toAll && tab === 'Filters') spread(); }
+/* Filters into every keyframe of the movie: each filter shown on the Filters tab is put into every keyframe with the settings it has here
+   (in place of the same filter, if the keyframe had it; after its other filters, if not). The keyframes' other filters are left alone. */
+let toAll = false, keepSoon = 0;
+function spread(gone = []) {
+  if (!reel.keys.length) return; const now = filtersOf(S.look);
+  for (const k of reel.keys) {
+    const list = filtersOf(k.look).filter((e) => !gone.includes(e.id));
+    for (const e of now) { const i = list.findIndex((q) => q.id === e.id), copy = { ...clone(e), kick: 'off' }; if (i >= 0) list[i] = copy; else if (list.length < 6) list.push(copy); }
+    setFilters(k.look, list);
+  }
+  clearTimeout(keepSoon); keepSoon = setTimeout(keepMovie, 500); // a dial being dragged comes here many times a second
+}
 engine.comp.onrestore = () => { engine.reborn(); goneAt = 0; changed(); };
 engine.onnosky = () => { say('This phone cannot draw the background.', 5000); S.bg.kind = 'none'; changed(); if (tab === 'Background') panel(); };
 engine.comp.onready = () => { dirty = true; sharp = false; };
@@ -642,9 +654,11 @@ const PANELS = {
     const fs = filtersOf(S.look), put = () => setFilters(S.look, fs); filterAt = clamp(filterAt, 0, Math.max(0, fs.length - 1)); // one after the other, as in Syn
     const e = fs[filterAt];
     return [fs.length > 1 ? seg(fs.map((x, i) => [i, `${i + 1}. ${defOf(x.id).name}`]), filterAt, (i) => { filterAt = i; panel(); }) : fs.length ? null : note('Tap a filter. Tap more to lay them over each other, up to six; each works on what the one before made.'),
-      e ? settings(e, () => { fs.splice(filterAt, 1); put(); redo(); }, (n) => { fs[filterAt] = n; put(); }) : null,
+      reel.on || reel.keys.length ? row(btn(toAll ? 'In all keyframes: on' : 'In all keyframes: off', () => { toAll = !toAll; if (toAll) spread(); panel(); }, { class: toAll ? 'on' : '' })) : null,
+      reel.on || reel.keys.length ? note(toAll ? `The filters here are in all ${reel.keys.length} keyframes of the movie, with the settings they have here. Removing one here takes it out of them all. Other filters a keyframe has are left alone.` : 'Turn on to put the filters here into every keyframe of the movie, and to change or remove them in all at once.') : null,
+      e ? settings(e, () => { const [was] = fs.splice(filterAt, 1); put(); if (toAll) spread([was.id]); redo(); }, (n) => { fs[filterAt] = n; put(); }) : null,
       ...effectTiles('filter', fs.map((x) => x.id), (id) => {
-        if (!id) fs.length = 0; else { const i = fs.findIndex((x) => x.id === id); if (i >= 0) filterAt = i; else if (fs.length < 6) { fs.push({ ...make(id), kick: 'off' }); filterAt = fs.length - 1; } else say('Six is the most. Remove one first.', 2500); }
+        if (!id) { if (toAll) { const was = fs.map((x) => x.id); fs.length = 0; put(); spread(was); } fs.length = 0; } else { const i = fs.findIndex((x) => x.id === id); if (i >= 0) filterAt = i; else if (fs.length < 6) { fs.push({ ...make(id), kick: 'off' }); filterAt = fs.length - 1; } else say('Six is the most. Remove one first.', 2500); }
         put(); redo(); })];
   },
   FX() {
