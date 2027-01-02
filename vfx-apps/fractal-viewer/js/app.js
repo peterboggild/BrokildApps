@@ -8,6 +8,7 @@ import * as P_ from '../syn/vendor/fractal/palettes.js';
 import * as M_ from '../syn/vendor/fractal/formulas.js';
 import { CLOCK } from './effects-more.js';
 import { Engine } from './engine.js';
+import * as pcRender from './native.js';
 import { keyOf, prepare, at, framesIn, pose, setEye, flown, breathed, cleanBreath, MODES } from './movie.js';
 import { film } from './film.js';
 import { OBJECTS, MOST, newBg, cleanBg, surpriseBg, newObject, placeOf } from './sky.js';
@@ -386,6 +387,45 @@ async function makeMovie(o = {}) {
     return null;
   } finally { busy = false; $('cover').hidden = true; $('cover').classList.remove('film'); $('stop').textContent = 'Stop'; try { awake?.release(); } catch { /* gone already */ } size(); changed(); }
 }
+/* The PC's own render (js/native.js), where the program Syn++ answers: the same movie, made by the PC itself. It goes on with the page
+   hidden or closed, in sizes and kinds of video the browser cannot make. The browser asks the person before a page may talk to a program
+   on the computer, so it is only looked for unasked once that has been allowed. */
+const PC = { has: null, why: '', format: 'h264', known: false, last: null, looking: false };
+{ const k = read('fractalviewer-pc', null); if (k) { PC.known = k.known === true; if (typeof k.format === 'string') PC.format = k.format; } }
+const keepPC = () => write('fractalviewer-pc', { known: PC.known, format: PC.format });
+async function askPC(now) {
+  if (!pcRender.canHave || PC.looking) return; PC.looking = true;
+  try {
+    if (!now && !PC.known && (await pcRender.mayAsk()) !== 'granted') return;
+    const had = JSON.stringify([PC.has, PC.why]), got = await pcRender.lookFor(now ? 60000 : 1500); // the browser's question may take the person a while
+    PC.has = got && !got.old && !got.tooNew && !got.trouble && got.ready && got.formats.length ? got : null;
+    PC.why = got && !PC.has ? got.trouble || (got.ready ? 'Syn++ and this page do not fit together: get the new Syn++.' : 'Syn++ is getting ready.') : '';
+    if (got && !PC.known) { PC.known = true; keepPC(); } if (PC.has && !PC.has.formats.some((f) => f.id === PC.format)) PC.format = PC.has.formats[0].id;
+    if (now && !got) say('Syn++ did not answer. Start it from the Start menu, or get it first.', 5000);
+    if (JSON.stringify([PC.has, PC.why]) !== had && tab === 'Movie') panel();
+  } finally { PC.looking = false; }
+}
+async function makeMovieOnPC() {
+  if (busy || reel.keys.length < 2 || !PC.has) return; stopPlay();
+  const { W, H } = movieSize(true), [name, effort, scale] = MOVIE_Q[mov.q], vr = mov.vr === 'off' ? null : { mode: VR_OF[mov.vr][0], sep: 0.016 * 2 ** ((mov.depth - 0.5) * 4) }, kind = PC.has.formats.find((f) => f.id === PC.format);
+  if (Math.max(W, H) > (PC.has.most || 8192)) { say(`This PC's graphics chip cannot hold a picture of ${W} × ${H}.`, 6000); return; }
+  busy = true; stopNow = false; $('cover').hidden = false; $('cover').classList.add('film'); $('bar').value = 0; $('stop').textContent = 'Stop';
+  $('coverText').textContent = `${W} × ${H}, ${mov.fps} a second, ${name.toLowerCase()}, ${kind.name} with Syn++`; $('coverSub').textContent = 'Preparing';
+  const abort = new AbortController(), watch = setInterval(() => { if (stopNow) abort.abort(); }, 150); let id = null;
+  try {
+    const job = await pcRender.send({ keys: reel.keys, between: mov.between, fps: mov.fps, smooth: mov.smooth, breath: mov.breath, vr, W, H, effort, scale, format: kind.id,
+      bitrate: Math.round(Math.min(400e6, Math.max(8e6, W * H * mov.fps * 0.4))), name: 'FractalViewer movie' + (vr ? VR_OF[mov.vr][3] : ''), picture: S.bg.kind === 'image' ? engine.pic : null, most: PC.has.most, signal: abort.signal,
+      onProgress: (text, k) => { $('bar').value = k * 0.15; $('coverSub').textContent = text; } });
+    id = job.id; $('stop').textContent = 'Stop'; let s;
+    for (;;) { // the PC has all it needs now: it goes on also if this page is closed
+      s = await pcRender.how(id); if (s.error) throw new Error(s.error); if (s.finished) break; if (stopNow) throw new DOMException('Stopped', 'AbortError');
+      $('bar').value = 0.15 + 0.85 * s.done / job.frames; $('coverSub').textContent = `The PC is drawing: frame ${s.done} of ${job.frames}. It goes on if you close this page.`; await new Promise((r) => setTimeout(r, 400));
+    }
+    const made = s.name || String(s.file || "").split(/[\\/]/).pop() || "the movie"; PC.last = { id, name: made, folder: PC.has.folder }; say(`Done: ${made}, in ${PC.has.folder}`, 8000);
+  } catch (err) {
+    if (id) pcRender.drop(id); if (err.name === 'AbortError') say('Stopped.', 2000); else { console.warn(err); say(err.message || 'The movie could not be made.', 8000); }
+  } finally { clearInterval(watch); busy = false; $('cover').hidden = true; $('cover').classList.remove('film'); $('stop').textContent = 'Stop'; changed(); panel(); }
+}
 /* A finished picture or movie, to look at, share and save. */
 function show(file, about) {
   const film_ = file.type.startsWith('video'), img = $('sheet').querySelector('img'), video = $('sheet').querySelector('video'), url = URL.createObjectURL(file);
@@ -701,7 +741,7 @@ const PANELS = {
       row(btn('Make the picture', () => makePicture(), { class: 'main' }))];
   },
   Movie() {
-    const n = reel.keys.length, { W, H } = movieSize(true), said = el('p', { class: 'note' }), save = () => { keepMovie(); tell_(); };
+    askPC(false); const n = reel.keys.length, { W, H } = movieSize(true), said = el('p', { class: 'note' }), save = () => { keepMovie(); tell_(); };
     const tell_ = () => { const f = framesIn(n, mov.between); said.textContent = `${W} × ${H} points. ` + (n > 1 ? `${n} keyframes, ${f} frames, ${secs(f)}.` : n ? 'One keyframe; it takes two to make a movie.' : `${secs(mov.between)} from one keyframe to the next.`); };
     const pick = (k) => (v) => { mov[k] = v; save(); panel(); }, i = reel.at; tell_();
     const move = (to) => { const [k] = reel.keys.splice(i, 1); reel.keys.splice(to, 0, k); reel.at = to; save(); panel(); };
@@ -719,6 +759,12 @@ const PANELS = {
       ...(mov.vr === 'off' ? [note('Makes a movie one can look round in, with a headset or by dragging on a phone or computer.')] : [seg(VR_SIZES, mov.vrSize, pick('vrSize')),
         mov.vr === '360' ? null : dial('Depth: how far apart the eyes are', mov.depth, 0, 1, (v) => { mov.depth = v; save(); }, plus),
         note((mov.vr === '360' ? 'All round, the same for both eyes.' : mov.vr === '360tb' ? 'All round and in depth: the left eye above the right.' : 'The front half, in depth: the left eye beside the right.') + ` The file is ${W} × ${H} points; Format and Resolution above are not used. The horizon is level, and the middle of the picture is the way you look. Play still shows the ordinary view. The file name ends in ${VR_OF[mov.vr][3]}, which headset players go by. Filters and FX that work on the edges or blur the picture can show a seam.`)]),
+      ...(pcRender.canHave ? [head('On this PC, with Syn++'),
+        ...(PC.has ? [n > 1 ? row(btn('Render with Syn++', () => makeMovieOnPC(), { class: 'main' })) : null, seg(PC.has.formats.map((f) => [f.id, f.name]), PC.format, (v) => { PC.format = v; keepPC(); panel(); }),
+          note(`The PC makes the movie itself: the same picture, in sizes and kinds of video the browser cannot make, and it goes on with this page hidden or closed. The file is put in ${PC.has.folder}.`),
+          PC.last ? row(btn(`Show “${PC.last.name}” in its folder`, () => pcRender.reveal(PC.last.id).catch(() => say('Syn++ no longer has it at hand. It is in ' + PC.last.folder, 6000)))) : null]
+          : [row(btn('Look for Syn++', () => askPC(true)), el('a', { href: pcRender.GET }, btn('Get it for Windows', () => {}, { tabIndex: -1 }))),
+            note(PC.why || (PC.known ? 'Syn++ is not open. Start it from the Start menu, then tap Look for Syn++.' : 'Syn++ is the program Syn uses on a PC. With it open, the PC makes the movie itself: large VR sizes, HEVC, AV1, ProRes, and it goes on while the browser is hidden.'))])] : []),
       head('The movie set as a file'), row(n ? btn('Save the movie set…', () => saveFile('FractalViewer movie set.movie.json', 'movie', { movie: { ...mov, keys: reel.keys } })) : null, btn('Open a movie set…', openFile)),
       note('The keyframes and all the settings here, without the film itself: open it later, or on another device, and render again.'),
       n ? row(btn('Delete all keyframes', (ev) => { const b = ev.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Tap again to delete all ${n}`; return; } stopPlay(); reel.keys = []; reel.at = -1; save(); panel(); })) : null];
@@ -802,4 +848,4 @@ $('tabs').append(...Object.keys(PANELS).map((name) => btn(name, () => { if (brus
 playFace(); panel(); size(); requestAnimationFrame(tick);
 if (skyGone) say('It did not start last time, so the background is turned off.', 8000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__viewer = { get state() { return S; }, cleanBg, engine, pic, makePicture, mov, reel, makeMovie, moment, own, stick, room: () => room };
+window.__viewer = { get state() { return S; }, cleanBg, engine, pic, makePicture, mov, reel, makeMovie, makeMovieOnPC, askPC, PC, moment, own, stick, room: () => room };

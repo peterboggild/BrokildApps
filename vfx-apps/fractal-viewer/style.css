@@ -83,3 +83,4 @@ body.full .stick{bottom:calc(16px + env(safe-area-inset-bottom))}
 body.full .stick:not(.on){opacity:.35}
 .sticks #reel{flex-direction:column;align-items:center;gap:6px;bottom:20px}
 .sticks #msg,.sticks #reel:not([hidden])~#msg{bottom:152px}
+.note { overflow-wrap: anywhere; }
