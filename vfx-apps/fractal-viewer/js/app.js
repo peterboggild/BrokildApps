@@ -615,11 +615,11 @@ const PANELS = {
     if (!b) return [note(`Choose a second shape to put together with ${F.calledShape(f.shape)}.`), ...shapes('', pick)];
     const how = F.HOWS.find(([h]) => h === b.how);
     return [row(btn('Swap A and B', () => reshape(F.swapped(S.f)), { class: 'main' }), btn('Take B out', () => reshape(F.withB(S.f, null)))),
-      seg(F.HOWS.map(([h, n]) => [h, n]), b.how, (v) => { b.how = v; if (v === 'beside' && !b.x && !b.y && !b.z) b.x = 0.6; redo(); }),
+      seg(F.HOWS.map(([h, n]) => [h, n]), b.how, (v) => { b.how = v; if (v === 'beside' && !b.x && !b.y && !b.z) b.x = 1.6; redo(); }),
       b.how === 'beside' ? note('The two stand beside each other, each as it is. Move B with the dials below; zoom out to see both.') : null,
       F.endless(f) ? null : seg(F.TILES, b.tile, (v) => { b.tile = v; redo(); }),
       how[2] ? on(b, 'amount', how[2], 0, 1, pct) : null, on(b, 'size', 'Size of B', 0, 1, plus), on(b, 'turn', 'B turned', -180, 180, deg),
-      on(b, 'y', 'B up and down', -1, 1), on(b, 'x', 'B sideways', -1, 1), on(b, 'z', 'B back and forth', -1, 1), on(b, 'fat', 'B thicker', 0, 1, pct), on(b, 'tint', 'B’s own colours', 0, 1, pct),
+      on(b, 'y', 'B up and down', -8, 8), on(b, 'x', 'B sideways', -8, 8), on(b, 'z', 'B back and forth', -8, 8), on(b, 'fat', 'B thicker', 0, 1, pct), on(b, 'tint', 'B’s own colours', 0, 1, pct),
       head('Shape B'), ...shapes(b.shape, pick)];
   },
   Form() {
